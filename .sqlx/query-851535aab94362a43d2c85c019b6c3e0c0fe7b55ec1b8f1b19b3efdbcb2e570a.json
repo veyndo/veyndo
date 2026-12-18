@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT p.key AS \"instance!\", p.value AS \"version!\",\n                 d.model_lock -> 'providerDigests' ->> p.key AS \"digest?\"\n           FROM business_model_agreements a\n           JOIN business_model_definitions d ON d.tenant=a.tenant AND d.model_id=a.model_id\n             AND d.version=a.model_version AND d.compiled_digest=a.compiled_digest\n           CROSS JOIN LATERAL jsonb_each_text(a.providers) p\n           WHERE a.tenant=$1 AND a.status='open' AND a.open_obligations>0\n             AND d.model_lock IS NOT NULL\n           LIMIT 257",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "instance!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "version!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "digest?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "851535aab94362a43d2c85c019b6c3e0c0fe7b55ec1b8f1b19b3efdbcb2e570a"
+}

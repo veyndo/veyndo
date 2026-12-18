@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM intelligence_experiments WHERE tenant=$1 AND id=$2 AND state='completed' AND withdrawn=0 AND data=$3 AND final_report=$4 AND NOT final_report ? 'decision' AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4325cae6910a63eaa31355088ce63e6a836f1565a51ee3c43d8262c473f770d0"
+}

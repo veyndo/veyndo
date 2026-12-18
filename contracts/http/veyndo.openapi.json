@@ -8974,7 +8974,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/agreements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9027,7 +9027,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/agreements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9080,7 +9080,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/agreements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9141,7 +9141,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/agreements.rs",
         "x-veyndo-permission": "orders.read",
         "security": [
           {
@@ -9184,7 +9184,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9237,7 +9237,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9290,7 +9290,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9351,7 +9351,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "x-veyndo-permission": "orders.read",
         "security": [
           {
@@ -9473,11 +9473,64 @@
         ]
       }
     },
+    "/api/merchant/commerce/design/approve": {
+      "post": {
+        "operationId": "postMerchantCommerceDesignApprove",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/design/plan": {
       "post": {
         "operationId": "postMerchantCommerceDesignPlan",
         "tags": [
-          "host"
+          "studio"
         ],
         "parameters": [
           {
@@ -9526,11 +9579,219 @@
         ]
       }
     },
+    "/api/merchant/commerce/design/preview": {
+      "post": {
+        "operationId": "postMerchantCommerceDesignPreview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/design/preview/{revision}": {
+      "get": {
+        "operationId": "getMerchantCommerceDesignPreviewByRevision",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/design/publish": {
       "post": {
         "operationId": "postMerchantCommerceDesignPublish",
         "tags": [
-          "host"
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/design/review/{revision}": {
+      "get": {
+        "operationId": "getMerchantCommerceDesignReviewByRevision",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/design/rollback": {
+      "post": {
+        "operationId": "postMerchantCommerceDesignRollback",
+        "tags": [
+          "studio"
         ],
         "parameters": [
           {
@@ -9610,7 +9871,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/entitlements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9663,7 +9924,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/entitlements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9716,7 +9977,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/entitlements.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9742,7 +10003,7 @@
       "post": {
         "operationId": "postMerchantCommerceHandoverExport",
         "tags": [
-          "host"
+          "studio"
         ],
         "parameters": [
           {
@@ -9780,7 +10041,7 @@
             }
           }
         },
-        "x-veyndo-permission": "settings.read",
+        "x-veyndo-permission": "settings.write",
         "security": [
           {
             "personalSession": []
@@ -9795,7 +10056,7 @@
       "post": {
         "operationId": "postMerchantCommerceHandoverImport",
         "tags": [
-          "host"
+          "studio"
         ],
         "parameters": [
           {
@@ -9875,7 +10136,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/metering.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -9928,7 +10189,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/metering.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10013,7 +10274,60 @@
       "post": {
         "operationId": "postMerchantCommerceModelsCompile",
         "tags": [
-          "host"
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/agreements.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/offers/publish": {
+      "post": {
+        "operationId": "postMerchantCommerceOffersPublish",
+        "tags": [
+          "orders"
         ],
         "parameters": [
           {
@@ -10062,6 +10376,59 @@
         ]
       }
     },
+    "/api/merchant/commerce/offers/quote": {
+      "post": {
+        "operationId": "postMerchantCommerceOffersQuote",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/overview": {
       "get": {
         "operationId": "getMerchantCommerceOverview",
@@ -10093,8 +10460,61 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/status.rs",
         "x-veyndo-permission": "orders.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/quotes/accept": {
+      "post": {
+        "operationId": "postMerchantCommerceQuotesAccept",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
         "security": [
           {
             "personalSession": []
@@ -10136,7 +10556,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10162,7 +10582,7 @@
       "get": {
         "operationId": "getMerchantCommerceReleaseStatus",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
           {
@@ -10189,7 +10609,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/status.rs",
         "x-veyndo-permission": "settings.read",
         "security": [
           {
@@ -10232,7 +10652,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/rentals.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10285,7 +10705,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/rentals.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10338,7 +10758,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10391,7 +10811,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10444,7 +10864,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -10466,11 +10886,207 @@
         ]
       }
     },
+    "/api/merchant/commerce/tasks/invoke": {
+      "post": {
+        "operationId": "postMerchantCommerceTasksInvoke",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "data",
+                        "nextState"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        },
+                        "data": {
+                          "type": "object"
+                        },
+                        "nextState": {
+                          "type": "string"
+                        },
+                        "receiptId": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "needsInput"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "requiresApproval"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "awaitingExternal"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "conflict"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "rejected"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "profileId",
+                  "taskId",
+                  "state",
+                  "actionId",
+                  "channel",
+                  "arguments"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "profileId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "taskId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "storefront",
+                      "embed",
+                      "agent",
+                      "admin"
+                    ]
+                  },
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "confirm": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/tasks/{profile}/{channel}": {
       "get": {
         "operationId": "getMerchantCommerceTasksByProfileByChannel",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
           {
@@ -10513,7 +11129,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs",
         "x-veyndo-permission": "settings.read",
         "security": [
           {
@@ -10529,7 +11145,7 @@
       "get": {
         "operationId": "getMerchantCommerceToolsDiscover",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
           {
@@ -10556,7 +11172,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs",
         "x-veyndo-permission": "apps.read",
         "security": [
           {
@@ -24429,11 +25045,283 @@
         }
       }
     },
+    "/store-api/commerce/capacity": {
+      "get": {
+        "operationId": "getStoreCommerceCapacity",
+        "tags": [
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs"
+      }
+    },
     "/store-api/commerce/capacity/reserve": {
       "post": {
         "operationId": "postStoreCommerceCapacityReserve",
         "tags": [
-          "host"
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/commerce/capacity/{resourceKey}": {
+      "get": {
+        "operationId": "getStoreCommerceCapacityByResourceKey",
+        "tags": [
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "name": "resourceKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs"
+      }
+    },
+    "/store-api/commerce/entitlements/{holder}": {
+      "get": {
+        "operationId": "getStoreCommerceEntitlementsByHolder",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "name": "holder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/entitlements.rs"
+      }
+    },
+    "/store-api/commerce/experience/{profile}": {
+      "get": {
+        "operationId": "getStoreCommerceExperienceByProfile",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
+    "/store-api/commerce/models": {
+      "get": {
+        "operationId": "getStoreCommerceModels",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs"
+      }
+    },
+    "/store-api/commerce/offers": {
+      "get": {
+        "operationId": "getStoreCommerceOffers",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
+    "/store-api/commerce/offers/quote": {
+      "post": {
+        "operationId": "postStoreCommerceOffersQuote",
+        "tags": [
+          "orders"
         ],
         "parameters": [
           {
@@ -24473,21 +25361,13 @@
         }
       }
     },
-    "/store-api/commerce/capacity/{resourceKey}": {
-      "get": {
-        "operationId": "getStoreCommerceCapacityByResourceKey",
+    "/store-api/commerce/quotes/accept": {
+      "post": {
+        "operationId": "postStoreCommerceQuotesAccept",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
-          {
-            "name": "resourceKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "$ref": "#/components/parameters/Tenant"
           }
@@ -24512,24 +25392,26 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs"
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
-    "/store-api/commerce/entitlements/{holder}": {
-      "get": {
-        "operationId": "getStoreCommerceEntitlementsByHolder",
+    "/store-api/commerce/quotes/receipt": {
+      "post": {
+        "operationId": "postStoreCommerceQuotesReceipt",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
-          {
-            "name": "holder",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "$ref": "#/components/parameters/Tenant"
           }
@@ -24554,14 +25436,24 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs"
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
-    "/store-api/commerce/models": {
-      "get": {
-        "operationId": "getStoreCommerceModels",
+    "/store-api/commerce/tasks/invoke": {
+      "post": {
+        "operationId": "postStoreCommerceTasksInvoke",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
           {
@@ -24573,7 +25465,107 @@
             "description": "Success",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "data",
+                        "nextState"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        },
+                        "data": {
+                          "type": "object"
+                        },
+                        "nextState": {
+                          "type": "string"
+                        },
+                        "receiptId": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "needsInput"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "requiresApproval"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "awaitingExternal"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "conflict"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "rejected"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             }
           },
@@ -24588,14 +25580,65 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs"
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "profileId",
+                  "taskId",
+                  "state",
+                  "actionId",
+                  "channel",
+                  "arguments"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "profileId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "taskId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "storefront",
+                      "embed"
+                    ]
+                  },
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "confirm": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/store-api/commerce/tasks/{profile}": {
       "get": {
         "operationId": "getStoreCommerceTasksByProfile",
         "tags": [
-          "host"
+          "orders"
         ],
         "parameters": [
           {
@@ -24630,7 +25673,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs"
+        "x-veyndo-source": "src/modular_commerce/surfaces.rs"
       }
     },
     "/store-api/company": {
@@ -28233,23 +29276,21 @@
       },
       "MerchantProductsOutput": {
         "properties": {
-          "categories": {
+          "elements": {
             "type": "array"
           },
-          "id": {
-            "type": "string"
+          "hasMore": {
+            "type": "boolean"
           },
-          "items": {
-            "type": "array"
-          },
-          "products": {
-            "type": "array"
-          },
-          "revision": {
-            "minimum": 0,
+          "limit": {
             "type": "integer"
           }
         },
+        "required": [
+          "elements",
+          "hasMore",
+          "limit"
+        ],
         "type": "object"
       },
       "MerchantProductCreateInput": {
@@ -29525,26 +30566,21 @@
       },
       "MerchantDeliverySplitOutput": {
         "properties": {
+          "deliveries": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
-          "orderNumber": {
-            "type": "string"
-          },
-          "orders": {
-            "type": "array"
-          },
-          "receipts": {
-            "type": "array"
-          },
           "revision": {
-            "minimum": 0,
             "type": "integer"
-          },
-          "state": {
-            "type": "string"
           }
         },
+        "required": [
+          "deliveries",
+          "id",
+          "revision"
+        ],
         "type": "object"
       },
       "MerchantReceiptsInput": {
@@ -30219,23 +31255,29 @@
       },
       "CatalogSearchOutput": {
         "properties": {
-          "categories": {
+          "currencyContext": {
+            "type": "object"
+          },
+          "elements": {
             "type": "array"
           },
-          "id": {
-            "type": "string"
+          "hasMore": {
+            "type": "boolean"
           },
-          "items": {
-            "type": "array"
-          },
-          "products": {
-            "type": "array"
-          },
-          "revision": {
-            "minimum": 0,
+          "limit": {
             "type": "integer"
+          },
+          "locale": {
+            "type": "string"
           }
         },
+        "required": [
+          "currencyContext",
+          "elements",
+          "hasMore",
+          "limit",
+          "locale"
+        ],
         "type": "object"
       },
       "CatalogDetailInput": {
@@ -31440,6 +32482,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "orderNumber"
+        ],
         "type": "object"
       },
       "MerchantPlanInput": {
@@ -41175,6 +42221,335 @@
         ],
         "type": "object"
       },
+      "CommerceOffersListInput": {
+        "additionalProperties": false,
+        "properties": {
+          "profileId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersListOutput": {
+        "properties": {
+          "offers": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "offers"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersRequestInput": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "offerVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offerId",
+          "offerVersion",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersRequestOutput": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "digest",
+          "expiresAt",
+          "quoteId",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesConfirmInput": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quoteId",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesConfirmOutput": {
+        "properties": {
+          "agreementId": {
+            "type": "string"
+          },
+          "quoteDigest": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array"
+          },
+          "terms": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "agreementId",
+          "quoteDigest",
+          "quoteId",
+          "records",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesReceiptInput": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quoteId",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesReceiptOutput": {
+        "properties": {
+          "agreementId": {
+            "type": "string"
+          },
+          "quoteDigest": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array"
+          },
+          "terms": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "agreementId",
+          "quoteDigest",
+          "quoteId",
+          "records",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersPublishInput": {
+        "additionalProperties": false,
+        "properties": {
+          "compiledDigest": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "offerVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ttlSeconds": {
+            "maximum": 86400,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offerId",
+          "offerVersion",
+          "modelId",
+          "modelVersion",
+          "compiledDigest",
+          "currency",
+          "ttlSeconds",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersPublishOutput": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "offerVersion": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "digest",
+          "offerId",
+          "offerVersion"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersQuoteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "offerVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offerId",
+          "offerVersion",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersQuoteOutput": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "digest",
+          "expiresAt",
+          "quoteId",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesAcceptInput": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quoteId",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "CommerceQuotesAcceptOutput": {
+        "properties": {
+          "agreementId": {
+            "type": "string"
+          },
+          "quoteDigest": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array"
+          },
+          "terms": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "agreementId",
+          "quoteDigest",
+          "quoteId",
+          "records",
+          "terms"
+        ],
+        "type": "object"
+      },
       "CommerceModelsCompileInput": {
         "properties": {
           "definitions": {
@@ -41199,23 +42574,25 @@
       },
       "CommerceModelsCompileOutput": {
         "properties": {
-          "id": {
+          "digest": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "entries": {
+            "type": "object"
           },
-          "ok": {
-            "type": "boolean"
+          "rootId": {
+            "type": "string"
           },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
+          "rootVersion": {
             "type": "string"
           }
         },
+        "required": [
+          "digest",
+          "entries",
+          "rootId",
+          "rootVersion"
+        ],
         "type": "object"
       },
       "CommerceAgreementsBindInput": {
@@ -41250,23 +42627,37 @@
       },
       "CommerceAgreementsBindOutput": {
         "properties": {
-          "id": {
+          "agreementId": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "compiledDigest": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
+          "modelId": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "openObligations": {
+            "type": "integer"
           },
           "revision": {
-            "minimum": 0,
             "type": "integer"
           },
           "status": {
             "type": "string"
           }
         },
+        "required": [
+          "agreementId",
+          "compiledDigest",
+          "modelId",
+          "modelVersion",
+          "openObligations",
+          "revision",
+          "status"
+        ],
         "type": "object"
       },
       "CommerceAgreementsSettleInput": {
@@ -41288,23 +42679,37 @@
       },
       "CommerceAgreementsSettleOutput": {
         "properties": {
-          "id": {
+          "agreementId": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "compiledDigest": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
+          "modelId": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "openObligations": {
+            "type": "integer"
           },
           "revision": {
-            "minimum": 0,
             "type": "integer"
           },
           "status": {
             "type": "string"
           }
         },
+        "required": [
+          "agreementId",
+          "compiledDigest",
+          "modelId",
+          "modelVersion",
+          "openObligations",
+          "revision",
+          "status"
+        ],
         "type": "object"
       },
       "CommerceCapacityPoolSaveInput": {
@@ -41329,23 +42734,21 @@
       },
       "CommerceCapacityPoolSaveOutput": {
         "properties": {
-          "id": {
+          "resourceKey": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "totalCapacity": {
             "type": "integer"
           },
-          "status": {
+          "unit": {
             "type": "string"
           }
         },
+        "required": [
+          "resourceKey",
+          "totalCapacity",
+          "unit"
+        ],
         "type": "object"
       },
       "CommerceCapacityReserveInput": {
@@ -41381,23 +42784,33 @@
       },
       "CommerceCapacityReserveOutput": {
         "properties": {
+          "endsAt": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "quantity": {
             "type": "integer"
           },
-          "status": {
+          "resourceKey": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "integer"
+          },
+          "state": {
             "type": "string"
           }
         },
+        "required": [
+          "endsAt",
+          "id",
+          "quantity",
+          "resourceKey",
+          "startsAt",
+          "state"
+        ],
         "type": "object"
       },
       "CommerceCapacityReleaseInput": {
@@ -41417,20 +42830,14 @@
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
+          "released": {
             "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "id",
+          "released"
+        ],
         "type": "object"
       },
       "CommerceEntitlementsGrantInput": {
@@ -41465,23 +42872,37 @@
       },
       "CommerceEntitlementsGrantOutput": {
         "properties": {
+          "holderId": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
+          "orderId": {
+            "type": "string"
           },
           "revision": {
-            "minimum": 0,
             "type": "integer"
           },
-          "status": {
+          "state": {
             "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "usedCount": {
+            "type": "integer"
           }
         },
+        "required": [
+          "holderId",
+          "id",
+          "orderId",
+          "revision",
+          "state",
+          "subjectId",
+          "usedCount"
+        ],
         "type": "object"
       },
       "CommerceEntitlementsTransitionInput": {
@@ -41508,23 +42929,37 @@
       },
       "CommerceEntitlementsTransitionOutput": {
         "properties": {
+          "holderId": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
+          "orderId": {
+            "type": "string"
           },
           "revision": {
-            "minimum": 0,
             "type": "integer"
           },
-          "status": {
+          "state": {
             "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "usedCount": {
+            "type": "integer"
           }
         },
+        "required": [
+          "holderId",
+          "id",
+          "orderId",
+          "revision",
+          "state",
+          "subjectId",
+          "usedCount"
+        ],
         "type": "object"
       },
       "CommerceRentalsCreateInput": {
@@ -41554,23 +42989,37 @@
       },
       "CommerceRentalsCreateOutput": {
         "properties": {
+          "depositCapturedMinor": {
+            "type": "integer"
+          },
+          "depositMinor": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "orderId": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
+          "resourceKey": {
+            "type": "string"
           },
           "revision": {
-            "minimum": 0,
             "type": "integer"
           },
-          "status": {
+          "state": {
             "type": "string"
           }
         },
+        "required": [
+          "depositCapturedMinor",
+          "depositMinor",
+          "id",
+          "orderId",
+          "resourceKey",
+          "revision",
+          "state"
+        ],
         "type": "object"
       },
       "CommerceRentalsTransitionInput": {
@@ -41597,23 +43046,17 @@
       },
       "CommerceRentalsTransitionOutput": {
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
+          "capacityReleased": {
             "type": "boolean"
           },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
+          "rental": {
+            "type": "object"
           }
         },
+        "required": [
+          "capacityReleased",
+          "rental"
+        ],
         "type": "object"
       },
       "CommerceMeteringRecordInput": {
@@ -41655,23 +43098,25 @@
       },
       "CommerceMeteringRecordOutput": {
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
+          "acceptedAsNew": {
             "type": "boolean"
           },
-          "revision": {
-            "minimum": 0,
+          "externalEventId": {
+            "type": "string"
+          },
+          "periodTotalUnits": {
             "type": "integer"
           },
-          "status": {
+          "subscriptionId": {
             "type": "string"
           }
         },
+        "required": [
+          "acceptedAsNew",
+          "externalEventId",
+          "periodTotalUnits",
+          "subscriptionId"
+        ],
         "type": "object"
       },
       "CommerceMeteringRateInput": {
@@ -41712,23 +43157,33 @@
       },
       "CommerceMeteringRateOutput": {
         "properties": {
-          "id": {
+          "currency": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "periodKey": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
+          "rated": {
+            "type": "object"
           },
-          "revision": {
-            "minimum": 0,
+          "subscriptionId": {
+            "type": "string"
+          },
+          "tariffVersion": {
+            "type": "string"
+          },
+          "totalUnits": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "currency",
+          "periodKey",
+          "rated",
+          "subscriptionId",
+          "tariffVersion",
+          "totalUnits"
+        ],
         "type": "object"
       },
       "CommerceSplitsRecordInput": {
@@ -41749,23 +43204,41 @@
       },
       "CommerceSplitsRecordOutput": {
         "properties": {
-          "id": {
+          "currency": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "currencyScale": {
             "type": "integer"
           },
-          "status": {
+          "grossMinor": {
+            "type": "integer"
+          },
+          "orderId": {
             "type": "string"
+          },
+          "refundedMinor": {
+            "type": "integer"
+          },
+          "releasedParties": {
+            "type": "array"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "shares": {
+            "type": "array"
           }
         },
+        "required": [
+          "currency",
+          "currencyScale",
+          "grossMinor",
+          "orderId",
+          "refundedMinor",
+          "releasedParties",
+          "revision",
+          "shares"
+        ],
         "type": "object"
       },
       "CommerceSplitsReleaseInput": {
@@ -41792,23 +43265,21 @@
       },
       "CommerceSplitsReleaseOutput": {
         "properties": {
-          "id": {
+          "orderId": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "partyId": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "releasedMinor": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "orderId",
+          "partyId",
+          "releasedMinor"
+        ],
         "type": "object"
       },
       "CommerceSplitsRefundInput": {
@@ -41835,23 +43306,21 @@
       },
       "CommerceSplitsRefundOutput": {
         "properties": {
-          "id": {
+          "orderId": {
             "type": "string"
           },
-          "items": {
+          "parts": {
             "type": "array"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "refundMinor": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "orderId",
+          "parts",
+          "refundMinor"
+        ],
         "type": "object"
       },
       "CommerceReconcileInput": {
@@ -41871,23 +43340,25 @@
       },
       "CommerceReconcileOutput": {
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "items": {
+          "nextActions": {
             "type": "array"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "openBalanceMinor": {
             "type": "integer"
           },
-          "status": {
-            "type": "string"
+          "openObligations": {
+            "type": "integer"
+          },
+          "settled": {
+            "type": "boolean"
           }
         },
+        "required": [
+          "nextActions",
+          "openBalanceMinor",
+          "openObligations",
+          "settled"
+        ],
         "type": "object"
       },
       "CommerceTasksPlanInput": {
@@ -41914,29 +43385,60 @@
       },
       "CommerceTasksPlanOutput": {
         "properties": {
-          "id": {
+          "channel": {
             "type": "string"
           },
-          "items": {
+          "missingBindings": {
             "type": "array"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
+          "profileId": {
             "type": "string"
+          },
+          "profileVersion": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "array"
           }
         },
+        "required": [
+          "channel",
+          "missingBindings",
+          "profileId",
+          "profileVersion",
+          "tasks"
+        ],
         "type": "object"
       },
       "CommerceToolsDiscoverInput": {
         "additionalProperties": false,
         "properties": {
+          "channel": {
+            "enum": [
+              "agent",
+              "storefront",
+              "admin",
+              "embed"
+            ],
+            "type": "string"
+          },
+          "includeSchema": {
+            "type": "boolean"
+          },
+          "profileId": {
+            "minLength": 1,
+            "type": "string"
+          },
           "q": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "state": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "taskId": {
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -41944,23 +43446,17 @@
       },
       "CommerceToolsDiscoverOutput": {
         "properties": {
-          "id": {
+          "query": {
             "type": "string"
           },
-          "items": {
+          "tools": {
             "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "query",
+          "tools"
+        ],
         "type": "object"
       },
       "MerchantProjectResolveInput": {
@@ -42241,6 +43737,14 @@
                           "maxLength": 64,
                           "minLength": 64,
                           "type": "string"
+                        },
+                        "migrationDigests": {
+                          "additionalProperties": {
+                            "maxLength": 64,
+                            "minLength": 64,
+                            "type": "string"
+                          },
+                          "type": "object"
                         },
                         "package": {
                           "additionalProperties": false,
@@ -51418,6 +52922,255 @@
       },
       "output": {
         "$ref": "#/components/schemas/AutomationValidateFlowOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.list",
+      "description": "List the published offers for a business model",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersListInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersListOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.request",
+      "description": "Price a published offer for the direct buyer",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersRequestInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "commerce.offers.list"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersRequestOutput"
+      }
+    },
+    {
+      "name": "commerce.quotes.confirm",
+      "description": "Accept the direct buyer's quote using a stable idempotency key",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceQuotesConfirmInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "commerce.offers.request"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceQuotesConfirmOutput"
+      }
+    },
+    {
+      "name": "commerce.quotes.receipt",
+      "description": "Recover the direct buyer's previous quote acceptance receipt",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceQuotesReceiptInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "commerce.quotes.confirm"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceQuotesReceiptOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.publish",
+      "description": "Publish immutable external resource terms against an exact model lock",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersPublishInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "publication"
+        ],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersPublishOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.quote",
+      "description": "Price an immutable offer and check availability for this principal",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersQuoteInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [
+          "commerce.offers.publish"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersQuoteOutput"
+      }
+    },
+    {
+      "name": "commerce.quotes.accept",
+      "description": "Accept this principal's unexpired quote once, reserving exact commitments",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceQuotesAcceptInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [
+          "commerce.offers.quote"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceQuotesAcceptOutput"
       }
     },
     {

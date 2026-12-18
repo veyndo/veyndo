@@ -203,6 +203,37 @@ pub async fn assign(
     ))
 }
 
+/// Use the same settled payment ledger for reporting and the final adoption decision.
+async fn outcomes(
+    tx: &mut Transaction<'_, Postgres>,
+    t: &str,
+    id: &str,
+    d: &Design,
+) -> Result<(Vec<(usize, f64)>, bool, String)> {
+    let rows = sqlx::query_file!("src/store/experiments_report.sql", t, id, d.currency)
+        .fetch_all(&mut **tx)
+        .await?;
+    let invalid = rows.iter().any(|r| r.invalid_currency);
+    let values = rows
+        .iter()
+        .map(|r| {
+            let net = r.net_minor;
+            let baseline = r.baseline;
+            (
+                r.arm as usize,
+                net.clamp(0, d.outcome_cap_minor) as f64 / d.outcome_cap_minor as f64
+                    - d.cuped_theta * baseline,
+            )
+        })
+        .collect::<Vec<_>>();
+    let net = rows
+        .iter()
+        .map(|r| i128::from(r.net_minor))
+        .sum::<i128>()
+        .to_string();
+    Ok((values, invalid, net))
+}
+
 /// The delayed readout; a mature one is cached, published as a relation and announced once.
 pub async fn report(a: &State, t: &str, id: &str) -> Result<Value> {
     let mut tx = a.db.begin().await?;
@@ -229,22 +260,7 @@ pub async fn report(a: &State, t: &str, id: &str) -> Result<Value> {
         tx.commit().await?;
         return Ok(cached);
     }
-    let rows = sqlx::query_file!("src/store/experiments_report.sql", t, id, d.currency)
-        .fetch_all(&mut *tx)
-        .await?;
-    let invalid = rows.iter().any(|r| r.invalid_currency);
-    let values = rows
-        .iter()
-        .map(|r| {
-            let net = r.net_minor;
-            let baseline = r.baseline;
-            (
-                r.arm as usize,
-                net.clamp(0, d.outcome_cap_minor) as f64 / d.outcome_cap_minor as f64
-                    - d.cuped_theta * baseline,
-            )
-        })
-        .collect::<Vec<_>>();
+    let (values, invalid, net_collected_minor) = outcomes(&mut tx, t, id, &d).await?;
     let mature = settled == Some(true)
         && state != "draft"
         && state != "stopped"
@@ -262,11 +278,7 @@ pub async fn report(a: &State, t: &str, id: &str) -> Result<Value> {
             settled: settled == Some(true),
             stopped_early: state == "stopped",
             invalid_currency: invalid,
-            net_collected_minor: rows
-                .iter()
-                .map(|r| i128::from(r.net_minor))
-                .sum::<i128>()
-                .to_string(),
+            net_collected_minor,
             as_of: &as_of,
         },
     )?;
@@ -436,8 +448,24 @@ pub async fn auto_once(a: &State) -> Result<bool> {
             if readout.final_look != true {
                 return Ok(false);
             }
-            let publish = design.automation.apply && readout.causal_uplift_proven == true;
             let mut tx = a.db.begin().await?;
+            // Consent can be withdrawn after report() commits. Lock the experiment again
+            // and require exactly the same design and final observation before deciding.
+            let eligible=sqlx::query_scalar!(
+                "SELECT id FROM intelligence_experiments WHERE tenant=$1 AND id=$2 AND state='completed' AND withdrawn=0 AND data=$3 AND final_report=$4 AND NOT final_report ? 'decision' AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') FOR UPDATE",
+                t,id,json!(design),result
+            ).fetch_optional(&mut *tx).await?;
+            if eligible.is_none() {return Ok(false);}
+            design.validate()?;
+            let publish=if design.automation.apply && readout.causal_uplift_proven == true {
+                let (values,invalid,net)=outcomes(&mut tx,&t,&id,&design).await?;
+                let refreshed=interval(&values,!invalid,design.minimum_per_arm,design.cuped_theta);
+                let actual:Readout=view(&refreshed);
+                actual.causal_uplift_proven==true
+                    && result.get("netCollectedMinor").and_then(Value::as_str)==Some(net.as_str())
+                    && ["unitsPerArm","normalizedDelta","interval95","sampleRatioMismatch"].iter()
+                        .all(|key| result.get(key)==refreshed.get(key))
+            } else {false};
             let decided = sqlx::query!("UPDATE intelligence_experiments SET final_report=final_report||$3 WHERE tenant=$1 AND id=$2 AND final_report IS NOT NULL AND NOT final_report ? 'decision'",
                 t, id, json!({"decision":if publish {"published"} else {"kept"},"decidedAt":chrono::Utc::now().to_rfc3339(),"decidedBy":ACTOR}))
                 .execute(&mut *tx).await?.rows_affected();
@@ -446,8 +474,9 @@ pub async fn auto_once(a: &State) -> Result<bool> {
             }
             if publish {
                 // The proved layout becomes the shop's fixed layout; without proof the shop stays as it is.
-                sqlx::query!("UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($2::text)),revision=revision+1 WHERE tenant=$1",
-                    t, design.treatment).execute(&mut *tx).await?;
+                let changed=sqlx::query!("UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($2::text)),revision=revision+1 WHERE tenant=$1",
+                    t, design.treatment).execute(&mut *tx).await?.rows_affected();
+                if changed!=1 { return Err(conflict("No experience to promote")); }
             }
             let decided = ExperimentDecided {
                 id: &id,

@@ -305,7 +305,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/status.rs",
         "x-veyndo-permission": "orders.read",
         "security": [
           {

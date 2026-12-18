@@ -1,0 +1,24 @@
+{
+  "capabilities": [
+    "shipping.delivery"
+  ],
+  "tasks": [
+    {
+      "action": "split_delivery",
+      "operation": "merchant.delivery.split",
+      "permissions": [
+        "orders.write",
+        "customers.pii"
+      ],
+      "approval": true,
+      "pattern": "shipment_tracker",
+      "end": "split",
+      "labels": [
+        "Split delivery",
+        "Lieferung aufteilen",
+        "Dividir entrega",
+        "Diviser la livraison"
+      ]
+    }
+  ]
+}

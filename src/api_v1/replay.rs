@@ -26,6 +26,15 @@ pub(crate) async fn layer(State(a): State<App>, request: Request, next: Next) ->
     else {
         return next.run(request).await;
     };
+    // A replay-protected write cannot run if its response cannot be stored.
+    if !veyndo_cognition::inference::settings::encryption_ready() {
+        return refusal(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "service_unavailable",
+            "Idempotent writes require configured response encryption",
+            true,
+        );
+    }
     let (route, key) = key;
     let h = RequestContext::from_request(&request);
     let Ok(shop) = tenant(&h) else {
@@ -136,7 +145,8 @@ async fn keep(
         }
         Err(error) => {
             tracing::warn!(error, "v1 idempotency answer not sealed");
-            let _ = idempotency::release(db, id).await;
+            // Execution succeeded. Keep the reservation until normal expiry to prevent
+            // duplicate effects if the key changes while the request is in flight.
         }
     }
     Response::from_parts(parts, Body::from(bytes))

@@ -4313,6 +4313,79 @@ impl Tool for CommerceReconcileInput {
     type Output = CommerceReconcileOutput;
 }
 
+/// Input of `commerce.tasks.plan`: Compile live UI/agent TaskSpecs from a business-model profile and target surface channel
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceTasksPlanInput {
+    #[serde(rename = "channel")]
+    pub channel: String,
+    #[serde(rename = "profileId")]
+    pub profile_id: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `commerce.tasks.plan` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceTasksPlanOutput {
+    #[serde(rename = "channel")]
+    pub channel: String,
+    #[serde(rename = "missingBindings")]
+    pub missing_bindings: Vec<Value>,
+    #[serde(rename = "profileId")]
+    pub profile_id: String,
+    #[serde(rename = "profileVersion")]
+    pub profile_version: String,
+    #[serde(rename = "tasks")]
+    pub tasks: Vec<Value>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceTasksPlanInput {
+    const NAME: &'static str = "commerce.tasks.plan";
+    type Output = CommerceTasksPlanOutput;
+}
+
+/// Input of `commerce.tools.discover`: Discover goal-relevant permitted native commerce operations without loading all schemas
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceToolsDiscoverInput {
+    #[serde(rename = "channel", default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
+    #[serde(
+        rename = "includeSchema",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub include_schema: Option<bool>,
+    #[serde(rename = "profileId", default, skip_serializing_if = "Option::is_none")]
+    pub profile_id: Option<String>,
+    #[serde(rename = "q", default, skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+}
+
+/// Part of the `commerce.tools.discover` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceToolsDiscoverOutput {
+    #[serde(rename = "query")]
+    pub query: String,
+    #[serde(rename = "tools")]
+    pub tools: Vec<Value>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceToolsDiscoverInput {
+    const NAME: &'static str = "commerce.tools.discover";
+    type Output = CommerceToolsDiscoverOutput;
+}
+
 /// Input of `checkout.payment.methods`: List redacted saved methods for the current owning customer account
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CheckoutPaymentMethodsInput {}
@@ -11883,79 +11956,6 @@ impl Tool for MerchantCustomSearchInput {
     type Output = MerchantCustomSearchOutput;
 }
 
-/// Input of `commerce.tasks.plan`: Compile live UI/agent TaskSpecs from a business-model profile and target surface channel
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CommerceTasksPlanInput {
-    #[serde(rename = "channel")]
-    pub channel: String,
-    #[serde(rename = "profileId")]
-    pub profile_id: String,
-    /// Fields the contract leaves open.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, Value>,
-}
-
-/// Part of the `commerce.tasks.plan` contract.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CommerceTasksPlanOutput {
-    #[serde(rename = "channel")]
-    pub channel: String,
-    #[serde(rename = "missingBindings")]
-    pub missing_bindings: Vec<Value>,
-    #[serde(rename = "profileId")]
-    pub profile_id: String,
-    #[serde(rename = "profileVersion")]
-    pub profile_version: String,
-    #[serde(rename = "tasks")]
-    pub tasks: Vec<Value>,
-    /// Fields the contract leaves open.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, Value>,
-}
-
-impl Tool for CommerceTasksPlanInput {
-    const NAME: &'static str = "commerce.tasks.plan";
-    type Output = CommerceTasksPlanOutput;
-}
-
-/// Input of `commerce.tools.discover`: Discover goal-relevant permitted native commerce operations without loading all schemas
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CommerceToolsDiscoverInput {
-    #[serde(rename = "channel", default, skip_serializing_if = "Option::is_none")]
-    pub channel: Option<String>,
-    #[serde(
-        rename = "includeSchema",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub include_schema: Option<bool>,
-    #[serde(rename = "profileId", default, skip_serializing_if = "Option::is_none")]
-    pub profile_id: Option<String>,
-    #[serde(rename = "q", default, skip_serializing_if = "Option::is_none")]
-    pub q: Option<String>,
-    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
-    pub task_id: Option<String>,
-}
-
-/// Part of the `commerce.tools.discover` contract.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CommerceToolsDiscoverOutput {
-    #[serde(rename = "query")]
-    pub query: String,
-    #[serde(rename = "tools")]
-    pub tools: Vec<Value>,
-    /// Fields the contract leaves open.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, Value>,
-}
-
-impl Tool for CommerceToolsDiscoverInput {
-    const NAME: &'static str = "commerce.tools.discover";
-    type Output = CommerceToolsDiscoverOutput;
-}
-
 /// Part of the `merchant.project.resolve` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantProjectResolveInputDesiredCapabilitiesItem {
@@ -12330,6 +12330,8 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("commerce.rentals.create", "orders", false),
     ("commerce.rentals.transition", "orders", false),
     ("commerce.reconcile", "orders", true),
+    ("commerce.tasks.plan", "orders", true),
+    ("commerce.tools.discover", "orders", true),
     ("checkout.payment.methods", "payments", true),
     ("checkout.payment.method.revoke", "payments", false),
     ("checkout.payment.instructions", "payments", true),
@@ -12478,8 +12480,6 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.custom.values", "host", false),
     ("merchant.custom.values.set", "host", false),
     ("merchant.custom.search", "host", false),
-    ("commerce.tasks.plan", "host", true),
-    ("commerce.tools.discover", "host", true),
     ("merchant.project.resolve", "host", true),
 ];
 

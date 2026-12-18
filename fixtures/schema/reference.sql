@@ -414,6 +414,23 @@ ALTER TABLE ONLY public.bulk_exports
 
 ALTER TABLE ONLY public.bulk_exports FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.business_model_acceptances
+    ADD CONSTRAINT business_model_acceptances_pkey PRIMARY KEY (tenant, quote_id);
+
+ALTER TABLE ONLY public.business_model_acceptances
+    ADD CONSTRAINT business_model_acceptances_tenant_actor_replay_key_key UNIQUE (tenant, actor, replay_key);
+
+ALTER TABLE ONLY public.business_model_acceptances
+    ADD CONSTRAINT business_model_acceptances_tenant_agreement_id_fkey FOREIGN KEY (tenant, agreement_id) REFERENCES public.business_model_agreements(tenant, agreement_id);
+
+ALTER TABLE ONLY public.business_model_acceptances
+    ADD CONSTRAINT business_model_acceptances_tenant_agreement_id_key UNIQUE (tenant, agreement_id);
+
+ALTER TABLE ONLY public.business_model_acceptances
+    ADD CONSTRAINT business_model_acceptances_tenant_quote_id_fkey FOREIGN KEY (tenant, quote_id) REFERENCES public.business_model_quotes(tenant, quote_id);
+
+ALTER TABLE ONLY public.business_model_acceptances FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.business_model_agreements
     ADD CONSTRAINT business_model_agreements_pkey PRIMARY KEY (tenant, agreement_id);
 
@@ -423,6 +440,22 @@ ALTER TABLE ONLY public.business_model_definitions
     ADD CONSTRAINT business_model_definitions_pkey PRIMARY KEY (tenant, model_id, version);
 
 ALTER TABLE ONLY public.business_model_definitions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.business_model_offers
+    ADD CONSTRAINT business_model_offers_pkey PRIMARY KEY (tenant, offer_id, version);
+
+ALTER TABLE ONLY public.business_model_offers
+    ADD CONSTRAINT business_model_offers_tenant_model_id_model_version_fkey FOREIGN KEY (tenant, model_id, model_version) REFERENCES public.business_model_definitions(tenant, model_id, version);
+
+ALTER TABLE ONLY public.business_model_offers FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.business_model_quotes
+    ADD CONSTRAINT business_model_quotes_pkey PRIMARY KEY (tenant, quote_id);
+
+ALTER TABLE ONLY public.business_model_quotes
+    ADD CONSTRAINT business_model_quotes_tenant_offer_id_offer_version_fkey FOREIGN KEY (tenant, offer_id, offer_version) REFERENCES public.business_model_offers(tenant, offer_id, version);
+
+ALTER TABLE ONLY public.business_model_quotes FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.capacity_allocations
     ADD CONSTRAINT capacity_allocations_pkey PRIMARY KEY (tenant, id);
@@ -811,6 +844,36 @@ ALTER TABLE ONLY public.entity_history
 ALTER TABLE ONLY public.entity_history ALTER COLUMN id SET DEFAULT nextval('public.entity_history_id_seq'::regclass);
 
 ALTER TABLE ONLY public.entity_history FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.experience_approvals
+    ADD CONSTRAINT experience_approvals_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.experience_approvals
+    ADD CONSTRAINT experience_approvals_tenant_profile_id_environment_generati_key UNIQUE (tenant, profile_id, environment, generation, revision, id);
+
+ALTER TABLE ONLY public.experience_approvals
+    ADD CONSTRAINT experience_approvals_tenant_profile_id_revision_fkey FOREIGN KEY (tenant, profile_id, revision) REFERENCES public.experience_revisions(tenant, profile_id, revision) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.experience_approvals FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.experience_deployments
+    ADD CONSTRAINT experience_deployments_pkey PRIMARY KEY (tenant, profile_id, environment, generation);
+
+ALTER TABLE ONLY public.experience_deployments
+    ADD CONSTRAINT experience_deployments_tenant_profile_id_environment_gener_fkey FOREIGN KEY (tenant, profile_id, environment, generation, revision, approval_id) REFERENCES public.experience_approvals(tenant, profile_id, environment, generation, revision, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.experience_deployments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.experience_revisions
+    ADD CONSTRAINT experience_revisions_pkey PRIMARY KEY (tenant, revision);
+
+ALTER TABLE ONLY public.experience_revisions
+    ADD CONSTRAINT experience_revisions_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.experience_revisions
+    ADD CONSTRAINT experience_revisions_tenant_profile_id_revision_key UNIQUE (tenant, profile_id, revision);
+
+ALTER TABLE ONLY public.experience_revisions FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.experiences
     ADD CONSTRAINT experiences_pkey PRIMARY KEY (tenant);
@@ -2068,9 +2131,15 @@ ALTER TABLE public.bulk_export_chunks ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.bulk_exports ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.business_model_acceptances ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.business_model_agreements ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.business_model_definitions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.business_model_offers ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.business_model_quotes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.capacity_allocations ENABLE ROW LEVEL SECURITY;
 
@@ -2170,6 +2239,12 @@ ALTER TABLE public.embedding_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.embedding_turns ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.entity_history ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.experience_approvals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.experience_deployments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.experience_revisions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
 
@@ -2994,8 +3069,14 @@ END $$;
 
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public'
     AS $$
-BEGIN PERFORM seed_workspace_roles(NEW.id); RETURN NEW; END $$;
+BEGIN
+ IF to_regprocedure('public.seed_workspace_roles(text)') IS NOT NULL THEN
+  PERFORM public.seed_workspace_roles(NEW.id);
+ END IF;
+ RETURN NEW;
+END $$;
 
 CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
     LANGUAGE plpgsql
@@ -3644,8 +3725,16 @@ BEGIN
   EXECUTE format('GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I',r.relname,tenant_login);
  END LOOP;
  EXECUTE format('GRANT SELECT,UPDATE ON public.tenants TO %I',tenant_login);
- EXECUTE format('GRANT SELECT(id,name,email) ON public.merchant_users TO %I',tenant_login);
- EXECUTE format('GRANT SELECT ON public.membership_grants,public.languages,public.read_context_versions,public.commerce_migrations TO %I',tenant_login);
+ -- Identity and shop contribute independent, narrowly scoped grants. An expansion
+ -- refreshes these grants using this same function on the trusted setup connection.
+ IF to_regclass('public.merchant_users') IS NOT NULL THEN
+  EXECUTE format('GRANT SELECT(id,name,email) ON public.merchant_users TO %I',tenant_login);
+  EXECUTE format('GRANT SELECT ON public.membership_grants TO %I',tenant_login);
+ END IF;
+ IF to_regclass('public.languages') IS NOT NULL THEN
+  EXECUTE format('GRANT SELECT ON public.languages TO %I',tenant_login);
+ END IF;
+ EXECUTE format('GRANT SELECT ON public.read_context_versions,public.commerce_migrations TO %I',tenant_login);
  FOR r IN SELECT t.relname FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
   WHERE n.nspname='public' AND t.relkind='S' AND t.relname NOT LIKE 'connector_%' LOOP
   EXECUTE format('GRANT USAGE,SELECT ON public.%I TO %I',r.relname,tenant_login);
@@ -4258,9 +4347,15 @@ CREATE POLICY authenticated_scope ON public.bulk_export_chunks AS RESTRICTIVE US
 
 CREATE POLICY authenticated_scope ON public.bulk_exports AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.business_model_acceptances AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.business_model_agreements AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.business_model_definitions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.business_model_offers AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.business_model_quotes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.capacity_allocations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4329,6 +4424,12 @@ CREATE POLICY authenticated_scope ON public.embedding_jobs AS RESTRICTIVE USING 
 CREATE POLICY authenticated_scope ON public.embedding_turns AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.entity_history AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.experience_approvals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.experience_deployments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.experience_revisions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.experiences AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4654,9 +4755,15 @@ CREATE POLICY core_tenant_scope ON public.bulk_export_chunks USING (((current_se
 
 CREATE POLICY core_tenant_scope ON public.bulk_exports USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.business_model_acceptances USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.business_model_agreements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.business_model_definitions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.business_model_offers USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.business_model_quotes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.capacity_allocations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4719,6 +4826,12 @@ CREATE POLICY core_tenant_scope ON public.embedding_jobs USING (((current_settin
 CREATE POLICY core_tenant_scope ON public.embedding_turns USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.entity_history USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.experience_approvals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.experience_deployments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.experience_revisions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.experiences USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5621,6 +5734,16 @@ CREATE TABLE public.bulk_exports (
     CONSTRAINT bulk_exports_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])))
 );
 
+CREATE TABLE public.business_model_acceptances (
+    tenant text NOT NULL,
+    quote_id text NOT NULL,
+    agreement_id text NOT NULL,
+    actor text NOT NULL,
+    replay_key text NOT NULL,
+    receipt jsonb NOT NULL,
+    accepted_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
 CREATE TABLE public.business_model_agreements (
     tenant text NOT NULL,
     agreement_id text NOT NULL,
@@ -5643,7 +5766,30 @@ CREATE TABLE public.business_model_definitions (
     version text NOT NULL,
     compiled_digest text NOT NULL,
     definition jsonb NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    model_lock jsonb
+);
+
+CREATE TABLE public.business_model_offers (
+    tenant text NOT NULL,
+    offer_id text NOT NULL,
+    version bigint NOT NULL,
+    model_id text NOT NULL,
+    model_version text NOT NULL,
+    digest text NOT NULL,
+    terms jsonb NOT NULL,
+    CONSTRAINT business_model_offers_version_check CHECK ((version > 0))
+);
+
+CREATE TABLE public.business_model_quotes (
+    tenant text NOT NULL,
+    quote_id text NOT NULL,
+    offer_id text NOT NULL,
+    offer_version bigint NOT NULL,
+    actor text NOT NULL,
+    expires_at bigint NOT NULL,
+    digest text NOT NULL,
+    terms jsonb NOT NULL
 );
 
 CREATE TABLE public.capacity_allocations (
@@ -6168,6 +6314,43 @@ CREATE TABLE public.entity_history (
     compact boolean DEFAULT false NOT NULL,
     before_patch jsonb,
     batch_id text
+);
+
+CREATE TABLE public.experience_approvals (
+    tenant text NOT NULL,
+    profile_id text NOT NULL,
+    revision text NOT NULL,
+    id text NOT NULL,
+    actor text NOT NULL,
+    environment text NOT NULL,
+    diff_digest text NOT NULL,
+    generation bigint NOT NULL,
+    rollback boolean NOT NULL,
+    expires_at timestamp with time zone DEFAULT (statement_timestamp() + '00:10:00'::interval) NOT NULL,
+    CONSTRAINT experience_approvals_generation_check CHECK ((generation > 0))
+);
+
+CREATE TABLE public.experience_deployments (
+    tenant text NOT NULL,
+    profile_id text NOT NULL,
+    environment text NOT NULL,
+    generation bigint NOT NULL,
+    revision text NOT NULL,
+    approval_id text NOT NULL,
+    deployed_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL
+);
+
+CREATE TABLE public.experience_revisions (
+    tenant text NOT NULL,
+    profile_id text NOT NULL,
+    revision text NOT NULL,
+    artifact_digest text NOT NULL,
+    model_digest text NOT NULL,
+    html text NOT NULL,
+    metadata jsonb NOT NULL,
+    author text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT experience_revisions_html_check CHECK (((octet_length(html) >= 1) AND (octet_length(html) <= 1048576)))
 );
 
 CREATE TABLE public.experiences (
@@ -7702,7 +7885,8 @@ CREATE TABLE public.usage_period_ratings (
     overage_units bigint NOT NULL,
     overage_minor bigint NOT NULL,
     total_minor bigint NOT NULL,
-    rated_at timestamp with time zone DEFAULT now() NOT NULL
+    rated_at timestamp with time zone DEFAULT now() NOT NULL,
+    pricing_terms jsonb
 );
 
 CREATE TABLE public.user_invites (
@@ -8178,10 +8362,19 @@ COPY public.bulk_export_chunks (tenant, export_id, seq, rows, body) FROM stdin;
 COPY public.bulk_exports (tenant, id, resource, format, state, actor, filter, cursor, rows_written, chunks, bytes, lease, lease_until, error, created_at, updated_at, finished_at, expires_at) FROM stdin;
 
 
+COPY public.business_model_acceptances (tenant, quote_id, agreement_id, actor, replay_key, receipt, accepted_at) FROM stdin;
+
+
 COPY public.business_model_agreements (tenant, agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision, created_at) FROM stdin;
 
 
-COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at) FROM stdin;
+COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at, model_lock) FROM stdin;
+
+
+COPY public.business_model_offers (tenant, offer_id, version, model_id, model_version, digest, terms) FROM stdin;
+
+
+COPY public.business_model_quotes (tenant, quote_id, offer_id, offer_version, actor, expires_at, digest, terms) FROM stdin;
 
 
 COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at) FROM stdin;
@@ -8317,6 +8510,15 @@ COPY public.embedding_turns (tenant, claimed_at) FROM stdin;
 
 
 COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor, source, reason, before_state, after_state, created_at, finalized, compact, before_patch, batch_id) FROM stdin;
+
+
+COPY public.experience_approvals (tenant, profile_id, revision, id, actor, environment, diff_digest, generation, rollback, expires_at) FROM stdin;
+
+
+COPY public.experience_deployments (tenant, profile_id, environment, generation, revision, approval_id, deployed_at) FROM stdin;
+
+
+COPY public.experience_revisions (tenant, profile_id, revision, artifact_digest, model_digest, html, metadata, author, created_at) FROM stdin;
 
 
 COPY public.experiences (tenant, data, revision) FROM stdin;
@@ -8701,7 +8903,7 @@ COPY public.translation_jobs (tenant, id, source_locale, target_locale, choice, 
 COPY public.usage_measurements (tenant, subscription_id, external_event_id, source, meter_unit, quantity, period_key, recorded_at) FROM stdin;
 
 
-COPY public.usage_period_ratings (tenant, subscription_id, period_key, tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, rated_at) FROM stdin;
+COPY public.usage_period_ratings (tenant, subscription_id, period_key, tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, rated_at, pricing_terms) FROM stdin;
 
 
 COPY public.user_invites (id, digest, tenant, email, role, created_by, expires_at, redeemed_at) FROM stdin;
@@ -8730,6 +8932,6 @@ workshop	owner	{"name": {"de-DE": "Inhaber", "en-GB": "Owner", "es-ES": "Propiet
 workshop	viewer	{"name": {"de-DE": "Leser", "en-GB": "Viewer", "es-ES": "Lector", "fr-FR": "Lecteur"}, "active": true, "permissions": ["catalog.read", "orders.read", "payments.read", "settings.read", "knowledge.read", "overview.read", "assistant.use", "automation.read", "channels.read", "environments.read", "apps.read"]}	t	1
 
 COPY veyndo_authority.configuration (id, enforced, system_role, migration_role, tenant_login) FROM stdin;
-t	f	\N	commerce	\N
+t	f	\N	postgres	\N
 
 veyndo_authority.keys: 1/1 active random 32-byte keys

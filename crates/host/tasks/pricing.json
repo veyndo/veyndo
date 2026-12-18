@@ -1,0 +1,40 @@
+{
+  "capabilities": [
+    "pricing.quote",
+    "pricing.metering"
+  ],
+  "tasks": [
+    {
+      "action": "record_usage",
+      "operation": "commerce.metering.record",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "usage_meter",
+      "end": "recorded",
+      "labels": [
+        "Record usage",
+        "Verbrauch erfassen",
+        "Registrar uso",
+        "Enregistrer la consommation"
+      ]
+    },
+    {
+      "action": "rate_period",
+      "operation": "commerce.metering.rate",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "usage_meter",
+      "end": "rated",
+      "labels": [
+        "Rate period",
+        "Verbrauch abrechnen",
+        "Tarifar periodo",
+        "Tarifer la période"
+      ]
+    }
+  ]
+}

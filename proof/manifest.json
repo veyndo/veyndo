@@ -1197,8 +1197,8 @@
     },
     "components/apps/src/service/cart_contributions.rs": {
       "status": "unproved",
-      "sha256": "e4319194de61c2b127fb9c6673adebd5f2469294ad9d4c2562b35b11eb4443e8",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "a874172c5e3e3941d9ff9f9ff110ea8675784fbf3ef0fb32f2758d0051ec7b43",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/apps/src/service/commerce_hooks.rs": {
       "status": "unproved",
@@ -1500,6 +1500,11 @@
       "sha256": "9cdcfe1d37b84cf44d47deac999f4fc20119044f53b3f46a4f79ea9615b0b892",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/apps/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "75a7be060b2ba6ba29244cdf90921c4e367998074ef263a0fd2101f8b9c4cafe",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
       "sha256": "179a68785ec858d1b33313816ba69e204d8a26e13d9fffc6e8058d824fa9a3cf",
@@ -1622,8 +1627,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "72ac31eb34f4787dd883aed197678fd43a2a3debdca8f2ed0f6282ee9a90b7f0",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "0233cbd3ccaf989ca49debeded6b918f87ca87c1bb8ebb37a394b0375e95a112",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1687,8 +1692,8 @@
     },
     "components/b2b/src/service/quick_order.rs": {
       "status": "unproved",
-      "sha256": "5a8f205fd72b21dfb501af1bf3cc2daf5ac720b3269bebb88beb6460ac06a99c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "68668a8acd86c36581bb9a4f18c84cb1ec1debfc9affe9ad36b6a73eaaab52b4",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/b2b/src/service/quote_contract.rs": {
       "status": "unproved",
@@ -1792,8 +1797,8 @@
     },
     "components/b2b/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "ba240c0a768fbe0931274743fef6504312059df44a92d65f0717d28a52e5a3bd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "554b450c0d2b667c5d7c1091796c207226fa29e182e348d7116d61f7b76af8d2",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/catalog/src/domain/asset_file.rs": {
       "status": "unproved",
@@ -1967,8 +1972,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "c718c24557e25a65c2b565b380f7feeaf9b1bf3f7d2bbf4feef65cc70aca7ba2",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "0b176e406512726e7346de0b1350a896fb1204979a3e218896201ad311c93852",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -2002,8 +2007,8 @@
     },
     "components/catalog/src/service/listing.rs": {
       "status": "unproved",
-      "sha256": "9f84c73f3e0a0b04b8f91389c5995a4b5c5e687f43b81dde2aedd25403f46bfb",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "f18c5fbc7ecf9ade01d53ac0fabaf43b9d535da55f40b71591c7bd8b5166c4b8",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/catalog/src/service/media_objects.rs": {
       "status": "unproved",
@@ -2067,8 +2072,8 @@
     },
     "components/catalog/src/store/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "f7460922cf3ce95a081abbd06689b41de7e9150a56aa73c08f929184adf5998c",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "14d80f4fa31b5602e61e8afaad3627df36986023292dfa12723a3371e64664a2",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
@@ -2127,8 +2132,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "6c37f14aa8d80df391e7a35dce484925ab9cd422d8971d670fe897947c1d2bff",
-      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
+      "sha256": "a407517519fe0ba836fdba45830544fd42a7b8f3541f3c95a18845eb530304d9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -2307,8 +2312,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "ec16d4ffaf29d06a135d393994e09429d4c04fb5ceb7f6355dc59c8e206cf376",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "58bea939d0f956b0eded775402bca2c5eb61bf914829b40950fbb892b74556dc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -2357,8 +2362,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "0b3c8b26e7828c0d7c2873011502d3799a995917e29912b062f1552f306d100d",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "361c9c7ff2fabdadd51f1b9a1e1fc06754ac01e971504bd7b0ca41b879c040dc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2382,8 +2387,8 @@
     },
     "components/checkout/src/ports/payments.rs": {
       "status": "unproved",
-      "sha256": "3113f3bea54f9d76054cb3d3dba0f44d2164fc4d1259bc32fb1b3a95c8cbbcf3",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "fb6747ecfcb01efb397901522a8bf1f9ca9baf6b8221f2e8b39a3f78300288bc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/ports/policy.rs": {
       "status": "unproved",
@@ -2397,8 +2402,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "19e74d661908a3b3d70742562e93747d577141c7e3c08b345276a9cba3e5d667",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "fd8e6910666a85fb6f7a3c84062cc8c5d8c90d7dee5df01fade926c80d1250bc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2407,8 +2412,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "f2f1f1b956248e9126e7a2cedf79e2e958d791378e3d98712faeecc85abea124",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "6a5bb3c36e6357f310f9081e6afaab67a09ae9e7a9b5b7b7160a25d032e27b0a",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2427,18 +2432,18 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "a685df344da47bd0fa1fca05de510da1536f32ca1c271a2390e9744f7531decf",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "f758a55a4b68038c2398da91064d843eb9e2338f794581c143b747f50f43d684",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
-      "sha256": "1cfe25186dd0479e18995e378dcd1a26da163a1371aa79c76e4fda5dbc961e1a",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "ccd2fae800c37e69c2659a8765311b962a8fb758e6923b9d7722bdc843dd80f5",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "911638537bd710aedcfbf4a1f9971b2da788a0ea0cd4b0187b6e8f156db772d8",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "a5a8b8648460526005e5403e6712e153082d2e87a36c4b596654641a9947de60",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2492,8 +2497,8 @@
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
-      "sha256": "a1cec7b06d33677bdac5351452af0f03a8405c73fdc7295be2575d6e7e7fcf5d",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b125b4ce4141a9191b40ce535afa814eec82ea0218bf1a7d8d8079702dcc4328",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/src/store/custom_values.rs": {
       "status": "unproved",
@@ -2597,8 +2602,8 @@
     },
     "components/checkout/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "3963808a917ea29316425237c9088af90ed76928585ef2d72de2b6e4a68f5cb8",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "e6568c5f18ea409ab69f9ecdf1e5c7b18ada585a3b87d75e2690c6e2e70174bd",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/checkout/tests/properties.rs": {
       "status": "unproved",
@@ -2650,6 +2655,11 @@
       "sha256": "a93369e1b9cad3b2fde060cc22b5da18288ecbb2a01ba39a2771ab97d809e1e2",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/core/src/decision.rs": {
+      "status": "unproved",
+      "sha256": "915935614590638cecd6a35e59731e6a44056e34df6b26342f561bf2b6a3ff5d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/core/src/document.rs": {
       "status": "unproved",
       "sha256": "1b28d90f134811d7dc04f1fe8ac1111a0b2af25142da2b2ea18f1caa1d80e00f",
@@ -2682,8 +2692,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "fa0dd6e4981785e0990a7dc92925234fadd8ff240edf390e04ee52478a4d8b79",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "fe40e4c60d0e510b47b5f557319c0d6478832932efc531db73141f2544446ad1",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2724,6 +2734,11 @@
       "status": "unproved",
       "sha256": "a9ccbd63f3a5f7eed557cee4100434bcdc91ceaa7768fbdeb3dacec262377893",
       "review": "MCP safety hints derived from typed operation and app facts; admission (readOnly) unchanged; no rule claimed as proved"
+    },
+    "components/core/src/party.rs": {
+      "status": "unproved",
+      "sha256": "01908c845010e2243ba896564ebf68af6295ede23e5d52d2bd3938aab6a508cb",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
@@ -2832,8 +2847,8 @@
     },
     "components/core/src/store/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "e449f3589cd6cc253e4e06f39679e55a783ef665263d2b65788570204a9f9120",
-      "review": "Outbox retention gate returns its admission expression directly (clippy needless_bool); behaviour unchanged"
+      "sha256": "1c398d82cec3cd5345ca0d7e044e1b73bc2c364b57ea162b38b5644cf81892fa",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
@@ -2902,8 +2917,8 @@
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
-      "sha256": "52c83a8278310f15bbb1c9ca1269d52db3a80badc76e1580752af1a837020951",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "d183cfb8a58e8548d3269c343906b3dbbb1695c4e7f7dd40945356f976b43a64",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/core/src/store.rs": {
       "status": "unproved",
@@ -3307,8 +3322,8 @@
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
-      "sha256": "bfcc1acacb9f1a66234efe57c9da8f9e39cd119f2f62995d9ef1ec1a43ac6c94",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "6acbc759b67a0406aead4beadf004a7e686cd0db575159bedfe368ccf8bc1601",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/identity/src/store/handoffs.rs": {
       "status": "unproved",
@@ -3417,8 +3432,8 @@
     },
     "components/intelligence/src/domain/experiment_model.rs": {
       "status": "reviewed-binding",
-      "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "bb10f74200f82f1db9b86c6120496692483720aa75153cfd8a49b41602782e92",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
@@ -3677,8 +3692,8 @@
     },
     "components/intelligence/src/service/flow_proposals.rs": {
       "status": "unproved",
-      "sha256": "a671f0e48fbd701c8cffb8c7e7f92a9f13488bd495fa5c219c69b2a90396c835",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b893614b5b62da453ba68c74a1446c38aa444b5b90161497b8c1ea62558c9ca1",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
@@ -3792,8 +3807,8 @@
     },
     "components/intelligence/src/service/supply_proposal.rs": {
       "status": "unproved",
-      "sha256": "527bbd9bb4d978ca3ae1764e6b29ed6a8e44a7fab0f52006f2a5e71c69f52d9f",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b171fa5e952c2d5e0fbce4d5491628c6e83c5c6fe611f2b39a13d986ad5c98fa",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
@@ -3829,6 +3844,11 @@
       "status": "unproved",
       "sha256": "36f1f8065dd2134b8403e83214beda550da9dcbdf7efddd1788eba75951e81f9",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/intelligence/src/store/category_facts.rs": {
+      "status": "unproved",
+      "sha256": "d5c6e12578c8d903a10ebbb5910ce3d6b56b266106c57a8494a7fe5e03b6c723",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/store/consent.rs": {
       "status": "unproved",
@@ -3872,13 +3892,13 @@
     },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "d713f05e8b5f2d35310fe10ae986c10c54d3eec12afa40ffe013a3f76d71e0be",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
-      "sha256": "09811944d92e58c863acd900047229e56e55cf1119201428b0b6152418680e94",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b594d4949e3a967f1f33bd8ea3a4128095531a07b37c3819196585f22e9c78a0",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/store/flow_tasks.rs": {
       "status": "unproved",
@@ -3889,6 +3909,11 @@
       "status": "unproved",
       "sha256": "1a2a3da09c8e9e73d3f29a6b308488f6e682403712e187f98585d09db6ce74da",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/intelligence/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "a9280b15d912f54de3e2264ea9c50fe2ecb2565de2dc26ad3fb89b2e51b7bf34",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/store/overview.rs": {
       "status": "unproved",
@@ -3957,8 +3982,8 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "d1db7e6cf2770d07f229b3f96d3cadf0ec371656f7cc03df39afd8c3c0780554",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "dbc89b704159d3fe27e592ebe0d02513376c950a1ef3d44b8c0cccd20e19b8b3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
@@ -3969,6 +3994,11 @@
       "status": "unproved",
       "sha256": "aef073fb738f67c1e6cd2d3e73a5286602933cc1b76904bec7af4bb9c7afddef",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/inventory/src/domain/allocations.rs": {
+      "status": "unproved",
+      "sha256": "aa1a33996187d9db2ede9b94d9a89cf5216021c974498d20b48e5a2bb4e291e3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/inventory/src/domain/lines.rs": {
       "status": "reviewed-binding",
@@ -3987,8 +4017,8 @@
     },
     "components/inventory/src/domain.rs": {
       "status": "unproved",
-      "sha256": "5029fdbd31e4875de9bdc9edfd5aed456632cb1ddc7366c1d6f2e0fd9af11c1d",
-      "review": "inventory component crate created; no kernel binding changed"
+      "sha256": "b3dc029aa278eb6cecd8a23ceef2a29252d10d9d026d41ed7cb7195f9c501696",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/inventory/src/lib.rs": {
       "status": "unproved",
@@ -4010,6 +4040,11 @@
       "sha256": "12ab0b2dece10dcddd0919857237077b26088a28b6e1b08a5577a4c9e8949dd2",
       "review": "inventory component crate created; no kernel binding changed"
     },
+    "components/inventory/src/store/allocations.rs": {
+      "status": "unproved",
+      "sha256": "7e01ef80af1f12e41340e9863b1e68a8742fb3cfcec58d1cf8e9701974061332",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
       "sha256": "4d93b5ad5684b0c92c0844dd0f7fbe2809296218f355710a4361bc4fba280767",
@@ -4027,8 +4062,8 @@
     },
     "components/inventory/src/store.rs": {
       "status": "unproved",
-      "sha256": "202a3a42e204c405ec02a1492d1b7e11839ab5554de1fe74b2d8bf0c2f871f47",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "78751acce724406524508e1b05375a91fd23009c18372843ebb0b13581645c11",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/inventory/src/types/events.rs": {
       "status": "unproved",
@@ -4267,8 +4302,8 @@
     },
     "components/marketing/src/store/channels.rs": {
       "status": "unproved",
-      "sha256": "7cc79a5818d6def8d3efcabf39b89d3002af96eab7c4d45a9d262078b9c9bbfc",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "691f9133104e87b97f6f3556278e24010764a3593a428916f30f93e12a6159a3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/marketing/src/store/configuration_digest.rs": {
       "status": "unproved",
@@ -4327,8 +4362,8 @@
     },
     "components/marketing/src/store/flow_proposal_reads.rs": {
       "status": "unproved",
-      "sha256": "9405a3b4634aa872950eaa2c051e140860dc176da6644f38ffe37d5b82fa1d3d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fea12b84c98732e60a36f3eeb6d71627ce52d8fc19922a6809657b000244fae3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/marketing/src/store/flow_steps.rs": {
       "status": "unproved",
@@ -4344,6 +4379,11 @@
       "status": "unproved",
       "sha256": "81ee16e5e6a3b121eddfd592e5b6a43c878bb91d48493cd236a0aad7ab54f358",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "9aea478b7949d5fdc46e8ebbfa8279517ad9b65d85588f45c82a49a3871f90d9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -4397,8 +4437,8 @@
     },
     "components/marketing/src/store.rs": {
       "status": "unproved",
-      "sha256": "9064375ff03bd41939608061745c2e5d9f40916fc9a80f49230e2ab99e8fc7f0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8026bde0c8a242e6a1e0189366129ef11164ddee3f58fa56954cc1dd9c05f926",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/marketing/src/types/channel.rs": {
       "status": "unproved",
@@ -4430,6 +4470,11 @@
       "sha256": "40b802738a809d891d36140696f6c8f9a720d5df3fb2f4070edf414c3512add2",
       "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
+    "components/orders/src/domain/commercial_quotes.rs": {
+      "status": "unproved",
+      "sha256": "b0eaa1fd14ed6a8053b1dc2157618e2cbb8a1ac22a0e54d783ad302260b33b37",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/orders/src/domain/company_model.rs": {
       "status": "unproved",
       "sha256": "77ab58d5daf14ba39bc874fd92f4d7d2e321527ec2c237a18b381aee3a8b90aa",
@@ -4439,6 +4484,11 @@
       "status": "unproved",
       "sha256": "b5216ddba075de15426ff444939b00979b780666bf2e4f038a3724ba1b3a305d",
       "review": "Unit tests for every public domain function of the components; no production code changed"
+    },
+    "components/orders/src/domain/entitlements.rs": {
+      "status": "unproved",
+      "sha256": "81ee8e716feb53107dc7a1f815ceaa46c37dc06c663942d5e499db799ce17ae4",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
@@ -4454,6 +4504,11 @@
       "status": "unproved",
       "sha256": "0d0afcbce62206c2ce556861fbee0356fc63b06a26818e11ac95532796c9c7fc",
       "review": "Company basis and logo transport moved into the orders component, tax rule conditions into checkout; behaviour unchanged"
+    },
+    "components/orders/src/domain/obligations.rs": {
+      "status": "unproved",
+      "sha256": "700f464fbda21d04282686b3bdc7c58c985e0fec9d78fa8969db00a2be1e55c3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/domain/order_fields.rs": {
       "status": "unproved",
@@ -4495,10 +4550,20 @@
       "sha256": "a3a645f0cd0083251406107932a15d66e01c2a319a254063f0cc31573477303f",
       "review": "F23 typed views: proof bindings unchanged"
     },
+    "components/orders/src/domain/reconciliation.rs": {
+      "status": "unproved",
+      "sha256": "5ef8b574dd18a3cf427dac9d3b2abc479f92657363ce84a437f6bfd5ff110f15",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "components/orders/src/domain/rentals.rs": {
+      "status": "unproved",
+      "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1fe6bc95ca9e3c0c41435bdb5fc6103cb322dbde6067fb4316a24cbae6f0623f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "05ede531c1ebf87cbc7c850c7c481010ae2f68924c7b5fac90d6440cecf8e976",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -4580,6 +4645,16 @@
       "sha256": "f0cbf97ee73d183f7bf06741b3d1f6c0fc137f749f62594e09cc3825031264e0",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/orders/src/store/commerce_models.rs": {
+      "status": "unproved",
+      "sha256": "1b5f58ae0082fac04674dafd76db47a7fb7cded9571cc645384292c473a4a70c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "components/orders/src/store/commercial_quotes.rs": {
+      "status": "unproved",
+      "sha256": "2f32a62b911527532d63f2be17b79bbb1616f8b98ee20aa1cc5f80fadff664ea",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
       "sha256": "4f3765651e94908de0f61897927f0a2031c4f21c8ea342a9c3760f33dbdb07f0",
@@ -4637,8 +4712,8 @@
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
-      "sha256": "b5ebb224d62441f70bacfffd86a55c4e4b67905578bf9908e64c21aa2249cd2f",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "09f2960a39783935057c3c63c9a094c3db7a61328297613d479ad056a5db2ba8",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
@@ -4657,8 +4732,13 @@
     },
     "components/orders/src/store/product_demand.rs": {
       "status": "unproved",
-      "sha256": "f25b2217b3e595d4e1240ecea1a9c279786ec294ff167eb203efa46b7b45fd42",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "7576b745823474efe85770bee950889431a346d0447b73ce1a6a14ff9a9c45a5",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "components/orders/src/store/provider_pins.rs": {
+      "status": "unproved",
+      "sha256": "1cb622d2a5fe618d56cc602b7321cf6806646e15e02c6d10b7ebe04b39611d9f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/store/receipts.rs": {
       "status": "unproved",
@@ -4672,8 +4752,8 @@
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "7d184b3310a85d22a42d9e331c57fbcaf28727975e5e9084ac9435460f725441",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ce182432c0b83b99ba829489dfee99e293d9ba5dbfdf51e036dc37dd86e84009",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/store/report_orders.rs": {
       "status": "unproved",
@@ -4702,8 +4782,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "64fe43b076b9a4f324fc2b03b4cd9c8023fee7726ec29bdd62d1bc118adeb1fd",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "04937147627509b8629b3dd5e428ab095109e031d313692c6833e539b04004a7",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -4812,8 +4892,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "c79ca5811459aef0ffd2b462e7d0a9807a3bb06f322f64e3db82da998fa87ca4",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "a5bc274677f985862ba2f2effcbf1c642b9a0daa2a5114e6810b7c5d9873428c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -4852,8 +4932,8 @@
     },
     "components/payments/src/domain/settlements.rs": {
       "status": "unproved",
-      "sha256": "528a436e4ac2b2e55077eb743d6f572d35536c56746b49891e16a2a25e7b4431",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c29f5db76c55e5bfb76d318815fb1115df6f81965fe327f9566f98dc0ee232eb",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/payments/src/domain/state.rs": {
       "status": "reviewed-binding",
@@ -4862,8 +4942,8 @@
     },
     "components/payments/src/domain/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "2b75cb125a87ddaa4486f97853780065bd44f42e1d8183a549e705eda142ea54",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "a6ea50369fe958596ff44ddd06bc9ebd4a8fbe41546840b4f28bef304d4ef054",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/payments/src/domain.rs": {
       "status": "unproved",
@@ -5047,8 +5127,8 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "ce4bcac3e6b5854511aa6ebb9e1df4bc06f6334ae8251517c1afbed79f2a020e",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "edf29520ef02917b664368614278162528cfa1f50b977838bf7508feaf88d8e5",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5090,6 +5170,11 @@
       "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
       "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
+    "components/payments/src/store/settlement_splits.rs": {
+      "status": "unproved",
+      "sha256": "5c11423be11a5d6824b70d66a03ff48537d0f6b1edb66c5f4d0471ad303a56e0",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
       "sha256": "23e16095aad2495a90c683b93607d682bcacbf3fcad967276dc0b10f43430d2f",
@@ -5107,8 +5192,8 @@
     },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "d923f75ae2565702f2641edc6cd9b73839b4beb6d63c6cebe469b160aef85a5b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "a4daf916fa201088bb0e25124cbcee1e52884775e9116335c98c50fb864f4fd9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/payments/src/types/agent_payments.rs": {
       "status": "unproved",
@@ -5232,8 +5317,8 @@
     },
     "components/pos/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "8d69b5f7bfb282e92127eca42e7980619e378844b7d45b08c5374aa933a11dc0",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "ac870ce40806dda7293f5089c91951eb1b93a9af29cac33fa296dc8357b9b418",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/examples/customer_contract.rs": {
       "status": "unproved",
@@ -5247,8 +5332,8 @@
     },
     "components/pricing/src/domain/cart.rs": {
       "status": "unproved",
-      "sha256": "967754486c3b3e6c8254581d9f3851e7e42d231b5e8d4dc04d699ba6299c2795",
-      "review": "Moved the unchanged persisted Item/Cart schema into Commerce with typed host context parameters. Native aliases bind the original POS, B2B, App and Checkout types; StoredCart retains tenant/token/status and hydration. Seventeen Commerce tests, native handoff/review, all four App quote hooks, POS, B2B and B2B UCP passed with PostgreSQL. Legacy defaults and malformed context rejection passed. No new mathematical claim."
+      "sha256": "0a4a094f342eb5b1532fea7a94537702a86b3cc8a7f7e3bccf5cf7330d4609d3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/src/domain/catalog.rs": {
       "status": "unproved",
@@ -5300,15 +5385,30 @@
       "sha256": "28433f6a9c86207623fa4c69625725da33982e33d2dfa5b6e2c8e812891277b1",
       "review": "Moved paid external order DTO and reconciliation without changing original field order, bounds, errors, or verified kernel predicates. Native still owns admission and the legacy display projection. Shared Commerce unit tests and exchange contract guard pass."
     },
+    "components/pricing/src/domain/metering.rs": {
+      "status": "unproved",
+      "sha256": "ac395fbddd2ee6a5c1ab03c3d80e7021d6c2afd2094caae23523778f99d76f4d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/pricing/src/domain/money.rs": {
       "status": "reviewed-binding",
       "sha256": "5dc567d30f66d88856d09b0ce59c853c5c50cd6dfbf6472e50b21a98b48120e4",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/pricing/src/domain/offer.rs": {
+      "status": "unproved",
+      "sha256": "81e10f0963cd48750078a8f0bb88cddf8071f097aaaf1b38e39edc7f7009592f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/pricing/src/domain/pricing.rs": {
       "status": "reviewed-binding",
       "sha256": "e1011fa5fc15d7f3eafd3fb68e908024b159d1b70c26d5db42260903da492a14",
       "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+    },
+    "components/pricing/src/domain/provenance.rs": {
+      "status": "unproved",
+      "sha256": "79f096b4a601442e1e73aba3e98b342bdcb02555101fb86a79cfc446392ce69c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/src/domain/quote.rs": {
       "status": "reviewed-binding",
@@ -5322,8 +5422,8 @@
     },
     "components/pricing/src/domain.rs": {
       "status": "unproved",
-      "sha256": "0d0689aad772ae184da50f7387089c590b4907ab44361f740888e6dab65f458f",
-      "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+      "sha256": "37406570273a8f22a90041bca4b14580a1397ab154438556e8119847acab09ea",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/src/http/currencies.rs": {
       "status": "unproved",
@@ -5342,8 +5442,8 @@
     },
     "components/pricing/src/lib.rs": {
       "status": "unproved",
-      "sha256": "af08bcd27ed505ea07b8461bb9add03189ccfa9d6c2723d193659fb770f3787f",
-      "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+      "sha256": "c2590026ea38235d3d6fe280893c77a2c3d2e8e6f67b55f4ec2d01020b7efe6b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/src/ports.rs": {
       "status": "unproved",
@@ -5400,6 +5500,11 @@
       "sha256": "87a1420ad76546220840e514dd07b681aa0fc8469790364d88d3386a93c46090",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/pricing/src/store/metering.rs": {
+      "status": "unproved",
+      "sha256": "a1caf4367af1df3d02d9758a51aa91716f3373e43b6f1999b840908c36872914",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
       "sha256": "7c759bcb11cca982a0cfb65ba1679fd6c1a0caa37f2622bf50474eebd46631f0",
@@ -5407,8 +5512,8 @@
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
-      "sha256": "f6a6557a775f9e655625831821b335b133e0e2c77056fd0c92a6ad13bb818344",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8aad385d78065e2d12bc56fe92d2b7a2932073a499a01c45d181a4a87fd07819",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/pricing/src/types/currency.rs": {
       "status": "reviewed-binding",
@@ -5527,8 +5632,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "a4efa9f512763834d75765e8906c43869c944a0b6d34aeb5aca6912998b4eff7",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "83a42a1c6dfb8d79f5f37d62dcbafa6f25b03a1f26e2e660ee29e0b7369585a0",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -5732,8 +5837,8 @@
     },
     "components/shop/src/store/operator_control.rs": {
       "status": "unproved",
-      "sha256": "7390e0b06cf4a427c6d963b32b5e932ce3b1c45e7c6bbaa946e8cafd5c618af1",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "2024b22369c80dda7d3d0391085405bd1f06e3ae430d22d0833cc9865bfb3a72",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/shop/src/store/operator_metrics.rs": {
       "status": "unproved",
@@ -5827,8 +5932,8 @@
     },
     "components/shop/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "9f3034b866164ff90845564631e2f6f623bc51f4f3d81eb053d21f026c2f4089",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "8d4ade33b628f4e0ebbaf8c1b7ef93e7412b8ebf4e0f0670cf97fee79ef45644",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
@@ -6127,13 +6232,13 @@
     },
     "components/studio/src/service/work_execution.rs": {
       "status": "unproved",
-      "sha256": "9ea54e452f268bf1aa42188d02252bac8e3c0118d769b0c43edc48be6d9d4ea1",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a92477c4280369bce3d0eac8cbee6afb0e2593dedf97c7324c1534a7875ad092",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
-      "sha256": "cfd6217956bd034e3926c18ed29ca9d4650d99513948849666e48dbb3d024920",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c769399a2d2550522c687348c4423cae0bcfb95f9611d2871ae277f93ae9e37a",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
@@ -6159,6 +6264,11 @@
       "status": "unproved",
       "sha256": "dcb374090b8c1cca19c7aecca29e570228a78b17203c0f64e2348b7eaa742d00",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/studio/src/store/experiences.rs": {
+      "status": "unproved",
+      "sha256": "65425509a8768d84ca1a9e1c302b223a7a4107294b30d12921aebf78b0ae0042",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6267,18 +6377,23 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "6b64197cc6a7ac364f93d1567765c7e208f929de9914100df766d44901092e33",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "5fa63f06f17f18bbb9db9a50735a10c31f47bdff323e5cb7127c5002a6fa8320",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
       "sha256": "071676252f4cad936e205348167fc2d87b2f4e068baf654223ca64d7257ca48d",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/studio/src/types/experiences.rs": {
+      "status": "unproved",
+      "sha256": "1a6a65a0e6294157db38fa6b79b5b105f80b071fa43a946813361ef171c1c294",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/studio/src/types.rs": {
       "status": "unproved",
-      "sha256": "d8d53ccf08fb0d4127d94b6bd9a8eb3e1b114642007b19bce50633ce8ce4abbb",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "16ff8c77ef6734b1f3fa1f6289ed3c906cb359babd267519ca64ce8aa2c85d91",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/apps/src/component_runtime.rs": {
       "status": "unproved",
@@ -6462,48 +6577,133 @@
     },
     "crates/flow-graph/src/tests.rs": {
       "status": "unproved",
-      "sha256": "80bb92eb6b3f24b6e5c931983de792a72aa449446ef1cc7f55cd84eee9c5d3da",
-      "review": "Reviewed the shared borrowed Flow directives and native adapter. The old saved graph, validation ordering, cursor identity, permission checks, delay metadata, receipts and effects are preserved. The native regression covers exact unknown cursor rejection and separately restarted worker continuation."
+      "sha256": "426d37c1d62ed0c0cc6452944d18c02057829c99d0c2fcf9ee3100a3cefc890f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/geography/src/lib.rs": {
       "status": "unproved",
       "sha256": "4dd324b463ff9d109322eb9ed80aedde54e6765372b5868cc996c08046c66899",
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
+    "crates/host/build.rs": {
+      "status": "unproved",
+      "sha256": "4a481968dfeab6ec347d265645d1a8c37a04ec8c776e135fc3ce224fe5875d74",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/agent_surface.rs": {
+      "status": "unproved",
+      "sha256": "5e1dad3f0f0968b0a859998f2502e7efab0c7fbebdc22335e1327b70841b8519",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/agreement.rs": {
+      "status": "unproved",
+      "sha256": "c662b20789d1efe175a1b5a38b6da290536141226851e2aa9c1de91ef2a045d5",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/autonomous.rs": {
+      "status": "unproved",
+      "sha256": "b974ad19af8cb57310ede90368deb9c895080796cfd50236329bdf5904ca6d07",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/composition.rs": {
+      "status": "unproved",
+      "sha256": "961e3ed3500b6189c114fc8a87aeec23844ba2afdbeb26d18a8e4a7feaafe22b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/design_system.rs": {
+      "status": "unproved",
+      "sha256": "eaa574db2da0e5d73715695ca69be49e7075b00d36389da38dc5b439457cb243",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "crates/host/src/edit.rs": {
       "status": "unproved",
-      "sha256": "73666c3d39cc56660b91c515d034c6d134be0dbdd01aa2127c3bdb40746df23a",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "d25d3276b004c59c28c572884a6e7c3013341ead2c1c6db32392ec6cf56f2d20",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/extensions.rs": {
+      "status": "unproved",
+      "sha256": "811e034d72d5d883abf356e212aa0de416756e37302fa8ab6bad6c8a788c8244",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "02e3f3c9f393a2b09a45c48b74ee9c1f459b2f57be28659516e31280afc31daf",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "6145ec279395b6ee6f04febc6e19e389023b697fbade8153c429448b99bc6f54",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/lifecycle.rs": {
+      "status": "unproved",
+      "sha256": "5b4c11f8eb160d86aaee76bc93e353afdceae82a9642c7dd61384cb25536afc4",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/host/src/local/tests.rs": {
       "status": "unproved",
-      "sha256": "dda007b849c71de2ad7e803811f175d4e5d11148dfdfb880aa9028702585dd2c",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "5adb5f0b1fcba02fdd74150bdc86a291baa11078bf5a3243c8c3fd261387b061",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/host/src/local.rs": {
       "status": "unproved",
-      "sha256": "9e29e3ff2066475bd7b70444e97853e673313e2837623d328904237ed37880a9",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "6aa8c3a8ff5f7539189f7a0ce3ec027717e03a3511d91993021474267093baf3",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/host/src/main.rs": {
       "status": "unproved",
       "sha256": "b7cf55abf5676225fa7a629c58b6ff8fcc40ce08fda9b582e40ad124ffe26ff5",
       "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
+    "crates/host/src/module.rs": {
+      "status": "unproved",
+      "sha256": "c7baddf25cb6bb0e3c39c1e4a04943f99a1560d613e53ec15c261016aa35a8ef",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/operations/evidence.rs": {
+      "status": "unproved",
+      "sha256": "968d1a325d27a295c7442d3aaa2ea5e22d4ece5b514e44f570b5feae770d10f9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/operations.rs": {
+      "status": "unproved",
+      "sha256": "57ca484f3f1f57782794f25e36fdba1102c0336c82e87c498641858fdab7ce21",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "crates/host/src/plan.rs": {
       "status": "unproved",
-      "sha256": "1a87c40f798be160dbe83ee19156042b9c70493c6be0a1c85ffcc7e6eda807e4",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "2b5dcc1bd9752e1c40c8e245b0565e33b0ede210373b040bc4350242f08f6bb7",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "d96cabc925290ce44af3716ffba69d5d9b589e90cac9be7e10f54bc26d564570",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "1a64cc603cf09cde2893505f0607aec5d8b37ac292359448e0f6153aa1e3ca2b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/profile.rs": {
+      "status": "unproved",
+      "sha256": "d139038934a9033f830da3639ee0279e9dc12f477d0105d4be4800fbc1624994",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/registry.rs": {
+      "status": "unproved",
+      "sha256": "792da199f84317865326f22e298b3d0438de50736d18018486977d45a1c857c8",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/surface_channels.rs": {
+      "status": "unproved",
+      "sha256": "cdeb90907ba3f78e2ffa8d05ac040d9d0c59bef0846c6412f00e9a7dfc57e014",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/tasks/bindings.rs": {
+      "status": "unproved",
+      "sha256": "beafb4eade13154c0d45a3f372063beb0f65880996738f9b3bcff064c5ef9561",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/tasks.rs": {
+      "status": "unproved",
+      "sha256": "26a5259e76b38c9907c96ad80f5d99ac47b509cbedd278ee53a97c908a844582",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "crates/host/src/templates.rs": {
+      "status": "unproved",
+      "sha256": "e99baa49ca1c0fa110ee898c07de6a9ed0fed5475c4945bf5b04235f4164cf43",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -8512,8 +8712,8 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "e85ac71323de5deeee0526a46791aed515065b2dfbf0234f8cb1dbbf22dc1bc1",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "73172d1aa9789d4f0364f42488e8a7024e9db5415c37a1644d1c2c94895fd4de",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/acp/session.rs": {
       "status": "unproved",
@@ -8602,8 +8802,8 @@
     },
     "src/agent_runs/worker.rs": {
       "status": "unproved",
-      "sha256": "04068a7a4975a9e1dcf002a91a3aa3a6cb59fd94992ebd0a18b4a8e49f6513b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "06c63548fcbf028495305c90a231e530de658defb29d65b0dff020bd0892f0bc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/agent_runs.rs": {
       "status": "unproved",
@@ -8622,8 +8822,8 @@
     },
     "src/api_v1/replay.rs": {
       "status": "unproved",
-      "sha256": "e18ec56f091b025c621db39c2812f9124cfe3ba4b8c6b71d09d3b06f2d3d7fce",
-      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+      "sha256": "4e3c8897ec828df8d57b1c5b4e1f8d279f7d62093db6ffcf1c8b07471b38c083",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/api_v1/request.rs": {
       "status": "unproved",
@@ -8952,8 +9152,8 @@
     },
     "src/auth/broker.rs": {
       "status": "unproved",
-      "sha256": "d17ccaea2b9e03dc4d2198d40005361f9d0d0b5e144fcfda90ac39233e88e1ef",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fa29d631b23309856076e8e5b6f8428657fa132035d5528788258c91d2c2116e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/auth/broker_credentials.rs": {
       "status": "unproved",
@@ -9027,8 +9227,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "c135a6855ed02e55961992361b833f4012d43fc2d420dfb53d626c53b78ba467",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "6a6fe90212d0b776cade6c8f842136bcc297a1ac5dfec9955a0b84883ed09f64",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -9042,8 +9242,8 @@
     },
     "src/auth/provision.rs": {
       "status": "unproved",
-      "sha256": "c1fc5d5cf31b118c4203217321151abc057d37d5a07edce4d8b5f6097ffe003e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "980d0b847da05de34cede955f5c4cbd9f188c2e9e4f607a5dd2acd8e213f887f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/auth/recovery_entry.rs": {
       "status": "unproved",
@@ -9052,8 +9252,8 @@
     },
     "src/auth/registration.rs": {
       "status": "unproved",
-      "sha256": "48049679502284a76169dc5ae0cbc0b30c56a9af8af3b043f808a026862d8e36",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "07d060a3d0bd844fd6539bd445fc0e635b046dd9c24ad3063b8b55d0408307ec",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/auth/roles.rs": {
       "status": "unproved",
@@ -9162,8 +9362,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "6aa2d620964126c73d38fd0ec9f0b24a631683131a98b31b8072e704f2e8c7ce",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "229d8954fdcb45d92a108178c9f90358464c6b75b94b913d505814921f97f7bd",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9177,8 +9377,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "239105aed450fae54c61d0f51f73aca640b2e01bb79958aa637012dc59dc536e",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "a903b16a0ae7e850d8c90759598332953d886834f331fa953acb157ee415eaa4",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9187,38 +9387,38 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "fd0af92ec2bea18a297d0a7fbbb3aae113139debc7e65c69bccdaef81fc828bf",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "3dbc476b9debe7db6042545d238659366880913eef81a2b2fa94ed5794117d97",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "737aeba4bc4e5f3efe9fb88f4295c8667119c0890a64667b1d49b92995de5667",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "9306c2a81b4154895c316273157c66c3249e79b2c2d5992faf124064494222bc",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "488018dd340bab9bb34e4157c58bebdcf723a141fa2d8e8b0b295d96b74f8a2c",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "7ef74b1c3c96c13f0955f1ec7453d02fe596dba3d17e94052155a0dd430a08bb",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "2c74ab6055720312d77ef88fb8b56497f1801bb699a34484157f2907a3613659",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "700f1a69a10679167493eaaa97727946f0b77a76586e7d38713523b8970fcc20",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "1a1b8b976a53ce37c53384a9d312e95d7852b63be227926f6f64929d257ecd5b",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "d70ae7e484c2d690e1cae1bda749c2bc296c80026f59c14844520bc2b873ce76",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "3dec0b39eb6104b66debb0a1c5d333e5036c8ab06eaff1303d1c787cc4a955f8",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "467e1e24f45e6a3dd2b722dee7e95a5778b194cd6ee34d16c0b6ebfbf9eb2c2c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "dfda0fb1f50d259502b6b1a93d81cb387eba4640ff754dc05fbded450e7b2001",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "835a7ec59c81ca231c2e2e9ce16287cbfa71fa78fd2598713a14d7c9a0f36fd2",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9237,13 +9437,13 @@
     },
     "src/cart_price.rs": {
       "status": "unproved",
-      "sha256": "f3c630e0829e4c60c79eb9a71cce19bda7224e17d14f83efc38afaa491accee9",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "a0cd8a61c4c4d756fc9af31bb5a0a7676a173b9ae573ba2604c7e2ab95e91f7c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/cart_routes.rs": {
       "status": "unproved",
-      "sha256": "347ae6067d67f8e68850c516c5c155117ddeb0d3423184db780f553472b14bbd",
-      "review": "F31 typed server capability inputs: proof bindings unchanged"
+      "sha256": "b21d693b0bde7dd9dc5c597f39d83cdfeaff57df4b32651017bd91aacf6cca8b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/cart_storage.rs": {
       "status": "unproved",
@@ -9262,8 +9462,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "0f446cc466e8235a0f77a736589b700054272f295d3674ecc8d7306b1c338197",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "6ef5974e2885ea8be2c033705e564e9b3d47e18f429ce6dff1730caa7c5d2853",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -9302,8 +9502,8 @@
     },
     "src/checkout/purchase.rs": {
       "status": "unproved",
-      "sha256": "8879c7c491354db97bff7d049e971da68f6353847c4d4fb9e416ee3b3efd191e",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "248904767dad52ef2c61dbb4f312fa89d1acb10412c0dc83b38ddf88a8e1d552",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
@@ -9417,8 +9617,8 @@
     },
     "src/commerce/catalog_ports.rs": {
       "status": "unproved",
-      "sha256": "24f824a70f4c373f08790d80d21d50dd9eddccf7fef3c2c375db7c5602152a2e",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "2d2faa93359c68d8073bb57783d30541c8ec54ea8a2072c74e689e7b42a9e086",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/commerce/configuration.rs": {
       "status": "unproved",
@@ -9557,8 +9757,8 @@
     },
     "src/currencies/jobs.rs": {
       "status": "unproved",
-      "sha256": "6b44c13cb91ee8d8a613128af5fc9b6b6c6546f8b8e6d0cda57d7121b04d0d81",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "5f757046c3e3f5e657468b9c40e29d84069b35cb0d742cfb5e1e93b9ef87cf54",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/currencies/mod.rs": {
       "status": "unproved",
@@ -9782,13 +9982,13 @@
     },
     "src/localization.rs": {
       "status": "unproved",
-      "sha256": "d42a4ae6bdce59f5c92351433558173660ffc015d8a2cfdaaf3b0b3b1af4bfa1",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "826b2f7a22fabe5388104a8149ea313d1bf14bfce491d9e2d73fd16a51873bf9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "0d3295518b2449ad6d5360d7c55ae10b540ccd426bb09db65163087b4ea5a4c4",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "a140e77115740bd357dda8f76b48d0bc15478a6ad0e2a58b74c25a5a3d02ae30",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9940,20 +10140,100 @@
       "sha256": "2d087435b8214775d438616d199c10920f2c76f590e87d0ed673a9bc05f33d99",
       "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
+    "src/migrations/modules.rs": {
+      "status": "unproved",
+      "sha256": "5f36c56275e1fa29c19c4013c2e1ace4ce300724c82ffabec6de0e585be00d6b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "3bb879e1729a9235e929d78190443912edb0c026e0f97234d8ecc58258caf328",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "5fe02e760e24925d2339c7a633e195c906b4844f6bf4f6d212c2e7794e5bf5fa",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
-      "sha256": "01b883fea8f223329966d8217a52f8c10e6e6707c5c1f35921c9fb3954d415b9",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "cc57ff5b3a7d82088cae72eb3a30283a4e6afe17ada91220b572c9c9320ba121",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "1e97e5277e1de64f480ceb6298929124466426ebe0d929d40a35c878b7f3e322",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/agreements.rs": {
+      "status": "unproved",
+      "sha256": "52307bee8497a32ef878aa16c91d2c41c15fac3c627198983526306b5303288a",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/bindings.rs": {
+      "status": "unproved",
+      "sha256": "9fde2e60f8dfc016b407fe0b2f96c7cf5a5903d38a7847425410892fac6352fa",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/capacity.rs": {
+      "status": "unproved",
+      "sha256": "389dfe14b561508f10ac9d34b30c5b4e4ac5d8e47a3941b6441d86b9daddd5ed",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/entitlements.rs": {
+      "status": "unproved",
+      "sha256": "a7861ee79653293ff9ac0f769ce4b895af272c3238e4bb4316f17a1cc8c5387d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/experiences.rs": {
+      "status": "unproved",
+      "sha256": "e29a4e46f7f752237f85767b8511c1469716bf27a8a49a7811e342e8866ab2f8",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/fulfilment.rs": {
+      "status": "unproved",
+      "sha256": "2bc4b962c039cd0eeaf67b1459e216d20c8c641fa7772ca5ca8172891be8e07c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/handover.rs": {
+      "status": "unproved",
+      "sha256": "6544e70b48656107c43e91e9999148223a63e562a1c60bce15dd6a98ad041f4c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/metering.rs": {
+      "status": "unproved",
+      "sha256": "9872f6d3f3eb65facecc9f1368a946d25f6a7c4c1e2b24415c19d8b106d1b71d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/offers.rs": {
+      "status": "unproved",
+      "sha256": "49cc6494547cfae8204fe608c4f052e28c6a65fdbc0c24dd39fea69f20dd8bd8",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/rentals.rs": {
+      "status": "unproved",
+      "sha256": "2c881aa88be272dba01c8f48438dc6fa5c90e01ce5a44936846c21bb06a2e04c",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/settlement.rs": {
+      "status": "unproved",
+      "sha256": "e521473257821dde3f7267cff4df5103f348f4b51609e2e9b26557245715e368",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/status.rs": {
+      "status": "unproved",
+      "sha256": "ff99467a22f42d0f780aa87d0ad947ed827c32b93f8d1426a255da02c8b11801",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/surfaces.rs": {
+      "status": "unproved",
+      "sha256": "54a6fcea1725383c0a2c90a85769c56e87451c60eed6244ee89bba6f08e8e89a",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce/task_dispatch.rs": {
+      "status": "unproved",
+      "sha256": "a74fe9b087f05c38779c7d350d8f2b401d934199aa0be29d5e5f533503d1c8c5",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/modular_commerce.rs": {
+      "status": "unproved",
+      "sha256": "c9347430e3e468d3947e841f025af6503efe98e51f1a6f7d7878ffa27654d66b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10092,8 +10372,8 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "3e2dfb2270c3314ffa0595b6235a859af6026d337e2d9140e117cb47d2538954",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "5e371390f27116f0c14ebd88101cb461ea80fa65f9c83fc37dd1b9dffe2abc8e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/outbox.rs": {
       "status": "unproved",
@@ -10277,8 +10557,8 @@
     },
     "src/platform/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "c344b3736795f74da56ab9b118a55f5101ef06a4d66763e711f1c65de2592db5",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "9045e040aae2e3be304a7c452d313951c58e41171d8ce1a8e1e4cb576704b72e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/platform/cache.rs": {
       "status": "unproved",
@@ -10322,8 +10602,8 @@
     },
     "src/platform/provision.rs": {
       "status": "unproved",
-      "sha256": "4e0e0981c49e572927d4e1c3efe4d3e090490949441bd76d0eaf6c44b3ddc44a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0cc2a750a10250e00d69266ec7de3400bd2e7cdb1e8a954dcbd3b33f3bcea38e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/platform/quality.rs": {
       "status": "unproved",
@@ -10382,18 +10662,18 @@
     },
     "src/ports/catalog.rs": {
       "status": "unproved",
-      "sha256": "9573d26d1f5d2f34460e54807539c9224cf9310568dccf63edad6baf888955e3",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "c52399f43dfac25dab9dda2d88b2dfab7943a5bd1052f78d36ae0760dd7fd193",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "ea794f64905f9eca34c264de9c85c2a5c5a849e7c1878741f3ffa6cdef1f40ae",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "f32816bb44ec3cdde14a52a3514d9dc9a725b8d68f3ef9a79bd77137bd9c6361",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
-      "sha256": "37c7e88a263ba81267d39a14ed4e7747c8274492712b1b17debf0e23b1845d5b",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "67a1e64e182ac3d2e5e70445d7a663fc45963cc0ace242fe53b6d14cbd486a3f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -10407,8 +10687,8 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "8ed7bf859f67f91e95b8d9893e8033cb70255bf6a328e7866f707cc72b9effec",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "d3bd1943fd9f879585dd5b6cecce02a445125d18a24959c2c58f2502a7230186",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
@@ -10432,8 +10712,8 @@
     },
     "src/ports/purchase_payments.rs": {
       "status": "unproved",
-      "sha256": "705e28a88fff3d4d399976ff9d4055c11d7891dc1f51bb49914c0abe79208f62",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "d1a72e9888a98bcdfcb1447d603cf400d2a8cfc5838aa2144d1512f1aafe57de",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ports/shipping.rs": {
       "status": "unproved",
@@ -10447,8 +10727,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "12c1442e2ada5625c78d257cc67a1ccc3db4d5978ca1d8cc63c36fbc5490fd0a",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "4eb491b6d9b108115df6d56babd0d4b51a6338078e5687f7e13afda2b3c830f9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -10467,8 +10747,8 @@
     },
     "src/pos/mod.rs": {
       "status": "unproved",
-      "sha256": "a3ab7716dfe4d767bda575b793608e18ac1e5ca0ecfa609ed37ca5f58993b3a9",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "7c4303d4712c4eb6d6b6735e5046dd3cc96296304464efe39898a075e21fbe6d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
@@ -10487,18 +10767,23 @@
     },
     "src/project/installed.rs": {
       "status": "unproved",
-      "sha256": "6372dc1e622d992df1369ed2b4f0ae9deb55fcaa6bb6dd065c9cc3d2bfe60df9",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "d63a3145d1bb02bdf3c3c2fe6effced3fb01b15f7ca32d4d2dfae33fcfef864b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "df877a03e9fad75b18e7571c0633e3db41b94fc9f31ec681a302785188f3dc33",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "348f91f0f807b7ef9dca8f1a796574c1da07b2dd74cd614f25880c5d1c5de3c0",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/project/schema.rs": {
       "status": "unproved",
-      "sha256": "b016f0c832e0b5a3a3d3a0b5baf4f79832eef6bee69a180e9c7579bae9b159a4",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "b029a20d52d13d3e8e812a6b553290ce7c5a6ee31aac8c4aba438e3be3ff9b23",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "src/project/wasm.rs": {
+      "status": "unproved",
+      "sha256": "5e120f0eb1afaa880bafcdc71463a80e4b9058334d223353f09c29535d0df796",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/project/web.rs": {
       "status": "unproved",
@@ -10507,8 +10792,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "536e92f934481c20285a3da5542e3e62a5fd722acbe00eb871f6883900178e1b",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "741c97be79f6a60ab208072b775203225786d7fa288622b175fb0243067cb72d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10532,8 +10817,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "37dc660f10491ff723992c3d47483c9956f40e571aaba6649f5a334ac8323fec",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "e7f5f8cfde73552abc300beb5b486292e8ba7a97564b67d8fa04a174c04e1873",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10597,8 +10882,8 @@
     },
     "src/store/process.rs": {
       "status": "unproved",
-      "sha256": "f4c8ac7e812ae105b461414c30266de04b1a905cbb88edd88f373a95dc8e21bd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2fbbea9c80b6e0f57c681b0e2bf95950eaa437fe2bf1952aea391b3d4618791e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/store/provision.rs": {
       "status": "unproved",
@@ -10707,8 +10992,8 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "4f032f53703313a7e5c01172102358ad565de597bba335834659f8a0173b64e3",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "b52a6664f5ca80e240f0f57b72bf0bc1844e140231a0daf368de171de487aa24",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
@@ -10737,13 +11022,13 @@
     },
     "src/workers/app_lane.rs": {
       "status": "unproved",
-      "sha256": "2101901bd0fb7331a4c5916d58a32fbf43bc57fd0958e0e253f183e0ec9a646a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "e5e888d36072958059f9d256d22888aa91db2c7d0a8b02c3cfeb143612b0557d",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "7403178f89ad5ec102bdc0bb2a20312cc00720a2d173b27b6b4b943b99ed8127",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "c9bfd88b7f31f378fce825c460c0285863bfa4d86f4b3e3b27057bedf05b2077",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     }
   },
   "inputs": {
@@ -10752,8 +11037,8 @@
       "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "Cargo.lock": {
-      "sha256": "e95751bf8f7f6bb174489e662923604259faabd88d738523de37ac3b4aba1013",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "fe705f75593e2105166ce63ee4448ea38c70245f683f5309e5d5d61d07370e63",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "Cargo.toml": {
       "sha256": "4e096bb25d6c25ec86a73b8345d2efdba9ef014f7b0571c6f7a523fafe0480ff",
@@ -10871,6 +11156,10 @@
       "sha256": "eeb0bc2262e05cfcf8f5ea7dd91dd522d28cd7289dd4cc6d307d6f73cbe48507",
       "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
+    "components/core/migrations/0023-conditional-scope-grants.sql": {
+      "sha256": "242884ae49d871121c0f12b406b2f3a739c09c6402bb8cbacf48a87627425f77",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10911,6 +11200,10 @@
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/inventory/migrations/0017-capacity-allocations.sql": {
+      "sha256": "ca10f43957a5615e926e15c6b91edac361be1f4a81b87dc91f5fe6db25b95f0e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10935,6 +11228,14 @@
       "sha256": "93091803c9176dd741b4c0a3a9618a5457bed37d3d3e4a54fe8232a8e375567c",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/orders/migrations/0018-agreements-entitlements-rentals.sql": {
+      "sha256": "bbceb89249c751794b23a8e59d6fafa3e0ebdc589c534142f286a15b3f156ab1",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "components/orders/migrations/0020-commercial-quotes.sql": {
+      "sha256": "2f45357e3f97b029f33b62fe6743ba69c5eb8dcf717a84892f21775c41cb537e",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10951,9 +11252,21 @@
       "sha256": "ba721a92b018c3799f5e30f6c1e48c4e4261bd66dc08afab9a3fa9d572c07b8a",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/payments/migrations/0019-settlement-splits.sql": {
+      "sha256": "39fcb696e061cf5fbf8e55169b478545490a9e1c855c42ed6e6800402febac81",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/pricing/migrations/0016-usage-metering.sql": {
+      "sha256": "c03c270fcdcb0c0f9c8fa3d339d5403383736ae877645b5605b8b370896cdd8f",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
+    "components/pricing/migrations/0022-immutable-ratings.sql": {
+      "sha256": "c76f30fec684afa467cb74d1a549a618560a8d4c7d668c59dc6109a6b1d9c5cd",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components/shop/migrations/0001-baseline.sql": {
       "sha256": "b9130a35ddc6c7743725812ecbdd4a65994ed9b60401a4d0f9104c5d017e5e16",
@@ -10975,9 +11288,13 @@
       "sha256": "74c48f2de830f324f9e426218c9f145b30a00c6deb1bd3bb6696b8bc4830803f",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/studio/migrations/0021-experiences.sql": {
+      "sha256": "79ff04df96225c11a9b6144c3dd58f4cf270b25a084c4ccfcc4fa000e07d8f16",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+    },
     "components.json": {
-      "sha256": "11df151673486b6693df3da21f597d45861be3933feeef8494d54003d417c286",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "b967d9fb4a8e0df5786c02c43d50030f9d8c07988392371b73438389ed9214f6",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11128,8 +11445,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "11c0aeb45bed774ae28ae8507a40f4160d68381da2172417069b85da832993a4",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "db481cb325fa79439c05c37866b0f05d72250ae4a66da97db1322ca341868f17",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11144,8 +11461,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "8f6856327dd7fc1b516fa28547fc584b916deced0d58508d9c5e0221089f01b1",
-      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "a937d29b60973bb00de3961fb3672f131e7c8e54722de59c3edf6285c93496df",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -11220,12 +11537,12 @@
       "review": "Reviewed international configuration, destination tax predicates and native bindings; targeted PostgreSQL international/catalog cases plus Rust tests pass. Translation fixtures verify restart, provider rejection, tenant permissions and revision conflicts. Config/product/apply share row locks. Additive schema 028 and versioned MIT geography reviewed; surrounding SQL/provider behavior remains unproved."
     },
     "frontend/package-lock.json": {
-      "sha256": "152f2c53030c98b511c759340b0dce693de106adaa0ef9a3183bd9ce2060fc89",
-      "review": "Batch M component catalog: frontend devDependency axe-core 4.14.1 for accessibility checks of rendered catalog examples (unit tests and nightly gallery); no production runtime dependency or proof input semantics changed"
+      "sha256": "8170508af0ec87d6d27b5b69ab60ab87abd97197b898c5b14b405b8d33725f46",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "frontend/package.json": {
-      "sha256": "ae4399e712431f3efbc2dac2231615f1d0334ea33e99899ace63773365532a62",
-      "review": "Batch M component catalog: frontend devDependency axe-core 4.14.1 for accessibility checks of rendered catalog examples (unit tests and nightly gallery); no production runtime dependency or proof input semantics changed"
+      "sha256": "3dd98a0e8dbc5d6fc0ee55809451a9cce55fd21ee5b42ecf901c9dbf4d7456c9",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "frontend/scripts/precompress.mjs": {
       "sha256": "dbe91d7985386628933dfb734bd5555ba4e8b97502d1f644b26488434cfc195c",
@@ -11264,8 +11581,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "ad9318001f41d425f7b23109ea1a604b9533d67c1796f733126ec994ffd230b2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "b432fb552f6a21f7765b26af57f25d3a1ee22ca432bf5226c66dd3567045f6fa",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11284,8 +11601,8 @@
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
     "scripts/components.py": {
-      "sha256": "a71b695f47fc0247e2eb17de82837cb79cb3a062da9c165695d06c68709f3f6d",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "160901df3c2d59d69d66743598271515d4eb893b81b040a49cafbd9f5f76da8a",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",
@@ -11336,8 +11653,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "8d389255bb137f5938db97c8af7b7123edf4b0693cb3177c3cf21ad802e29651",
-      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
+      "sha256": "b70dbe376b1060031c168b6233bf6c290ff01e7ae3a3765eb073a644966e6b2b",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
@@ -11348,8 +11665,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e10d7b126a10fc61b7b0cb4f238a7fb3dd46fa55be29f55a2a476292a21fd392",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "ce36bba69668c90a3bdc709053703eaff2600cbc34fcc0cc6c7fde264dfe0cf0",
+      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

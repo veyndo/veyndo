@@ -1,0 +1,55 @@
+{
+  "capabilities": [
+    "inventory.reservations"
+  ],
+  "tasks": [
+    {
+      "action": "save_pool",
+      "operation": "commerce.capacity.pool.save",
+      "permissions": [
+        "settings.write"
+      ],
+      "approval": false,
+      "pattern": "form",
+      "end": "configured",
+      "labels": [
+        "Set capacity",
+        "Kapazität festlegen",
+        "Definir capacidad",
+        "Définir la capacité"
+      ]
+    },
+    {
+      "action": "reserve",
+      "operation": "commerce.capacity.reserve",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "capacity_slot_selector",
+      "end": "reserved",
+      "labels": [
+        "Reserve capacity",
+        "Kapazität reservieren",
+        "Reservar capacidad",
+        "Réserver la capacité"
+      ]
+    },
+    {
+      "action": "release",
+      "operation": "commerce.capacity.release",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "form",
+      "end": "processed",
+      "labels": [
+        "Release reservation",
+        "Reservierung freigeben",
+        "Liberar reserva",
+        "Libérer la réservation"
+      ]
+    }
+  ]
+}

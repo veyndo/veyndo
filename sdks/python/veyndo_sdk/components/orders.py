@@ -18,6 +18,21 @@ class OrdersApi:
         """`GET /api/merchant/commerce/agreements/{id}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/agreements/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_release_status(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/release/status`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/release/status", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_tasks_by_profile_by_channel(self, profile: str, channel: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/tasks/{profile}/{channel}`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", {"profile": profile, "channel": channel}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_tools_discover(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/tools/discover`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/tools/discover", {}, body=body, query=query, headers=headers)
+
     def get_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/order-state-machine`. Permission `orders.read`."""
@@ -83,10 +98,25 @@ class OrdersApi:
         """`GET /store-api/account/orders/{order}/receipts/{id}/pdf`."""
         return self._transport.request("GET", "/store-api/account/orders/{order}/receipts/{id}/pdf", {"order": order, "id": id}, body=body, query=query, headers=headers)
 
+    def get_store_commerce_entitlements_by_holder(self, holder: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/entitlements/{holder}`."""
+        return self._transport.request("GET", "/store-api/commerce/entitlements/{holder}", {"holder": holder}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_models(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/models`."""
+        return self._transport.request("GET", "/store-api/commerce/models", {}, body=body, query=query, headers=headers)
+
     def get_store_commerce_offers(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/offers`."""
         return self._transport.request("GET", "/store-api/commerce/offers", {}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_tasks_by_profile(self, profile: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/tasks/{profile}`."""
+        return self._transport.request("GET", "/store-api/commerce/tasks/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
 
     def get_store_company(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -133,6 +163,11 @@ class OrdersApi:
         """`POST /api/merchant/commerce/entitlements/transition`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_models_compile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_offers_publish(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/offers/publish`. Permission `settings.write`."""
@@ -162,6 +197,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/rentals/transition`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/rentals/transition", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_tasks_invoke(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/tasks/invoke`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/tasks/invoke", {}, body=body, query=query, headers=headers)
 
     def post_merchant_order_drafts_by_operation(self, operation: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -207,6 +247,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/commerce/quotes/receipt`."""
         return self._transport.request("POST", "/store-api/commerce/quotes/receipt", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_tasks_invoke(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/tasks/invoke`."""
+        return self._transport.request("POST", "/store-api/commerce/tasks/invoke", {}, body=body, query=query, headers=headers)
 
     def put_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

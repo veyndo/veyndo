@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state\n           FROM capacity_allocations\n           WHERE tenant=$1 AND resource_key=$2\n           ORDER BY starts_at ASC, id ASC LIMIT 200",
+  "query": "UPDATE capacity_allocations\n           SET order_id = $3\n           WHERE tenant = $1 AND id = $2 AND state = 'committed' AND order_id IS NULL\n             AND left(id,5) = 'hold_' AND created_at > clock_timestamp() - interval '15 minutes'\n             AND resource_key = $4 AND starts_at = $5 AND ends_at = $6 AND quantity = $7\n           RETURNING id, resource_key, order_id, starts_at, ends_at, quantity, state",
   "describe": {
     "columns": [
       {
@@ -84,7 +84,12 @@
     "parameters": {
       "Left": [
         "Text",
-        "Text"
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4"
       ]
     },
     "nullable": [
@@ -97,5 +102,5 @@
       false
     ]
   },
-  "hash": "f037a3ac479f9562fa2fa7d5dd6d39e94522c58506816eef2be8c3dbe99901eb"
+  "hash": "a4f47a856377128551a073744ed4c1a9bae1fa9a99b3c256da29e0d7fbc406dc"
 }

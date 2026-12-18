@@ -178,6 +178,16 @@ class StudioApi:
         """`POST /api/merchant/commerce/design/rollback`. Permission `channels.manage`."""
         return self._transport.request("POST", "/api/merchant/commerce/design/rollback", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/handover/export`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/handover/export", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_handover_import(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/handover/import`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/handover/import", {}, body=body, query=query, headers=headers)
+
     def post_merchant_exports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/exports`. Permission `read`."""

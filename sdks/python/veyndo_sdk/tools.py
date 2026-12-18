@@ -2359,6 +2359,46 @@ class CommerceReconcileOutput:
 
 
 @dataclass
+class CommerceTasksPlanInput:
+    """Input of the `commerce.tasks.plan` tool contract."""
+    TOOL: ClassVar[str] = "commerce.tasks.plan"
+    channel: Literal["agent", "storefront", "admin", "embed"] = field(metadata={"json": "channel"})
+    profile_id: str = field(metadata={"json": "profileId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceTasksPlanOutput:
+    """Part of the `CommerceTasksPlanOutput` tool contract."""
+    channel: str = field(metadata={"json": "channel"})
+    missing_bindings: list[Any] = field(metadata={"json": "missingBindings"})
+    profile_id: str = field(metadata={"json": "profileId"})
+    profile_version: str = field(metadata={"json": "profileVersion"})
+    tasks: list[Any] = field(metadata={"json": "tasks"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceToolsDiscoverInput:
+    """Input of the `commerce.tools.discover` tool contract."""
+    TOOL: ClassVar[str] = "commerce.tools.discover"
+    channel: Optional[Literal["agent", "storefront", "admin", "embed"]] = field(default=None, metadata={"json": "channel"})
+    include_schema: Optional[bool] = field(default=None, metadata={"json": "includeSchema"})
+    profile_id: Optional[str] = field(default=None, metadata={"json": "profileId"})
+    q: Optional[str] = field(default=None, metadata={"json": "q"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    task_id: Optional[str] = field(default=None, metadata={"json": "taskId"})
+
+
+@dataclass
+class CommerceToolsDiscoverOutput:
+    """Part of the `CommerceToolsDiscoverOutput` tool contract."""
+    query: str = field(metadata={"json": "query"})
+    tools: list[Any] = field(metadata={"json": "tools"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutPaymentMethodsInput:
     """Input of the `checkout.payment.methods` tool contract."""
     TOOL: ClassVar[str] = "checkout.payment.methods"
@@ -6295,46 +6335,6 @@ class MerchantCustomSearchOutput:
 
 
 @dataclass
-class CommerceTasksPlanInput:
-    """Input of the `commerce.tasks.plan` tool contract."""
-    TOOL: ClassVar[str] = "commerce.tasks.plan"
-    channel: Literal["agent", "storefront", "admin", "embed"] = field(metadata={"json": "channel"})
-    profile_id: str = field(metadata={"json": "profileId"})
-    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
-
-
-@dataclass
-class CommerceTasksPlanOutput:
-    """Part of the `CommerceTasksPlanOutput` tool contract."""
-    channel: str = field(metadata={"json": "channel"})
-    missing_bindings: list[Any] = field(metadata={"json": "missingBindings"})
-    profile_id: str = field(metadata={"json": "profileId"})
-    profile_version: str = field(metadata={"json": "profileVersion"})
-    tasks: list[Any] = field(metadata={"json": "tasks"})
-    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
-
-
-@dataclass
-class CommerceToolsDiscoverInput:
-    """Input of the `commerce.tools.discover` tool contract."""
-    TOOL: ClassVar[str] = "commerce.tools.discover"
-    channel: Optional[Literal["agent", "storefront", "admin", "embed"]] = field(default=None, metadata={"json": "channel"})
-    include_schema: Optional[bool] = field(default=None, metadata={"json": "includeSchema"})
-    profile_id: Optional[str] = field(default=None, metadata={"json": "profileId"})
-    q: Optional[str] = field(default=None, metadata={"json": "q"})
-    state: Optional[str] = field(default=None, metadata={"json": "state"})
-    task_id: Optional[str] = field(default=None, metadata={"json": "taskId"})
-
-
-@dataclass
-class CommerceToolsDiscoverOutput:
-    """Part of the `CommerceToolsDiscoverOutput` tool contract."""
-    query: str = field(metadata={"json": "query"})
-    tools: list[Any] = field(metadata={"json": "tools"})
-    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
-
-
-@dataclass
 class MerchantProjectResolveInputDesiredCapabilitiesItem:
     """Part of the `MerchantProjectResolveInputDesiredCapabilitiesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
@@ -6607,6 +6607,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.rentals.create": {"component": "orders", "read_only": False, "input": CommerceRentalsCreateInput, "description": "Create a rental handover record linked to an optional capacity allocation and deposit"},
     "commerce.rentals.transition": {"component": "orders", "read_only": False, "input": CommerceRentalsTransitionInput, "description": "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity"},
     "commerce.reconcile": {"component": "orders", "read_only": True, "input": CommerceReconcileInput, "description": "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan"},
+    "commerce.tasks.plan": {"component": "orders", "read_only": True, "input": CommerceTasksPlanInput, "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel"},
+    "commerce.tools.discover": {"component": "orders", "read_only": True, "input": CommerceToolsDiscoverInput, "description": "Discover goal-relevant permitted native commerce operations without loading all schemas"},
     "checkout.payment.methods": {"component": "payments", "read_only": True, "input": CheckoutPaymentMethodsInput, "description": "List redacted saved methods for the current owning customer account"},
     "checkout.payment.method.revoke": {"component": "payments", "read_only": False, "input": CheckoutPaymentMethodRevokeInput, "description": "Revoke the owning customer saved method and queue provider cleanup"},
     "checkout.payment.instructions": {"component": "payments", "read_only": True, "input": CheckoutPaymentInstructionsInput, "description": "Read recipient instructions for the original customer checkout"},
@@ -6755,7 +6757,5 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.custom.values": {"component": "host", "read_only": False, "input": MerchantCustomValuesInput, "description": "Read the custom field values of one object"},
     "merchant.custom.values.set": {"component": "host", "read_only": False, "input": MerchantCustomValuesSetInput, "description": "Set or remove validated custom field values of an object or line item at its revision"},
     "merchant.custom.search": {"component": "host", "read_only": False, "input": MerchantCustomSearchInput, "description": "Find objects by exact indexed custom field values with a keyset cursor"},
-    "commerce.tasks.plan": {"component": "host", "read_only": True, "input": CommerceTasksPlanInput, "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel"},
-    "commerce.tools.discover": {"component": "host", "read_only": True, "input": CommerceToolsDiscoverInput, "description": "Discover goal-relevant permitted native commerce operations without loading all schemas"},
     "merchant.project.resolve": {"component": "host", "read_only": True, "input": MerchantProjectResolveInput, "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything."},
 }

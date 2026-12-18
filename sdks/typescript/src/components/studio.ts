@@ -140,6 +140,14 @@ export class StudioApi {
   postMerchantCommerceDesignRollback(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/design/rollback", {}, options);
   }
+  /** `POST /api/merchant/commerce/handover/export` · permission `settings.write` */
+  postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/export", {}, options);
+  }
+  /** `POST /api/merchant/commerce/handover/import` · permission `settings.write` */
+  postMerchantCommerceHandoverImport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/import", {}, options);
+  }
   /** `POST /api/merchant/exports` · permission `read` */
   postMerchantExports(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/exports", {}, options);

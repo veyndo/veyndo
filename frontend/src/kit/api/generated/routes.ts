@@ -180,42 +180,69 @@ export const routeSources = {
   "PUT /api/merchant/categories/{id}": "src/categories/mod.rs",
   "GET /api/merchant/commerce": "src/routes.rs",
   "PUT /api/merchant/commerce": "src/routes.rs",
-  "POST /api/merchant/commerce/agreements": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/agreements":
+    "src/modular_commerce/agreements.rs",
   "POST /api/merchant/commerce/agreements/retire-check":
-    "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
-  "GET /api/merchant/commerce/agreements/{id}": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/capacity/pools": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/capacity/release": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/capacity/reserve": "src/modular_commerce.rs",
+    "src/modular_commerce/agreements.rs",
+  "POST /api/merchant/commerce/agreements/settle":
+    "src/modular_commerce/agreements.rs",
+  "GET /api/merchant/commerce/agreements/{id}":
+    "src/modular_commerce/agreements.rs",
+  "POST /api/merchant/commerce/capacity/pools":
+    "src/modular_commerce/capacity.rs",
+  "POST /api/merchant/commerce/capacity/release":
+    "src/modular_commerce/capacity.rs",
+  "POST /api/merchant/commerce/capacity/reserve":
+    "src/modular_commerce/capacity.rs",
   "GET /api/merchant/commerce/capacity/{resourceKey}":
-    "src/modular_commerce.rs",
+    "src/modular_commerce/capacity.rs",
   "GET /api/merchant/commerce/channels/{channel}": "src/routes.rs",
   "PUT /api/merchant/commerce/channels/{channel}": "src/routes.rs",
+  "POST /api/merchant/commerce/design/approve": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/design/plan": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/design/publish": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/entitlements": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/entitlements/cycle": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/entitlements/transition":
+  "POST /api/merchant/commerce/design/preview": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/design/preview/{revision}":
     "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/design/publish": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/design/review/{revision}":
+    "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/design/rollback": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/entitlements":
+    "src/modular_commerce/entitlements.rs",
+  "POST /api/merchant/commerce/entitlements/cycle":
+    "src/modular_commerce/entitlements.rs",
+  "POST /api/merchant/commerce/entitlements/transition":
+    "src/modular_commerce/entitlements.rs",
   "POST /api/merchant/commerce/handover/export": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/handover/import": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/metering/rate": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/metering/record": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/metering/rate":
+    "src/modular_commerce/metering.rs",
+  "POST /api/merchant/commerce/metering/record":
+    "src/modular_commerce/metering.rs",
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":
     "src/routes.rs",
-  "POST /api/merchant/commerce/models/compile": "src/modular_commerce.rs",
-  "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/reconcile": "src/modular_commerce.rs",
-  "GET /api/merchant/commerce/release/status": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/rentals": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/rentals/transition": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/splits": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/splits/refund": "src/modular_commerce.rs",
-  "POST /api/merchant/commerce/splits/release": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/models/compile":
+    "src/modular_commerce/agreements.rs",
+  "POST /api/merchant/commerce/offers/publish": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/offers/quote": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/overview": "src/modular_commerce/status.rs",
+  "POST /api/merchant/commerce/quotes/accept": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/reconcile": "src/modular_commerce/settlement.rs",
+  "GET /api/merchant/commerce/release/status": "src/modular_commerce/status.rs",
+  "POST /api/merchant/commerce/rentals": "src/modular_commerce/rentals.rs",
+  "POST /api/merchant/commerce/rentals/transition":
+    "src/modular_commerce/rentals.rs",
+  "POST /api/merchant/commerce/splits": "src/modular_commerce/settlement.rs",
+  "POST /api/merchant/commerce/splits/refund":
+    "src/modular_commerce/settlement.rs",
+  "POST /api/merchant/commerce/splits/release":
+    "src/modular_commerce/settlement.rs",
+  "POST /api/merchant/commerce/tasks/invoke":
+    "src/modular_commerce/surfaces.rs",
   "GET /api/merchant/commerce/tasks/{profile}/{channel}":
-    "src/modular_commerce.rs",
-  "GET /api/merchant/commerce/tools/discover": "src/modular_commerce.rs",
+    "src/modular_commerce/surfaces.rs",
+  "GET /api/merchant/commerce/tools/discover":
+    "src/modular_commerce/surfaces.rs",
   "GET /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",
   "POST /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",
   "GET /api/merchant/currencies/price-jobs/{id}": "src/currencies/routes.rs",
@@ -517,11 +544,21 @@ export const routeSources = {
   "POST /store-api/checkout/session-order": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-quote": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-receipt": "src/checkout/mod.rs",
-  "POST /store-api/commerce/capacity/reserve": "src/modular_commerce.rs",
-  "GET /store-api/commerce/capacity/{resourceKey}": "src/modular_commerce.rs",
-  "GET /store-api/commerce/entitlements/{holder}": "src/modular_commerce.rs",
-  "GET /store-api/commerce/models": "src/modular_commerce.rs",
-  "GET /store-api/commerce/tasks/{profile}": "src/modular_commerce.rs",
+  "GET /store-api/commerce/capacity": "src/modular_commerce/capacity.rs",
+  "POST /store-api/commerce/capacity/reserve":
+    "src/modular_commerce/capacity.rs",
+  "GET /store-api/commerce/capacity/{resourceKey}":
+    "src/modular_commerce/capacity.rs",
+  "GET /store-api/commerce/entitlements/{holder}":
+    "src/modular_commerce/entitlements.rs",
+  "GET /store-api/commerce/experience/{profile}": "src/modular_commerce.rs",
+  "GET /store-api/commerce/models": "src/modular_commerce/surfaces.rs",
+  "GET /store-api/commerce/offers": "src/modular_commerce.rs",
+  "POST /store-api/commerce/offers/quote": "src/modular_commerce.rs",
+  "POST /store-api/commerce/quotes/accept": "src/modular_commerce.rs",
+  "POST /store-api/commerce/quotes/receipt": "src/modular_commerce.rs",
+  "POST /store-api/commerce/tasks/invoke": "src/modular_commerce/surfaces.rs",
+  "GET /store-api/commerce/tasks/{profile}": "src/modular_commerce/surfaces.rs",
   "GET /store-api/company": "src/operations/routes.rs",
   "GET /store-api/company-logo/{id}": "src/operations/routes.rs",
   "GET /store-api/context": "src/routes.rs",

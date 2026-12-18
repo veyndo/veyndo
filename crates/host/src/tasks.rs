@@ -207,14 +207,54 @@ pub(crate) fn default_tasks(cap: &str) -> Vec<TaskSpec> {
     let Some((module, _)) = cap.split_once('.') else {
         return vec![];
     };
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Declaration {
+        action: String,
+        operation: String,
+        permissions: Vec<String>,
+        approval: bool,
+        pattern: String,
+        end: String,
+        labels: [String; 4],
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Contribution {
+        capabilities: Vec<String>,
+        tasks: Vec<Declaration>,
+    }
+    static BUILTINS: std::sync::LazyLock<Vec<Contribution>> = std::sync::LazyLock::new(|| {
+        let sources: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/tasks.rs"));
+        sources
+            .iter()
+            .map(|(owner, raw)| {
+                let item: Contribution =
+                    serde_json::from_str(raw).expect("invalid bundled task declarations");
+                assert!(
+                    item.capabilities
+                        .iter()
+                        .all(|cap| cap.split_once('.').is_some_and(|(m, _)| m == *owner))
+                );
+                item
+            })
+            .collect()
+    });
     let mut tasks = Vec::new();
-    let mut task = |action: &str,
-                    operation: &str,
-                    permissions: &[&str],
-                    approval: bool,
-                    pattern: &str,
-                    end: &str,
-                    labels: [&str; 4]| {
+    for spec in BUILTINS
+        .iter()
+        .filter(|item| item.capabilities.iter().any(|id| id == cap))
+        .flat_map(|item| &item.tasks)
+    {
+        let Declaration {
+            action,
+            operation,
+            permissions,
+            approval,
+            pattern,
+            end,
+            labels,
+        } = spec;
         let public = permissions.is_empty();
         let mut roles = vec!["operator".to_owned(), "agent".into()];
         let mut channels = vec![SurfaceChannel::Agent, SurfaceChannel::Admin];
@@ -224,7 +264,7 @@ pub(crate) fn default_tasks(cap: &str) -> Vec<TaskSpec> {
         }
         let locales = ["en", "de", "es", "fr"]
             .into_iter()
-            .zip(labels)
+            .zip(labels.iter().map(String::as_str))
             .map(|(locale, label)| {
                 (
                     locale.into(),
@@ -249,434 +289,13 @@ pub(crate) fn default_tasks(cap: &str) -> Vec<TaskSpec> {
                 operation: operation.into(),
                 contract: None,
                 label_key: "title".into(),
-                required_permissions: permissions.iter().map(|p| (*p).to_owned()).collect(),
+                required_permissions: permissions.clone(),
                 from_states: vec!["ready".into()],
                 to_state: end.into(),
-                requires_approval: approval,
+                requires_approval: *approval,
             }],
             locales,
         });
-    };
-    match cap {
-        "catalog.resources" => {
-            task(
-                "search_catalog",
-                "catalog.search",
-                &[],
-                false,
-                "resource_picker",
-                "listed",
-                [
-                    "Search catalog",
-                    "Katalog durchsuchen",
-                    "Buscar en el catálogo",
-                    "Rechercher dans le catalogue",
-                ],
-            );
-            task(
-                "list_products",
-                "merchant.products",
-                &["catalog.read"],
-                false,
-                "resource_picker",
-                "listed",
-                [
-                    "List products",
-                    "Produkte anzeigen",
-                    "Ver productos",
-                    "Lister les produits",
-                ],
-            );
-        }
-        "checkout.purchase" => {
-            task(
-                "create_cart",
-                "cart.create",
-                &[],
-                false,
-                "form",
-                "created",
-                [
-                    "Create cart",
-                    "Warenkorb anlegen",
-                    "Crear carrito",
-                    "Créer un panier",
-                ],
-            );
-            task(
-                "replace_items",
-                "cart.replace",
-                &[],
-                false,
-                "form",
-                "updated",
-                [
-                    "Update cart",
-                    "Warenkorb ändern",
-                    "Actualizar carrito",
-                    "Modifier le panier",
-                ],
-            );
-            task(
-                "calculate_quote",
-                "cart.quote",
-                &[],
-                false,
-                "price_breakdown",
-                "quoted",
-                [
-                    "Price quote",
-                    "Preis berechnen",
-                    "Calcular precio",
-                    "Calculer le prix",
-                ],
-            );
-            task(
-                "select_payment_method",
-                "checkout.select",
-                &[],
-                false,
-                "form",
-                "selected",
-                [
-                    "Select checkout options",
-                    "Bestelloptionen wählen",
-                    "Elegir opciones de compra",
-                    "Choisir les options de commande",
-                ],
-            );
-            task(
-                "complete_checkout",
-                "checkout.complete",
-                &[],
-                true,
-                "agreement_checkout",
-                "committed",
-                [
-                    "Place order",
-                    "Bestellung abschließen",
-                    "Realizar pedido",
-                    "Passer commande",
-                ],
-            );
-        }
-        "pricing.quote" | "pricing.metering" => {
-            task(
-                "record_usage",
-                "commerce.metering.record",
-                &["orders.write"],
-                false,
-                "usage_meter",
-                "recorded",
-                [
-                    "Record usage",
-                    "Verbrauch erfassen",
-                    "Registrar uso",
-                    "Enregistrer la consommation",
-                ],
-            );
-            task(
-                "rate_period",
-                "commerce.metering.rate",
-                &["orders.write"],
-                false,
-                "usage_meter",
-                "rated",
-                [
-                    "Rate period",
-                    "Verbrauch abrechnen",
-                    "Tarifar periodo",
-                    "Tarifer la période",
-                ],
-            );
-        }
-        "inventory.reservations" => {
-            task(
-                "save_pool",
-                "commerce.capacity.pool.save",
-                &["settings.write"],
-                false,
-                "form",
-                "configured",
-                [
-                    "Set capacity",
-                    "Kapazität festlegen",
-                    "Definir capacidad",
-                    "Définir la capacité",
-                ],
-            );
-            task(
-                "reserve",
-                "commerce.capacity.reserve",
-                &["orders.write"],
-                false,
-                "capacity_slot_selector",
-                "reserved",
-                [
-                    "Reserve capacity",
-                    "Kapazität reservieren",
-                    "Reservar capacidad",
-                    "Réserver la capacité",
-                ],
-            );
-            task(
-                "release",
-                "commerce.capacity.release",
-                &["orders.write"],
-                false,
-                "form",
-                "processed",
-                [
-                    "Release reservation",
-                    "Reservierung freigeben",
-                    "Liberar reserva",
-                    "Libérer la réservation",
-                ],
-            );
-        }
-        "orders.fulfilment" => {
-            task(
-                "list_offers",
-                "commerce.offers.list",
-                &[],
-                false,
-                "resource_picker",
-                "listed",
-                [
-                    "List offers",
-                    "Angebote anzeigen",
-                    "Ver ofertas",
-                    "Voir les offres",
-                ],
-            );
-            task(
-                "request_quote",
-                "commerce.offers.request",
-                &[],
-                false,
-                "price_breakdown",
-                "quoted",
-                [
-                    "Get a quote",
-                    "Preisangebot abrufen",
-                    "Obtener presupuesto",
-                    "Obtenir un devis",
-                ],
-            );
-            task(
-                "confirm_quote",
-                "commerce.quotes.confirm",
-                &[],
-                true,
-                "agreement_checkout",
-                "committed",
-                [
-                    "Accept quote",
-                    "Angebot annehmen",
-                    "Aceptar presupuesto",
-                    "Accepter le devis",
-                ],
-            );
-            task(
-                "get_receipt",
-                "commerce.quotes.receipt",
-                &[],
-                false,
-                "form",
-                "retrieved",
-                [
-                    "Retrieve receipt",
-                    "Beleg abrufen",
-                    "Recuperar recibo",
-                    "Récupérer le reçu",
-                ],
-            );
-            task(
-                "publish_offer",
-                "commerce.offers.publish",
-                &["settings.write"],
-                true,
-                "form",
-                "published",
-                [
-                    "Publish offer",
-                    "Angebot veröffentlichen",
-                    "Publicar oferta",
-                    "Publier une offre",
-                ],
-            );
-            task(
-                "quote_offer",
-                "commerce.offers.quote",
-                &["orders.write"],
-                false,
-                "price_breakdown",
-                "quoted",
-                [
-                    "Prepare quote",
-                    "Preisangebot erstellen",
-                    "Preparar presupuesto",
-                    "Préparer un devis",
-                ],
-            );
-            task(
-                "accept_quote",
-                "commerce.quotes.accept",
-                &["orders.write"],
-                true,
-                "agreement_checkout",
-                "committed",
-                [
-                    "Accept merchant quote",
-                    "Händlerangebot annehmen",
-                    "Aceptar oferta del comercio",
-                    "Accepter le devis marchand",
-                ],
-            );
-            task(
-                "grant_entitlement",
-                "commerce.entitlements.grant",
-                &["orders.write"],
-                false,
-                "obligation_lifecycle",
-                "granted",
-                [
-                    "Grant access",
-                    "Zugriff gewähren",
-                    "Conceder acceso",
-                    "Accorder l’accès",
-                ],
-            );
-            task(
-                "update_entitlement",
-                "commerce.entitlements.transition",
-                &["orders.write"],
-                false,
-                "obligation_lifecycle",
-                "updated",
-                [
-                    "Change access",
-                    "Zugriff ändern",
-                    "Modificar acceso",
-                    "Modifier l’accès",
-                ],
-            );
-            task(
-                "create_rental",
-                "commerce.rentals.create",
-                &["orders.write"],
-                false,
-                "form",
-                "created",
-                [
-                    "Create rental",
-                    "Vermietung anlegen",
-                    "Crear alquiler",
-                    "Créer une location",
-                ],
-            );
-            task(
-                "update_rental",
-                "commerce.rentals.transition",
-                &["orders.write"],
-                false,
-                "form",
-                "updated",
-                [
-                    "Update rental",
-                    "Vermietung ändern",
-                    "Editar alquiler",
-                    "Modifier la location",
-                ],
-            );
-            task(
-                "reconcile_order",
-                "commerce.reconcile",
-                &["orders.read"],
-                false,
-                "obligation_lifecycle",
-                "reviewed",
-                [
-                    "Review obligations",
-                    "Verpflichtungen prüfen",
-                    "Revisar obligaciones",
-                    "Vérifier les obligations",
-                ],
-            );
-            task(
-                "settle_obligation",
-                "commerce.agreements.settle",
-                &["orders.write"],
-                false,
-                "obligation_lifecycle",
-                "processed",
-                [
-                    "Settle obligation",
-                    "Verpflichtung erfüllen",
-                    "Saldar obligación",
-                    "Régler une obligation",
-                ],
-            );
-        }
-        "payments.settlement" => {
-            task(
-                "record_split",
-                "commerce.splits.record",
-                &["payments.manage"],
-                false,
-                "settlement_ledger",
-                "recorded",
-                [
-                    "Record split",
-                    "Aufteilung erfassen",
-                    "Registrar reparto",
-                    "Enregistrer la répartition",
-                ],
-            );
-            task(
-                "release_payout",
-                "commerce.splits.release",
-                &["payments.manage"],
-                true,
-                "settlement_ledger",
-                "released",
-                [
-                    "Release payout",
-                    "Auszahlung freigeben",
-                    "Liberar pago",
-                    "Libérer le versement",
-                ],
-            );
-            task(
-                "refund_split",
-                "commerce.splits.refund",
-                &["payments.manage"],
-                true,
-                "settlement_ledger",
-                "recorded",
-                [
-                    "Record split refund",
-                    "Erstattung aufteilen",
-                    "Registrar reembolso dividido",
-                    "Enregistrer un remboursement réparti",
-                ],
-            );
-        }
-        "shipping.delivery" => task(
-            "split_delivery",
-            "merchant.delivery.split",
-            &["orders.write", "customers.pii"],
-            true,
-            "shipment_tracker",
-            "split",
-            [
-                "Split delivery",
-                "Lieferung aufteilen",
-                "Dividir entrega",
-                "Diviser la livraison",
-            ],
-        ),
-        _ => {}
     }
     tasks
 }

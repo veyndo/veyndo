@@ -3486,23 +3486,21 @@
       },
       "MerchantProductsOutput": {
         "properties": {
-          "categories": {
+          "elements": {
             "type": "array"
           },
-          "id": {
-            "type": "string"
+          "hasMore": {
+            "type": "boolean"
           },
-          "items": {
-            "type": "array"
-          },
-          "products": {
-            "type": "array"
-          },
-          "revision": {
-            "minimum": 0,
+          "limit": {
             "type": "integer"
           }
         },
+        "required": [
+          "elements",
+          "hasMore",
+          "limit"
+        ],
         "type": "object"
       },
       "MerchantProductCreateInput": {
@@ -3954,23 +3952,29 @@
       },
       "CatalogSearchOutput": {
         "properties": {
-          "categories": {
+          "currencyContext": {
+            "type": "object"
+          },
+          "elements": {
             "type": "array"
           },
-          "id": {
-            "type": "string"
+          "hasMore": {
+            "type": "boolean"
           },
-          "items": {
-            "type": "array"
-          },
-          "products": {
-            "type": "array"
-          },
-          "revision": {
-            "minimum": 0,
+          "limit": {
             "type": "integer"
+          },
+          "locale": {
+            "type": "string"
           }
         },
+        "required": [
+          "currencyContext",
+          "elements",
+          "hasMore",
+          "limit",
+          "locale"
+        ],
         "type": "object"
       },
       "CatalogDetailInput": {

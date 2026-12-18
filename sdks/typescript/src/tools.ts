@@ -2026,6 +2026,40 @@ export interface CommerceReconcileOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.tasks.plan`. */
+export interface CommerceTasksPlanInput {
+  "channel": "agent" | "storefront" | "admin" | "embed";
+  "profileId": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.tasks.plan`. */
+export interface CommerceTasksPlanOutput {
+  "channel": string;
+  "missingBindings": Array<JsonValue>;
+  "profileId": string;
+  "profileVersion": string;
+  "tasks": Array<JsonValue>;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.tools.discover`. */
+export interface CommerceToolsDiscoverInput {
+  "channel"?: "agent" | "storefront" | "admin" | "embed";
+  "includeSchema"?: boolean;
+  "profileId"?: string;
+  "q"?: string;
+  "state"?: string;
+  "taskId"?: string;
+}
+
+/** Output of `commerce.tools.discover`. */
+export interface CommerceToolsDiscoverOutput {
+  "query": string;
+  "tools": Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.payment.methods`. */
 export interface CheckoutPaymentMethodsInput {
 }
@@ -5435,40 +5469,6 @@ export interface MerchantCustomSearchOutput {
   [key: string]: unknown;
 }
 
-/** Input of `commerce.tasks.plan`. */
-export interface CommerceTasksPlanInput {
-  "channel": "agent" | "storefront" | "admin" | "embed";
-  "profileId": string;
-  [key: string]: unknown;
-}
-
-/** Output of `commerce.tasks.plan`. */
-export interface CommerceTasksPlanOutput {
-  "channel": string;
-  "missingBindings": Array<JsonValue>;
-  "profileId": string;
-  "profileVersion": string;
-  "tasks": Array<JsonValue>;
-  [key: string]: unknown;
-}
-
-/** Input of `commerce.tools.discover`. */
-export interface CommerceToolsDiscoverInput {
-  "channel"?: "agent" | "storefront" | "admin" | "embed";
-  "includeSchema"?: boolean;
-  "profileId"?: string;
-  "q"?: string;
-  "state"?: string;
-  "taskId"?: string;
-}
-
-/** Output of `commerce.tools.discover`. */
-export interface CommerceToolsDiscoverOutput {
-  "query": string;
-  "tools": Array<JsonValue>;
-  [key: string]: unknown;
-}
-
 /** Input of `merchant.project.resolve`. */
 export interface MerchantProjectResolveInputDesiredCapabilitiesItem {
   "id": string;
@@ -5725,6 +5725,8 @@ export interface ToolInputs {
   "commerce.rentals.create": CommerceRentalsCreateInput;
   "commerce.rentals.transition": CommerceRentalsTransitionInput;
   "commerce.reconcile": CommerceReconcileInput;
+  "commerce.tasks.plan": CommerceTasksPlanInput;
+  "commerce.tools.discover": CommerceToolsDiscoverInput;
   "checkout.payment.methods": CheckoutPaymentMethodsInput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeInput;
   "checkout.payment.instructions": CheckoutPaymentInstructionsInput;
@@ -5873,8 +5875,6 @@ export interface ToolInputs {
   "merchant.custom.values": MerchantCustomValuesInput;
   "merchant.custom.values.set": MerchantCustomValuesSetInput;
   "merchant.custom.search": MerchantCustomSearchInput;
-  "commerce.tasks.plan": CommerceTasksPlanInput;
-  "commerce.tools.discover": CommerceToolsDiscoverInput;
   "merchant.project.resolve": MerchantProjectResolveInput;
 }
 
@@ -5982,6 +5982,8 @@ export interface ToolOutputs {
   "commerce.rentals.create": CommerceRentalsCreateOutput;
   "commerce.rentals.transition": CommerceRentalsTransitionOutput;
   "commerce.reconcile": CommerceReconcileOutput;
+  "commerce.tasks.plan": CommerceTasksPlanOutput;
+  "commerce.tools.discover": CommerceToolsDiscoverOutput;
   "checkout.payment.methods": CheckoutPaymentMethodsOutput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeOutput;
   "checkout.payment.instructions": CheckoutPaymentInstructionsOutput;
@@ -6130,8 +6132,6 @@ export interface ToolOutputs {
   "merchant.custom.values": MerchantCustomValuesOutput;
   "merchant.custom.values.set": MerchantCustomValuesSetOutput;
   "merchant.custom.search": MerchantCustomSearchOutput;
-  "commerce.tasks.plan": CommerceTasksPlanOutput;
-  "commerce.tools.discover": CommerceToolsDiscoverOutput;
   "merchant.project.resolve": MerchantProjectResolveOutput;
 }
 
@@ -6241,6 +6241,8 @@ export const toolCatalog = {
   "commerce.rentals.create": { component: "orders", readOnly: false, description: "Create a rental handover record linked to an optional capacity allocation and deposit" },
   "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity" },
   "commerce.reconcile": { component: "orders", readOnly: true, description: "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan" },
+  "commerce.tasks.plan": { component: "orders", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
+  "commerce.tools.discover": { component: "orders", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
   "checkout.payment.methods": { component: "payments", readOnly: true, description: "List redacted saved methods for the current owning customer account" },
   "checkout.payment.method.revoke": { component: "payments", readOnly: false, description: "Revoke the owning customer saved method and queue provider cleanup" },
   "checkout.payment.instructions": { component: "payments", readOnly: true, description: "Read recipient instructions for the original customer checkout" },
@@ -6389,8 +6391,6 @@ export const toolCatalog = {
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
   "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
-  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
-  "commerce.tools.discover": { component: "host", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;
 

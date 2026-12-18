@@ -37,6 +37,8 @@ const requiredOutput = {
   "commerce.rentals.create": ["depositCapturedMinor", "depositMinor", "id", "orderId", "resourceKey", "revision", "state"],
   "commerce.rentals.transition": ["capacityReleased", "rental"],
   "commerce.reconcile": ["nextActions", "openBalanceMinor", "openObligations", "settled"],
+  "commerce.tasks.plan": ["channel", "missingBindings", "profileId", "profileVersion", "tasks"],
+  "commerce.tools.discover": ["query", "tools"],
   "commerce.splits.record": ["currency", "currencyScale", "grossMinor", "orderId", "refundedMinor", "releasedParties", "revision", "shares"],
   "commerce.splits.release": ["orderId", "partyId", "releasedMinor"],
   "commerce.splits.refund": ["orderId", "parts", "refundMinor"],
@@ -44,8 +46,6 @@ const requiredOutput = {
   "automation.validate_flow": ["revision", "saved", "valid"],
   "merchant.operations.list": ["flowActions", "operations", "ucpCapabilities", "version"],
   "merchant.operations.check": ["approvalRequired", "executable", "steps"],
-  "commerce.tasks.plan": ["channel", "missingBindings", "profileId", "profileVersion", "tasks"],
-  "commerce.tools.discover": ["query", "tools"],
   "merchant.project.resolve": ["currentAdmission", "installationPerformed", "resolution", "runtimeReadiness"],
 } as const;
 

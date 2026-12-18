@@ -167,26 +167,21 @@
       },
       "MerchantDeliverySplitOutput": {
         "properties": {
+          "deliveries": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
-          "orderNumber": {
-            "type": "string"
-          },
-          "orders": {
-            "type": "array"
-          },
-          "receipts": {
-            "type": "array"
-          },
           "revision": {
-            "minimum": 0,
             "type": "integer"
-          },
-          "state": {
-            "type": "string"
           }
         },
+        "required": [
+          "deliveries",
+          "id",
+          "revision"
+        ],
         "type": "object"
       }
     },

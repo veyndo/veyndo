@@ -679,7 +679,7 @@ let result = client.payments().put_agent_payments_policies_by_agent("<agent>", R
 
 ### `POST /api/merchant/commerce/splits` {: #postMerchantCommerceSplits }
 
-Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `postMerchantCommerceSplits`.
+Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce/settlement.rs`. SDK method: `postMerchantCommerceSplits`.
 
 <p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -717,7 +717,7 @@ let result = client.payments().post_merchant_commerce_splits(RequestOptions::jso
 
 ### `POST /api/merchant/commerce/splits/refund` {: #postMerchantCommerceSplitsRefund }
 
-Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `postMerchantCommerceSplitsRefund`.
+Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce/settlement.rs`. SDK method: `postMerchantCommerceSplitsRefund`.
 
 <p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -755,7 +755,7 @@ let result = client.payments().post_merchant_commerce_splits_refund(RequestOptio
 
 ### `POST /api/merchant/commerce/splits/release` {: #postMerchantCommerceSplitsRelease }
 
-Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `postMerchantCommerceSplitsRelease`.
+Permission: `payments.manage`, personal session or integration key. Source: `src/modular_commerce/settlement.rs`. SDK method: `postMerchantCommerceSplitsRelease`.
 
 <p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

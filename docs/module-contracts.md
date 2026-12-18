@@ -9,25 +9,25 @@ Required, optional, projection and host describe the target installation contrac
 | [apps](#apps) | `apps.extensions@1.0.0` | 11 | 2 | 6 | 535 | 9 | 79 | 12 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
-| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 4 | 7 | 291 | 27 | 58 | 5 |
+| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 3 | 7 | 291 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 4 | 2 | 130 | 12 | 31 | 6 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 8 | 22 | 0 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 6 | 9 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 18 | 4 | 182 | 44 | 57 | 15 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 9 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 82 | 21 | 36 | 8 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 84 | 30 | 52 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 45 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 8 | 3 | 198 | 16 | 41 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 8 | 3 | 198 | 16 | 51 | 9 |
 
 ## apps
 
@@ -93,7 +93,6 @@ Expose versioned resource descriptions. Move commercial terms behind the pricing
 ### Foreign table decisions
 
 - `shop.languages` · read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)
-- `orders.order_product_sales` · write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)
 - `core.shop_environments` · read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)
 - `core.tenants` · read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)
 
@@ -270,7 +269,7 @@ Run admitted adjustments through versioned facts rather than direct catalogue an
 - Optional · b2b, catalog, inference, pricing
 - Optional via `veyndo_marketing::ports::CompanyCatalog` · b2b
 - Forbidden direct dependencies · `apps`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `channel_previews`, `commerce_flows`, `commerce_promotions`, `commerce_rules`, `flow_jobs`, `flow_steps`, `promotion_uses`, `sales_channels`
+- Owned tables · `commerce_flows`, `commerce_promotions`, `commerce_rules`, `flow_jobs`, `flow_steps`, `promotion_uses`
 - Published events · none
 - UI surfaces · `admin`
 - Checks · `marketing_accounts`
@@ -293,7 +292,7 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - Optional via `veyndo_orders::ports::OrderAccounts` · customers
 - Optional via `veyndo_orders::ports::ParcelAllocation` · shipping
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `business_model_agreements`, `business_model_definitions`, `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_entitlements`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_rentals`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
+- Owned tables · `business_model_acceptances`, `business_model_agreements`, `business_model_definitions`, `business_model_offers`, `business_model_quotes`, `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_entitlements`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_rentals`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
 - Published events · `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `settings.master_data_changed.v1.json`
 - UI surfaces · `admin`
 - Checks · `order_projections`
@@ -325,7 +324,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - `apps.app_packages` · read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)
 - `checkout.carts` · read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
-- `orders.orders` · write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)
+- `orders.orders` · read: attempt authorization, settlement and risk reports join order references. Payment and risk projections use the locked order store.
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
 
@@ -396,7 +395,7 @@ Resolve channel features from installed providers instead of a fixed settings bu
 - Optional · catalog, inventory, pricing, shipping
 - Optional via `veyndo_shop::ports::SettingsGuards` · shipping
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `commerce_overrides`, `commerce_settings`, `consumer_request_reviews`, `consumer_requests`, `hosted_frontends`, `languages`, `legal_acceptances`, `platform_ai`, `platform_audit`, `platform_operators`, `privacy_consent_log`, `privacy_consents`
+- Owned tables · `channel_previews`, `commerce_overrides`, `commerce_settings`, `consumer_request_reviews`, `consumer_requests`, `hosted_frontends`, `languages`, `legal_acceptances`, `platform_ai`, `platform_audit`, `platform_operators`, `privacy_consent_log`, `privacy_consents`, `sales_channels`
 - Published events · `cache.invalidate.v1.json`, `commerce.configured.v1.json`, `consumer.request.reviewed.v1.json`, `consumer.{kind}.requested.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `company_settings`
@@ -408,7 +407,7 @@ Resolve channel features from installed providers instead of a fixed settings bu
 - `core.read_context_versions` · read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)
 - `marketing.sales_channels` · read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)
 - `core.shop_environments` · read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)
-- `core.tenants` · write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)
+- `core.tenants` · read: access snapshots resolve live status and operator dashboards report the registry. Lifecycle locks and writes use the core tenant store.
 
 ## studio
 
@@ -421,7 +420,7 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 - Projection · catalog, customers, inference, marketing, orders, pricing
 - Optional via `veyndo_studio::ports::ReleaseHost` · b2b
 - Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
-- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
+- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `experience_approvals`, `experience_deployments`, `experience_revisions`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`
 - Checks · `workspace_roles`

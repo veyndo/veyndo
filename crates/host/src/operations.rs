@@ -39,7 +39,9 @@ pub struct HotPathIsolation {
 impl HotPathIsolation {
     pub fn verify(&self) -> Check<()> {
         if self.checkout_requires_inference || self.checkout_requires_generation_queue {
-            return Err("hot commerce path must never require inference or generation queues".into());
+            return Err(
+                "hot commerce path must never require inference or generation queues".into(),
+            );
         }
         if self.domain_load_counters.is_empty() {
             return Err("separate per-domain load telemetry is required".into());
@@ -58,194 +60,89 @@ pub struct RecoveryStatus {
     pub can_switch_version_safely: bool,
 }
 
-/// L01–L06 & K07: Live measured release acceptance telemetry separating verified software gates from external studies.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReleaseLedger {
-    pub host_version: String,
-    pub builtin_profiles_verified: usize,
-    pub custom_models_stored: usize,
-    pub registered_operations: usize,
-    pub unmapped_task_actions: Vec<String>,
-    pub database_checked: bool,
-    pub open_obligations: u64,
-    pub design_audits_passed: bool,
-    pub external_benchmark_status: String,
-    pub status_tiers: BTreeMap<String, String>,
-}
+mod evidence;
 
-/// Live inputs gathered from the running process/database when computing release readiness.
+/// Metrics for the exact active project. Fulfilled obligations are distinct from CI readiness.
+#[derive(Default)]
 pub struct ReleaseInputs {
+    pub project_digest: String,
     pub registered_operations: usize,
+    pub checked_profiles: usize,
     pub unmapped_task_actions: Vec<String>,
     pub custom_models_stored: usize,
     pub open_obligations: u64,
     pub database_checked: bool,
-    pub design_audits_passed: bool,
 }
 
-impl ReleaseLedger {
-    /// Derive ledger dynamically from measured runtime telemetry (never hardcoded pass claims).
-    pub fn evaluate(inputs: ReleaseInputs) -> Self {
-        let builtin = [
-            crate::profile::BusinessModelProfile::physical_goods(),
-            crate::profile::BusinessModelProfile::digital_access(),
-            crate::profile::BusinessModelProfile::rental(),
-            crate::profile::BusinessModelProfile::subscription(),
-            crate::profile::BusinessModelProfile::usage_billing(),
-            crate::profile::BusinessModelProfile::combined_messdienst(),
-        ];
-        let verified_profiles = builtin
-            .iter()
-            .filter(|p| {
-                crate::tasks::compile_surface_plan(
-                    p,
-                    crate::tasks::SurfaceChannel::Storefront,
-                    &[],
-                )
-                .is_ok()
-            })
-            .count();
-
-        Self {
-            host_version: env!("CARGO_PKG_VERSION").into(),
-            builtin_profiles_verified: verified_profiles,
-            custom_models_stored: inputs.custom_models_stored,
-            registered_operations: inputs.registered_operations,
-            unmapped_task_actions: inputs.unmapped_task_actions.clone(),
-            database_checked: inputs.database_checked,
-            open_obligations: inputs.open_obligations,
-            design_audits_passed: inputs.design_audits_passed,
-            external_benchmark_status:
-                "pending independent 30-task multi-agent benchmark & external usability sessions"
-                    .into(),
-            status_tiers: BTreeMap::from([
-                (
-                    "compiled".into(),
-                    format!("{verified_profiles} core profiles; {} registered ops", inputs.registered_operations),
-                ),
-                (
-                    "action_integrity".into(),
-                    if inputs.unmapped_task_actions.is_empty() {
-                        "all generated TaskSpec actions resolve to registered server operations".into()
-                    } else {
-                        format!("{} unmapped TaskSpec actions", inputs.unmapped_task_actions.len())
-                    },
-                ),
-                (
-                    "tenant_state".into(),
-                    if inputs.database_checked {
-                        format!(
-                            "{} stored custom models, {} open obligations",
-                            inputs.custom_models_stored, inputs.open_obligations
-                        )
-                    } else {
-                        "offline check (database not connected)".into()
-                    },
-                ),
-                (
-                    "external_benchmarks".into(),
-                    "pending independent 30-task / multi-agent / human usability evaluation".into(),
-                ),
-            ]),
-        }
-    }
-
-    pub fn verify(&self) -> Check<()> {
-        if self.builtin_profiles_verified < 6 || !self.unmapped_task_actions.is_empty() {
-            return Err("release acceptance prerequisites incomplete: invalid profiles or unmapped TaskSpec actions".into());
-        }
-        Ok(())
-    }
-}
-
-/// Evaluate live release status with caller-supplied measured runtime & PostgreSQL metrics.
 pub fn evaluate_release_status(inputs: ReleaseInputs) -> Check<serde_json::Value> {
-    let placement = TenantPlacement {
-        tenant_id: "default".into(),
-        operational_group: "core-commerce".into(),
-        shard_region: "eu-central-1".into(),
-        max_rps: 1000,
-        upgrade_track: "stable".into(),
-    };
-    placement.validate()?;
-
-    let isolation = HotPathIsolation {
-        checkout_requires_inference: false,
-        checkout_requires_generation_queue: false,
-        domain_load_counters: BTreeMap::from([
-            ("checkout".into(), 0),
-            ("catalog".into(), 0),
-            ("orders".into(), 0),
-            ("payments".into(), 0),
-        ]),
-    };
-    isolation.verify()?;
-
-    let recovery = RecoveryStatus {
-        installed_versions: BTreeMap::from([("veyndo-host".into(), env!("CARGO_PKG_VERSION").into())]),
-        open_obligations: inputs.open_obligations,
-        rollback_command: "veyndo --serve-project veyndo.lock.previous.json".into(),
-        can_switch_version_safely: inputs.open_obligations == 0,
-    };
-
-    let ledger = ReleaseLedger::evaluate(inputs);
-    ledger.verify()?;
-
+    let mut reasons = Vec::new();
+    let artifacts = evidence::deployed(&inputs.project_digest);
+    if let Err(reason) = &artifacts {
+        reasons.push(reason.clone());
+    }
+    if !inputs.database_checked {
+        reasons.push("Tenant database not checked".into());
+    }
+    if inputs.registered_operations == 0 || inputs.checked_profiles == 0 {
+        reasons.push("No live profile bindings checked".into());
+    }
+    if !inputs.unmapped_task_actions.is_empty() {
+        reasons.push("Invalid task bindings".into());
+    }
+    let verified = reasons.is_empty();
     Ok(serde_json::json!({
-        "placement": placement,
-        "hotPathIsolation": isolation,
-        "recovery": recovery,
-        "releaseLedger": ledger,
+        "status": if verified {"Verified"} else {"Unverified"},
+        "reasons":reasons,
+        "projectDigest":inputs.project_digest,
+        "commit":option_env!("VEYNDO_BUILD_COMMIT"),
+        "recovery":{
+            "openObligations":inputs.open_obligations,
+            "canSwitchVersionSafely":verified && inputs.open_obligations==0,
+        },
+        "releaseLedger":{
+            "hostVersion":env!("CARGO_PKG_VERSION"),
+            "builtinProfilesChecked":inputs.checked_profiles,
+            "registeredOperations":inputs.registered_operations,
+            "unmappedTaskActions":inputs.unmapped_task_actions,
+            "customModelsStored":inputs.custom_models_stored,
+            "databaseChecked":inputs.database_checked,
+            "openObligations":inputs.open_obligations,
+            "designAuditsPassed":artifacts.is_ok(),
+            "externalBenchmarkStatus":if artifacts.is_ok() {"verified"} else {"unverified"},
+        },
     }))
 }
 
-/// CLI entrypoint for `--release-check` (offline structural check without DB claim).
 pub fn run() -> Check<String> {
-    let report = evaluate_release_status(ReleaseInputs {
-        registered_operations: 0,
-        unmapped_task_actions: Vec::new(),
-        custom_models_stored: 0,
-        open_obligations: 0,
-        database_checked: false,
-        design_audits_passed: false,
-    })?;
-    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
+    serde_json::to_string_pretty(&evaluate_release_status(ReleaseInputs::default())?)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
-    fn release_ledger_reflects_actual_inputs_and_open_obligations() {
+    fn offline_and_unmapped_are_never_green() {
+        assert!(run().unwrap().contains("Unverified"));
         let val = evaluate_release_status(ReleaseInputs {
             registered_operations: 246,
-            unmapped_task_actions: Vec::new(),
+            checked_profiles: 12,
             custom_models_stored: 3,
             open_obligations: 4,
             database_checked: true,
-            design_audits_passed: true,
+            unmapped_task_actions: vec!["missing".into()],
+            ..Default::default()
         })
         .unwrap();
+        assert_eq!(val["status"], "Unverified");
         assert_eq!(val["recovery"]["openObligations"], 4);
         assert_eq!(val["recovery"]["canSwitchVersionSafely"], false);
         assert_eq!(val["releaseLedger"]["customModelsStored"], 3);
-        assert_eq!(val["releaseLedger"]["builtinProfilesVerified"], 6);
-    }
-
-    #[test]
-    fn release_checks_enforce_hot_path_isolation_and_live_metrics() {
-        let output = run().unwrap();
-        assert!(output.contains("\"checkoutRequiresInference\": false"));
-        assert!(output.contains("\"databaseChecked\": false"));
-        assert!(output.contains("\"builtinProfilesVerified\": 6"));
-
-        let bad_hot_path = HotPathIsolation {
+        let invalid = HotPathIsolation {
             checkout_requires_inference: true,
             checkout_requires_generation_queue: false,
             domain_load_counters: BTreeMap::from([("checkout".into(), 1)]),
         };
-        assert!(bad_hot_path.verify().is_err());
+        assert!(invalid.verify().is_err());
     }
 }

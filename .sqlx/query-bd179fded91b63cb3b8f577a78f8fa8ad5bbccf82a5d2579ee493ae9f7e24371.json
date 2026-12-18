@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.generation,r.artifact_digest FROM experience_deployments d JOIN experience_revisions r ON r.tenant=d.tenant AND r.profile_id=d.profile_id AND r.revision=d.revision WHERE d.tenant=$1 AND d.profile_id=$2 AND d.environment='storefront' ORDER BY d.generation DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "generation",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "experience_deployments",
+            "name": "generation"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "artifact_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "experience_revisions",
+            "name": "artifact_digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "bd179fded91b63cb3b8f577a78f8fa8ad5bbccf82a5d2579ee493ae9f7e24371"
+}

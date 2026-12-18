@@ -18,114 +18,55 @@ pub struct BusinessModelProfile {
     pub parameters: BTreeMap<String, Value>,
 }
 
+const PACKAGED: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
+
 impl BusinessModelProfile {
-    /// Built-in D02 physical-goods profile expressed purely as public capability requirements.
-    pub fn physical_goods() -> Self {
-        Self::build(
-            "physical-goods",
-            "Warenverkauf",
-            &[
-                ("catalog.resources", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("payments.settlement", "^1.0.0"),
-                ("shipping.delivery", "^1.0.0"),
-            ],
-        )
+    /// Resolve recipes by declared identity. Never interpret a caller-supplied path.
+    pub fn library() -> Check<&'static BTreeMap<String, Self>> {
+        static PROFILES: std::sync::LazyLock<Check<BTreeMap<String, BusinessModelProfile>>> =
+            std::sync::LazyLock::new(|| {
+                let mut profiles = BTreeMap::new();
+                for &(name, data) in PACKAGED {
+                    let profile: BusinessModelProfile =
+                        serde_json::from_str(data).map_err(|e| format!("{name}: {e}"))?;
+                    profile.validate()?;
+                    if profile.id != name || profiles.insert(name.into(), profile).is_some() {
+                        return Err(format!("invalid packaged profile identity {name}"));
+                    }
+                }
+                Ok(profiles)
+            });
+        PROFILES.as_ref().map_err(Clone::clone)
     }
 
-    /// Built-in D03 digital-access profile: no stock or shipping required.
-    pub fn digital_access() -> Self {
-        Self::build(
-            "digital-access",
-            "Digitale Leistung",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D06 rental & handover profile: time-window allocation + deposit settlement, no shipping required.
-    pub fn rental() -> Self {
-        Self::build(
-            "rental",
-            "Miete und Überlassung",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D07 recurring subscription profile: periodic billing driving entitlement validity.
-    pub fn subscription() -> Self {
-        Self::build(
-            "subscription",
-            "Abonnement",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D09 usage-based billing profile: metered tariff + settlement, no catalog/stock required.
-    pub fn usage_billing() -> Self {
-        Self::build(
-            "usage-billing",
-            "Abrechnung nach Verbrauch",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D13 combined business-model profile (e.g. Messdienst: hardware rental + subscription + metered usage + deposit).
-    pub fn combined_messdienst() -> Self {
-        Self::build(
-            "combined-messdienst",
-            "Kombinierte Geschäftsmodelle",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Look up any standard core profile by id; every profile runs through the exact same planner.
     pub fn builtin(id: &str) -> Option<Self> {
-        match id {
-            "physical-goods" => Some(Self::physical_goods()),
-            "digital-access" => Some(Self::digital_access()),
-            "rental" => Some(Self::rental()),
-            "subscription" => Some(Self::subscription()),
-            "usage-billing" => Some(Self::usage_billing()),
-            "combined-messdienst" => Some(Self::combined_messdienst()),
-            _ => None,
-        }
+        Self::library().ok()?.get(id).cloned()
     }
-
+    pub fn physical_goods() -> Self {
+        Self::builtin("physical-goods").expect("required standard profile")
+    }
+    pub fn digital_access() -> Self {
+        Self::builtin("digital-access").expect("required standard profile")
+    }
+    pub fn rental() -> Self {
+        Self::builtin("rental").expect("required standard profile")
+    }
+    pub fn subscription() -> Self {
+        Self::builtin("subscription").expect("required standard profile")
+    }
+    pub fn usage_billing() -> Self {
+        Self::builtin("usage-billing").expect("required standard profile")
+    }
+    pub fn combined_messdienst() -> Self {
+        Self::builtin("combined-messdienst").expect("required standard profile")
+    }
     /// Extend a live profile with additional capabilities without changing the kernel (D14).
     pub fn extend(&self, extra: &[Requirement], next_version: &str) -> Check<Self> {
         let mut next = self.clone();
         next.version = next_version.into();
-        let mut existing: BTreeSet<String> =
-            next.capabilities.iter().map(|c| c.id.clone()).collect();
+        let mut existing: BTreeSet<_> = next.capabilities.iter().map(Self::identity).collect();
         for req in extra {
-            if existing.insert(req.id.clone()) {
+            if existing.insert(Self::identity(req)) {
                 next.capabilities.push(req.clone());
             }
         }
@@ -133,23 +74,12 @@ impl BusinessModelProfile {
         Ok(next)
     }
 
-    fn build(id: &str, title: &str, caps: &[(&str, &str)]) -> Self {
-        Self {
-            id: id.into(),
-            version: "1.0.0".into(),
-            title: title.into(),
-            capabilities: caps
-                .iter()
-                .map(|(cap, ver)| Requirement {
-                    id: (*cap).into(),
-                    version: (*ver).into(),
-                    provider: None,
-                })
-                .collect(),
-            parameters: BTreeMap::new(),
-        }
+    fn identity(req: &Requirement) -> (String, Option<String>) {
+        (
+            req.id.clone(),
+            req.instance.as_ref().map(|i| i.name.clone()),
+        )
     }
-
     /// Validate profile metadata and requirement uniqueness before resolving against a host catalog.
     pub fn validate(&self) -> Check<()> {
         if self.id.is_empty()
@@ -170,7 +100,7 @@ impl BusinessModelProfile {
         }
         let mut seen = BTreeSet::new();
         for req in &self.capabilities {
-            if !seen.insert(&req.id) {
+            if !seen.insert(Self::identity(req)) {
                 return Err(format!("duplicate capability requirement {}", req.id));
             }
         }
@@ -188,11 +118,12 @@ impl BusinessModelProfile {
                 "pricing.metering" => "pricing.quote",
                 other => other,
             };
-            if seen.insert(mapped.to_string()) {
+            if seen.insert((mapped.to_string(), req.instance.as_ref().map(|i| &i.name))) {
                 normalized.push(Requirement {
                     id: mapped.to_string(),
                     version: req.version.clone(),
                     provider: req.provider.clone(),
+                    instance: req.instance.clone(),
                 });
             }
         }
@@ -245,6 +176,16 @@ mod tests {
     use super::*;
     use crate::{Binding, Module};
 
+    #[test]
+    fn all_packaged_profiles_are_valid_and_unique() {
+        let profiles = BusinessModelProfile::library().unwrap();
+        assert!(profiles.len() >= 12);
+        for (id, profile) in profiles {
+            assert_eq!(id, &profile.id);
+            profile.to_project_spec().unwrap();
+        }
+    }
+
     fn module(id: &str, required: &[&str]) -> Module {
         Module {
             id: id.into(),
@@ -258,13 +199,16 @@ mod tests {
             routes: vec![],
             events: vec![],
             migrations: vec![],
+            migration_digests: Default::default(),
             surfaces: vec![],
             studio: vec![],
             tables: vec![],
             tests: vec![],
             contract_hash: "a".repeat(64),
             source_hash: "b".repeat(64),
+            ring: crate::module::CompositionRing::Primitives,
             package: None,
+            release: None,
         }
     }
 
@@ -318,6 +262,7 @@ mod tests {
             id: id.into(),
             version: "^1.0.0".into(),
             provider: None,
+            instance: None,
         }
     }
 

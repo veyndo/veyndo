@@ -12,6 +12,18 @@ export class OrdersApi {
   getMerchantCommerceAgreementsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/agreements/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/release/status` · permission `settings.read` */
+  getMerchantCommerceReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/release/status", {}, options);
+  }
+  /** `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read` */
+  getMerchantCommerceTasksByProfileByChannel(params: { "profile": string; "channel": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", params, options);
+  }
+  /** `GET /api/merchant/commerce/tools/discover` · permission `apps.read` */
+  getMerchantCommerceToolsDiscover(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tools/discover", {}, options);
+  }
   /** `GET /api/merchant/order-state-machine` · permission `orders.read` */
   getMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/order-state-machine", {}, options);
@@ -64,9 +76,21 @@ export class OrdersApi {
   getStoreAccountOrdersByOrderReceiptsByIdPdf(params: { "order": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/orders/{order}/receipts/{id}/pdf", params, options);
   }
+  /** `GET /store-api/commerce/entitlements/{holder}` */
+  getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
+  }
+  /** `GET /store-api/commerce/models` */
+  getStoreCommerceModels(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/models", {}, options);
+  }
   /** `GET /store-api/commerce/offers` */
   getStoreCommerceOffers(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/offers", {}, options);
+  }
+  /** `GET /store-api/commerce/tasks/{profile}` */
+  getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/tasks/{profile}", params, options);
   }
   /** `GET /store-api/company` */
   getStoreCompany(options?: RequestOptions): Promise<JsonValue> {
@@ -104,6 +128,10 @@ export class OrdersApi {
   postMerchantCommerceEntitlementsTransition(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, options);
   }
+  /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
+  postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
+  }
   /** `POST /api/merchant/commerce/offers/publish` · permission `settings.write` */
   postMerchantCommerceOffersPublish(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/offers/publish", {}, options);
@@ -127,6 +155,10 @@ export class OrdersApi {
   /** `POST /api/merchant/commerce/rentals/transition` · permission `orders.write` */
   postMerchantCommerceRentalsTransition(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/rentals/transition", {}, options);
+  }
+  /** `POST /api/merchant/commerce/tasks/invoke` · permission `settings.read` */
+  postMerchantCommerceTasksInvoke(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/tasks/invoke", {}, options);
   }
   /** `POST /api/merchant/order-drafts/{operation}` · permission `orders.write` */
   postMerchantOrderDraftsByOperation(params: { "operation": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -163,6 +195,10 @@ export class OrdersApi {
   /** `POST /store-api/commerce/quotes/receipt` */
   postStoreCommerceQuotesReceipt(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/commerce/quotes/receipt", {}, options);
+  }
+  /** `POST /store-api/commerce/tasks/invoke` */
+  postStoreCommerceTasksInvoke(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/tasks/invoke", {}, options);
   }
   /** `PUT /api/merchant/order-state-machine` · permission `settings.write` */
   putMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {

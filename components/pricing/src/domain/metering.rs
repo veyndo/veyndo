@@ -50,7 +50,9 @@ impl UsagePeriodLedger {
             return Err(ValidationError::new("usage period is already closed"));
         }
         if m.event_id.trim().is_empty() || m.source.trim().is_empty() {
-            return Err(ValidationError::new("measurement requires eventId and source"));
+            return Err(ValidationError::new(
+                "measurement requires eventId and source",
+            ));
         }
         if m.agreement_id != self.agreement_id
             || m.period_id != self.period_id
@@ -132,7 +134,7 @@ mod tests {
 
     #[test]
     fn duplicate_measurements_never_change_the_rated_invoice_and_overage_matches_messdienst_example()
-    {
+     {
         let mut ledger = UsagePeriodLedger::new("agr-1", "2026-12", "reading");
         let m1 = UsageMeasurement {
             event_id: "evt-1".into(),

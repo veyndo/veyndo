@@ -287,7 +287,10 @@ pub struct SettlementSplit {
 impl SettlementSplit {
     /// Validates currency bounds, non-negative shares and exact conservation of every minor unit.
     pub fn validate(&self) -> Result<()> {
-        if !currency(&self.currency, self.currency_scale) || self.gross_minor < 0 || self.shares.is_empty() {
+        if !currency(&self.currency, self.currency_scale)
+            || self.gross_minor < 0
+            || self.shares.is_empty()
+        {
             return Err(bad("Invalid settlement split"));
         }
         let mut sum: i64 = 0;
@@ -300,7 +303,9 @@ impl SettlementSplit {
                 .ok_or_else(|| bad("Settlement split overflow"))?;
         }
         if sum != self.gross_minor {
-            return Err(bad("Beneficiary shares do not sum to gross transaction amount"));
+            return Err(bad(
+                "Beneficiary shares do not sum to gross transaction amount",
+            ));
         }
         Ok(())
     }
@@ -328,7 +333,11 @@ impl SettlementSplit {
             return Err(bad("Refund exceeds gross settlement amount"));
         }
         if self.gross_minor == 0 || refund_minor == 0 {
-            return Ok(self.shares.iter().map(|s| (s.party_id.clone(), 0)).collect());
+            return Ok(self
+                .shares
+                .iter()
+                .map(|s| (s.party_id.clone(), 0))
+                .collect());
         }
         let mut out = Vec::with_capacity(self.shares.len());
         let mut allocated: i64 = 0;

@@ -309,7 +309,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -362,7 +362,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -415,7 +415,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/settlement.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -2565,23 +2565,41 @@
       },
       "CommerceSplitsRecordOutput": {
         "properties": {
-          "id": {
+          "currency": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "currencyScale": {
             "type": "integer"
           },
-          "status": {
+          "grossMinor": {
+            "type": "integer"
+          },
+          "orderId": {
             "type": "string"
+          },
+          "refundedMinor": {
+            "type": "integer"
+          },
+          "releasedParties": {
+            "type": "array"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "shares": {
+            "type": "array"
           }
         },
+        "required": [
+          "currency",
+          "currencyScale",
+          "grossMinor",
+          "orderId",
+          "refundedMinor",
+          "releasedParties",
+          "revision",
+          "shares"
+        ],
         "type": "object"
       },
       "CommerceSplitsReleaseInput": {
@@ -2608,23 +2626,21 @@
       },
       "CommerceSplitsReleaseOutput": {
         "properties": {
-          "id": {
+          "orderId": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "partyId": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "releasedMinor": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "orderId",
+          "partyId",
+          "releasedMinor"
+        ],
         "type": "object"
       },
       "CommerceSplitsRefundInput": {
@@ -2651,23 +2667,21 @@
       },
       "CommerceSplitsRefundOutput": {
         "properties": {
-          "id": {
+          "orderId": {
             "type": "string"
           },
-          "items": {
+          "parts": {
             "type": "array"
           },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "refundMinor": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "orderId",
+          "parts",
+          "refundMinor"
+        ],
         "type": "object"
       }
     },

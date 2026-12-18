@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2\n               AND tariff_version=$3 AND pricing_terms IS NOT NULL AND (currency<>$4 OR pricing_terms<>$5)) AS \"changed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f2d8693ef36d2e4a0c402f9b35314fa9e392db9b263e46ef687e128bfc8c68b3"
+}

@@ -135,6 +135,8 @@ def source_fingerprints(tree):
     for path, owner in tree.owner.items():
         paths[owner].append(path)
     paths['shop'].append('fixtures/geography.json')
+    for folder in ('profiles', 'tasks'):
+        paths['host'].extend(str(p.relative_to(ROOT)) for p in (ROOT / 'crates/host' / folder).glob('*.json'))
     for name in tree.map['components']:
         folders = [ROOT / 'components' / name / 'ui']
         if name == 'connectors':

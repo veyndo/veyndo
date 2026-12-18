@@ -1,0 +1,19 @@
+{
+  "id": "usage-billing",
+  "version": "1.0.0",
+  "title": "Abrechnung nach Verbrauch",
+  "capabilities": [
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
+  ]
+}

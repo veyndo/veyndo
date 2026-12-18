@@ -407,6 +407,34 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/handover/export` · permission `settings.write`
+    pub async fn post_merchant_commerce_handover_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/handover/import` · permission `settings.write`
+    pub async fn post_merchant_commerce_handover_import(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/import",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/exports` · permission `read`
     pub async fn post_merchant_exports(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO experience_deployments(tenant,profile_id,environment,generation,revision,approval_id)\n        SELECT tenant,profile_id,environment,generation,revision,id FROM experience_approvals\n        WHERE tenant=$1 AND profile_id=$2 AND revision=$3 AND id=$4 AND actor=$5 AND environment=$6\n        AND diff_digest=$7 AND generation=$8 AND rollback=$9 AND expires_at>clock_timestamp()\n        ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e16b5680d2df529abe89334d527155764ed89c5f72c68d3b2bbaefa8825ed947"
+}

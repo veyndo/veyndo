@@ -1,0 +1,77 @@
+{
+  "capabilities": [
+    "checkout.purchase"
+  ],
+  "tasks": [
+    {
+      "action": "create_cart",
+      "operation": "cart.create",
+      "permissions": [],
+      "approval": false,
+      "pattern": "form",
+      "end": "created",
+      "labels": [
+        "Create cart",
+        "Warenkorb anlegen",
+        "Crear carrito",
+        "Créer un panier"
+      ]
+    },
+    {
+      "action": "replace_items",
+      "operation": "cart.replace",
+      "permissions": [],
+      "approval": false,
+      "pattern": "form",
+      "end": "updated",
+      "labels": [
+        "Update cart",
+        "Warenkorb ändern",
+        "Actualizar carrito",
+        "Modifier le panier"
+      ]
+    },
+    {
+      "action": "calculate_quote",
+      "operation": "cart.quote",
+      "permissions": [],
+      "approval": false,
+      "pattern": "price_breakdown",
+      "end": "quoted",
+      "labels": [
+        "Price quote",
+        "Preis berechnen",
+        "Calcular precio",
+        "Calculer le prix"
+      ]
+    },
+    {
+      "action": "select_payment_method",
+      "operation": "checkout.select",
+      "permissions": [],
+      "approval": false,
+      "pattern": "form",
+      "end": "selected",
+      "labels": [
+        "Select checkout options",
+        "Bestelloptionen wählen",
+        "Elegir opciones de compra",
+        "Choisir les options de commande"
+      ]
+    },
+    {
+      "action": "complete_checkout",
+      "operation": "checkout.complete",
+      "permissions": [],
+      "approval": true,
+      "pattern": "agreement_checkout",
+      "end": "committed",
+      "labels": [
+        "Place order",
+        "Bestellung abschließen",
+        "Realizar pedido",
+        "Passer commande"
+      ]
+    }
+  ]
+}

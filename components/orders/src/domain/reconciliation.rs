@@ -65,7 +65,9 @@ impl ReconciliationPlan {
                 (FulfilmentKind::RentalHandover, ObligationState::Pending) => {
                     ("rentals.handover", "fleet_operator")
                 }
-                (FulfilmentKind::RentalHandover, _) => ("rentals.complete_return", "fleet_operator"),
+                (FulfilmentKind::RentalHandover, _) => {
+                    ("rentals.complete_return", "fleet_operator")
+                }
                 (FulfilmentKind::MeteredSettlement, _) => {
                     ("metering.close_and_rate_period", "billing_operator")
                 }
@@ -118,17 +120,37 @@ mod tests {
     #[test]
     fn reconciliation_tracks_mixed_models_and_closes_only_when_obligations_and_money_settle() {
         let mut obligations = vec![
-            ob("ob-ship", FulfilmentKind::Shipment, ObligationState::Pending),
-            ob("ob-rent", FulfilmentKind::RentalHandover, ObligationState::Active),
-            ob("ob-meter", FulfilmentKind::MeteredSettlement, ObligationState::Active),
+            ob(
+                "ob-ship",
+                FulfilmentKind::Shipment,
+                ObligationState::Pending,
+            ),
+            ob(
+                "ob-rent",
+                FulfilmentKind::RentalHandover,
+                ObligationState::Active,
+            ),
+            ob(
+                "ob-meter",
+                FulfilmentKind::MeteredSettlement,
+                ObligationState::Active,
+            ),
         ];
 
         let open = ReconciliationPlan::evaluate(&obligations, 15000);
         assert!(!open.settled);
         assert_eq!(open.open_obligations, 3);
         assert_eq!(open.next_actions.len(), 4);
-        assert!(open.next_actions.iter().any(|a| a.action == "rentals.complete_return"));
-        assert!(open.next_actions.iter().any(|a| a.action == "metering.close_and_rate_period"));
+        assert!(
+            open.next_actions
+                .iter()
+                .any(|a| a.action == "rentals.complete_return")
+        );
+        assert!(
+            open.next_actions
+                .iter()
+                .any(|a| a.action == "metering.close_and_rate_period")
+        );
 
         for o in &mut obligations {
             o.state = ObligationState::Fulfilled;

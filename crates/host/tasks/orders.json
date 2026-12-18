@@ -1,0 +1,207 @@
+{
+  "capabilities": [
+    "orders.fulfilment"
+  ],
+  "tasks": [
+    {
+      "action": "list_offers",
+      "operation": "commerce.offers.list",
+      "permissions": [],
+      "approval": false,
+      "pattern": "resource_picker",
+      "end": "listed",
+      "labels": [
+        "List offers",
+        "Angebote anzeigen",
+        "Ver ofertas",
+        "Voir les offres"
+      ]
+    },
+    {
+      "action": "request_quote",
+      "operation": "commerce.offers.request",
+      "permissions": [],
+      "approval": false,
+      "pattern": "price_breakdown",
+      "end": "quoted",
+      "labels": [
+        "Get a quote",
+        "Preisangebot abrufen",
+        "Obtener presupuesto",
+        "Obtenir un devis"
+      ]
+    },
+    {
+      "action": "confirm_quote",
+      "operation": "commerce.quotes.confirm",
+      "permissions": [],
+      "approval": true,
+      "pattern": "agreement_checkout",
+      "end": "committed",
+      "labels": [
+        "Accept quote",
+        "Angebot annehmen",
+        "Aceptar presupuesto",
+        "Accepter le devis"
+      ]
+    },
+    {
+      "action": "get_receipt",
+      "operation": "commerce.quotes.receipt",
+      "permissions": [],
+      "approval": false,
+      "pattern": "form",
+      "end": "retrieved",
+      "labels": [
+        "Retrieve receipt",
+        "Beleg abrufen",
+        "Recuperar recibo",
+        "Récupérer le reçu"
+      ]
+    },
+    {
+      "action": "publish_offer",
+      "operation": "commerce.offers.publish",
+      "permissions": [
+        "settings.write"
+      ],
+      "approval": true,
+      "pattern": "form",
+      "end": "published",
+      "labels": [
+        "Publish offer",
+        "Angebot veröffentlichen",
+        "Publicar oferta",
+        "Publier une offre"
+      ]
+    },
+    {
+      "action": "quote_offer",
+      "operation": "commerce.offers.quote",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "price_breakdown",
+      "end": "quoted",
+      "labels": [
+        "Prepare quote",
+        "Preisangebot erstellen",
+        "Preparar presupuesto",
+        "Préparer un devis"
+      ]
+    },
+    {
+      "action": "accept_quote",
+      "operation": "commerce.quotes.accept",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": true,
+      "pattern": "agreement_checkout",
+      "end": "committed",
+      "labels": [
+        "Accept merchant quote",
+        "Händlerangebot annehmen",
+        "Aceptar oferta del comercio",
+        "Accepter le devis marchand"
+      ]
+    },
+    {
+      "action": "grant_entitlement",
+      "operation": "commerce.entitlements.grant",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "obligation_lifecycle",
+      "end": "granted",
+      "labels": [
+        "Grant access",
+        "Zugriff gewähren",
+        "Conceder acceso",
+        "Accorder l’accès"
+      ]
+    },
+    {
+      "action": "update_entitlement",
+      "operation": "commerce.entitlements.transition",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "obligation_lifecycle",
+      "end": "updated",
+      "labels": [
+        "Change access",
+        "Zugriff ändern",
+        "Modificar acceso",
+        "Modifier l’accès"
+      ]
+    },
+    {
+      "action": "create_rental",
+      "operation": "commerce.rentals.create",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "form",
+      "end": "created",
+      "labels": [
+        "Create rental",
+        "Vermietung anlegen",
+        "Crear alquiler",
+        "Créer une location"
+      ]
+    },
+    {
+      "action": "update_rental",
+      "operation": "commerce.rentals.transition",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "form",
+      "end": "updated",
+      "labels": [
+        "Update rental",
+        "Vermietung ändern",
+        "Editar alquiler",
+        "Modifier la location"
+      ]
+    },
+    {
+      "action": "reconcile_order",
+      "operation": "commerce.reconcile",
+      "permissions": [
+        "orders.read"
+      ],
+      "approval": false,
+      "pattern": "obligation_lifecycle",
+      "end": "reviewed",
+      "labels": [
+        "Review obligations",
+        "Verpflichtungen prüfen",
+        "Revisar obligaciones",
+        "Vérifier les obligations"
+      ]
+    },
+    {
+      "action": "settle_obligation",
+      "operation": "commerce.agreements.settle",
+      "permissions": [
+        "orders.write"
+      ],
+      "approval": false,
+      "pattern": "obligation_lifecycle",
+      "end": "processed",
+      "labels": [
+        "Settle obligation",
+        "Verpflichtung erfüllen",
+        "Saldar obligación",
+        "Régler une obligation"
+      ]
+    }
+  ]
+}

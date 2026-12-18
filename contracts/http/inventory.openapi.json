@@ -42,7 +42,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -95,7 +95,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -148,7 +148,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -209,7 +209,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
         "x-veyndo-permission": "orders.read",
         "security": [
           {
@@ -326,6 +326,126 @@
           }
         ]
       }
+    },
+    "/store-api/commerce/capacity": {
+      "get": {
+        "operationId": "getStoreCommerceCapacity",
+        "tags": [
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs"
+      }
+    },
+    "/store-api/commerce/capacity/reserve": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityReserve",
+        "tags": [
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/commerce/capacity/{resourceKey}": {
+      "get": {
+        "operationId": "getStoreCommerceCapacityByResourceKey",
+        "tags": [
+          "inventory"
+        ],
+        "parameters": [
+          {
+            "name": "resourceKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/capacity.rs"
+      }
     }
   },
   "components": {
@@ -418,23 +538,21 @@
       },
       "CommerceCapacityPoolSaveOutput": {
         "properties": {
-          "id": {
+          "resourceKey": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "totalCapacity": {
             "type": "integer"
           },
-          "status": {
+          "unit": {
             "type": "string"
           }
         },
+        "required": [
+          "resourceKey",
+          "totalCapacity",
+          "unit"
+        ],
         "type": "object"
       },
       "CommerceCapacityReserveInput": {
@@ -470,23 +588,33 @@
       },
       "CommerceCapacityReserveOutput": {
         "properties": {
+          "endsAt": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
+          "quantity": {
             "type": "integer"
           },
-          "status": {
+          "resourceKey": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "integer"
+          },
+          "state": {
             "type": "string"
           }
         },
+        "required": [
+          "endsAt",
+          "id",
+          "quantity",
+          "resourceKey",
+          "startsAt",
+          "state"
+        ],
         "type": "object"
       },
       "CommerceCapacityReleaseInput": {
@@ -506,20 +634,14 @@
           "id": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
+          "released": {
             "type": "boolean"
-          },
-          "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "id",
+          "released"
+        ],
         "type": "object"
       }
     },

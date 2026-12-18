@@ -16,18 +16,6 @@ export class HostApi {
   getHealth(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/health", {}, options);
   }
-  /** `GET /api/merchant/commerce/release/status` · permission `settings.read` */
-  getMerchantCommerceReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/api/merchant/commerce/release/status", {}, options);
-  }
-  /** `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read` */
-  getMerchantCommerceTasksByProfileByChannel(params: { "profile": string; "channel": string }, options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", params, options);
-  }
-  /** `GET /api/merchant/commerce/tools/discover` · permission `apps.read` */
-  getMerchantCommerceToolsDiscover(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/api/merchant/commerce/tools/discover", {}, options);
-  }
   /** `GET /api/merchant/custom-fields/{resource}` · permission `read` */
   getMerchantCustomFieldsByResource(params: { "resource": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-fields/{resource}", params, options);
@@ -44,41 +32,9 @@ export class HostApi {
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
   }
-  /** `GET /store-api/commerce/entitlements/{holder}` */
-  getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
-  }
-  /** `GET /store-api/commerce/models` */
-  getStoreCommerceModels(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/store-api/commerce/models", {}, options);
-  }
-  /** `GET /store-api/commerce/tasks/{profile}` */
-  getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("GET", "/store-api/commerce/tasks/{profile}", params, options);
-  }
-  /** `POST /api/merchant/commerce/handover/export` · permission `settings.write` */
-  postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/handover/export", {}, options);
-  }
-  /** `POST /api/merchant/commerce/handover/import` · permission `settings.write` */
-  postMerchantCommerceHandoverImport(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/handover/import", {}, options);
-  }
-  /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
-  postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
-  }
-  /** `POST /api/merchant/commerce/tasks/invoke` · permission `settings.read` */
-  postMerchantCommerceTasksInvoke(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/tasks/invoke", {}, options);
-  }
   /** `POST /api/merchant/custom-types` · permission `developer.manage` */
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
-  }
-  /** `POST /store-api/commerce/tasks/invoke` */
-  postStoreCommerceTasksInvoke(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/store-api/commerce/tasks/invoke", {}, options);
   }
   /** `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
   putMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {

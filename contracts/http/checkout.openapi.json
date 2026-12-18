@@ -1696,6 +1696,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "orderNumber"
+        ],
         "type": "object"
       },
       "CheckoutContinueInput": {

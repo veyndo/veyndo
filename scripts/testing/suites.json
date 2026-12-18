@@ -83,6 +83,7 @@
     "operations_console",
     "category_tree_scale",
     "modular_commerce_p03",
+    "testing/task_bindings",
     "modular_commerce_surfaces_and_release"
   ],
   "providers": [
@@ -146,6 +147,7 @@
     "architecture"
   ],
   "tooling": [
+    "testing/test_release_evidence",
     "testing/test_ci_scope",
     "testing/test_ci_gate",
     "testing/tooling_tests",

@@ -42,7 +42,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/metering.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -95,7 +95,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-source": "src/modular_commerce/metering.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -787,23 +787,25 @@
       },
       "CommerceMeteringRecordOutput": {
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "items": {
-            "type": "array"
-          },
-          "ok": {
+          "acceptedAsNew": {
             "type": "boolean"
           },
-          "revision": {
-            "minimum": 0,
+          "externalEventId": {
+            "type": "string"
+          },
+          "periodTotalUnits": {
             "type": "integer"
           },
-          "status": {
+          "subscriptionId": {
             "type": "string"
           }
         },
+        "required": [
+          "acceptedAsNew",
+          "externalEventId",
+          "periodTotalUnits",
+          "subscriptionId"
+        ],
         "type": "object"
       },
       "CommerceMeteringRateInput": {
@@ -844,23 +846,33 @@
       },
       "CommerceMeteringRateOutput": {
         "properties": {
-          "id": {
+          "currency": {
             "type": "string"
           },
-          "items": {
-            "type": "array"
+          "periodKey": {
+            "type": "string"
           },
-          "ok": {
-            "type": "boolean"
+          "rated": {
+            "type": "object"
           },
-          "revision": {
-            "minimum": 0,
+          "subscriptionId": {
+            "type": "string"
+          },
+          "tariffVersion": {
+            "type": "string"
+          },
+          "totalUnits": {
             "type": "integer"
-          },
-          "status": {
-            "type": "string"
           }
         },
+        "required": [
+          "currency",
+          "periodKey",
+          "rated",
+          "subscriptionId",
+          "tariffVersion",
+          "totalUnits"
+        ],
         "type": "object"
       }
     },

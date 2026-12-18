@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO business_model_acceptances(tenant,quote_id,agreement_id,actor,replay_key,receipt)\n          SELECT tenant,quote_id,$5,actor,$4,$6 FROM business_model_quotes\n          WHERE tenant=$1 AND actor=$2 AND quote_id=$3 AND expires_at>extract(epoch from clock_timestamp())\n          ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b4838f340ab208a44d80c83f04391d5a9edc5b78be04c82ac7d9370d7769c517"
+}

@@ -569,7 +569,7 @@ let result = client.shop().get_merchant_commerce_methods_by_area_by_id_dependenc
 
 ### `GET /api/merchant/commerce/overview` {: #getMerchantCommerceOverview }
 
-Permission: `orders.read`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `getMerchantCommerceOverview`.
+Permission: `orders.read`, personal session or integration key. Source: `src/modular_commerce/status.rs`. SDK method: `getMerchantCommerceOverview`.
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

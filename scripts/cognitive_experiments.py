@@ -100,11 +100,11 @@ sql(f"UPDATE intelligence_experiments SET started_at=now()-interval '17 days',en
 assert decided(e3)=='completed:kept' and mode()==before_mode,'Without a proved uplift the shop layout must stay as it was'
 assert sql(f"SELECT count(*) FROM outbox WHERE tenant='atelier' AND kind='intelligence.experiment.changed' AND data->>'id'='{e3}' AND data->>'actor'='experiment-autopilot'")=='2'
 assert command('experiment.report',{'id':e3})['decision']=='kept'
-# The decision step itself, with a seeded mature readout: a proved uplift fixes the treatment layout.
+# Forged flags without assignments and settled receipts cannot promote a layout.
 e4=command('experiment.create',{'design':{**design,'title':'Seeded proof fixture','automation':{'finish':True,'apply':True}},'approve':True})['id']
 command('experiment.start',{'id':e4,'revision':1,'approve':True})
 sql(f"UPDATE intelligence_experiments SET state='completed',started_at=now()-interval '17 days',ends_at=now()-interval '16 days',final_report='{{\"finalLook\":true,\"causalUpliftProven\":true}}'::jsonb WHERE tenant='atelier' AND id='{e4}';")
-assert decided(e4)=='completed:published' and mode()=='comparison'
+assert decided(e4)=='completed:kept' and mode()==before_mode
 e5=command('experiment.create',{'design':{**design,'title':'Manual fixture'},'approve':True})['id']
 command('experiment.start',{'id':e5,'revision':1,'approve':True})
 sql(f"UPDATE intelligence_experiments SET started_at=now()-interval '17 days',ends_at=now()-interval '16 days' WHERE tenant='atelier' AND id='{e5}';")
@@ -112,7 +112,7 @@ time.sleep(40)
 assert sql(f"SELECT state FROM intelligence_experiments WHERE tenant='atelier' AND id='{e5}'")=='running','An experiment without automation waits for the merchant'
 command('experiment.stop',{'id':e5,'revision':2,'approve':True})
 sql(f"UPDATE experiences SET data=jsonb_set(data,'{{mode}}',to_jsonb('{before_mode}'::text)),revision=revision+1 WHERE tenant='atelier';")
-print('PASS suggestion saves nothing; an approved self-running experiment is finished, read out and decided by the worker; proof fixes the layout, no proof keeps it; manual experiments wait')
+print('PASS suggestion saves nothing; an approved self-running experiment is finished, read out and decided by the worker; a forged summary cannot publish; manual experiments wait')
 
 # Actual committed intelligence producers must reach the existing durable flow consumer.
 for event in ['intelligence.experiment.changed','intelligence.experiment.result']:

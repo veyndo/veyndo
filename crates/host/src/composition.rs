@@ -392,31 +392,12 @@ impl ModelRegistry {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn expand(
-        &self,
+    fn resolve_parameters(
         def: &ModelDefinition,
         prefix: &str,
         bindings: &BTreeMap<String, Value>,
-        stack: &mut Vec<String>,
-        instance_models: &mut BTreeMap<String, String>,
-        out: &mut BTreeMap<String, CompiledEntry>,
-        instances: &mut BTreeSet<String>,
-        instance_exports: &mut BTreeMap<String, BTreeSet<String>>,
-        parameter_bindings: &mut BTreeMap<String, BTreeMap<String, Value>>,
         parameter_specs: &mut BTreeMap<String, ParameterSpec>,
-    ) -> Check<()> {
-        let key = format!("{}@{}", def.id, def.version);
-        if stack.len() >= 32 || instances.len() > 1024 || out.len() > 4096 {
-            return Err("model expansion exceeds limits".into());
-        }
-        instance_models.insert(prefix.to_owned(), key.clone());
-        if stack.contains(&key) {
-            return Err(format!(
-                "cyclic model composition: {} -> {key}",
-                stack.join(" -> ")
-            ));
-        }
+    ) -> Check<BTreeMap<String, Value>> {
         // Validate required parameters and reject unknown parameter bindings.
         let mut effective = BTreeMap::new();
         for (name, spec) in &def.parameters {
@@ -455,6 +436,35 @@ impl ModelRegistry {
             }
             effective.entry(name.clone()).or_insert_with(|| val.clone());
         }
+        Ok(effective)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn expand(
+        &self,
+        def: &ModelDefinition,
+        prefix: &str,
+        bindings: &BTreeMap<String, Value>,
+        stack: &mut Vec<String>,
+        instance_models: &mut BTreeMap<String, String>,
+        out: &mut BTreeMap<String, CompiledEntry>,
+        instances: &mut BTreeSet<String>,
+        instance_exports: &mut BTreeMap<String, BTreeSet<String>>,
+        parameter_bindings: &mut BTreeMap<String, BTreeMap<String, Value>>,
+        parameter_specs: &mut BTreeMap<String, ParameterSpec>,
+    ) -> Check<()> {
+        let key = format!("{}@{}", def.id, def.version);
+        if stack.len() >= 32 || instances.len() > 1024 || out.len() > 4096 {
+            return Err("model expansion exceeds limits".into());
+        }
+        instance_models.insert(prefix.to_owned(), key.clone());
+        if stack.contains(&key) {
+            return Err(format!(
+                "cyclic model composition: {} -> {key}",
+                stack.join(" -> ")
+            ));
+        }
+        let effective = Self::resolve_parameters(def, prefix, bindings, parameter_specs)?;
         if !effective.is_empty() {
             parameter_bindings.insert(prefix.to_string(), effective);
         }

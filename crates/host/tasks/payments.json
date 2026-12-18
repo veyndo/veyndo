@@ -1,0 +1,55 @@
+{
+  "capabilities": [
+    "payments.settlement"
+  ],
+  "tasks": [
+    {
+      "action": "record_split",
+      "operation": "commerce.splits.record",
+      "permissions": [
+        "payments.manage"
+      ],
+      "approval": false,
+      "pattern": "settlement_ledger",
+      "end": "recorded",
+      "labels": [
+        "Record split",
+        "Aufteilung erfassen",
+        "Registrar reparto",
+        "Enregistrer la répartition"
+      ]
+    },
+    {
+      "action": "release_payout",
+      "operation": "commerce.splits.release",
+      "permissions": [
+        "payments.manage"
+      ],
+      "approval": true,
+      "pattern": "settlement_ledger",
+      "end": "released",
+      "labels": [
+        "Release payout",
+        "Auszahlung freigeben",
+        "Liberar pago",
+        "Libérer le versement"
+      ]
+    },
+    {
+      "action": "refund_split",
+      "operation": "commerce.splits.refund",
+      "permissions": [
+        "payments.manage"
+      ],
+      "approval": true,
+      "pattern": "settlement_ledger",
+      "end": "recorded",
+      "labels": [
+        "Record split refund",
+        "Erstattung aufteilen",
+        "Registrar reembolso dividido",
+        "Enregistrer un remboursement réparti"
+      ]
+    }
+  ]
+}

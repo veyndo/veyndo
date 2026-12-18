@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO business_model_offers(tenant,offer_id,version,model_id,model_version,digest,terms)\n           VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (tenant,offer_id,version) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "17df728354c106c6385ccf51430a6013996991f9460af7d5aa408ad3297e4c0e"
+}

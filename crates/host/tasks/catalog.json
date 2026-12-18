@@ -1,0 +1,37 @@
+{
+  "capabilities": [
+    "catalog.resources"
+  ],
+  "tasks": [
+    {
+      "action": "search_catalog",
+      "operation": "catalog.search",
+      "permissions": [],
+      "approval": false,
+      "pattern": "resource_picker",
+      "end": "listed",
+      "labels": [
+        "Search catalog",
+        "Katalog durchsuchen",
+        "Buscar en el catálogo",
+        "Rechercher dans le catalogue"
+      ]
+    },
+    {
+      "action": "list_products",
+      "operation": "merchant.products",
+      "permissions": [
+        "catalog.read"
+      ],
+      "approval": false,
+      "pattern": "resource_picker",
+      "end": "listed",
+      "labels": [
+        "List products",
+        "Produkte anzeigen",
+        "Ver productos",
+        "Lister les produits"
+      ]
+    }
+  ]
+}

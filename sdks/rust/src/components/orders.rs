@@ -26,6 +26,50 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/release/status` · permission `settings.read`
+    pub async fn get_merchant_commerce_release_status(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/release/status",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read`
+    pub async fn get_merchant_commerce_tasks_by_profile_by_channel(
+        &self,
+        profile: &str,
+        channel: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tasks/{profile}/{channel}",
+                &[("profile", profile), ("channel", channel)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tools/discover` · permission `apps.read`
+    pub async fn get_merchant_commerce_tools_discover(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tools/discover",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/order-state-machine` · permission `orders.read`
     pub async fn get_merchant_order_state_machine(
         &self,
@@ -182,10 +226,46 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/entitlements/{holder}`
+    pub async fn get_store_commerce_entitlements_by_holder(
+        &self,
+        holder: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/entitlements/{holder}",
+                &[("holder", holder)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/models`
+    pub async fn get_store_commerce_models(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/commerce/models", &[], options)
+            .await
+    }
     /// `GET /store-api/commerce/offers`
     pub async fn get_store_commerce_offers(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/store-api/commerce/offers", &[], options)
+            .await
+    }
+    /// `GET /store-api/commerce/tasks/{profile}`
+    pub async fn get_store_commerce_tasks_by_profile(
+        &self,
+        profile: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/tasks/{profile}",
+                &[("profile", profile)],
+                options,
+            )
             .await
     }
     /// `GET /store-api/company`
@@ -309,6 +389,20 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/models/compile` · permission `settings.write`
+    pub async fn post_merchant_commerce_models_compile(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/models/compile",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/offers/publish` · permission `settings.write`
     pub async fn post_merchant_commerce_offers_publish(
         &self,
@@ -383,6 +477,20 @@ impl OrdersApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/rentals/transition",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/tasks/invoke` · permission `settings.read`
+    pub async fn post_merchant_commerce_tasks_invoke(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/tasks/invoke",
                 &[],
                 options,
             )
@@ -509,6 +617,20 @@ impl OrdersApi<'_> {
             .request(
                 Method::POST,
                 "/store-api/commerce/quotes/receipt",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/tasks/invoke`
+    pub async fn post_store_commerce_tasks_invoke(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/tasks/invoke",
                 &[],
                 options,
             )

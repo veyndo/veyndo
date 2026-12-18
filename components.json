@@ -37,6 +37,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "runtime.transactions",
+        "ring": "kernel",
         "version": "1.0.0",
         "bindings": {},
         "tests": [
@@ -85,6 +86,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "identity.principal",
+        "ring": "kernel",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -129,7 +131,7 @@
         "read_context_versions": "read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)",
         "sales_channels": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)",
         "shop_environments": "read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
-        "tenants": "write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)"
+        "tenants": "read: access snapshots resolve live status and operator dashboards report the registry. Lifecycle locks and writes use the core tenant store."
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -137,6 +139,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "shop.configuration",
+        "ring": "transactional",
         "version": "1.0.0",
         "bindings": {
           "catalog": "optional",
@@ -194,7 +197,6 @@
       ],
       "foreign_tables": {
         "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",
-        "order_product_sales": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
         "shop_environments": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
         "tenants": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)"
       },
@@ -204,6 +206,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "catalog.resources",
+        "ring": "transactional",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -239,6 +242,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "inventory.reservations",
+        "ring": "primitives",
         "version": "1.0.0",
         "bindings": {
           "catalog": "optional",
@@ -273,6 +277,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "pricing.quote",
+        "ring": "primitives",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -303,6 +308,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "shipping.delivery",
+        "ring": "transactional",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -341,6 +347,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "checkout.purchase",
+        "ring": "transactional",
         "version": "1.2.0",
         "portBindings": {
           "b2b": "veyndo_checkout::ports::Procurement",
@@ -403,6 +410,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "customers.accounts",
+        "ring": "transactional",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -423,8 +431,11 @@
         "components/orders"
       ],
       "tables": [
+        "business_model_acceptances",
         "business_model_agreements",
         "business_model_definitions",
+        "business_model_offers",
+        "business_model_quotes",
         "company_logos",
         "company_overrides",
         "order_activity",
@@ -461,6 +472,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "orders.fulfilment",
+        "ring": "transactional",
         "version": "1.0.0",
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
@@ -523,7 +535,7 @@
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "carts": "read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
-        "orders": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)",
+        "orders": "read: attempt authorization, settlement and risk reports join order references. Payment and risk projections use the locked order store.",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },
@@ -533,6 +545,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "payments.settlement",
+        "ring": "transactional",
         "version": "1.0.0",
         "portBindings": {
           "inventory": "veyndo_payments::ports::PaymentReservations"
@@ -586,6 +599,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "marketing.rules",
+        "ring": "verticals",
         "version": "1.1.0",
         "portBindings": {
           "b2b": "veyndo_marketing::ports::CompanyCatalog"
@@ -634,6 +648,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "procurement.approval",
+        "ring": "verticals",
         "version": "1.0.0",
         "bindings": {
           "core": "required",
@@ -677,6 +692,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "pos.register",
+        "ring": "verticals",
         "version": "1.1.0",
         "bindings": {
           "catalog": "optional",
@@ -756,6 +772,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "apps.extensions",
+        "ring": "verticals",
         "version": "1.0.0",
         "bindings": {
           "b2b": "optional",
@@ -799,6 +816,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "automation.evaluation",
+        "ring": "primitives",
         "version": "1.0.0",
         "bindings": {
           "core": "required"
@@ -825,6 +843,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "inference.models",
+        "ring": "experience",
         "version": "1.0.0",
         "bindings": {
           "core": "required"
@@ -909,6 +928,7 @@
       "runtime_sql": 16,
       "contract": {
         "provides": "intelligence.proposals",
+        "ring": "experience",
         "version": "1.0.0",
         "bindings": {
           "catalog": "projection",
@@ -939,6 +959,9 @@
         "catalog_import_rows",
         "catalog_imports",
         "entity_history",
+        "experience_approvals",
+        "experience_deployments",
+        "experience_revisions",
         "shop_releases",
         "studio_workspace_versions",
         "studio_workspaces"
@@ -973,6 +996,7 @@
       "runtime_sql": 3,
       "contract": {
         "provides": "studio.workspace",
+        "ring": "experience",
         "version": "1.2.0",
         "bindings": {
           "apps": "optional",
@@ -1036,6 +1060,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "protocols.dispatch",
+        "ring": "experience",
         "version": "1.1.0",
         "bindings": {
           "apps": "host",
@@ -1140,6 +1165,7 @@
         "src/migrations",
         "src/migrations.rs",
         "src/modular_commerce.rs",
+        "src/modular_commerce",
         "src/operations",
         "src/operations/addresses.rs",
         "src/operations/customer_create.rs",
@@ -1211,6 +1237,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "host.composition",
+        "ring": "kernel",
         "version": "1.2.0",
         "bindings": {
           "apps": "host",
@@ -1261,6 +1288,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "connectors.delivery",
+        "ring": "verticals",
         "version": "1.0.0",
         "bindings": {},
         "tests": [

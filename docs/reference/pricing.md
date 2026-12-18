@@ -133,7 +133,7 @@ Each route checks the named permission against your current membership.
 
 ### `POST /api/merchant/commerce/metering/rate` {: #postMerchantCommerceMeteringRate }
 
-Permission: `orders.write`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `postMerchantCommerceMeteringRate`.
+Permission: `orders.write`, personal session or integration key. Source: `src/modular_commerce/metering.rs`. SDK method: `postMerchantCommerceMeteringRate`.
 
 <p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -171,7 +171,7 @@ let result = client.pricing().post_merchant_commerce_metering_rate(RequestOption
 
 ### `POST /api/merchant/commerce/metering/record` {: #postMerchantCommerceMeteringRecord }
 
-Permission: `orders.write`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `postMerchantCommerceMeteringRecord`.
+Permission: `orders.write`, personal session or integration key. Source: `src/modular_commerce/metering.rs`. SDK method: `postMerchantCommerceMeteringRecord`.
 
 <p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
