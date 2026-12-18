@@ -16,7 +16,7 @@ use veyndo_core::{RequestContext, Result, State, bad, conflict};
 use veyndo_identity::permit;
 use veyndo_identity::store::agent_authority::headers as authority;
 use veyndo_intelligence::service::agent_runs::{CURRENT, Run};
-use veyndo_intelligence::service::run_journal::{authorize, load, save};
+use veyndo_intelligence::service::run_journal::{authorize, fence_commit, load, save};
 use veyndo_shop::Settings;
 use veyndo_shop::service::read_cache::config;
 
@@ -167,6 +167,9 @@ pub async fn execute<H: WorkHost>(
         if let Some(change) = &step.binding {
             context(&mut tx, h, "agent-work").await?;
             host.apply_change(&mut tx, t, change, h).await?;
+            // A wait for an app record can outlive either credential or lease.
+            // Recheck both before the receipt can extend the worker's lease.
+            fence_commit(a, &mut tx).await?;
         } else {
             // Do not hold a backend while a native owner acquires its own one.
             // Retain an admission token across cancellation so an admitted native
@@ -352,6 +355,7 @@ async fn advance<H: WorkHost>(
         &json!(job_id),
     )
     .await?;
+    fence_commit(a, &mut tx).await?;
     if status == "ready" {
         let receipt = json!({"planDigest":digest,"index":index,"name":step.name,"label":step.label,"completed":true,"translationJobId":job_id});
         db::record_step(&mut tx, t, task, &key, &receipt, &run.lease).await?;

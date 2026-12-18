@@ -61,7 +61,7 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
     let result = veyndo::trace::scoped(
         trace.clone(),
         async {
-            let h = authority::headers(a, &row).await?;
+            let mut h = authority::headers(a, &row).await?;
             verify_dispatch(&fields, &row.get::<Value, _>("proposal"))?;
             let model_authority = super::controls::model_authority(&h);
             let scope = if h.principal.personal_session {
@@ -87,6 +87,32 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
                 veyndo::inference::budget::scoped(
                     model_authority,
                     CURRENT.scope(run, async {
+                        // An agent may resume on a stage with a narrower live parent.
+                        // Resolve its current installation from the shop, never run input.
+                        let snapshot = crate::performance::access_snapshot::load(
+                            a,
+                            None,
+                            &t,
+                            crate::marketing::channel_id(&h),
+                        )
+                        .await?;
+                        if !snapshot.exists || snapshot.status.as_deref() != Some("active") {
+                            return Err(veyndo_core::conflict("Saved shop is unavailable"));
+                        }
+                        h.access = Some(snapshot);
+                        let project = crate::project::active_project(&h)?;
+                        let modules = &project.selected.modules;
+                        let managed = fields.execution.as_array().is_some_and(|steps| {
+                            steps
+                                .iter()
+                                .any(|step| step.get("binding").is_some_and(|v| !v.is_null()))
+                        });
+                        if !modules.contains("intelligence")
+                            || (fields.execution.is_array() && !modules.contains("studio"))
+                            || (managed && !modules.contains("apps"))
+                        {
+                            return Err(veyndo_core::conflict("Agent work is no longer installed"));
+                        }
                         if fields.scenario.is_object() {
                             return Box::pin(scenarios::execute(a, &t, &id, &h, &request)).await;
                         }
