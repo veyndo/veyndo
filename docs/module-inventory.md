@@ -3548,7 +3548,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/cloud_benchmark.py](../scripts/cloud_benchmark.py) | Bounded private-cloud HTTP load using the existing validated benchmark sampler. |
 | [scripts/cognitive_experiments.py](../scripts/cognitive_experiments.py) | Real native consent/layout/payment paths with synthetic live-receipt fixtures, not a measured commerce experiment. |
 | [scripts/commerce.py](../scripts/commerce.py) | Real HTTP/PG tests for SKUs, moderated reviews, tax/shipping/payment and deliveries. |
-| [scripts/commerce_plan.py](../scripts/commerce_plan.py) | Check Veyndo's implementation order and report the next missing platform capability. |
+| [scripts/commerce_plan.py](../scripts/commerce_plan.py) | Check Veyndo Masterplan V3 phase order, gate evidence, and adversarial verification coverage. |
 | [scripts/company_settings.py](../scripts/company_settings.py) | Real HTTP company basis/channel inheritance, immutable issuer snapshots, bounded logos and private staging. No external services. |
 | [scripts/component_gallery.py](../scripts/component_gallery.py) | Nightly browser check of the component gallery: axe with contrast in English and German, and visual snapshots of every example frame. |
 | [scripts/component_mirrors.py](../scripts/component_mirrors.py) | Generate standalone component mirrors from the monorepo, check that each builds and tests alone, and record the released commit. |
@@ -3703,6 +3703,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/app_approval.py](../scripts/testing/app_approval.py) | Use the Rust manifest serializer for operator pins; never invent a second canonical digest. |
 | [scripts/testing/app_discovery.py](../scripts/testing/app_discovery.py) | Exercise real app discovery beyond an alphabetical sample and enforce read-only native dispatch. |
 | [scripts/testing/app_mcp_views.py](../scripts/testing/app_mcp_views.py) | Exercise installed MCP App placement, native tool calls, actor admission and conversation attachments. |
+| [scripts/testing/architecture_counterexamples.py](../scripts/testing/architecture_counterexamples.py) | Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples (Phase 0 / G0). |
 | [scripts/testing/b2b_checkout_race.py](../scripts/testing/b2b_checkout_race.py) | Force the real customer-share/unit-update checkout interleaving; no business handler is mocked. |
 | [scripts/testing/brand_theme_release.py](../scripts/testing/brand_theme_release.py) | Brand theme draft → private preview → reviewed release: the live shop keeps its design until the selected release; invalid themes never save. |
 | [scripts/testing/catalog_intake_checks.py](../scripts/testing/catalog_intake_checks.py) | Native catalogue intake through HTTP/MCP; real stage saves, exact replay, current rights and selected release, no model calls. |
@@ -3712,7 +3713,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/ci_gate.py](../scripts/testing/ci_gate.py) | Fail-closed required CI result and same-source coverage transfer between runners. |
 | [scripts/testing/ci_scope.py](../scripts/testing/ci_scope.py) | Choose prototype CI by the complete Git diff; unknown or sensitive changes retain full verification. |
 | [scripts/testing/collection_work.py](../scripts/testing/collection_work.py) | Exercise one reviewed collection task through native categories, pages and durable translation drafts. |
-| [scripts/testing/commerce_plan_test.py](../scripts/testing/commerce_plan_test.py) | Reject skipped proofs, duplicate work, cross-proof credit and incomplete surface coverage. |
+| [scripts/testing/commerce_plan_test.py](../scripts/testing/commerce_plan_test.py) | Reject skipped V3 phases, tampered gate SHA-256 digests, unwithdrawn V2 claims, and missing adversarial cases. |
 | [scripts/testing/component_mirrors_check.py](../scripts/testing/component_mirrors_check.py) | Tooling suite: every component mirror builds and tests alone; negative controls for the mirror rules first. |
 | [scripts/testing/component_releases_test.py](../scripts/testing/component_releases_test.py) | Tooling suite: semantic version bumps follow contract changes (negative controls), and the publish only ever plans. |
 | [scripts/testing/component_sources_test.py](../scripts/testing/component_sources_test.py) | Mutation checks for the exact upstream component snapshot consumed by the Veyndo composition. |

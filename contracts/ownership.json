@@ -93,6 +93,7 @@
     "/oauth/agent": "customers",
     "/onx": "protocols",
     "/products": "catalog",
+    "/release/status": "host",
     "/store-api/account": "customers",
     "/store-api/account/downloads": "orders",
     "/store-api/account/orders": "orders",

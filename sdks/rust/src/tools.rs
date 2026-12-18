@@ -33,7 +33,7 @@ pub struct TeamRolesInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TeamRolesOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -80,7 +80,7 @@ pub struct TeamRoleSaveInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TeamRoleSaveOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -127,7 +127,7 @@ pub struct TeamRoleDependenciesInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TeamRoleDependenciesOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -174,7 +174,7 @@ pub struct TeamRoleDeleteInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TeamRoleDeleteOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -1939,7 +1939,7 @@ pub struct MerchantCustomerGroupsInput {}
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerGroupsOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2776,7 +2776,7 @@ pub struct MerchantCustomerAddressesInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerAddressesOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2824,7 +2824,7 @@ pub struct MerchantCustomerAddressSaveInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerAddressSaveOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2858,7 +2858,7 @@ pub struct MerchantCustomerAddressDeleteInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerAddressDeleteOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2904,7 +2904,7 @@ pub struct MerchantCustomersInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomersOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2934,7 +2934,7 @@ pub struct MerchantCustomerInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -2966,7 +2966,7 @@ pub struct MerchantCustomerSaveInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerSaveOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -3000,7 +3000,7 @@ pub struct MerchantCustomerLookupInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerLookupOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -3113,7 +3113,7 @@ pub struct AccountProfileInput {}
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AccountProfileOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -3140,7 +3140,7 @@ pub struct MerchantCustomerCreationInput {}
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerCreationOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]
@@ -3190,7 +3190,7 @@ pub struct MerchantCustomerCreateInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomerCreateOutput {
     #[serde(rename = "addresses", default, skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Value>>,
+    pub addresses: Option<Value>,
     #[serde(rename = "customers", default, skip_serializing_if = "Option::is_none")]
     pub customers: Option<Vec<Value>>,
     #[serde(rename = "email", default, skip_serializing_if = "Option::is_none")]

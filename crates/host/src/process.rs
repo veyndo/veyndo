@@ -104,8 +104,8 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         [cmd, rest @ ..] if cmd == "--handover-check" => {
             println!("{}", crate::autonomous::run(catalog, rest.to_vec())?);
         }
-        [cmd] if cmd == "--release-check" => {
-            println!("{}", crate::operations::run()?);
+        [cmd, rest @ ..] if cmd == "--release-check" => {
+            println!("{}", crate::operations::run_with_args(rest.to_vec())?);
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;

@@ -1124,20 +1124,7 @@ async fn handover_import_http(
     })))
 }
 
-async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let templates = TemplateCatalog::load_embedded().map_err(bad)?;
-    let mut tx = a.core.db.begin().await?;
-    let models = order_store::list_model_definitions(&mut tx, &t).await?;
-    let agreements = order_store::list_agreements(&mut tx, &t).await?;
-    tx.commit().await?;
-
-    let open_obligations: u64 = agreements
-        .iter()
-        .filter(|ag| ag.status == "open")
-        .map(|ag| ag.open_obligations.max(0) as u64)
-        .sum();
-
+fn collect_unmapped_task_actions() -> Vec<String> {
     let registered_ops: BTreeSet<&str> = crate::capabilities::OPERATIONS
         .iter()
         .map(|op| op.name)
@@ -1176,25 +1163,102 @@ async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<
             }
         }
     }
+    unmapped.into_iter().collect()
+}
 
-    let parsed = veyndo_host::operations::evaluate_release_status(
+async fn evaluate_live_release(
+    a: &App,
+    custom_models_stored: usize,
+    open_obligations: u64,
+    inline_manifest: Option<Value>,
+    strict_commit_match: bool,
+) -> Result<veyndo_host::operations::ReleaseStatusReport> {
+    let pg_version = crate::store::process::postgres_version(&a.core.db)
+        .await
+        .map_err(|e| Error(StatusCode::SERVICE_UNAVAILABLE, e.1))?;
+
+    veyndo_host::operations::evaluate_release_status_report(
         veyndo_host::operations::ReleaseInputs {
             registered_operations: crate::capabilities::OPERATIONS.len(),
-            unmapped_task_actions: unmapped.into_iter().collect(),
-            custom_models_stored: models.len(),
+            unmapped_task_actions: collect_unmapped_task_actions(),
+            custom_models_stored,
             open_obligations,
             database_checked: true,
-            design_audits_passed: true,
+            design_audits_passed: false,
+            current_commit: crate::catalog_routes::build_commit().map(str::to_owned),
+            postgres_version: Some(pg_version),
+            strict_commit_match,
+            inline_manifest,
+            ..Default::default()
         },
     )
-    .map_err(bad)?;
+    .map_err(bad)
+}
 
-    Ok(Json(json!({
-        "templatesCount": templates.templates.len(),
-        "operationsCount": crate::capabilities::OPERATIONS.len(),
-        "modulesCount": crate::project::host_catalog().len(),
-        "release": parsed,
-    })))
+/// Host release readiness gate status (`/release/status`): returns `Unverified` with missing gates or 409 `Blocked` on tampered/stale evidence.
+pub(crate) async fn public_release_status_http(
+    State(a): State<App>,
+) -> Result<(StatusCode, Json<Value>)> {
+    let report = evaluate_live_release(&a, 0, 0, None, false).await?;
+    let code = if report.status == veyndo_host::operations::ReleaseStatus::Blocked {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::OK
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+    Ok((code, Json(value)))
+}
+
+async fn release_status_http(
+    State(a): State<App>,
+    h: RequestContext,
+) -> Result<(StatusCode, Json<Value>)> {
+    let t = merchant(&a, &h)?;
+    let templates = TemplateCatalog::load_embedded().map_err(bad)?;
+    let mut tx = a.core.db.begin().await?;
+    let models = order_store::list_model_definitions(&mut tx, &t).await?;
+    let agreements = order_store::list_agreements(&mut tx, &t).await?;
+    tx.commit().await?;
+
+    let open_obligations: u64 = agreements
+        .iter()
+        .filter(|ag| ag.status == "open")
+        .map(|ag| ag.open_obligations.max(0) as u64)
+        .sum();
+
+    let report = evaluate_live_release(&a, models.len(), open_obligations, None, false).await?;
+    let code = if report.status == veyndo_host::operations::ReleaseStatus::Blocked {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::OK
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+
+    Ok((
+        code,
+        Json(json!({
+            "templatesCount": templates.templates.len(),
+            "operationsCount": crate::capabilities::OPERATIONS.len(),
+            "modulesCount": crate::project::host_catalog().len(),
+            "release": value,
+        })),
+    ))
+}
+
+async fn release_verify_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(manifest): Json<Value>,
+) -> Result<(StatusCode, Json<Value>)> {
+    let _t = merchant(&a, &h)?;
+    let report = evaluate_live_release(&a, 0, 0, Some(manifest), true).await?;
+    let code = match report.status {
+        veyndo_host::operations::ReleaseStatus::Verified => StatusCode::OK,
+        veyndo_host::operations::ReleaseStatus::Blocked => StatusCode::CONFLICT,
+        veyndo_host::operations::ReleaseStatus::Unverified => StatusCode::UNPROCESSABLE_ENTITY,
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+    Ok((code, Json(value)))
 }
 
 async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
@@ -1976,6 +2040,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/merchant/commerce/release/status",
             &[("GET", "settings.read")],
             get(release_status_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/release/verify",
+            &[("POST", "settings.read")],
+            post(release_verify_http),
         )
         .secure_route(
             "/api/merchant/commerce/overview",

@@ -1224,7 +1224,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "c99b378115a5df01d6b454ddb62b6388e8a25afe25657d1add2094fe6f6399a1",
+    "sourceHash": "657ebbf8a2f7adc4d6e1a0f4f25cc6ffdd83a160278e3ed51701a90817d74d81",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1260,7 +1260,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "71fb2d7bb3ea5135fa0c9b79adfcfeae1a4a67af5527c907c366031d8736b753",
+    "contractHash": "9437c760a104554ad06832562871788bc7e70603c66a2a7fd7a32d20ea60f701",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1289,7 +1289,7 @@
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "805f2a8ddb389c1a51eef4619e38706fc1d338bdb9a8cfeb29ec87a808066981"
+        "schemaHash": "c4dee0797e4551f7277c3508e255e87215e622108cd5ae3e88a5f5993b45efaf"
       },
       "account.reorder": {
         "hasOutput": true,
@@ -1309,7 +1309,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "7a3421d7c50b9e6a0a5bf017ae2e56b3cb4be3f6b11c6e42474e23a5de6972fd"
+        "schemaHash": "24786ca08e9cdf77bd975e48449963180e39ab79c9cc083a99f55d8334a68824"
       },
       "merchant.customer.address.delete": {
         "hasOutput": true,
@@ -1321,7 +1321,7 @@
           "merchant.customer.addresses"
         ],
         "requiresApproval": true,
-        "schemaHash": "d52b092ebab8edf94ae27b073b8cc5a47f284ec70fbc6c0e7518d94736e03b14"
+        "schemaHash": "f17a6d0c8b65352666709f49d9d63ad839214c1a937c5fe3a94bee0fe86b05fd"
       },
       "merchant.customer.address.save": {
         "hasOutput": true,
@@ -1331,7 +1331,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ad4097458e902f4a0a911990c1430044df4bddf08cd0f3bafe8b5b7b88734dcb"
+        "schemaHash": "f3540b0e92cf0ad53321d7d557f58474ed981dee2f15054a41ae9e9c9bfc33ee"
       },
       "merchant.customer.addresses": {
         "hasOutput": true,
@@ -1341,7 +1341,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "7a3421d7c50b9e6a0a5bf017ae2e56b3cb4be3f6b11c6e42474e23a5de6972fd"
+        "schemaHash": "24786ca08e9cdf77bd975e48449963180e39ab79c9cc083a99f55d8334a68824"
       },
       "merchant.customer.create": {
         "hasOutput": true,
@@ -1353,7 +1353,7 @@
           "merchant.customer.creation"
         ],
         "requiresApproval": true,
-        "schemaHash": "b798ea56a152a7fc397b4b5be88f240af537fac65dfaf123f6888a02dc3b6ba4"
+        "schemaHash": "a44b8a8751a9c647e3df721057e868e4d8a2fcd225a691234397537bf83ba48e"
       },
       "merchant.customer.creation": {
         "hasOutput": true,
@@ -1363,7 +1363,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "acd18264de45bcabedcc2ff4287869309905e26bdbd17633c4f78823e4b43ce3"
+        "schemaHash": "199b9abfae69fcfdea72516138c076a8f20d515093a073e2c557f62857c73a90"
       },
       "merchant.customer.lookup": {
         "hasOutput": true,
@@ -1373,7 +1373,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a811af0a50b687b4a1bda9b46267f92901af6c768ac5c2857dd46f45eed2eed0"
+        "schemaHash": "1d7010af5b7eb99266089ef9cf9ae35118c7e777dcda8a492166c29095fbad41"
       },
       "merchant.customer.save": {
         "hasOutput": true,
@@ -1385,7 +1385,7 @@
           "merchant.customer"
         ],
         "requiresApproval": false,
-        "schemaHash": "b0da57b1f818da49da7757e7c5689cd78456f2f6e81e03bfa168da6775644bb6"
+        "schemaHash": "21e022abd49a5c933a83dbceda17cc78439669762222202e52660667b6600d3f"
       },
       "merchant.customers": {
         "hasOutput": true,
@@ -1395,7 +1395,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "efa4ab2f29ea91a489902e600b8eb5ece1f97ca0b7bfa2d98fc161361e5050cc"
+        "schemaHash": "62f0a01283f3f6a2eeaabe149e65213b8b6bd0f74a9628a60705a811f376cf6c"
       }
     },
     "ports": [
@@ -1477,7 +1477,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "06367f7c314da45326b2840b6325ae4e38ccf4e7662e3154ff45dcf5109f313f",
+    "contractHash": "bd1de37f03260f056f53ab9a3dac9720ba2ebc5d5fed97f136770d3f5e20945c",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1555,6 +1555,7 @@
       "POST /api/merchant/commerce/handover/import",
       "POST /api/merchant/commerce/models/compile",
       "GET /api/merchant/commerce/release/status",
+      "POST /api/merchant/commerce/release/verify",
       "GET /api/merchant/commerce/tasks/{profile}/{channel}",
       "GET /api/merchant/commerce/tools/discover",
       "GET /api/merchant/custom-fields/{resource}",
@@ -1566,13 +1567,14 @@
       "GET /api/merchant/custom-types/{id}",
       "PUT /api/merchant/custom-types/{id}",
       "GET /health",
+      "GET /release/status",
       "POST /store-api/commerce/capacity/reserve",
       "GET /store-api/commerce/capacity/{resourceKey}",
       "GET /store-api/commerce/entitlements/{holder}",
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a0fe1713c65b3239ede2a4c19f99a5ad85a6a98ff4cc4f9f833873eb7d9e2e76",
+    "sourceHash": "07d7729c7a37924df42c30661a35ccc06170a990684579009fb5e87cf735387f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1588,7 +1590,7 @@
       "core": "required",
       "inference": "optional"
     },
-    "contractHash": "f9e0ced564047f930d715ed33a9e3d1155e0434502b9f5dab54d98d7a5446f24",
+    "contractHash": "97cde777d7a1c0e42c26e9320848bc5cc8709b561832670f3b58e5a892c5eb84",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -1614,7 +1616,7 @@
           "team.role.dependencies"
         ],
         "requiresApproval": true,
-        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
+        "schemaHash": "66c8cd47dcdc9c0bf8f50e174669aff5972b084f7ee3da230dd820e4e6b9df82"
       },
       "team.role.dependencies": {
         "hasOutput": true,
@@ -1623,7 +1625,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
+        "schemaHash": "66c8cd47dcdc9c0bf8f50e174669aff5972b084f7ee3da230dd820e4e6b9df82"
       },
       "team.role.save": {
         "hasOutput": true,
@@ -1632,7 +1634,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
+        "schemaHash": "66c8cd47dcdc9c0bf8f50e174669aff5972b084f7ee3da230dd820e4e6b9df82"
       },
       "team.roles": {
         "hasOutput": true,
@@ -1641,7 +1643,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
+        "schemaHash": "66c8cd47dcdc9c0bf8f50e174669aff5972b084f7ee3da230dd820e4e6b9df82"
       }
     },
     "ports": [
@@ -3444,7 +3446,7 @@
       "core": "required",
       "identity": "optional"
     },
-    "contractHash": "2a65f7f9a9c9e90b5f61185344e54c28649c95f2e24f9551524dbb41e9625320",
+    "contractHash": "9323fc8608876c17c35d8080a65a327f650ca08464f0911bf51424e9f30cca0a",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
@@ -3529,7 +3531,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "805f2a8ddb389c1a51eef4619e38706fc1d338bdb9a8cfeb29ec87a808066981"
+        "schemaHash": "c4dee0797e4551f7277c3508e255e87215e622108cd5ae3e88a5f5993b45efaf"
       }
     },
     "ports": [
@@ -3627,7 +3629,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "f1ebdf203d8a85c430a990c259d62e4de87fa91277913c86659ad6804ad66fb2",
+    "sourceHash": "00b3439c58af49d7c424abc1d7c27fe6bca4c55b5c67ebe55877c84d7cf6d33f",
     "studio": [],
     "surfaces": [],
     "tables": [],

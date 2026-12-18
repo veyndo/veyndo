@@ -58,6 +58,11 @@ class HostApi:
         """`GET /api/merchant/custom-types/{id}`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_release_status(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /release/status`."""
+        return self._transport.request("GET", "/release/status", {}, body=body, query=query, headers=headers)
+
     def get_store_commerce_capacity_by_resource_key(self, resource_key: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/capacity/{resourceKey}`."""
@@ -102,6 +107,11 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_release_verify(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/release/verify`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/release/verify", {}, body=body, query=query, headers=headers)
 
     def post_merchant_custom_types(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

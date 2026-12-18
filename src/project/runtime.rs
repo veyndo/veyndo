@@ -242,7 +242,7 @@ static ROUTE_OWNERS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| 
 });
 
 fn route_owner(method: &str, path: &str) -> Option<&'static str> {
-    if matches!(path, "/health" | "/mcp" | "/api/capabilities") {
+    if matches!(path, "/health" | "/release/status" | "/mcp" | "/api/capabilities") {
         return None;
     }
     ROUTE_OWNERS

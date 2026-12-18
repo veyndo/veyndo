@@ -8,6 +8,14 @@ pub(crate) async fn ping<'e>(db: impl sqlx::PgExecutor<'e>) -> Result<()> {
     Ok(())
 }
 
+/// Reported PostgreSQL server version for release-gate verification.
+pub(crate) async fn postgres_version<'e>(db: impl sqlx::PgExecutor<'e>) -> Result<String> {
+    Ok(sqlx::query_scalar!("SELECT version()")
+        .fetch_one(db)
+        .await?
+        .unwrap_or_default())
+}
+
 /// Lets a background read give up after 250 ms instead of queueing behind writers.
 pub(crate) async fn short_lock_timeout(conn: &mut PgConnection) -> Result<()> {
     sqlx::query!("SET LOCAL lock_timeout='250ms'")

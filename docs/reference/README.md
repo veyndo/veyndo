@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
-| [Host](host.md) | 22 | 8 | 1 |
+| [Host](host.md) | 24 | 8 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 

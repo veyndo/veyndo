@@ -731,7 +731,10 @@
       "MerchantCustomerGroupsOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"

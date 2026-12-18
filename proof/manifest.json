@@ -1197,8 +1197,8 @@
     },
     "components/apps/src/service/cart_contributions.rs": {
       "status": "unproved",
-      "sha256": "e4319194de61c2b127fb9c6673adebd5f2469294ad9d4c2562b35b11eb4443e8",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "a874172c5e3e3941d9ff9f9ff110ea8675784fbf3ef0fb32f2758d0051ec7b43",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/apps/src/service/commerce_hooks.rs": {
       "status": "unproved",
@@ -1500,6 +1500,11 @@
       "sha256": "9cdcfe1d37b84cf44d47deac999f4fc20119044f53b3f46a4f79ea9615b0b892",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/apps/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "75a7be060b2ba6ba29244cdf90921c4e367998074ef263a0fd2101f8b9c4cafe",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
       "sha256": "179a68785ec858d1b33313816ba69e204d8a26e13d9fffc6e8058d824fa9a3cf",
@@ -1622,8 +1627,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "72ac31eb34f4787dd883aed197678fd43a2a3debdca8f2ed0f6282ee9a90b7f0",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "0233cbd3ccaf989ca49debeded6b918f87ca87c1bb8ebb37a394b0375e95a112",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1687,8 +1692,8 @@
     },
     "components/b2b/src/service/quick_order.rs": {
       "status": "unproved",
-      "sha256": "5a8f205fd72b21dfb501af1bf3cc2daf5ac720b3269bebb88beb6460ac06a99c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "68668a8acd86c36581bb9a4f18c84cb1ec1debfc9affe9ad36b6a73eaaab52b4",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/b2b/src/service/quote_contract.rs": {
       "status": "unproved",
@@ -1792,8 +1797,8 @@
     },
     "components/b2b/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "ba240c0a768fbe0931274743fef6504312059df44a92d65f0717d28a52e5a3bd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "554b450c0d2b667c5d7c1091796c207226fa29e182e348d7116d61f7b76af8d2",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/catalog/src/domain/asset_file.rs": {
       "status": "unproved",
@@ -1967,8 +1972,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "c718c24557e25a65c2b565b380f7feeaf9b1bf3f7d2bbf4feef65cc70aca7ba2",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "844f71ea1a21d05a5e252037005d951e6d8d95912b2da6c413547cd3d8d7aa8a",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -2067,8 +2072,8 @@
     },
     "components/catalog/src/store/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "f7460922cf3ce95a081abbd06689b41de7e9150a56aa73c08f929184adf5998c",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "14d80f4fa31b5602e61e8afaad3627df36986023292dfa12723a3371e64664a2",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
@@ -2307,8 +2312,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "ec16d4ffaf29d06a135d393994e09429d4c04fb5ceb7f6355dc59c8e206cf376",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "58bea939d0f956b0eded775402bca2c5eb61bf914829b40950fbb892b74556dc",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -2357,8 +2362,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "0b3c8b26e7828c0d7c2873011502d3799a995917e29912b062f1552f306d100d",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "361c9c7ff2fabdadd51f1b9a1e1fc06754ac01e971504bd7b0ca41b879c040dc",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2427,8 +2432,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "a685df344da47bd0fa1fca05de510da1536f32ca1c271a2390e9744f7531decf",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "4323a0f728b7aff564569537ba02db0ae4b1c0038cc211394691596dfef82d86",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2437,8 +2442,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "911638537bd710aedcfbf4a1f9971b2da788a0ea0cd4b0187b6e8f156db772d8",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "0b20fdbeb7770541fb91691dfbb4ac803356cbc52ce11cceaf088b71c16a39f8",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2492,8 +2497,8 @@
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
-      "sha256": "a1cec7b06d33677bdac5351452af0f03a8405c73fdc7295be2575d6e7e7fcf5d",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b125b4ce4141a9191b40ce535afa814eec82ea0218bf1a7d8d8079702dcc4328",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/checkout/src/store/custom_values.rs": {
       "status": "unproved",
@@ -2650,6 +2655,11 @@
       "sha256": "a93369e1b9cad3b2fde060cc22b5da18288ecbb2a01ba39a2771ab97d809e1e2",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/core/src/decision.rs": {
+      "status": "unproved",
+      "sha256": "915935614590638cecd6a35e59731e6a44056e34df6b26342f561bf2b6a3ff5d",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/core/src/document.rs": {
       "status": "unproved",
       "sha256": "1b28d90f134811d7dc04f1fe8ac1111a0b2af25142da2b2ea18f1caa1d80e00f",
@@ -2682,8 +2692,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "fa0dd6e4981785e0990a7dc92925234fadd8ff240edf390e04ee52478a4d8b79",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "fe40e4c60d0e510b47b5f557319c0d6478832932efc531db73141f2544446ad1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2724,6 +2734,11 @@
       "status": "unproved",
       "sha256": "a9ccbd63f3a5f7eed557cee4100434bcdc91ceaa7768fbdeb3dacec262377893",
       "review": "MCP safety hints derived from typed operation and app facts; admission (readOnly) unchanged; no rule claimed as proved"
+    },
+    "components/core/src/party.rs": {
+      "status": "unproved",
+      "sha256": "01908c845010e2243ba896564ebf68af6295ede23e5d52d2bd3938aab6a508cb",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
@@ -2832,8 +2847,8 @@
     },
     "components/core/src/store/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "e449f3589cd6cc253e4e06f39679e55a783ef665263d2b65788570204a9f9120",
-      "review": "Outbox retention gate returns its admission expression directly (clippy needless_bool); behaviour unchanged"
+      "sha256": "1c398d82cec3cd5345ca0d7e044e1b73bc2c364b57ea162b38b5644cf81892fa",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
@@ -2857,8 +2872,8 @@
     },
     "components/core/src/store/pool.rs": {
       "status": "unproved",
-      "sha256": "8a36abe6f5a23e4fd4edccd84395e49b9582578e32f867ece36181a4c67cac43",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0770c6828486e0fbc4351f67453b3bae51e29dd38b58713d416c9685729ef08b",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/core/src/store/previews.rs": {
       "status": "unproved",
@@ -2917,8 +2932,8 @@
     },
     "components/core/src/work_signal.rs": {
       "status": "unproved",
-      "sha256": "43278481afd65222ac1a7e6c26a5450aa67a5b09072f02b3146def25cb6214f2",
-      "review": "Shop resolution (default shop, tenant header, customer token), request tracing, bounded HTTP bodies and the worker wake-up signal moved unchanged into components/core; the default shop keeps the same environment rule and validation. Nightly workflow opens an issue when a scheduled run fails. No rule changed."
+      "sha256": "79f77682a18896791e17a91c97061fb8437b2d02fd6fc26f715f079538f7d655",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/customers/src/domain/agent_links.rs": {
       "status": "unproved",
@@ -3677,8 +3692,8 @@
     },
     "components/intelligence/src/service/flow_proposals.rs": {
       "status": "unproved",
-      "sha256": "a671f0e48fbd701c8cffb8c7e7f92a9f13488bd495fa5c219c69b2a90396c835",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b893614b5b62da453ba68c74a1446c38aa444b5b90161497b8c1ea62558c9ca1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
@@ -3792,8 +3807,8 @@
     },
     "components/intelligence/src/service/supply_proposal.rs": {
       "status": "unproved",
-      "sha256": "527bbd9bb4d978ca3ae1764e6b29ed6a8e44a7fab0f52006f2a5e71c69f52d9f",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b171fa5e952c2d5e0fbce4d5491628c6e83c5c6fe611f2b39a13d986ad5c98fa",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
@@ -3829,6 +3844,11 @@
       "status": "unproved",
       "sha256": "36f1f8065dd2134b8403e83214beda550da9dcbdf7efddd1788eba75951e81f9",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/intelligence/src/store/category_facts.rs": {
+      "status": "unproved",
+      "sha256": "d5c6e12578c8d903a10ebbb5910ce3d6b56b266106c57a8494a7fe5e03b6c723",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/store/consent.rs": {
       "status": "unproved",
@@ -3877,8 +3897,8 @@
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
-      "sha256": "09811944d92e58c863acd900047229e56e55cf1119201428b0b6152418680e94",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b594d4949e3a967f1f33bd8ea3a4128095531a07b37c3819196585f22e9c78a0",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/store/flow_tasks.rs": {
       "status": "unproved",
@@ -3889,6 +3909,11 @@
       "status": "unproved",
       "sha256": "1a2a3da09c8e9e73d3f29a6b308488f6e682403712e187f98585d09db6ce74da",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/intelligence/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "a9280b15d912f54de3e2264ea9c50fe2ecb2565de2dc26ad3fb89b2e51b7bf34",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/store/overview.rs": {
       "status": "unproved",
@@ -3957,8 +3982,8 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "d1db7e6cf2770d07f229b3f96d3cadf0ec371656f7cc03df39afd8c3c0780554",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "dbc89b704159d3fe27e592ebe0d02513376c950a1ef3d44b8c0cccd20e19b8b3",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
@@ -3969,6 +3994,11 @@
       "status": "unproved",
       "sha256": "aef073fb738f67c1e6cd2d3e73a5286602933cc1b76904bec7af4bb9c7afddef",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/inventory/src/domain/allocations.rs": {
+      "status": "unproved",
+      "sha256": "c998738e09b08cdaee891fa53258909a69a891857babd54aa3d8b58b841f9548",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/inventory/src/domain/lines.rs": {
       "status": "reviewed-binding",
@@ -3987,8 +4017,8 @@
     },
     "components/inventory/src/domain.rs": {
       "status": "unproved",
-      "sha256": "5029fdbd31e4875de9bdc9edfd5aed456632cb1ddc7366c1d6f2e0fd9af11c1d",
-      "review": "inventory component crate created; no kernel binding changed"
+      "sha256": "b3dc029aa278eb6cecd8a23ceef2a29252d10d9d026d41ed7cb7195f9c501696",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/inventory/src/lib.rs": {
       "status": "unproved",
@@ -4010,6 +4040,11 @@
       "sha256": "12ab0b2dece10dcddd0919857237077b26088a28b6e1b08a5577a4c9e8949dd2",
       "review": "inventory component crate created; no kernel binding changed"
     },
+    "components/inventory/src/store/allocations.rs": {
+      "status": "unproved",
+      "sha256": "6b7401d97cb1dbe65061b3f11c07deebcea1e00d59d0a157c7280f2973350129",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
       "sha256": "4d93b5ad5684b0c92c0844dd0f7fbe2809296218f355710a4361bc4fba280767",
@@ -4027,8 +4062,8 @@
     },
     "components/inventory/src/store.rs": {
       "status": "unproved",
-      "sha256": "202a3a42e204c405ec02a1492d1b7e11839ab5554de1fe74b2d8bf0c2f871f47",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "78751acce724406524508e1b05375a91fd23009c18372843ebb0b13581645c11",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/inventory/src/types/events.rs": {
       "status": "unproved",
@@ -4327,8 +4362,8 @@
     },
     "components/marketing/src/store/flow_proposal_reads.rs": {
       "status": "unproved",
-      "sha256": "9405a3b4634aa872950eaa2c051e140860dc176da6644f38ffe37d5b82fa1d3d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fea12b84c98732e60a36f3eeb6d71627ce52d8fc19922a6809657b000244fae3",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/marketing/src/store/flow_steps.rs": {
       "status": "unproved",
@@ -4344,6 +4379,11 @@
       "status": "unproved",
       "sha256": "81ee16e5e6a3b121eddfd592e5b6a43c878bb91d48493cd236a0aad7ab54f358",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/src/store/outbox_retention.rs": {
+      "status": "unproved",
+      "sha256": "9aea478b7949d5fdc46e8ebbfa8279517ad9b65d85588f45c82a49a3871f90d9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -4397,8 +4437,8 @@
     },
     "components/marketing/src/store.rs": {
       "status": "unproved",
-      "sha256": "9064375ff03bd41939608061745c2e5d9f40916fc9a80f49230e2ab99e8fc7f0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8026bde0c8a242e6a1e0189366129ef11164ddee3f58fa56954cc1dd9c05f926",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/marketing/src/types/channel.rs": {
       "status": "unproved",
@@ -4440,6 +4480,11 @@
       "sha256": "b5216ddba075de15426ff444939b00979b780666bf2e4f038a3724ba1b3a305d",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/orders/src/domain/entitlements.rs": {
+      "status": "unproved",
+      "sha256": "81ee8e716feb53107dc7a1f815ceaa46c37dc06c663942d5e499db799ce17ae4",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
       "sha256": "49140b240c07b94c28639a9d909c3e90b90b7bf3687f2979a13712241113e7b9",
@@ -4454,6 +4499,11 @@
       "status": "unproved",
       "sha256": "0d0afcbce62206c2ce556861fbee0356fc63b06a26818e11ac95532796c9c7fc",
       "review": "Company basis and logo transport moved into the orders component, tax rule conditions into checkout; behaviour unchanged"
+    },
+    "components/orders/src/domain/obligations.rs": {
+      "status": "unproved",
+      "sha256": "700f464fbda21d04282686b3bdc7c58c985e0fec9d78fa8969db00a2be1e55c3",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/orders/src/domain/order_fields.rs": {
       "status": "unproved",
@@ -4495,10 +4545,20 @@
       "sha256": "a3a645f0cd0083251406107932a15d66e01c2a319a254063f0cc31573477303f",
       "review": "F23 typed views: proof bindings unchanged"
     },
+    "components/orders/src/domain/reconciliation.rs": {
+      "status": "unproved",
+      "sha256": "6a17b7df2613e48d4fbe00be60fc96bd46084a700094dcbf1bf587e8c7c94363",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "components/orders/src/domain/rentals.rs": {
+      "status": "unproved",
+      "sha256": "1e362734c672e62f2f9a3cd1592ef66be9fd59276756cb322e77632d7a8034bf",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1fe6bc95ca9e3c0c41435bdb5fc6103cb322dbde6067fb4316a24cbae6f0623f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a6b58faddd1a84203fa7a9a7df661424a5f143b3a262350c89dbcba63c020684",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -4579,6 +4639,11 @@
       "status": "unproved",
       "sha256": "f0cbf97ee73d183f7bf06741b3d1f6c0fc137f749f62594e09cc3825031264e0",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/orders/src/store/commerce_models.rs": {
+      "status": "unproved",
+      "sha256": "d0a828dc1e5a0c2cd56fd1b41ef8f72cd404d1d98747eee1af0dbadf230db828",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4672,8 +4737,8 @@
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "7d184b3310a85d22a42d9e331c57fbcaf28727975e5e9084ac9435460f725441",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ce182432c0b83b99ba829489dfee99e293d9ba5dbfdf51e036dc37dd86e84009",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/orders/src/store/report_orders.rs": {
       "status": "unproved",
@@ -4702,8 +4767,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "64fe43b076b9a4f324fc2b03b4cd9c8023fee7726ec29bdd62d1bc118adeb1fd",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "850dcb6fae71d8d0f62bf495209f9f76b9639dc9714531aad2093a86b210f12c",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -4812,8 +4877,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "c79ca5811459aef0ffd2b462e7d0a9807a3bb06f322f64e3db82da998fa87ca4",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "4af3df792ae92ac3bbc65226968a01a60302e367d3f1b4b6ab6f61c902ec322a",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -4852,8 +4917,8 @@
     },
     "components/payments/src/domain/settlements.rs": {
       "status": "unproved",
-      "sha256": "528a436e4ac2b2e55077eb743d6f572d35536c56746b49891e16a2a25e7b4431",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c29f5db76c55e5bfb76d318815fb1115df6f81965fe327f9566f98dc0ee232eb",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/payments/src/domain/state.rs": {
       "status": "reviewed-binding",
@@ -4862,8 +4927,8 @@
     },
     "components/payments/src/domain/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "2b75cb125a87ddaa4486f97853780065bd44f42e1d8183a549e705eda142ea54",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "a6ea50369fe958596ff44ddd06bc9ebd4a8fbe41546840b4f28bef304d4ef054",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/payments/src/domain.rs": {
       "status": "unproved",
@@ -5090,6 +5155,11 @@
       "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
       "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
+    "components/payments/src/store/settlement_splits.rs": {
+      "status": "unproved",
+      "sha256": "5c11423be11a5d6824b70d66a03ff48537d0f6b1edb66c5f4d0471ad303a56e0",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
       "sha256": "23e16095aad2495a90c683b93607d682bcacbf3fcad967276dc0b10f43430d2f",
@@ -5107,8 +5177,8 @@
     },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "d923f75ae2565702f2641edc6cd9b73839b4beb6d63c6cebe469b160aef85a5b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "a4daf916fa201088bb0e25124cbcee1e52884775e9116335c98c50fb864f4fd9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/payments/src/types/agent_payments.rs": {
       "status": "unproved",
@@ -5247,8 +5317,8 @@
     },
     "components/pricing/src/domain/cart.rs": {
       "status": "unproved",
-      "sha256": "967754486c3b3e6c8254581d9f3851e7e42d231b5e8d4dc04d699ba6299c2795",
-      "review": "Moved the unchanged persisted Item/Cart schema into Commerce with typed host context parameters. Native aliases bind the original POS, B2B, App and Checkout types; StoredCart retains tenant/token/status and hydration. Seventeen Commerce tests, native handoff/review, all four App quote hooks, POS, B2B and B2B UCP passed with PostgreSQL. Legacy defaults and malformed context rejection passed. No new mathematical claim."
+      "sha256": "0a4a094f342eb5b1532fea7a94537702a86b3cc8a7f7e3bccf5cf7330d4609d3",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/pricing/src/domain/catalog.rs": {
       "status": "unproved",
@@ -5300,15 +5370,30 @@
       "sha256": "28433f6a9c86207623fa4c69625725da33982e33d2dfa5b6e2c8e812891277b1",
       "review": "Moved paid external order DTO and reconciliation without changing original field order, bounds, errors, or verified kernel predicates. Native still owns admission and the legacy display projection. Shared Commerce unit tests and exchange contract guard pass."
     },
+    "components/pricing/src/domain/metering.rs": {
+      "status": "unproved",
+      "sha256": "631cf9d8084c11e52724b1d88d16e3389654febf0d457e3218b3d3b11ffea380",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/pricing/src/domain/money.rs": {
       "status": "reviewed-binding",
       "sha256": "5dc567d30f66d88856d09b0ce59c853c5c50cd6dfbf6472e50b21a98b48120e4",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/pricing/src/domain/offer.rs": {
+      "status": "unproved",
+      "sha256": "81e10f0963cd48750078a8f0bb88cddf8071f097aaaf1b38e39edc7f7009592f",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/pricing/src/domain/pricing.rs": {
       "status": "reviewed-binding",
       "sha256": "e1011fa5fc15d7f3eafd3fb68e908024b159d1b70c26d5db42260903da492a14",
       "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+    },
+    "components/pricing/src/domain/provenance.rs": {
+      "status": "unproved",
+      "sha256": "79f096b4a601442e1e73aba3e98b342bdcb02555101fb86a79cfc446392ce69c",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/pricing/src/domain/quote.rs": {
       "status": "reviewed-binding",
@@ -5322,8 +5407,8 @@
     },
     "components/pricing/src/domain.rs": {
       "status": "unproved",
-      "sha256": "0d0689aad772ae184da50f7387089c590b4907ab44361f740888e6dab65f458f",
-      "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+      "sha256": "37406570273a8f22a90041bca4b14580a1397ab154438556e8119847acab09ea",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/pricing/src/http/currencies.rs": {
       "status": "unproved",
@@ -5342,8 +5427,8 @@
     },
     "components/pricing/src/lib.rs": {
       "status": "unproved",
-      "sha256": "af08bcd27ed505ea07b8461bb9add03189ccfa9d6c2723d193659fb770f3787f",
-      "review": "Exact decimal calculator (2026-11-26): Shopware compatibility is no longer a goal, so the binary64 emulation (pricing domain/binary.rs) and the float-reference oracle are removed; calculate computes on exact Ratio values and rounds each amount once, half away from zero, through Ratio::rounded (proved rounded_quotient); the cash-interval rounding Rounding::price binds rounded_quotient and line_total directly (new theorem cash_round_nearest_multiple); callers in checkout, marketing, catalog and studio read stored numbers through Decimal::from_wire. Changes differ from before only at decimal ties (tests/decimal_ties.rs)."
+      "sha256": "c2590026ea38235d3d6fe280893c77a2c3d2e8e6f67b55f4ec2d01020b7efe6b",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/pricing/src/ports.rs": {
       "status": "unproved",
@@ -5400,6 +5485,11 @@
       "sha256": "87a1420ad76546220840e514dd07b681aa0fc8469790364d88d3386a93c46090",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/pricing/src/store/metering.rs": {
+      "status": "unproved",
+      "sha256": "7da50574162cd37832fe438168e366b649889b835cdc14de8cdb9b7819533b18",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
       "sha256": "7c759bcb11cca982a0cfb65ba1679fd6c1a0caa37f2622bf50474eebd46631f0",
@@ -5407,8 +5497,8 @@
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
-      "sha256": "f6a6557a775f9e655625831821b335b133e0e2c77056fd0c92a6ad13bb818344",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8aad385d78065e2d12bc56fe92d2b7a2932073a499a01c45d181a4a87fd07819",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/pricing/src/types/currency.rs": {
       "status": "reviewed-binding",
@@ -5527,8 +5617,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "a4efa9f512763834d75765e8906c43869c944a0b6d34aeb5aca6912998b4eff7",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "83a42a1c6dfb8d79f5f37d62dcbafa6f25b03a1f26e2e660ee29e0b7369585a0",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -5827,8 +5917,8 @@
     },
     "components/shop/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "9f3034b866164ff90845564631e2f6f623bc51f4f3d81eb053d21f026c2f4089",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "8d4ade33b628f4e0ebbaf8c1b7ef93e7412b8ebf4e0f0670cf97fee79ef45644",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
@@ -6462,23 +6552,58 @@
     },
     "crates/flow-graph/src/tests.rs": {
       "status": "unproved",
-      "sha256": "80bb92eb6b3f24b6e5c931983de792a72aa449446ef1cc7f55cd84eee9c5d3da",
-      "review": "Reviewed the shared borrowed Flow directives and native adapter. The old saved graph, validation ordering, cursor identity, permission checks, delay metadata, receipts and effects are preserved. The native regression covers exact unknown cursor rejection and separately restarted worker continuation."
+      "sha256": "426d37c1d62ed0c0cc6452944d18c02057829c99d0c2fcf9ee3100a3cefc890f",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/geography/src/lib.rs": {
       "status": "unproved",
       "sha256": "4dd324b463ff9d109322eb9ed80aedde54e6765372b5868cc996c08046c66899",
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
+    "crates/host/src/agent_surface.rs": {
+      "status": "unproved",
+      "sha256": "5e45b0d4047975f2b8b4adfe30a758e411fd46488a0e3aa1dbfe63480b1de10f",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/agreement.rs": {
+      "status": "unproved",
+      "sha256": "1a247242cff3dd4f6c92acb9e204821c0bce4b6401e35bad79f0732adffa86ef",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/autonomous.rs": {
+      "status": "unproved",
+      "sha256": "7686ae9e0d99414ca782192f6f0c2f5a2565d825f34700b9467ba0170beae170",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/composition.rs": {
+      "status": "unproved",
+      "sha256": "aed74056345f60986b0eeead9c5d17e0db38d98351b17c845ae1cf2a5520fd6e",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/design_system.rs": {
+      "status": "unproved",
+      "sha256": "d7911683bd6ded8425936581220d24a95d00988937a7af02b718051cdc2aca24",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "crates/host/src/edit.rs": {
       "status": "unproved",
       "sha256": "73666c3d39cc56660b91c515d034c6d134be0dbdd01aa2127c3bdb40746df23a",
       "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
+    "crates/host/src/extensions.rs": {
+      "status": "unproved",
+      "sha256": "9a506b6f4d83da2b4888ad5423ef230ccbda898ccf83e3579d62c73e88d4d3b9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "02e3f3c9f393a2b09a45c48b74ee9c1f459b2f57be28659516e31280afc31daf",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "d5c7bc742d039d20c5a351879d112a2b9cc31b0f03be5515670da0c41ceaa758",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/lifecycle.rs": {
+      "status": "unproved",
+      "sha256": "5b4c11f8eb160d86aaee76bc93e353afdceae82a9642c7dd61384cb25536afc4",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/host/src/local/tests.rs": {
       "status": "unproved",
@@ -6487,23 +6612,53 @@
     },
     "crates/host/src/local.rs": {
       "status": "unproved",
-      "sha256": "9e29e3ff2066475bd7b70444e97853e673313e2837623d328904237ed37880a9",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "f9ab653b68d1433cdcd21b53f1dd7cae0db7daf94e2c5847a442b32cb057b4bc",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/host/src/main.rs": {
       "status": "unproved",
       "sha256": "b7cf55abf5676225fa7a629c58b6ff8fcc40ce08fda9b582e40ad124ffe26ff5",
       "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
+    "crates/host/src/module.rs": {
+      "status": "unproved",
+      "sha256": "602a20c597e214e0e62a9085fa8d9cfa63ac9e9355d82b990e38bb7a66b9a474",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/operations.rs": {
+      "status": "unproved",
+      "sha256": "a56771543a2711fcbd7e6719070d13759a169ef8e76480e81aad55e13dcb88e1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "crates/host/src/plan.rs": {
       "status": "unproved",
-      "sha256": "1a87c40f798be160dbe83ee19156042b9c70493c6be0a1c85ffcc7e6eda807e4",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "d1b777a6900318992bf96eafb5dae9de6716281d76f08e3dcc5bebb3bdb91dde",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "d96cabc925290ce44af3716ffba69d5d9b589e90cac9be7e10f54bc26d564570",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "f0d336b28d0ab0be798169a5a817fba3d7d90628f6f6cac61ab296ec4a8216f1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/profile.rs": {
+      "status": "unproved",
+      "sha256": "9d90790ce59d68979f8bd90a255d249dbdbbae46fd31da9f9fb222af4592c297",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/surface_channels.rs": {
+      "status": "unproved",
+      "sha256": "6957b24d43d3b091b906666ed7d31b3dc521b4164205cb04fbd936b98aa66b29",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/tasks.rs": {
+      "status": "unproved",
+      "sha256": "06ece15e559eb55e50b7aa60b9021a85a25424a8a1087d51333521e76dfbfd72",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/templates.rs": {
+      "status": "unproved",
+      "sha256": "e99baa49ca1c0fa110ee898c07de6a9ed0fed5475c4945bf5b04235f4164cf43",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6687,8 +6842,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "cc80a8083f4ac3d50eb387101769ed18ac93a58d7325f4061beb531c4cf24037",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "63226887d58fd94164adf82ab0172aa47b5a3749ee348e951e68ac9016bc900c",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -8512,8 +8667,8 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "e85ac71323de5deeee0526a46791aed515065b2dfbf0234f8cb1dbbf22dc1bc1",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "73172d1aa9789d4f0364f42488e8a7024e9db5415c37a1644d1c2c94895fd4de",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/acp/session.rs": {
       "status": "unproved",
@@ -9162,8 +9317,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "6aa2d620964126c73d38fd0ec9f0b24a631683131a98b31b8072e704f2e8c7ce",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "9e147c05549d1d06f22864ddcee64ed6815ccfae75a1a2c71633734282a14b37",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9177,8 +9332,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "239105aed450fae54c61d0f51f73aca640b2e01bb79958aa637012dc59dc536e",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "90cccf8494e51ea913970e87b3dbb613737fed7df7547a2a0a38b4b34fafaddd",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9187,38 +9342,38 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "fd0af92ec2bea18a297d0a7fbbb3aae113139debc7e65c69bccdaef81fc828bf",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "3dbc476b9debe7db6042545d238659366880913eef81a2b2fa94ed5794117d97",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "737aeba4bc4e5f3efe9fb88f4295c8667119c0890a64667b1d49b92995de5667",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "c803de1f6d8bfe34f59c5b306dfdff7e653ab33603c5d98e99a76a444b6b58e9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "488018dd340bab9bb34e4157c58bebdcf723a141fa2d8e8b0b295d96b74f8a2c",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "6c0dba35978f6f76433e42fc7f96e017afa7716a32d243f0f0113ef40cb0922a",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "2c74ab6055720312d77ef88fb8b56497f1801bb699a34484157f2907a3613659",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "b15d88b571f1701cc274cee927e6c36bb5b0a137f911a6c8c8caf24a93fdad08",
+      "review": "Phase 0 outputs.rs merchant.customer schema fix"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "1a1b8b976a53ce37c53384a9d312e95d7852b63be227926f6f64929d257ecd5b",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "d70ae7e484c2d690e1cae1bda749c2bc296c80026f59c14844520bc2b873ce76",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "3dec0b39eb6104b66debb0a1c5d333e5036c8ab06eaff1303d1c787cc4a955f8",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "842a302ee943d3b11397200e98142f45847e5d69c91abb0fb76c6dacc549066b",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "dfda0fb1f50d259502b6b1a93d81cb387eba4640ff754dc05fbded450e7b2001",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "835a7ec59c81ca231c2e2e9ce16287cbfa71fa78fd2598713a14d7c9a0f36fd2",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9242,8 +9397,8 @@
     },
     "src/cart_routes.rs": {
       "status": "unproved",
-      "sha256": "347ae6067d67f8e68850c516c5c155117ddeb0d3423184db780f553472b14bbd",
-      "review": "F31 typed server capability inputs: proof bindings unchanged"
+      "sha256": "ea9d0a0e6d0ef508e684ce49ceb0b88d28a0286f833c03623fe0bf88b921ab47",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/cart_storage.rs": {
       "status": "unproved",
@@ -9262,8 +9417,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "0f446cc466e8235a0f77a736589b700054272f295d3674ecc8d7306b1c338197",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "6ef5974e2885ea8be2c033705e564e9b3d47e18f429ce6dff1730caa7c5d2853",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -9302,8 +9457,8 @@
     },
     "src/checkout/purchase.rs": {
       "status": "unproved",
-      "sha256": "8879c7c491354db97bff7d049e971da68f6353847c4d4fb9e416ee3b3efd191e",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "e66df49753312cc5c2fbbb98b5fbdeb7eea17d483e13799f541f13f5535fe8ff",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
@@ -9417,8 +9572,8 @@
     },
     "src/commerce/catalog_ports.rs": {
       "status": "unproved",
-      "sha256": "24f824a70f4c373f08790d80d21d50dd9eddccf7fef3c2c375db7c5602152a2e",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "2d2faa93359c68d8073bb57783d30541c8ec54ea8a2072c74e689e7b42a9e086",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/commerce/configuration.rs": {
       "status": "unproved",
@@ -9782,13 +9937,13 @@
     },
     "src/localization.rs": {
       "status": "unproved",
-      "sha256": "d42a4ae6bdce59f5c92351433558173660ffc015d8a2cfdaaf3b0b3b1af4bfa1",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "826b2f7a22fabe5388104a8149ea313d1bf14bfce491d9e2d73fd16a51873bf9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "0d3295518b2449ad6d5360d7c55ae10b540ccd426bb09db65163087b4ea5a4c4",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "a140e77115740bd357dda8f76b48d0bc15478a6ad0e2a58b74c25a5a3d02ae30",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9942,8 +10097,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "3bb879e1729a9235e929d78190443912edb0c026e0f97234d8ecc58258caf328",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "b3e9cb7e7257ca031e0e70bdfa385c673f3c982e08ae346bfab62d0b39d72786",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -9954,6 +10109,11 @@
       "status": "unproved",
       "sha256": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc",
       "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+    },
+    "src/modular_commerce.rs": {
+      "status": "unproved",
+      "sha256": "bf0885649d37d7685bb574f0f31cafacffa489c9ad5710ad2e02d934f514b3a9",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10092,8 +10252,8 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "3e2dfb2270c3314ffa0595b6235a859af6026d337e2d9140e117cb47d2538954",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "92455327e0bb5131d3eb7d15ddca5df9d824a9b77978c30b406ff38eb05d3dcd",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/outbox.rs": {
       "status": "unproved",
@@ -10407,8 +10567,8 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "8ed7bf859f67f91e95b8d9893e8033cb70255bf6a328e7866f707cc72b9effec",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "ccc092a8b7dd7053344b1ceb63dddc65c9ab4ccb9e4d478f21b8c5fcd3558044",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
@@ -10492,8 +10652,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "df877a03e9fad75b18e7571c0633e3db41b94fc9f31ec681a302785188f3dc33",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "9b590459bdf9a35029944f18c113921b55597d362edf6e8310988c1d39c87733",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10507,8 +10667,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "536e92f934481c20285a3da5542e3e62a5fd722acbe00eb871f6883900178e1b",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "0b6820d4c9c1cd54f3e85431bf83c79c9028fa83c6897e32fa9fab73c9955c37",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10527,13 +10687,13 @@
     },
     "src/routes/http_profile.rs": {
       "status": "unproved",
-      "sha256": "68cea8d2da8f61867e035505d43e4d2946dfdee7f9880dfc0e60f48e5b4614f3",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "e42d04dd8b6fb42690f22d059f5d59cb8f2a4746264d2776cedadefc9fc3853e",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "37dc660f10491ff723992c3d47483c9956f40e571aaba6649f5a334ac8323fec",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "8c93c2c7b82433fba9f527b0838274c9f70d112465bc1f4c45115baf493fc305",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10597,8 +10757,8 @@
     },
     "src/store/process.rs": {
       "status": "unproved",
-      "sha256": "f4c8ac7e812ae105b461414c30266de04b1a905cbb88edd88f373a95dc8e21bd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e07dcac7c7f28986cfab6a5600f2904ba32c9add88013adc7194d946b5b0da39",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/store/provision.rs": {
       "status": "unproved",
@@ -10707,8 +10867,8 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "4f032f53703313a7e5c01172102358ad565de597bba335834659f8a0173b64e3",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "b52a6664f5ca80e240f0f57b72bf0bc1844e140231a0daf368de171de487aa24",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
@@ -10742,8 +10902,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "7403178f89ad5ec102bdc0bb2a20312cc00720a2d173b27b6b4b943b99ed8127",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "a60171c89d17d28864211c1b66d109bf40a572ec8bff3f0569fc3e36364b33c1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     }
   },
   "inputs": {
@@ -10911,6 +11071,10 @@
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/inventory/migrations/0017-capacity-allocations.sql": {
+      "sha256": "ca10f43957a5615e926e15c6b91edac361be1f4a81b87dc91f5fe6db25b95f0e",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10935,6 +11099,10 @@
       "sha256": "93091803c9176dd741b4c0a3a9618a5457bed37d3d3e4a54fe8232a8e375567c",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/orders/migrations/0018-agreements-entitlements-rentals.sql": {
+      "sha256": "bbceb89249c751794b23a8e59d6fafa3e0ebdc589c534142f286a15b3f156ab1",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10951,9 +11119,17 @@
       "sha256": "ba721a92b018c3799f5e30f6c1e48c4e4261bd66dc08afab9a3fa9d572c07b8a",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/payments/migrations/0019-settlement-splits.sql": {
+      "sha256": "39fcb696e061cf5fbf8e55169b478545490a9e1c855c42ed6e6800402febac81",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/pricing/migrations/0016-usage-metering.sql": {
+      "sha256": "c03c270fcdcb0c0f9c8fa3d339d5403383736ae877645b5605b8b370896cdd8f",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/shop/migrations/0001-baseline.sql": {
       "sha256": "b9130a35ddc6c7743725812ecbdd4a65994ed9b60401a4d0f9104c5d017e5e16",
@@ -10976,8 +11152,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "11df151673486b6693df3da21f597d45861be3933feeef8494d54003d417c286",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "2cfd862711145e1431dec3f7c907ae113728573de0bfdec303c7c5248fb317c6",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11128,8 +11304,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "11c0aeb45bed774ae28ae8507a40f4160d68381da2172417069b85da832993a4",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "34bbc11a5279c0c2b7613943b2aa4aefbe1f6e18abc582d94f875aaebf085fb8",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11264,8 +11440,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "ad9318001f41d425f7b23109ea1a604b9533d67c1796f733126ec994ffd230b2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "0841a759a3fc192ffa7ab911775e8f4eab4a49d57a195ba6ed39e8aba9c7cf87",
+      "review": "Phase 0 baseline: classify V2 domain functions and ReleaseLedger hardening"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11284,8 +11460,8 @@
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
     "scripts/components.py": {
-      "sha256": "a71b695f47fc0247e2eb17de82837cb79cb3a062da9c165695d06c68709f3f6d",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "160901df3c2d59d69d66743598271515d4eb893b81b040a49cafbd9f5f76da8a",
+      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",
@@ -11348,8 +11524,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e10d7b126a10fc61b7b0cb4f238a7fb3dd46fa55be29f55a2a476292a21fd392",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "d00374ff779e40721159c2b18fd10979db6916e0d4066060783d6e19a44d05a0",
+      "review": "Phase 0 outputs.rs merchant.customer schema fix"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

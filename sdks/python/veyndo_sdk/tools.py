@@ -27,7 +27,7 @@ class TeamRolesInput:
 @dataclass
 class TeamRolesOutput:
     """Part of the `TeamRolesOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -56,7 +56,7 @@ class TeamRoleSaveInput:
 @dataclass
 class TeamRoleSaveOutput:
     """Part of the `TeamRoleSaveOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -85,7 +85,7 @@ class TeamRoleDependenciesInput:
 @dataclass
 class TeamRoleDependenciesOutput:
     """Part of the `TeamRoleDependenciesOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -114,7 +114,7 @@ class TeamRoleDeleteInput:
 @dataclass
 class TeamRoleDeleteOutput:
     """Part of the `TeamRoleDeleteOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1106,7 +1106,7 @@ class MerchantCustomerGroupsInput:
 @dataclass
 class MerchantCustomerGroupsOutput:
     """Part of the `MerchantCustomerGroupsOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1522,7 +1522,7 @@ class MerchantCustomerAddressesInput:
 @dataclass
 class MerchantCustomerAddressesOutput:
     """Part of the `MerchantCustomerAddressesOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1545,7 +1545,7 @@ class MerchantCustomerAddressSaveInput:
 @dataclass
 class MerchantCustomerAddressSaveOutput:
     """Part of the `MerchantCustomerAddressSaveOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1565,7 +1565,7 @@ class MerchantCustomerAddressDeleteInput:
 @dataclass
 class MerchantCustomerAddressDeleteOutput:
     """Part of the `MerchantCustomerAddressDeleteOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1591,7 +1591,7 @@ class MerchantCustomersInput:
 @dataclass
 class MerchantCustomersOutput:
     """Part of the `MerchantCustomersOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1609,7 +1609,7 @@ class MerchantCustomerInput:
 @dataclass
 class MerchantCustomerOutput:
     """Part of the `MerchantCustomerOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1628,7 +1628,7 @@ class MerchantCustomerSaveInput:
 @dataclass
 class MerchantCustomerSaveOutput:
     """Part of the `MerchantCustomerSaveOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1648,7 +1648,7 @@ class MerchantCustomerLookupInput:
 @dataclass
 class MerchantCustomerLookupOutput:
     """Part of the `MerchantCustomerLookupOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1708,7 +1708,7 @@ class AccountProfileInput:
 @dataclass
 class AccountProfileOutput:
     """Part of the `AccountProfileOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1726,7 +1726,7 @@ class MerchantCustomerCreationInput:
 @dataclass
 class MerchantCustomerCreationOutput:
     """Part of the `MerchantCustomerCreationOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -1750,7 +1750,7 @@ class MerchantCustomerCreateInput:
 @dataclass
 class MerchantCustomerCreateOutput:
     """Part of the `MerchantCustomerCreateOutput` tool contract."""
-    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})

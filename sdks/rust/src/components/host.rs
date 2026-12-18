@@ -128,6 +128,12 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /release/status`
+    pub async fn get_release_status(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/release/status", &[], options)
+            .await
+    }
     /// `GET /store-api/commerce/capacity/{resourceKey}`
     pub async fn get_store_commerce_capacity_by_resource_key(
         &self,
@@ -244,6 +250,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/models/compile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/release/verify` · permission `settings.read`
+    pub async fn post_merchant_commerce_release_verify(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/release/verify",
                 &[],
                 options,
             )

@@ -10201,6 +10201,59 @@
         ]
       }
     },
+    "/api/merchant/commerce/release/verify": {
+      "post": {
+        "operationId": "postMerchantCommerceReleaseVerify",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/rentals": {
       "post": {
         "operationId": "postMerchantCommerceRentals",
@@ -21447,6 +21500,40 @@
         "x-veyndo-source": "src/routes.rs"
       }
     },
+    "/release/status": {
+      "get": {
+        "operationId": "getReleaseStatus",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/routes.rs"
+      }
+    },
     "/store-api/account/addresses": {
       "get": {
         "operationId": "getStoreAccountAddresses",
@@ -27557,7 +27644,10 @@
       "MerchantCustomerGroupsOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29079,7 +29169,10 @@
       "MerchantCustomerAddressesOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29127,7 +29220,10 @@
       "MerchantCustomerAddressSaveOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29167,7 +29263,10 @@
       "MerchantCustomerAddressDeleteOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29236,7 +29335,10 @@
       "MerchantCustomersOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29268,7 +29370,10 @@
       "MerchantCustomerOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -29304,7 +29409,10 @@
       "MerchantCustomerSaveOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -32909,7 +33017,10 @@
       "MerchantCustomerLookupOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -33006,7 +33117,10 @@
       "TeamRolesOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -33103,7 +33217,10 @@
       "TeamRoleSaveOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -33200,7 +33317,10 @@
       "TeamRoleDependenciesOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -33297,7 +33417,10 @@
       "TeamRoleDeleteOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -34505,7 +34628,10 @@
       "AccountProfileOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -36238,7 +36364,10 @@
       "MerchantCustomerCreationOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -36301,7 +36430,10 @@
       "MerchantCustomerCreateOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"

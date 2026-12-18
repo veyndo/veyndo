@@ -1208,7 +1208,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -3951,7 +3954,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -4034,7 +4040,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -4111,7 +4120,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -4215,7 +4227,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -4283,7 +4298,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -4358,7 +4376,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -10189,7 +10210,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -10320,7 +10344,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -10451,7 +10478,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -10582,7 +10612,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -10715,7 +10748,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -13047,7 +13083,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -15338,7 +15377,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -15440,7 +15482,10 @@
       "outputSchema": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"

@@ -194,7 +194,7 @@ fn payment_result() -> Value {
 fn party_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"email":{"type":"string"},"roles":{"type":"array"},
-        "customers":{"type":"array"},"addresses":{"type":"array"}
+        "customers":{"type":"array"},"addresses":{"type":["array","object"]}
     }})
 }
 

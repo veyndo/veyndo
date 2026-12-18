@@ -1581,7 +1581,10 @@
       "MerchantCustomerAddressesOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1629,7 +1632,10 @@
       "MerchantCustomerAddressSaveOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1669,7 +1675,10 @@
       "MerchantCustomerAddressDeleteOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1738,7 +1747,10 @@
       "MerchantCustomersOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1770,7 +1782,10 @@
       "MerchantCustomerOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1806,7 +1821,10 @@
       "MerchantCustomerSaveOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1845,7 +1863,10 @@
       "MerchantCustomerLookupOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1961,7 +1982,10 @@
       "AccountProfileOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -1987,7 +2011,10 @@
       "MerchantCustomerCreationOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"
@@ -2050,7 +2077,10 @@
       "MerchantCustomerCreateOutput": {
         "properties": {
           "addresses": {
-            "type": "array"
+            "type": [
+              "array",
+              "object"
+            ]
           },
           "customers": {
             "type": "array"

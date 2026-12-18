@@ -18915,7 +18915,10 @@
           "merchant.customer.groups": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19704,7 +19707,10 @@
           "merchant.customer.addresses": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19724,7 +19730,10 @@
           "merchant.customer.address.save": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19744,7 +19753,10 @@
           "merchant.customer.address.delete": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19764,7 +19776,10 @@
           "merchant.customers": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19784,7 +19799,10 @@
           "merchant.customer": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -19804,7 +19822,10 @@
           "merchant.customer.save": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -21425,7 +21446,10 @@
           "merchant.customer.lookup": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -21445,7 +21469,10 @@
           "team.roles": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -21465,7 +21492,10 @@
           "team.role.save": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -21485,7 +21515,10 @@
           "team.role.dependencies": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -21505,7 +21538,10 @@
           "team.role.delete": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -22211,7 +22247,10 @@
           "account.profile": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -22525,7 +22564,10 @@
           "merchant.customer.creation": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"
@@ -22545,7 +22587,10 @@
           "merchant.customer.create": {
             "properties": {
               "addresses": {
-                "type": "array"
+                "type": [
+                  "array",
+                  "object"
+                ]
               },
               "customers": {
                 "type": "array"

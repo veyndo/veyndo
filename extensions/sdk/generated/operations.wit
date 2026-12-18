@@ -2228,7 +2228,7 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-customer-groups-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
@@ -2480,42 +2480,42 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-customer-addresses-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customer-address-save-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customer-address-delete-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customers-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customer-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customer-save-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
@@ -3048,35 +3048,35 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-customer-lookup-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record team-roles-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record team-role-save-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record team-role-dependencies-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record team-role-delete-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
@@ -3320,7 +3320,7 @@ interface typed-results {
     %state: option<string>,
   }
   record account-profile-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
@@ -3425,14 +3425,14 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-customer-creation-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,
     %roles: option<list<string>>,
   }
   record merchant-customer-create-output {
-    %addresses: option<list<string>>,
+    %addresses: option<string>,
     %customers: option<list<string>>,
     %email: option<string>,
     %id: option<string>,

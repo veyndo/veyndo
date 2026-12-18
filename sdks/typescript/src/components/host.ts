@@ -44,6 +44,10 @@ export class HostApi {
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
   }
+  /** `GET /release/status` */
+  getReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/release/status", {}, options);
+  }
   /** `GET /store-api/commerce/capacity/{resourceKey}` */
   getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", params, options);
@@ -79,6 +83,10 @@ export class HostApi {
   /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
   postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
+  }
+  /** `POST /api/merchant/commerce/release/verify` · permission `settings.read` */
+  postMerchantCommerceReleaseVerify(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/release/verify", {}, options);
   }
   /** `POST /api/merchant/custom-types` · permission `developer.manage` */
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {

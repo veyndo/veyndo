@@ -4,13 +4,13 @@
 
 **Business Models as Software — Composable Commerce Kernel, Storefront, Studio & Agentic Runtime**
 
-[![Modular Plan](https://img.shields.io/badge/Modular_Commerce_Plan-100%2F100_Packages-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
-[![Architecture Proofs](https://img.shields.io/badge/Architecture_Proofs-6%2F6_Verified-0369a1?style=flat-square)](docs/evidence/modular-commerce-release.md)
-[![Channel Matrix](https://img.shields.io/badge/Verified_Traces-36%2F36_(12_Models_%C3%97_3_Channels)-1d4ed8?style=flat-square)](docs/evidence/modular-commerce-p12.md)
+[![Masterplan V3](https://img.shields.io/badge/Masterplan_V3-Phase_0_Active-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
+[![Architecture Pivot](https://img.shields.io/badge/ADR--001-7--Atom_Microkernel-0369a1?style=flat-square)](docs/adr/0001-atomic-economy-microkernel.md)
+[![Current Status](https://img.shields.io/badge/Release_Status-Unverified_(V3_Pivot)-b45309?style=flat-square)](docs/status.md)
 [![Rust + React + Postgres 17](https://img.shields.io/badge/Stack-Rust_%C2%B7_React_%C2%B7_PostgreSQL_17-334155?style=flat-square)](docs/architecture.md)
 [![License: VSUL 1.0](https://img.shields.io/badge/License-Veyndo_Sustainable_Use_1.0-475569?style=flat-square)](LICENSE)
 
-[Documentation](docs/README.md) · [Modular Business Models](docs/modular-business-models.md) · [Architecture Plan](docs/plans/agent-commerce/README.md) · [CLI & SDKs](docs/sdks.md) · [Evidence](docs/evidence/modular-commerce-release.md)
+[Documentation](docs/README.md) · [Current Status](docs/status.md) · [Masterplan V3](docs/plans/agent-commerce/MASTERPLAN.md) · [CLI & SDKs](docs/sdks.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
 
 </div>
 
@@ -107,7 +107,7 @@ Read the complete deep dive in [**Modular Business Models (`docs/modular-busines
 
 ---
 
-## Quickstart
+## Try it
 
 ### 1. Run Veyndo Locally (Rust Server + PostgreSQL + Studio + Storefront)
 
@@ -182,14 +182,14 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 
 | Metric / Verification Area | Verified Count / Outcome | Source / Command |
 | --- | --- | --- |
-| **Architecture Plan Completion** | **100 / 100** work packages, **6 / 6** proofs, **36 / 36** channel traces | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
-| **Modular Rust Components** | **22** components (`1,680` Rust source files, `220` PostgreSQL tables, `0` mutual crate cycles) | [`python3 scripts/components.py`](docs/module-contracts.md) |
-| **HTTP API & Authorization** | **532** route/method pairs, **397** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
-| **Native Operations & MCP** | **246** typed operations shared across HTTP, MCP (`POST /mcp`), CLI, and SDKs | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
+| **Masterplan V3 Status** | **0 / 5** phases certified (`Unverified`; prior V2 claim withdrawn under ADR-001) | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
+| **Modular Rust Components** | **22** components (`1,680` Rust source files, `220` PostgreSQL tables, `58/58` foreign accesses triaged) | [`python3 scripts/components.py`](docs/module-contracts.md) |
+| **HTTP API & Authorization** | **537** route/method pairs, **398** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
+| **Native Operations & MCP** | **246** typed legacy operations frozen under Stopp #3 ahead of EIS v1 | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
 | **Generated Client SDKs** | **73** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
-| **PostgreSQL & SQLx Integrity** | **2,884** schema statements, **1,733** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
-| **Frontend Build & Localization** | **236** Vitest test files (**1,365** tests), **7,276** EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
-| **Rust Kernel & Domain Crates** | Clean offline test suites across `veyndo-host`, `veyndo-pricing`, `veyndo-inventory`, `veyndo-orders`, `veyndo-payments`, `veyndo-cli` | [`docs/evidence/modular-commerce-release.md`](docs/evidence/modular-commerce-release.md) |
+| **PostgreSQL & SQLx Integrity** | **2,884** schema statements, **1,735** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
+| **Frontend Build & Localization** | Vitest suites, EN/DE/ES/FR localization gate, `tsc` + Vite build | `npm --prefix frontend test` |
+| **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` reports honest `Unverified` / blocks stale evidence) | [`docs/status.md`](docs/status.md) |
 
 ---
 
@@ -213,11 +213,15 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 - **Start & Modular Commerce:** [Handbook Index](docs/README.md) · [Modular Business Models Guide](docs/modular-business-models.md) · [Quickstart](docs/quickstart.md)
 - **Architecture & Contracts:** [Architecture](docs/architecture.md) · [Production Architecture](docs/production-architecture.md) · [Source Map](docs/source-map.md) · [Module Contracts](docs/module-contracts.md) · [Rust Services & Migrations](docs/rust-services.md)
 - **Agents, UI & Extensions:** [Agentic Commerce](docs/agentic-commerce.md) · [Agentic Component UI](docs/agentic-component-ui.md) · [App Platform](docs/app-platform.md) · [Design System](docs/design-system.md)
-- **Verification & Evidence:** [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [Release Acceptance Evidence](docs/evidence/modular-commerce-release.md)
+- **Verification & Evidence:** [Current Status](docs/status.md) · [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
 
 ---
 
 ## Status & Boundaries
+
+<!-- roadmap:start -->
+**Roadmap:** 13 of 13 stages work today. [See what comes next](docs/roadmap.md).
+<!-- roadmap:end -->
 
 - **Included in this repository:** The Rust modular commerce kernel & host (`crates/`), 22 composable domain components, PostgreSQL 17 schemas & migrations, Storefront, Embeddable Web Components, Veyndo Studio, standalone connector & email/payment provider binaries, MCP server, REST `/v1`, GraphQL, generated TS/Py/Rust SDKs, `veyndo` CLI, and full verification harnesses.
 - **Separate / External:** Optional third-party app implementations (such as Private Payments or external Storyfront builds) live in separate repositories and integrate strictly over Veyndo's public HTTP/MCP/app gateway contracts.
@@ -226,4 +230,11 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 
 ## License
 
-Copyright 2026 Stefan Hamann. Licensed under the **Veyndo Sustainable Use License 1.0** — see [LICENSE](LICENSE) for full terms and permitted commercial/non-commercial use.
+Copyright 2026 Stefan Hamann. Licensed under the **Veyndo Sustainable Use License 1.0** — see [LICENSE](LICENSE).
+The repository includes two sibling packages under `extensions/` with their own Apache-2.0 / MIT-or-Apache-2.0 notices where declared.
+Commerce kernel binaries, standard provider connectors, PostgreSQL schemas, and documentation follow VSUL 1.0 unless noted otherwise.
+Release history lives in [CHANGELOG.md](CHANGELOG.md), operational status in [docs/status.md](docs/status.md),
+implementation plans under [docs/plans/agent-commerce/](docs/plans/agent-commerce/README.md),
+and ADR/evidence records under [docs/adr/](docs/adr/0001-atomic-economy-microkernel.md) and [docs/evidence/](docs/evidence/architecture-v2/README.md).
+No third-party provider credentials, sandbox keys, or live secrets are included in this distribution.
+Commercial operators must review [LICENSE](LICENSE) and [docs/current-release.md](docs/current-release.md) before deployment.

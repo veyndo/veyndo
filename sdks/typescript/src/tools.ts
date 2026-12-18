@@ -19,7 +19,7 @@ export interface TeamRolesInput {
 
 /** Output of `team.roles`. */
 export interface TeamRolesOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -44,7 +44,7 @@ export interface TeamRoleSaveInput {
 
 /** Output of `team.role.save`. */
 export interface TeamRoleSaveOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -69,7 +69,7 @@ export interface TeamRoleDependenciesInput {
 
 /** Output of `team.role.dependencies`. */
 export interface TeamRoleDependenciesOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -94,7 +94,7 @@ export interface TeamRoleDeleteInput {
 
 /** Output of `team.role.delete`. */
 export interface TeamRoleDeleteOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -940,7 +940,7 @@ export interface MerchantCustomerGroupsInput {
 
 /** Output of `merchant.customer.groups`. */
 export interface MerchantCustomerGroupsOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1309,7 +1309,7 @@ export interface MerchantCustomerAddressesInput {
 
 /** Output of `merchant.customer.addresses`. */
 export interface MerchantCustomerAddressesOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1329,7 +1329,7 @@ export interface MerchantCustomerAddressSaveInput {
 
 /** Output of `merchant.customer.address.save`. */
 export interface MerchantCustomerAddressSaveOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1346,7 +1346,7 @@ export interface MerchantCustomerAddressDeleteInput {
 
 /** Output of `merchant.customer.address.delete`. */
 export interface MerchantCustomerAddressDeleteOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1369,7 +1369,7 @@ export interface MerchantCustomersInput {
 
 /** Output of `merchant.customers`. */
 export interface MerchantCustomersOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1384,7 +1384,7 @@ export interface MerchantCustomerInput {
 
 /** Output of `merchant.customer`. */
 export interface MerchantCustomerOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1400,7 +1400,7 @@ export interface MerchantCustomerSaveInput {
 
 /** Output of `merchant.customer.save`. */
 export interface MerchantCustomerSaveOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1417,7 +1417,7 @@ export interface MerchantCustomerLookupInput {
 
 /** Output of `merchant.customer.lookup`. */
 export interface MerchantCustomerLookupOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1469,7 +1469,7 @@ export interface AccountProfileInput {
 
 /** Output of `account.profile`. */
 export interface AccountProfileOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1483,7 +1483,7 @@ export interface MerchantCustomerCreationInput {
 
 /** Output of `merchant.customer.creation`. */
 export interface MerchantCustomerCreationOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;
@@ -1504,7 +1504,7 @@ export interface MerchantCustomerCreateInput {
 
 /** Output of `merchant.customer.create`. */
 export interface MerchantCustomerCreateOutput {
-  "addresses"?: Array<JsonValue>;
+  "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
   "id"?: string;

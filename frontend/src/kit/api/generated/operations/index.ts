@@ -161,7 +161,7 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.customer.groups": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
@@ -413,42 +413,42 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.customer.addresses": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.address.save": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.address.delete": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customers": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.save": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
@@ -977,35 +977,35 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.customer.lookup": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.roles": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.save": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.dependencies": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.delete": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
@@ -1249,7 +1249,7 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "account.profile": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
@@ -1354,14 +1354,14 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.customer.creation": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.create": {
-    addresses?: Array<JsonValue>;
+    addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
     email?: string;
     id?: string;
