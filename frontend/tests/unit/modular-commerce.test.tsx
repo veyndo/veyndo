@@ -148,30 +148,53 @@ describe("modular commerce UI surfaces", () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 
-  it("renders deterministic TaskSpec storefront flow without AI session", () => {
+  it("renders deterministic StorefrontBundle (blocks) and TaskSpec flow without AI session", () => {
     const onSelectAction = vi.fn();
     render(
-      <CommerceFlow
-        profileId="combined-messdienst"
-        tenant="demo"
-        locale="de-DE"
-        initialBundle={{
-          profileId: "combined-messdienst",
-          requiresAiSession: false,
-          preservesHostChrome: true,
-          tasks: [
-            {
-              id: "task-meter",
-              capability: "pricing.metering",
-              goal: "Verbrauch erfassen",
-              state: "open",
-              allowedActions: [{ id: "act-rate", operation: "commerce.metering.rate" }],
-            },
-          ],
-        }}
-        onSelectAction={onSelectAction}
-      />,
+      <div>
+        <CommerceFlow
+          profileId="combined-messdienst"
+          tenant="demo"
+          locale="en-GB"
+          initialBundle={{
+            profileId: "combined-messdienst",
+            requiresAiSession: false,
+            preservesHostChrome: true,
+            blocks: [
+              {
+                blockId: "blk-1",
+                taskId: "catalog.browse",
+                pattern: "OfferBundle",
+                operation: "catalog.search",
+                slotIndex: 0,
+              },
+            ],
+          }}
+          onSelectAction={onSelectAction}
+        />
+        <CommerceFlow
+          profileId="combined-messdienst"
+          tenant="demo"
+          locale="de-DE"
+          initialBundle={{
+            profileId: "combined-messdienst",
+            requiresAiSession: false,
+            preservesHostChrome: true,
+            tasks: [
+              {
+                id: "task-meter",
+                capability: "pricing.metering",
+                goal: "Verbrauch erfassen",
+                state: "open",
+                allowedActions: [{ id: "act-rate", operation: "commerce.metering.rate" }],
+              },
+            ],
+          }}
+          onSelectAction={onSelectAction}
+        />
+      </div>,
     );
+    expect(screen.getByText("catalog.search")).toBeTruthy();
     expect(screen.getByText("Deterministischer Geschäftsablauf")).toBeTruthy();
     fireEvent.click(screen.getByText("commerce.metering.rate"));
     expect(onSelectAction).toHaveBeenCalled();
@@ -183,7 +206,14 @@ describe("modular commerce UI surfaces", () => {
         return {
           profileId: "combined-messdienst",
           channel: "storefront",
-          tasks: [{ id: "t1", capability: "orders.fulfilment", goal: "Configure offer", state: "ready" }],
+          tasks: [
+            {
+              id: "orders.manage_obligations",
+              module: "orders",
+              pattern: "EntitlementList",
+              actions: [{ id: "grant", operation: "commerce.entitlements.grant" }],
+            },
+          ],
         };
       }
       if (path.startsWith("/api/merchant/commerce/tools/discover")) {
@@ -231,12 +261,26 @@ describe("modular commerce UI surfaces", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Generate TaskSpec plan|TaskSpec-Plan erzeugen/i }));
-    await waitFor(() => expect(screen.getByText(/Configure offer/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/orders\.manage_obligations/)).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: /Discover permitted tools|Zulässige Werkzeuge finden/i }));
     await waitFor(() => expect(screen.getByText("commerce.reconcile")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: /Generate 3 brand directions|3 Design-Richtungen erzeugen/i }));
     await waitFor(() => expect(screen.getByText("Editorial Commerce")).toBeTruthy());
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/design/plan",
+      { profileId: "combined-messdienst", brandName: "NordMess" },
+    );
+    expect(request).toHaveBeenCalledWith("/api/merchant/commerce/tasks/combined-messdienst/storefront");
+
+    fireEvent.click(screen.getByRole("button", { name: /Upsert capacity pool|Kapazitäts-Pool speichern/i }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("/api/merchant/commerce/capacity/pools", {
+        resourceKey: "sensor-kit",
+        totalCapacity: 4,
+        unit: "unit",
+      }),
+    );
   });
 });

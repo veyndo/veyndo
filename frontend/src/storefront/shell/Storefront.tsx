@@ -36,7 +36,7 @@ import StorefrontHeader from "./StorefrontHeader";
 import StorefrontHome from "./StorefrontHome";
 import PublishedSite from "../../../../extensions/apps/site-builder/storefront/PublishedSite";
 import ShopSite from "../../../../extensions/apps/site-builder/storefront/ShopSite";
-import { CommerceFlow } from "../../kit/storefront";
+import ModularStorefrontPage from "./ModularStorefrontPage";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
 import "../styles/storefront-polish.css";
@@ -159,17 +159,14 @@ export default function Storefront(props: { onMerchant: () => void }) {
                     <StorefrontAppPage path={appPath} />
                   ) : appPath === "#commerce-flow" ||
                     appPath.startsWith("#commerce-flow/") ? (
-                    <main className="shop-content">
-                      <CommerceFlow
-                        profileId={
-                          appPath.startsWith("#commerce-flow/")
-                            ? appPath.slice("#commerce-flow/".length)
-                            : "combined-messdienst"
-                        }
-                        tenant={shopTenant}
-                        locale={locale}
-                      />
-                    </main>
+                    <ModularStorefrontPage
+                      initialProfile={
+                        appPath.startsWith("#commerce-flow/")
+                          ? appPath.slice("#commerce-flow/".length)
+                          : "combined-messdienst"
+                      }
+                      locale={locale}
+                    />
                   ) : appPath === "#withdrawal" ||
                     appPath === "#privacy-rights" ? (
                     <ConsumerRequestForm

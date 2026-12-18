@@ -152,6 +152,48 @@ const text = {
     fr: "Nom de marque",
     es: "Nombre de marca",
   },
+  subModelLabel: {
+    en: "Linked sub-model capability",
+    de: "Verknüpfte Untermodell-Fähigkeit",
+    fr: "Sous-modèle associé",
+    es: "Submodelo vinculado",
+  },
+  bindAgreementBtn: {
+    en: "Bind versioned agreement",
+    de: "Versionierte Vereinbarung binden",
+    fr: "Lier l’accord versionné",
+    es: "Vincular acuerdo versionado",
+  },
+  subjectLabel: {
+    en: "Entitlement / resource subject",
+    de: "Rechte- / Verleih-Ressource",
+    fr: "Objet du droit / location",
+    es: "Sujeto de derecho / alquiler",
+  },
+  grantEntitlementBtn: {
+    en: "Grant access pass",
+    de: "Zugangsrecht erteilen",
+    fr: "Accorder le droit",
+    es: "Conceder acceso",
+  },
+  createRentalBtn: {
+    en: "Create & handover rental",
+    de: "Miete anlegen & übergeben",
+    fr: "Créer et remettre la location",
+    es: "Crear y entregar alquiler",
+  },
+  partnerLabel: {
+    en: "Partner / provider ID",
+    de: "Partner- / Anbieter-ID",
+    fr: "ID du partenaire",
+    es: "ID de proveedor socio",
+  },
+  splitBtn: {
+    en: "Record split & verify payout",
+    de: "Multi-Party Split & Payout freigeben",
+    fr: "Enregistrer répartition et payer",
+    es: "Registrar reparto y liberar pago",
+  },
   profiles: {
     "physical-goods": {
       en: "Physical goods",

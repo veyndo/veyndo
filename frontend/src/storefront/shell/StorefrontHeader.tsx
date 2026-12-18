@@ -12,8 +12,12 @@ import "../../shared/styles/apps.css";
 import "../../shared/styles/workbench.css";
 import "../styles/shop.css";
 
+import { storefrontText } from "../../kit/storefront";
+import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefront } from "./StorefrontContext";
 export default function StorefrontHeader() {
+  const { locale } = useLocale();
+  const sft = storefrontText(locale);
   const {
     company,
     salesChannel,
@@ -43,7 +47,12 @@ export default function StorefrontHeader() {
           : (cart?.lineItems.reduce((n, i) => n + i.quantity, 0) ?? 0)
       }
       collectionLayout={!!commercePage(pages, salesChannel, "category")}
-      navigation={<StorefrontAppNavigation />}
+      navigation={
+        <>
+          <a href="#commerce-flow">{sft("businessModels")}</a>
+          <StorefrontAppNavigation />
+        </>
+      }
       onAccount={() => setAccount("overview")}
       onMerchant={onMerchant}
       onConsent={openConsent}

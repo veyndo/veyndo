@@ -256,6 +256,18 @@ const words = {
     "Impossible de charger le parcours",
     "No se pudo cargar el flujo comercial",
   ],
+  businessModels: [
+    "Business models",
+    "Geschäftsmodelle",
+    "Modèles économiques",
+    "Modelos de negocio",
+  ],
+  slotSelectedStatus: [
+    "Selected slot: {slot}",
+    "Ausgewähltes Zeitfenster: {slot}",
+    "Créneau sélectionné : {slot}",
+    "Franja seleccionada: {slot}",
+  ],
 } as const;
 export type StorefrontWord = keyof typeof words;
 const index = (locale: string) =>

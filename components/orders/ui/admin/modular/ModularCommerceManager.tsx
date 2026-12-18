@@ -28,7 +28,15 @@ const CHANNELS: ChannelOptionId[] = ["storefront", "admin", "agent", "embed"];
 type TaskPlanView = {
   profileId: string;
   channel: string;
-  tasks: Array<{ id: string; capability: string; goal: string; state: string }>;
+  tasks: Array<{
+    id: string;
+    module?: string;
+    pattern?: string;
+    capability?: string;
+    goal?: string;
+    state?: string;
+    actions?: Array<{ id: string; operation: string }>;
+  }>;
 };
 
 type DiscoverView = {
@@ -47,10 +55,9 @@ type DesignView = {
 
 export default function ModularCommerceManager({
   request,
-  headers,
 }: {
   request: RequestFn;
-  headers: Record<string, string>;
+  headers?: Record<string, string>;
 }) {
   const { m, profileName, channelName } = useModularText();
   const [profile, setProfile] = useState<ProfileOptionId>("combined-messdienst");
@@ -62,6 +69,9 @@ export default function ModularCommerceManager({
   const [orderId, setOrderId] = useState("ord-1");
   const [subId, setSubId] = useState("sub-1");
   const [meterQty, setMeterQty] = useState("150");
+  const [subCapability, setSubCapability] = useState("pricing.metering");
+  const [subjectKey, setSubjectKey] = useState("portal-pro");
+  const [partnerId, setPartnerId] = useState("partner-installer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState("");
@@ -128,8 +138,7 @@ export default function ModularCommerceManager({
               run(
                 () =>
                   request(
-                    `/api/merchant/commerce/tasks/${encodeURIComponent(profile)}/${encodeURIComponent(channel)}`,
-                    { headers },
+                    `/api/merchant/commerce/tasks/${encodeURIComponent(profile)}/${encodeURIComponent(channel)}` as never,
                   ) as Promise<TaskPlanView>,
                 (plan) => {
                   setTasks(plan);
@@ -146,14 +155,27 @@ export default function ModularCommerceManager({
             disabled={busy}
             onClick={() =>
               run(
-                () =>
-                  request("/api/merchant/commerce/models/compile", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({
+                async () => {
+                  const compiled = (await request(
+                    "/api/merchant/commerce/models/compile",
+                    {
                       rootId: profile,
                       versionReq: "^1.0.0",
                       definitions: [
+                        {
+                          id: `${profile}-sub`,
+                          version: "1.0.0",
+                          parameters: {},
+                          entries: [
+                            {
+                              kind: "capability",
+                              entryId: "linked",
+                              capability: subCapability,
+                              version: "^1.0.0",
+                            },
+                          ],
+                          exports: ["linked"],
+                        },
                         {
                           id: profile,
                           version: "1.0.0",
@@ -165,18 +187,43 @@ export default function ModularCommerceManager({
                               capability: "orders.fulfilment",
                               version: "^1.0.0",
                             },
+                            {
+                              kind: "sub_model",
+                              instanceId: "sub",
+                              modelId: `${profile}-sub`,
+                              version: "^1.0.0",
+                              bindings: {},
+                            },
                           ],
-                          exports: ["core"],
+                          exports: ["core", "sub.linked"],
                         },
                       ],
-                    }),
-                  }) as Promise<{ digest: string }>,
-                (compiled) => setSummary(`${profile} · ${compiled.digest.slice(0, 12)}`),
+                    },
+                  )) as { digest: string };
+                  await request("/api/merchant/commerce/agreements", {
+                    agreementId: `agr-${profile}-${Date.now()}`,
+                    modelId: profile,
+                    modelVersion: "1.0.0",
+                    compiledDigest: compiled.digest,
+                    providers: { [subCapability]: "1.0.0" },
+                    obligations: [{ id: "ob-1", kind: "entitlement" }],
+                    openObligations: 1,
+                  });
+                  return compiled;
+                },
+                (compiled) => setSummary(`${profile} + ${subCapability} · ${compiled.digest.slice(0, 12)}`),
               )
             }
           >
             {m("compileDemoModel")}
           </Button>
+          <label>
+            <span>{m("subModelLabel")}</span>
+            <TextInput
+              value={subCapability}
+              onChange={(e) => setSubCapability(e.target.value)}
+            />
+          </label>
           <Button
             type="button"
             tone="secondary"
@@ -184,7 +231,7 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 () =>
-                  request("/api/merchant/commerce/release/status", { headers }) as Promise<{
+                  request("/api/merchant/commerce/release/status") as Promise<{
                     operationsCount: number;
                     modulesCount: number;
                   }>,
@@ -212,8 +259,7 @@ export default function ModularCommerceManager({
               run(
                 () =>
                   request(
-                    `/api/merchant/commerce/tools/discover?q=${encodeURIComponent(keyword)}`,
-                    { headers },
+                    `/api/merchant/commerce/tools/discover?q=${encodeURIComponent(keyword)}` as never,
                   ) as Promise<DiscoverView>,
                 (res) => setTools(res),
               )
@@ -236,9 +282,8 @@ export default function ModularCommerceManager({
               run(
                 () =>
                   request("/api/merchant/commerce/design/plan", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({ profileId: profile, brandName }),
+                    profileId: profile,
+                    brandName,
                   }) as Promise<DesignView>,
                 (res) => setDesign(res),
               )
@@ -275,13 +320,9 @@ export default function ModularCommerceManager({
               run(
                 () =>
                   request("/api/merchant/commerce/capacity/pools", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({
-                      resourceKey,
-                      totalCapacity: Math.max(1, Number.parseInt(capacity, 10) || 1),
-                      unit: "unit",
-                    }),
+                    resourceKey,
+                    totalCapacity: Math.max(1, Number.parseInt(capacity, 10) || 1),
+                    unit: "unit",
                   }),
                 () => setSummary(`${resourceKey} (${capacity})`),
               )
@@ -313,38 +354,27 @@ export default function ModularCommerceManager({
                 async () => {
                   const qty = Math.max(0, Number.parseInt(meterQty, 10) || 0);
                   await request("/api/merchant/commerce/metering/record", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({
-                      subscriptionId: subId,
-                      externalEventId: `adm-${Date.now()}`,
-                      source: "admin-console",
-                      meterUnit: "unit",
-                      quantity: qty,
-                      periodKey: "2026-12",
-                    }),
+                    subscriptionId: subId,
+                    externalEventId: `adm-${Date.now()}`,
+                    source: "admin-console",
+                    meterUnit: "unit",
+                    quantity: qty,
+                    periodKey: "2026-12",
                   });
                   return (await request("/api/merchant/commerce/metering/rate", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({
-                      subscriptionId: subId,
-                      periodKey: "2026-12",
-                      tariffVersion: "v1",
-                      currency: "EUR",
-                      meterUnit: "unit",
-                      tariff: {
-                        id: "admin-tariff",
-                        version: "v1",
-                        unit: "unit",
-                        baseFeeMinor: 500,
-                        includedUnits: 100,
-                        tiers: [{ upToUnits: null, unitPriceMinor: 5 }],
-                      },
-                    }),
-                  })) as { totalChargeMinor: number };
+                    subscriptionId: subId,
+                    periodKey: "2026-12",
+                    tariffVersion: "v1",
+                    currency: "EUR",
+                    meterUnit: "unit",
+                    tariff: {
+                      baseMinor: 500,
+                      includedUnits: 100,
+                      minorPerUnit: 5,
+                    },
+                  })) as { totalUnits: number; rated: { totalMinor: number } };
                 },
-                (rated) => setSummary(`${subId}: ${rated.totalChargeMinor}`),
+                (rated) => setSummary(`${subId}: ${rated.rated.totalMinor} (${rated.totalUnits})`),
               )
             }
           >
@@ -357,6 +387,101 @@ export default function ModularCommerceManager({
             <span>{m("orderIdLabel")}</span>
             <TextInput value={orderId} onChange={(e) => setOrderId(e.target.value)} />
           </label>
+          <label>
+            <span>{m("subjectLabel")}</span>
+            <TextInput value={subjectKey} onChange={(e) => setSubjectKey(e.target.value)} />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/entitlements", {
+                    orderId,
+                    subjectId: subjectKey,
+                    holderId: orderId,
+                    paid: true,
+                    maxUses: 5,
+                  }) as Promise<{ id: string; state: string }>,
+                (ent) => setSummary(`${ent.id} (${ent.state})`),
+              )
+            }
+          >
+            {m("grantEntitlementBtn")}
+          </Button>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                async () => {
+                  const created = (await request("/api/merchant/commerce/rentals", {
+                    orderId,
+                    resourceKey,
+                    depositMinor: 5000,
+                  })) as { id: string; revision: number };
+                  return (await request("/api/merchant/commerce/rentals/transition", {
+                    id: created.id,
+                    action: "handover",
+                    revision: created.revision,
+                  })) as { rental: { id: string; state: string } };
+                },
+                (res) => setSummary(`${res.rental.id} (${res.rental.state})`),
+              )
+            }
+          >
+            {m("createRentalBtn")}
+          </Button>
+          <label>
+            <span>{m("partnerLabel")}</span>
+            <TextInput value={partnerId} onChange={(e) => setPartnerId(e.target.value)} />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                async () => {
+                  const split = (await request("/api/merchant/commerce/splits", {
+                    orderId,
+                    split: {
+                      currency: "EUR",
+                      currencyScale: 2,
+                      grossMinor: 10000,
+                      shares: [
+                        {
+                          partyId: partnerId,
+                          role: "service",
+                          obligationId: "ob-svc",
+                          shareMinor: 2500,
+                          providerVerified: true,
+                        },
+                        {
+                          partyId: "platform",
+                          role: "executor",
+                          obligationId: "ob-main",
+                          shareMinor: 7500,
+                          providerVerified: true,
+                        },
+                      ],
+                    },
+                  })) as { revision: number };
+                  return (await request("/api/merchant/commerce/splits/release", {
+                    orderId,
+                    partyId: partnerId,
+                    revision: split.revision,
+                  })) as { releasedMinor: number };
+                },
+                (rel) => setSummary(`${partnerId}: ${rel.releasedMinor}`),
+              )
+            }
+          >
+            {m("splitBtn")}
+          </Button>
           <Button
             type="button"
             tone="secondary"
@@ -365,9 +490,8 @@ export default function ModularCommerceManager({
               run(
                 () =>
                   request("/api/merchant/commerce/reconcile", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", ...headers },
-                    body: JSON.stringify({ orderId, openBalanceMinor: 0 }),
+                    orderId,
+                    openBalanceMinor: 0,
                   }) as Promise<{ settled: boolean; openObligations: number }>,
                 (rec) =>
                   setSummary(
@@ -385,11 +509,18 @@ export default function ModularCommerceManager({
         <section className="panel" aria-label={m("tasksHeading")}>
           <h2>{m("tasksHeading")}</h2>
           <ul>
-            {tasks.tasks.map((task) => (
-              <li key={task.id}>
-                <strong>{task.goal}</strong> · {task.capability} ({task.state})
-              </li>
-            ))}
+            {tasks.tasks.map((task) => {
+              const title = task.goal ?? task.id;
+              const mod = task.capability ?? task.module ?? "";
+              const badge = task.pattern ?? task.state ?? "";
+              const primaryOp = task.actions?.[0]?.operation;
+              return (
+                <li key={task.id}>
+                  <strong>{title}</strong> · {mod} ({badge})
+                  {primaryOp ? ` → ${primaryOp}` : ""}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -414,7 +545,7 @@ export default function ModularCommerceManager({
             {design.directions.map((dir, i) => (
               <li key={dir.id}>
                 <strong>{dir.label}</strong> ({dir.rhythm} · {dir.tokens.displayFont} ·{" "}
-                {dir.tokens.contrastRatioBody}) ·{" "}
+                {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
                 {design.audits[i]?.passed ? m("statusReady") : m("statusBusy")}
               </li>
             ))}

@@ -13,14 +13,24 @@ export interface StorefrontTaskItem {
   capability: string;
   goal: string;
   state: string;
-  allowedActions: StorefrontTaskAction[];
+  allowedActions?: StorefrontTaskAction[];
+  actions?: StorefrontTaskAction[];
+}
+
+export interface StorefrontBlockItem {
+  blockId: string;
+  taskId: string;
+  pattern: string;
+  operation: string;
+  slotIndex: number;
 }
 
 export interface StorefrontTaskBundle {
   profileId: string;
   requiresAiSession: boolean;
   preservesHostChrome: boolean;
-  tasks: StorefrontTaskItem[];
+  tasks?: StorefrontTaskItem[];
+  blocks?: StorefrontBlockItem[];
 }
 
 export function CommerceFlow({
@@ -83,6 +93,16 @@ export function CommerceFlow({
     );
   }
 
+  const normalizedTasks: StorefrontTaskItem[] =
+    bundle.tasks ??
+    (bundle.blocks ?? []).map((b) => ({
+      id: b.blockId || b.taskId,
+      capability: b.pattern,
+      goal: b.taskId,
+      state: "ready",
+      allowedActions: b.operation ? [{ id: b.blockId || b.taskId, operation: b.operation }] : [],
+    }));
+
   return (
     <section
       className="vy-sf-flow"
@@ -93,32 +113,35 @@ export function CommerceFlow({
         <h2>{t("commerceFlowTitle")}</h2>
       </div>
       <div className="vy-sf-flow-steps">
-        {bundle.tasks.map((task) => (
-          <article key={task.id} className="vy-sf-flow-step">
-            <header>
-              <strong>{task.goal}</strong>
-              <span className="vy-sf-badge">{t("stepState", { state: task.state })}</span>
-            </header>
-            <small>{task.capability}</small>
-            {task.allowedActions.length > 0 && (
-              <div className="vy-sf-flow-actions" aria-label={t("taskActions")}>
-                {task.allowedActions.map((act) => (
-                  <Button
-                    key={act.id}
-                    type="button"
-                    tone={lastSelected === `${task.id}:${act.id}` ? "primary" : "secondary"}
-                    onClick={() => {
-                      setLastSelected(`${task.id}:${act.id}`);
-                      onSelectAction?.(task, act);
-                    }}
-                  >
-                    {act.operation}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </article>
-        ))}
+        {normalizedTasks.map((task) => {
+          const actions = task.allowedActions ?? task.actions ?? [];
+          return (
+            <article key={task.id} className="vy-sf-flow-step">
+              <header>
+                <strong>{task.goal}</strong>
+                <span className="vy-sf-badge">{t("stepState", { state: task.state })}</span>
+              </header>
+              <small>{task.capability}</small>
+              {actions.length > 0 && (
+                <div className="vy-sf-flow-actions" aria-label={t("taskActions")}>
+                  {actions.map((act) => (
+                    <Button
+                      key={act.id}
+                      type="button"
+                      tone={lastSelected === `${task.id}:${act.id}` ? "primary" : "secondary"}
+                      onClick={() => {
+                        setLastSelected(`${task.id}:${act.id}`);
+                        onSelectAction?.(task, act);
+                      }}
+                    >
+                      {act.operation}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
