@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO public.kernel_ledger_entries (\n                    tenant, id, transaction_id, account_id, unit, debit_minor, credit_minor\n                )\n                VALUES ($1, $2, $3, $4, $5, $6, $7)\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5d35a28d4d18d4b217360f4ec05540a2f0e41f1da822564f72b73537ccabee9"
+}

@@ -1225,7 +1225,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "c26f3e212a9b31cf23e738660bba35e55976930351acb178e738b9212c0b5463",
+    "sourceHash": "0bb8c3f2821cbb960e96612f4a5b92c2ee2822acb2eba36148c7f88b7ad98525",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1593,7 +1593,7 @@
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "4a77f8746fb78278e7480fdeb563ee801b4a8d10080333a8823fa190350edf57",
+    "sourceHash": "fe05a45f2924c099cfed609fad901f899d2bf08889198eb8894792795c6f2fd3",
     "studio": [],
     "surfaces": [],
     "tables": [

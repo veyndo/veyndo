@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT capacity AS \"capacity!\" FROM public.kernel_resource_pools WHERE tenant = $1 AND id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "capacity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "capacity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fb7f2c15dd176c830a808d4764a573c83bf8b3b6497cfaeb86dfcb29772d84ff"
+}

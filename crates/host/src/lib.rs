@@ -13,6 +13,8 @@ pub mod operations;
 pub mod plan;
 pub mod process;
 pub mod profile;
+#[cfg(feature = "kernel")]
+pub mod registry;
 pub mod surface_channels;
 pub mod tasks;
 pub mod templates;

@@ -69,7 +69,7 @@ ALLOWED = {
     'veyndo-marketplaces': set(),
     'veyndo-modules': {'veyndo-host', 'veyndo-pricing', 'veyndo-geography'},
     'veyndo-geography': {'veyndo-core'},
-    'veyndo-host': set(),
+    'veyndo-host': {'veyndo-kernel'},
     'veyndo-kernel': set(),
     'veyndo-flow-graph': set(),
     'veyndo-automation': {'veyndo-kernel'},
@@ -221,6 +221,8 @@ def check(packages):
                     assert not dependency.get('uses_default_features', True) and set(dependency.get('features', [])) == {'vault'}, 'Cognition imports vault only, without database/OAuth features'
                 elif name == 'veyndo-runtime':
                     assert not set(dependency.get('features', [])) - {'database'}, 'Runtime imports the existing signed database protocol only'
+            if name == 'veyndo-host' and dep == 'veyndo-kernel':
+                assert dependency.get('optional', False) and not dependency.get('uses_default_features', True), (name, 'Host kernel link must stay optional and default-features-free', dep)
             if dependency.get('kind') != 'dev' and dep in {'tokio', 'async-trait', 'sqlx', 'wasmtime', 'wat', 'axum'} and name == 'veyndo-kernel':
                 assert dependency.get('optional', False), (name, 'Runtime/DB/Wasm capability must stay optional on veyndo-kernel', dep)
             if dep == 'veyndo-kernel' and name not in ('veyndo', 'veyndo-host'):
@@ -326,11 +328,13 @@ def main():
         ['cargo', 'metadata', '--locked', '--no-deps', '--format-version', '1'], cwd=ROOT))
     check(data['packages'])
     assert 'veyndo-pos' in build_graph('veyndo'), 'Default server lost its register'
-    assert 'veyndo-pos' not in build_graph('veyndo', '--no-default-features'), 'Reduced server still links register'
+    empty = build_graph('veyndo', '--no-default-features')
+    assert 'veyndo-pos' not in empty, 'Reduced server still links register'
+    assert {'veyndo-kernel', 'veyndo-host'} <= set(empty), 'Empty kernel host missing kernel/host crates'
+    forbidden_domain = {'veyndo-catalog', 'veyndo-checkout', 'veyndo-orders', 'veyndo-customers', 'veyndo-marketing', 'veyndo-shop', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-payments', 'veyndo-shipping', 'veyndo-b2b', 'veyndo-pos'}
+    assert forbidden_domain.isdisjoint(empty), sorted(forbidden_domain & set(empty))
     for enabled in (set(), {'pos'}, {'b2b'}, {'pos', 'b2b'}):
-        flags = ['--no-default-features']
-        if enabled:
-            flags.extend(['--features', ','.join(sorted(enabled))])
+        flags = ['--no-default-features', '--features', ','.join(sorted(enabled | {'commerce'}))]
         graph = build_graph('veyndo', *flags)
         assert {m for m in ('pos', 'b2b') if 'veyndo-'+m in graph} == enabled, enabled
     pairs = port_boundaries()

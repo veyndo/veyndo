@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO public.kernel_obligations (\n                    tenant, id, agreement_id, node_key, debtor_party, creditor_party,\n                    type_uri, payload, state, trigger_kind, revision\n                )\n                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1)\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e5c7ba24381c34479020d4560403a98d8c0021fc63790351d5bdc4b8ac119136"
+}

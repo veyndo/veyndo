@@ -49,9 +49,39 @@ proptest = { version = "1.7", default-features = false, features = ["std"] }
 
 
 [features]
-b2b = ["dep:veyndo-b2b"]
-default = ["b2b", "pos", "veyndo-modules/default"]
-pos = ["dep:veyndo-pos"]
+commerce = [
+    "dep:veyndo-modules",
+    "dep:veyndo-connectors",
+    "dep:veyndo-paypal",
+    "dep:veyndo-site-builder",
+    "dep:veyndo-site-forms",
+    "dep:veyndo-core",
+    "dep:veyndo-identity",
+    "dep:veyndo-automation",
+    "dep:veyndo-flow-graph",
+    "dep:veyndo-app-model",
+    "dep:veyndo-app-storage",
+    "dep:veyndo-runtime",
+    "dep:veyndo-pricing",
+    "dep:veyndo-ui-catalog",
+    "dep:veyndo-catalog",
+    "dep:veyndo-inventory",
+    "dep:veyndo-shipping",
+    "dep:veyndo-customers",
+    "dep:veyndo-shop",
+    "dep:veyndo-marketing",
+    "dep:veyndo-orders",
+    "dep:veyndo-payments",
+    "dep:veyndo-checkout",
+    "dep:veyndo-intelligence",
+    "dep:veyndo-studio",
+    "dep:veyndo-apps",
+    "dep:veyndo-app-platform",
+    "dep:veyndo-cognition",
+]
+b2b = ["commerce", "dep:veyndo-b2b"]
+default = ["commerce", "b2b", "pos", "veyndo-modules/default"]
+pos = ["commerce", "dep:veyndo-pos"]
 
 [package]
 name = "veyndo"
@@ -62,47 +92,58 @@ license-file = "LICENSE"
 description = "Experimental AI-native commerce and Shopware migration laboratory"
 
 [[bin]]
+name = "veyndo"
+path = "src/main.rs"
+required-features = ["commerce"]
+
+[[bin]]
+name = "veyndo-kernel"
+path = "src/bin/veyndo_kernel.rs"
+
+[[bin]]
 name = "erp-handoff"
 path = "extensions/apps/erp-handoff/service/main.rs"
+required-features = ["commerce"]
 
 [[bin]]
 name = "edi-gateway"
 path = "extensions/apps/edi/service/main.rs"
+required-features = ["commerce"]
 
 [dependencies]
 tracing.workspace = true
-veyndo-host = { path = "crates/host" }
-veyndo-modules = { path = "crates/modules", default-features = false }
-veyndo-kernel = { path = "crates/kernel" }
-veyndo-connectors = { path = "extensions/services/connectors" }
-veyndo-paypal = { path = "extensions/apps/paypal" }
-veyndo-site-builder = { path = "extensions/apps/site-builder" }
-veyndo-site-forms = { path = "extensions/apps/site-forms" }
-veyndo-core = { path = "components/core" }
-veyndo-identity = { path = "components/identity" }
-veyndo-automation = { path = "crates/automation" }
-veyndo-flow-graph = { path = "crates/flow-graph" }
-veyndo-app-model = { path = "extensions/services/app-storage/model" }
-veyndo-app-storage = { path = "extensions/services/app-storage" }
-veyndo-runtime = { path = "crates/runtime" }
-veyndo-pricing = { path = "components/pricing" }
-veyndo-ui-catalog = { path = "crates/ui-catalog" }
-veyndo-catalog = { path = "components/catalog" }
-veyndo-inventory = { path = "components/inventory" }
-veyndo-shipping = { path = "components/shipping" }
-veyndo-customers = { path = "components/customers" }
-veyndo-shop = { path = "components/shop" }
-veyndo-marketing = { path = "components/marketing" }
-veyndo-orders = { path = "components/orders" }
-veyndo-payments = { path = "components/payments" }
+veyndo-host = { path = "crates/host", features = ["kernel"] }
+veyndo-modules = { path = "crates/modules", default-features = false, optional = true }
+veyndo-kernel = { path = "crates/kernel", features = ["server"] }
+veyndo-connectors = { path = "extensions/services/connectors", optional = true }
+veyndo-paypal = { path = "extensions/apps/paypal", optional = true }
+veyndo-site-builder = { path = "extensions/apps/site-builder", optional = true }
+veyndo-site-forms = { path = "extensions/apps/site-forms", optional = true }
+veyndo-core = { path = "components/core", optional = true }
+veyndo-identity = { path = "components/identity", optional = true }
+veyndo-automation = { path = "crates/automation", optional = true }
+veyndo-flow-graph = { path = "crates/flow-graph", optional = true }
+veyndo-app-model = { path = "extensions/services/app-storage/model", optional = true }
+veyndo-app-storage = { path = "extensions/services/app-storage", optional = true }
+veyndo-runtime = { path = "crates/runtime", optional = true }
+veyndo-pricing = { path = "components/pricing", optional = true }
+veyndo-ui-catalog = { path = "crates/ui-catalog", optional = true }
+veyndo-catalog = { path = "components/catalog", optional = true }
+veyndo-inventory = { path = "components/inventory", optional = true }
+veyndo-shipping = { path = "components/shipping", optional = true }
+veyndo-customers = { path = "components/customers", optional = true }
+veyndo-shop = { path = "components/shop", optional = true }
+veyndo-marketing = { path = "components/marketing", optional = true }
+veyndo-orders = { path = "components/orders", optional = true }
+veyndo-payments = { path = "components/payments", optional = true }
 veyndo-b2b = { path = "components/b2b", optional = true }
 veyndo-pos = { path = "components/pos", optional = true }
-veyndo-checkout = { path = "components/checkout" }
-veyndo-intelligence = { path = "components/intelligence" }
-veyndo-studio = { path = "components/studio" }
-veyndo-apps = { path = "crates/apps" }
-veyndo-app-platform = { path = "components/apps" }
-veyndo-cognition = { path = "crates/cognition" }
+veyndo-checkout = { path = "components/checkout", optional = true }
+veyndo-intelligence = { path = "components/intelligence", optional = true }
+veyndo-studio = { path = "components/studio", optional = true }
+veyndo-apps = { path = "crates/apps", optional = true }
+veyndo-app-platform = { path = "components/apps", optional = true }
+veyndo-cognition = { path = "crates/cognition", optional = true }
 roxmltree = "0.21"
 aes-gcm = "0.10.3"
 chrono = { version = "0.4", features = ["serde"] }

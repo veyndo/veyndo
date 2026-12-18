@@ -5,6 +5,10 @@ edition.workspace = true
 license-file.workspace = true
 description = "Project resolution and process lifecycle without business dependencies"
 
+[features]
+default = []
+kernel = ["dep:veyndo-kernel", "veyndo-kernel/wasm", "veyndo-kernel/async-runtime"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
@@ -12,3 +16,4 @@ semver.workspace = true
 sha2.workspace = true
 axum.workspace = true
 tokio.workspace = true
+veyndo-kernel = { path = "../kernel", optional = true, default-features = false }

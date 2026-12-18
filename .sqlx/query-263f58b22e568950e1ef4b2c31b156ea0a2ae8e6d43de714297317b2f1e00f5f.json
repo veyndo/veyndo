@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_outbox_effects\n                SET state = $3,\n                    external_ref = COALESCE($4, external_ref),\n                    last_error = $5,\n                    updated_at = now()\n                WHERE tenant = $1 AND id = $2\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "263f58b22e568950e1ef4b2c31b156ea0a2ae8e6d43de714297317b2f1e00f5f"
+}

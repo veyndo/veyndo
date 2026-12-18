@@ -144,6 +144,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/bin/verified_kernel/dispatch/intelligence.rs](../src/bin/verified_kernel/dispatch/intelligence.rs) | Generated conformance driver; invokes the same production policy functions as the commerce server. |
 | [src/bin/verified_kernel/dispatch.rs](../src/bin/verified_kernel/dispatch.rs) | Generated domain dispatcher; each bounded module calls the original production policies. |
 | [src/bin/verified_kernel/main.rs](../src/bin/verified_kernel/main.rs) | Generated input/output driver; production policies are dispatched by the generated module. |
+| [src/bin/veyndo_kernel.rs](../src/bin/veyndo_kernel.rs) | Standalone Ring-0 `veyndo-kernel` binary with zero domain crates, shop tables, or commerce routes. |
 | [src/bootstrap.rs](../src/bootstrap.rs) | Startup, schema setup with release grants, persisted extensions and outbox worker. |
 | [src/brand_redirect.rs](../src/brand_redirect.rs) | Move browser pages to the configured domain while retaining integration and checkout endpoints. |
 | [src/browser_reads.rs](../src/browser_reads.rs) | Anonymous cross-origin reads of the public Store API, limited to the operations in contracts/browser-reads.json. |
@@ -522,6 +523,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
 | [crates/host/src/profile.rs](../crates/host/src/profile.rs) | Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02). |
+| [crates/host/src/registry.rs](../crates/host/src/registry.rs) | Unified Ring-0 port registry for native Rust crates and isolated Wasmtime/WIT components. |
 | [crates/host/src/surface_channels.rs](../crates/host/src/surface_channels.rs) | Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05). |
 | [crates/host/src/tasks.rs](../crates/host/src/tasks.rs) | Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05). |
 | [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
@@ -533,6 +535,8 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
 | [crates/kernel/src/obligation_dag.rs](../crates/kernel/src/obligation_dag.rs) | Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness. |
 | [crates/kernel/src/principal.rs](../crates/kernel/src/principal.rs) | Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings. |
+| [crates/kernel/src/server.rs](../crates/kernel/src/server.rs) | Minimal Ring-0 Axum server exposing kernel diagnostics and generic verb dispatch without domain routes. |
+| [crates/kernel/src/store.rs](../crates/kernel/src/store.rs) | Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation. |
 | [crates/kernel/src/traits.rs](../crates/kernel/src/traits.rs) | Core trait contracts, canonical lock resolution, and verb dispatch types for Ring-0 and Ring-1 ports. |
 | [crates/kernel/src/valuation.rs](../crates/kernel/src/valuation.rs) | Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
@@ -544,6 +548,8 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/verified_kernel/intelligence.rs](../crates/kernel/src/verified_kernel/intelligence.rs) | Extracted intelligence policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel.rs](../crates/kernel/src/verified_kernel.rs) | Public facade for the closed, domain-owned Rust policies extracted to Lean. |
 | [crates/kernel/src/wasm.rs](../crates/kernel/src/wasm.rs) | Ring-1 isolated Wasmtime/WIT ValuationPort with deterministic fuel & memory limits. |
+| [crates/kernel/tests/ledger_proptest.rs](../crates/kernel/tests/ledger_proptest.rs) | Property-based formal invariant test proving multi-asset ledger conservation across 10,000 random sequences. |
+| [crates/kernel/tests/pg_invariants.rs](../crates/kernel/tests/pg_invariants.rs) | Real PostgreSQL 17.11 Ring-0 kernel invariant suite covering RLS, 32-way concurrency, triggers, Wasm/WIT, and A3 process crash recovery. |
 | [crates/load/src/compare.rs](../crates/load/src/compare.rs) | Comparison: the SLO table of a run, regressions against a baseline run, and a CI exit status. |
 | [crates/load/src/config.rs](../crates/load/src/config.rs) | Scenario, profile, dataset and SLO files: typed, validated, loaded by name from the fixture directory. |
 | [crates/load/src/main.rs](../crates/load/src/main.rs) | `veyndo-load`: command line for runs, comparisons and fixture checks; a client, never part of the server. |
@@ -3750,6 +3756,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/integration_partitions.py](../scripts/testing/integration_partitions.py) | Disjoint outer integration partitions; nested production-rights repetitions stay intact. |
 | [scripts/testing/intent_navigation.py](../scripts/testing/intent_navigation.py) | Exercise saved fact categories through native catalog/MCP, source review and selective staging; no models. |
 | [scripts/testing/inventory_batch.py](../scripts/testing/inventory_batch.py) | Concurrent two-product allocation/release on the actual HTTP path, reused by strict runtime verification. |
+| [scripts/testing/kernel_invariants.py](../scripts/testing/kernel_invariants.py) | Independently reproducible Gate G1 verification suite against empty-host build and real PostgreSQL 17.11. |
 | [scripts/testing/legacy_customer_ownership.py](../scripts/testing/legacy_customer_ownership.py) | Historical guest snapshots never grant account ownership from an unverified email. |
 | [scripts/testing/mail_contracts/__init__.py](../scripts/testing/mail_contracts/__init__.py) | Mail protocol fixtures and archived/native contract scenarios; local test data only. |
 | [scripts/testing/mail_contracts/checkout.py](../scripts/testing/mail_contracts/checkout.py) | Start independent Checkout on its own database and prepare a real Core purchase. |

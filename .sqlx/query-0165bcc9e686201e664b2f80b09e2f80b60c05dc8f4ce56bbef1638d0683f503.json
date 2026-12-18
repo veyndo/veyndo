@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT count(*)::bigint AS \"count!\"\n            FROM public.kernel_attestations\n            WHERE tenant = $1 AND agreement_id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0165bcc9e686201e664b2f80b09e2f80b60c05dc8f4ce56bbef1638d0683f503"
+}

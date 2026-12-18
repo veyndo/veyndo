@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_outbox_effects\n                SET state = 'dispatched', attempts = attempts + 1, updated_at = now()\n                WHERE tenant = $1 AND id = $2\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84c9e0009f544c4f7e2a2135a6a11d6f13032084ba844372b7bced54fe789120"
+}

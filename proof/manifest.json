@@ -6597,8 +6597,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d5c7bc742d039d20c5a351879d112a2b9cc31b0f03be5515670da0c41ceaa758",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "6306e7c62f41e78e72093bf0ec9e220d4cd2641b309b64065a22e08eacea2d8d",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6644,6 +6644,11 @@
       "status": "unproved",
       "sha256": "9d90790ce59d68979f8bd90a255d249dbdbbae46fd31da9f9fb222af4592c297",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/registry.rs": {
+      "status": "unproved",
+      "sha256": "ff199dcb8e2d000f48582b7b163dcee750ebfadf3968b1f3c9b5108fdeb02bc0",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
@@ -6700,6 +6705,16 @@
       "sha256": "5f69b19cf070a0110e56d93ff1d8136084be8b603516fcad3694c5b2123bb2ca",
       "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
+    "crates/kernel/src/server.rs": {
+      "status": "unproved",
+      "sha256": "ed92c282335920069b5f0c99e1f00d51b9714203ea3786c29638c17240a91097",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+    },
+    "crates/kernel/src/store.rs": {
+      "status": "unproved",
+      "sha256": "38893fed87ad1acf759e2696e7607f74c6f49f968d519680ebda6bc358784bc7",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+    },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
       "sha256": "5d77c760a3936a92749aa3bb9325a2f9d055251136af3de515add54c3658310c",
@@ -6754,6 +6769,16 @@
       "status": "unproved",
       "sha256": "624f90b6af04e889afdbbf5e731e378f2cf43cd073a579def5bb12f1fc69f182",
       "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/tests/ledger_proptest.rs": {
+      "status": "unproved",
+      "sha256": "e55803e0e1a73f33273ece2335d9d148eaeff90665bc79e6d7965bbfb2635d48",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+    },
+    "crates/kernel/tests/pg_invariants.rs": {
+      "status": "unproved",
+      "sha256": "1ee93dd60705ff55d7aa52f9385befd82b529b20910849fdb4ea8418775b52ec",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -9360,6 +9385,11 @@
       "sha256": "df325fa90b815aaea625d2a84cca2f5df9a982f1f8b027f7a89f8f990bbc944a",
       "review": "F16: verified-kernel driver uses the directory layout instead of path attributes"
     },
+    "src/bin/veyndo_kernel.rs": {
+      "status": "unproved",
+      "sha256": "c961e6e363b5e1c733def8a86bf5c2c3c61aca050a2c846a41bc52c21ef53513",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+    },
     "src/bootstrap.rs": {
       "status": "unproved",
       "sha256": "9e147c05549d1d06f22864ddcee64ed6815ccfae75a1a2c71633734282a14b37",
@@ -9977,8 +10007,8 @@
     },
     "src/lib.rs": {
       "status": "unproved",
-      "sha256": "4a3b8c1eefd9306ef082cd448fef4135e9e7ddd9a93c0fa7858e0e2513be96df",
-      "review": "Knowledge module and experiment model moved into components/intelligence; kernel call sites unchanged"
+      "sha256": "f52a68a29e5581a659cf644cff37546d7025272e448814a02d7c511779f8cabe",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "src/localization.rs": {
       "status": "unproved",
@@ -10957,12 +10987,12 @@
       "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "Cargo.lock": {
-      "sha256": "956777b1af54d06ab10670756ea2d6d2f93079e7cfe9b28479b2d1a99986b340",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "Cargo.toml": {
-      "sha256": "4e096bb25d6c25ec86a73b8345d2efdba9ef014f7b0571c6f7a523fafe0480ff",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "118877b44fd8bb157c7a43587e92f065575ad87f91da23914540ba311e945258",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -11337,8 +11367,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/host/Cargo.toml": {
-      "sha256": "424bc2ae30c2afedbf171faef2f5f0328e00b7ee25e2aedd0ee3bbe05ac48a0a",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "9e2c03526b7e684b2a2a7ae903fbc4daf411a388313de45e7229f2e115f4a4f1",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "crates/kernel/Cargo.toml": {
       "sha256": "a68b2902de824876279510d1049047abfd711f339eb4d5a3c9ec4c97a9db2ac8",
@@ -11353,8 +11383,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "49e85ff8032c38e5b36b2441812056f27bf6fddd912a865c482b5180cf7fab22",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "51c72ef0f86427300b2d83bec5e5695c2baa6e326ed66b0740c3eeef3fe4c69a",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11573,8 +11603,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "207bc6b3ef839ac3fe3ffbb91329c51c82e04cfab5e3b042cf99268ff755d41e",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "d9e064af20baa34dd076129d09d11a8314328f087ff3de452af5dc4ae17cfc52",
+      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
