@@ -6,6 +6,8 @@ observations of earlier releases are in the [changelog](../CHANGELOG.md), in
 [`docs/evidence/`](evidence/) and in Git history. The [release notes](current-release.md)
 describe what changed.
 
+The [architecture master plan](plans/agent-commerce/MASTERPLAN.md) tracks feature-branch work separately. The [acceptance log](plans/agent-commerce/CHECKLIST.md) lists open production and independent review requirements.
+
 | You want to know | Go to |
 | --- | --- |
 | The idea and where to begin | [Start here](start-here.md) |

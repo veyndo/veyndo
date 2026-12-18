@@ -1,0 +1,83 @@
+# Architekturprüfung vom 18. Dezember 2026
+
+[Masterplan](../../plans/agent-commerce/MASTERPLAN.md) · [Offene Abnahmen](../../plans/agent-commerce/CHECKLIST.md)
+
+Der geprüfte Anwendungscode liegt auf `feature/modular-commerce-01` bei `15db8527`. Ausgangspunkt war `f78ede2e`. Die folgenden Ergebnisse stammen aus lokalen Tests mit synthetischen Mandanten und zwei isolierten PostgreSQL-17.12-Instanzen. Zahlungen wurden simuliert. Die Freigabe bleibt offen.
+
+## Was die Tests zeigen
+
+| Bereich | Ergebnis | Grenze |
+|---|---|---|
+| Host | Ein bisher unbekannter Rust-Anbieter läuft mit zwei Instanzen. Ein separater WIT-Adapter verarbeitet Preise. Manipulierte Projekte und falsche Artefakte werden abgewiesen. | Native Adapter sind vertrauenswürdige Build-Eingaben. Der Server bindet weiterhin Code nicht ausgewählter Komponenten ein. |
+| Datenbank | 16 Auswahlen mit demselben Build gestartet. Tabellen entsprechen dem Projekt. Core um Identity, Checkout um Apps und Marketing erweitert. | Die Rollenprüfung arbeitet in eigenen Transaktionen. Sie ersetzt keinen vollständigen Betrieb aller Dienste auf getrennten Logins. Der [SQL-Scan](../../component-dependencies.md) zählt 49 lesende und acht schreibende Zugriffe auf fremde Tabellen. Die Strukturprüfung lehnt einen Wechsel der Zugriffsart ohne geänderte Deklaration ab. |
+| Minimalprojekte | Zwölf eigene Datenbanken. Elf Warenkörbe und abgeschlossene Vereinbarungen ohne Marketing. Das Verbrauchsprofil sperrt den Warenkorb und speichert ein unveränderliches Abrechnungsergebnis. Im Warenverkauf zusätzlich ein Produkt über die native Bestell-API bestellt und dieselbe Bestellung erneut abgerufen. | Die elf Projekte verwenden für den gemeinsamen Vertragstest einen Zugang oder eine Zeitbuchung. Im Profil b2b-contract fehlt insbesondere die explizite Beschaffungskomponente für die Freigabe. Die vollständigen Branchenprozesse sind einzeln offen. |
+| Modelle | 16 HTTP- und Datenbankprüfungen. Nachträglicher Import einer älteren Version ersetzt keine höhere Version. Abweichende Perioden, fremde Käufer, veraltete Bestätigungen und falsche Reservierungen scheitern. | Der gemischte Kauf prüft eine physische Position und zusätzliche Leistungen ohne sofort fällige Zusatzbeträge. Den späteren Zahlungseingang eines externen Providers belegt er nicht. |
+| Wechsel des Modells | Sieben frische Minimalprojekte ohne Katalog, Marketing oder Kundenmodul. Version 1 angenommen, Version 2 mit verändertem Umfang installiert, Server neu gestartet. Alte Belege blieben gleich. Getestet wurden Rückgabe externer Mietgeräte, Freigabe von Zeitfenstern, Widerruf von Rechten und Abo-Wechsel zwischen ausstehend, aktiv und gesperrt. Auch eine Kombination aus allen drei Leistungstypen blieb bedienbar. | Der Test definiert eigene Angebote auf der jeweiligen Modulauswahl und simuliert das Zahlungsergebnis. Er prüft einen Versionswechsel. Keine Langzeitmessung. |
+| Reservierung | Ein letzter Platz ging bei vier konkurrierenden Annahmen an einen Käufer. Öffentliche Reservierungen gelten 15 Minuten und sind an Käufer und Ressource gebunden. Angrenzende Buchungen belegen denselben Platz zu verschiedenen Zeiten. | Bei jeweils einem Durchlauf mit Build 9 und 10 brach die Verbindung zur Datenbank ab. Bei sechs Anfragen für zwei Plätze enthielt das Ergebnis mit Build 10 zwei Zusagen, drei Konflikte und einen HTTP 500. Unverändert wiederholt kamen zwei Zusagen und vier Konflikte zurück. Der erste Start des Intelligence-Workers in der Modulmatrix hatte ebenfalls einen Verbindungsabbruch. Die Ursache bleibt offen. |
+| Bedienung | 29 verschiedene Aktionen erfolgreich ausgeführt und ungültige Argumente abgelehnt. Derselbe Beleg war über mehrere Kanäle abrufbar. SDK-Tests für Rust, TypeScript und Python liefen mit konfiguriertem Schlüssel. | 12 × 4 kompilierbare Aufgabenpläne beweisen keine 36 individuellen Geschäftsabschlüsse. Die neue API-v1-Prüfung verlangt für wiederholbare Schreibvorgänge `PLATFORM_SECRET_KEY`. |
+| Oberfläche | In einer früheren Iteration dieses Branches ließen sich drei React-Varianten veröffentlichen. In Chrome haben Webkomponente und isolierte React-Ansicht im gleichen lokalen Mandanten je eine Vereinbarung erzeugt. Nach dem Neuladen stimmten beide mit der Datenbank überein. | Keine freie unabhängige Agentengenerierung nachgewiesen. DOM-Prüfung ohne Farbkontrast. Lokale Sandbox verweigerte den Playwright-Start. |
+| Übergabe | Sechs Integrationsprüfungen mit Build 7. Gleiche Bytes nach signiertem Transfer, private Vorschau, erneute Freigabe, konkurrierende Veröffentlichung und Rollback. | Zwei Mandanten mit demselben Signaturschlüssel. Fremde Vertrauensanker, manipulationssichere Herkunft des Builds und Abbruch in jeder Worker-Phase fehlen. |
+| Experimente | Einwilligungsentzug, Rückzahlung, Zuordnung und eine manipulierte positive Auswertung wurden geprüft. Der Worker übernahm das Layout ohne Belege nicht. | Synthetische Messwerte. Keine gemessene Umsatzsteigerung. |
+| Wiederherstellung | Dump des Mietprojekts in eine frische Datenbank eingespielt. Nach Neustart und erneuter Annahme blieben Beleg und Zahl der Verträge identisch. | Zwei lokale Durchläufe einschließlich Dump und Prüfung dauerten 17,111 und 17,698 Sekunden. Kein Nachweis für Failover oder Produktionsdatenmengen. |
+
+Die Workspace-Tests für Rust meldeten 1.520 erfolgreiche und vier ignorierte Tests. Zwei der vier liefen anschließend separat gegen PostgreSQL erfolgreich. Der Test gegen Stripe und ein ignoriertes Dokumentationsbeispiel liefen nicht. Formatierung und Clippy bestanden. Im frischen Clone liefen Frontend-Build und 1.368 Tests in 237 Dateien erfolgreich. Die Strukturprüfung gelang auch vor dem Bauen des TypeScript-SDKs.
+
+## Vergleich unter gleichem Bestellablauf
+
+Für jeden Stand lief derselbe [physische Kauf](../../../scripts/testing/physical_baseline.py) mit je 20 neuen Mandanten auf einer eigenen frischen Datenbank. Beide Durchläufe nutzten nacheinander dieselbe PostgreSQL-Instanz ohne weitere Tests auf dieser Instanz, den HTTP-Prozess mit vier Datenbankverbindungen, ohne Demodaten und mit simulierten Zahlungen. Die Zeit umfasst nur den ersten Bestellaufruf. Der Test wiederholt jede Bestellung zusätzlich mit demselben Schlüssel und vergleicht die Bestellnummern.
+
+| Debug-Build | Median Start leer | Median Bestellung | P95 Bestellung | Fehler |
+|---|---:|---:|---:|---:|
+| [Ausgangsstand f78ede2e](f78ede2e-physical.json) | 43,396 ms | 276,786 ms | 618,575 ms | 0/20 |
+| [Umbau 15db8527](15db8527-physical.json) | 50,944 ms | 292,874 ms | 588,391 ms | 0/20 |
+
+Die Startzeit und die mittlere Bestellung nach Median wurden langsamer. Das 95. Perzentil fiel kleiner aus. Die Stichprobe ist klein, die Maschine führte nebenher andere Prüfungen aus und die Datenbank lief in einer VM. Für Aussagen zu Produktionsleistung oder einer gesicherten Verbesserung reicht der Test nicht.
+
+Den jeweiligen Server mit `PROCESS_ROLE=http DB_POOL_MAX=4 DB_POOL_MIN=0 ALLOW_PUBLIC_SIGNUP=true SEED_DEMO=false` auf einer leeren lokalen Datenbank mit Endung `_runs` starten. `BASE_URL`, `PGDATABASE` und die PostgreSQL-Verbindung passend setzen. Der folgende Aufruf verwendet immer die Prüfroutine des neuen Branches.
+
+```sh
+python3 scripts/testing/architecture_baseline.py --samples 20 --binary "$SERVER_BINARY" --fixture scripts/testing/physical_baseline.py --output "$RAW_OUTPUT"
+```
+
+## Frühere Messung und Reproduktion
+
+[Messwerte](f78ede2e.json) enthält alle Stichproben und die SHA-256-Werte von Binary und Testszenario. Für 20 Starts des leeren Projekts lag der Median bei 43,411 ms. Gemessen wurde der Debug-Server mit leerem Projekt. Der separat reduzierte Host hatte 14.872.096 Bytes. Die 20 Bestellaufrufe der alten Suite lieferten 20 Belege. Das 95. Perzentil lag bei 5.190,941 ms. Parallele Migrationen belasteten den emulierten Datenbankserver im letzten Abschnitt. Diese Messung erlaubt keinen Leistungsvergleich. Der gesonderte Vergleich oben verwendet deshalb für beide Versionen einen gemeinsamen Ablauf.
+
+Für die alte Messung Binary und `scripts/modular_commerce_p03.py` aus `f78ede2e` verwenden. `BASE_URL` bezeichnet den dazugehörigen lokalen Testserver, `PGDATABASE` dessen Wegwerfdatenbank mit Endung `_runs`.
+
+```sh
+python3 scripts/testing/architecture_baseline.py --samples 20 --binary "$BASE_BINARY" --fixture "$BASE_FIXTURE" --output "$RAW_OUTPUT"
+```
+
+Prüfungen im Repository ausführen. Für Datenbanktests ausschließlich eine lokale, entbehrliche Umgebung verwenden. Die Skripte für Modulwahl, Minimalprofile und Restore benötigen `DATABASE_URL` auf Loopback, psql, pg_dump sowie die Rechte zum Anlegen von Datenbanken. Der Rollentest braucht CREATEROLE. Die HTTP-Prüfungen brauchen eine eigene Testinstallation mit freigeschalteter Registrierung, Testschlüsseln und `BASE_URL`. Der Experimenttest verwendet zusätzlich die Demodaten, Worker und den direkten Zugriff des Integrationstests.
+
+```sh
+cargo build --locked --bin veyndo
+cargo test --locked --workspace --no-fail-fast
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings -W clippy::too_many_lines
+python3 scripts/structure.py
+python3 scripts/roadmap.py --check
+python3 scripts/testing/documentation_hygiene.py
+python3 scripts/testing/operation_contracts.py --check
+python3 scripts/formal.py --check
+python3 scripts/formal/mutations.py
+python3 scripts/testing/module_isolation.py --signed-roles
+python3 scripts/testing/architecture_counterexamples.py
+python3 scripts/testing/profile_lifecycles.py
+python3 scripts/testing/recovery_and_release.py
+python3 scripts/modular_commerce_p03.py
+python3 scripts/testing/task_bindings.py
+python3 scripts/modular_commerce_surfaces_and_release.py --releases-only --generated
+python3 scripts/cognitive_experiments.py
+```
+
+Die lokale Schema-Prüfung nutzte PostgreSQL 17.12 und einen 17.11-Client. Der lokale Dump-Adapter entfernte nur die pro Datenbank unterschiedlichen numerischen Spaltenoptionen `pg_attver`. Der zweite Neuaufbau entsprach der Referenz mit 2.942 Anweisungen. Alle 1.767 per SQLx aus der migrierten Datenbank erzeugten Beschreibungen stimmen bytegenau mit dem aktuellen Bestand überein.
+
+Die [formale Nachprüfung](formal.json) betrifft 74 extrahierte Regeln beim Stand `3af77a32`. Der Arbeitsbaum enthielt zu diesem Zeitpunkt noch Änderungen an Dokumentation und Testwerkzeugen. 229.207 Fälle zeigten keine Abweichungen zwischen Rust und Lean. Die neu klassifizierten Fachfunktionen sind ausdrücklich als unbewiesen markiert. Zu den geprüften Änderungen gehören der zusätzliche Angebotsvergleich beim Wiederholen einer Bestellung, die Auswahl der mandantenspezifischen Ports, der Abgleich der Shop-Domain, die erneute Auswertung vor Übernahme einer Variante und der Schutz der Migrationen. Datenbank, Übersetzung und externe Anbieter bleiben eigene Vertrauensgrenzen.
+
+## Freigaben und externer Vergleich
+
+Die [Testauszüge](checks.txt) dienen der Nachvollziehbarkeit. Sie können keine Freigabe auslösen. In einem sauberen CI-Checkout zeichnet `scripts/testing/release_evidence.py --directory "$DIR" --environment "$ENV" --project "$DIGEST" SUITE COMMAND ...` die Ausgabe des Prüfauftrags außerhalb des Repositorys auf. Der Digest kommt aus dem aktiven Projekt. Nur eine geschützte Pipeline darf Prüfbefehle auswählen und Belege zusammenstellen. Jede Suite braucht echte Prüfungen mit PASS-Zeilen. Mit `collect` anstelle von Suite und Befehl prüft das Werkzeug alle elf getrennten Protokolle und erzeugt `manifest.json`. Die Deployment-Verantwortlichen setzen den geprüften SHA-256-Wert getrennt als `VEYNDO_RELEASE_SHA256`, den unveränderten Inhalt als `VEYNDO_RELEASE_EVIDENCE` und die Umgebung als `VEYNDO_ENVIRONMENT`. `VEYNDO_BUILD_COMMIT` muss beim Build feststehen. Eine vertrauenswürdige Pipeline und die externen Nachweise stehen noch aus.
+
+Für den Agentenvergleich legt ein unabhängiges Team vor dem ersten Lauf die SHA-256-Werte der unbekannten Briefings, drei Umgebungen, Varianten und Budgets fest. [Auswertung](../../../scripts/testing/agent_holdout.py) und [Negativtests](../../../scripts/testing/test_agent_holdout.py) verwerfen unvollständige Matrizen und wiederverwendete oder veränderte Dateien. Fehlversuche bleiben im Nenner. Pro Versuch müssen Ablauf, Funktionsprüfung, Übernahme durch einen zweiten Agenten und Blindbewertung jeweils separat vorliegen. Die Auswertung prüft Vollständigkeit und Dateiintegrität. Die Unabhängigkeit der Beteiligten und die Qualität der Belege muss das externe Team sicherstellen. Es wurden keine Pilotkunden oder externen Agenten beauftragt.

@@ -1,0 +1,190 @@
+Lokale Prüfauszüge · 18. Dezember 2026 · kein Freigabebeleg
+Anwendungscode 15db852759e30373b5d08d05818af3fb9fc1dce4
+Build 10 SHA-256 ec30b9923ae7d438df6b56f9815a0621e76d4eda7af3fd0b45329264f798e8b9
+Rust workspace · 1520 bestanden, 4 ignoriert
+Frontend · 1368 bestanden in 237 Dateien, frischer Checkout
+
+## final-profiles
+PASS b2b-contract cart and external agreement 25 active bindings
+PASS booking-capacity cart and external agreement 26 active bindings
+PASS combined-messdienst cart and external agreement 26 active bindings
+PASS digital-access cart and external agreement 23 active bindings
+PASS marketplace cart and external agreement 25 active bindings
+PASS membership-access cart and external agreement 23 active bindings
+PASS negotiated-deal cart and external agreement 23 active bindings
+PASS physical-goods cart and external agreement 14 active bindings
+PASS rental cart and external agreement 26 active bindings
+PASS services cart and external agreement 26 active bindings
+PASS subscription cart and external agreement 23 active bindings
+PASS usage-billing immutable rating 18 active bindings
+
+## final-physical
+PASS physical-goods cart and external agreement, physical order and replay 14 active bindings
+
+## final-restore
+PASS buyer holds expire and release peak capacity without a worker
+PASS cold restore, exact receipt and single agreement after replay {"bytes": 330756, "elapsedMs": 17111}
+
+## model-p03-10
+PASS RBAC denies unauthenticated access to modular commerce admin endpoints
+PASS N05/N06 independent child digests, exact providers, immutable releases and retirement gates
+PASS Immutable offers, server tax, actor scope, expiry, annual mismatch, replay and historical terms
+AssertionError: [409, 409, 200, 200, 409, 500]
+
+## model-p03-10b
+PASS RBAC denies unauthenticated access to modular commerce admin endpoints
+PASS N05/N06 independent child digests, exact providers, immutable releases and retirement gates
+PASS Immutable offers, server tax, actor scope, expiry, annual mismatch, replay and historical terms
+PASS B03 PostgreSQL FOR UPDATE prevents concurrent window overbooking (6 threads -> exact 2 admitted)
+PASS C01/C03 PostgreSQL entitlement quota, tenant-scoped read and subscription cycle directives
+PASS C02 rental handover, damage cap, clean return and atomic capacity release in PostgreSQL
+PASS C04/C05 concurrent metered usage idempotency and exact Messdienst tariff rating in PostgreSQL
+PASS C08/C09 PostgreSQL multi-provider split, verified payout gate, double-release block and cent-exact refund
+PASS C10 cross-model PostgreSQL reconciliation closes cleanly when obligations and money settle
+PASS Live HTTP endpoints for profiles, TaskSpec channels, tool discovery, design plan and release status
+PASS Capacity claims bind the exact window, resource and quantity, with private single-use hold ids
+PASS Unknown inventory rentals and forged sources rejected, external provider resources isolated
+PASS Cart grants survive revision and checkout, closed carts cannot quote or accept and other carts see no grants
+PASS Atomic acceptance of last seat, rollback of competing grants and actor-bound receipt recovery
+PASS Mixed-model /store-api/checkout/order persists entitlement + rental + capacity allocation + agreement in one ACID transaction
+PASS Native MCP tools/list & tools/call execute modular commerce operations against PostgreSQL
+ALL 16 P0.3 REAL POSTGRESQL & HTTP CHECKS PASSED
+
+## model-tasks10
+PASS task bindings, two instances, scoped views, validation, approval, persisted receipt and replay
+PASS 29 distinct actions executed and rejected malformed inputs, live effects checked
+
+## isolation10
+PASS apps
+PASS b2b
+PASS catalog
+PASS checkout
+PASS connectors
+PASS core
+PASS customers
+PASS identity
+database: error communicating with database: Connection reset by peer (os error 54)
+
+## isolation10b
+PASS intelligence
+PASS inventory
+PASS marketing
+PASS orders
+PASS payments
+PASS pricing
+PASS shop
+PASS studio
+
+## final-store
+PASS core, apps: outbox events and webhook receipts
+PASS catalog, inventory: products and reservations
+PASS pricing, shop: price jobs, operator limits and settings
+PASS customers, payments: sessions and customers
+PASS checkout, b2b, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures
+test component_stores_keep_shops_apart ... ok
+PASS apps: 28 tables, 2 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 2, by a constraint 0
+PASS b2b: 8 tables, 0 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 0, by a constraint 0
+PASS catalog: 25 tables, 9 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 9, by a constraint 0
+PASS checkout: 3 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS connectors: 11 tables, 0 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 0, by a constraint 0
+PASS core: 15 tables, 9 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 9, by a constraint 0
+PASS customers: 7 tables, 3 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 3, by a constraint 0
+PASS identity: 10 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS intelligence: 29 tables, 15 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 15, by a constraint 0
+PASS inventory: 4 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS marketing: 7 tables, 4 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 4, by a constraint 0
+PASS orders: 21 tables, 5 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 5, by a constraint 0
+PASS payments: 19 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS pricing: 4 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS shop: 9 tables, 3 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 3, by a constraint 0
+PASS studio: 10 tables, 1 hold shop rows; invisible and unchangeable to another shop; moves refused by row security 1, by a constraint 0
+PASS negative control: a BYPASSRLS login sees 12 products of atelier, the runtime login none
+PASS store isolation: 16 components, 210 tenant tables under forced row security
+
+## final-app-storage
+test independent_postgres_contract ... ok
+
+## struct10
+PASS commerce plan structure. **0 von 11 Paketen abgenommen** · Produktionsfreigabe offen
+PASS mirror negative controls: port adapter kinds, server dependency and escaping path refused
+PASS component workspace inherits shared Cargo metadata without server features
+PASS exact component commits, owner paths, file sets, SHA-256 contents and runtime/SDK WIT parity
+PASS host contract fields agree with native order/line/amount/address DTOs and versioned job admission
+PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
+PASS plugin ownership, private returns runtime, leak and symlink negative controls
+PASS 406 API methods: explicit route rights, no wildcard route fallback
+PASS 22 components own 1705 Rust sources and 226 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 57 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+PASS typed inputs: component and server JSON parameters read through typed views; 3 listed readers (keyed-lookup 4); negative controls rejected
+PASS 22 module contracts and frontend architecture checks
+PASS no untranslated rendered UI literals; 250 countries and bundled methods/classes localized EN/DE/FR/ES. catalogue placeholders verified.
+PASS exact source inventory and responsibility map
+PASS API v1 style: 55 routes follow docs/api-style.md; 17 negative controls rejected
+PASS contracts: 22 components, API v1 (38 paths), 551 route/method pairs, 253 native tools
+PASS SDKs: 74 generated files for python, rust, typescript
+PASS API reference: 21 pages
+PASS 4 templates: index, descriptors, languages and shared files
+PASS 2053 Rust modules: responsibility documented; main <=120; every WAT example documented
+
+## Frühere Zwischenstände derselben Entwicklung
+## op9
+PASS 22 individual selections, full profile, altered and rehashed lock refusal, source drift
+PASS isolated WIT component, declared input, missing provider and artifact drift
+PASS 560 region checks through veyndo-modules
+PASS 560 region checks through veyndo
+PASS atomic install and removal, local calls and streams, schema discovery and source drift
+PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, no fallback on invalid, rehashed, incomplete or incompatible projects
+PASS independent Rust adapter, 2 installed units, reduced build, artifact identity and forged lock denial
+PASS [] 14872096 bytes
+PASS ['pricing.quantity'] 15399248 bytes
+PASS ['pricing.allocate'] 15289264 bytes
+PASS ['pricing.allocate', 'pricing.quantity'] 15498528 bytes
+PASS ['geography.validate_region'] 15527232 bytes
+PASS ['geography.validate_region', 'pricing.quantity'] 15761984 bytes
+PASS ['geography.validate_region', 'pricing.allocate'] 15684912 bytes
+PASS ['geography.validate_region', 'pricing.allocate', 'pricing.quantity'] 15877584 bytes
+PASS omitted providers unavailable, full lock refused by reduced builds, empty graph
+PASS native host export, 16 deterministic profile comparisons and four rejected requests
+PASS compiled registry -> typed facts (negative controls rejected), TS/WIT inputs and declared outputs, and OpenAPI
+
+## cog8
+PASS consent-required typed private graph, native context isolation, export and revision fencing
+PASS randomized persisted layout assignment affects native experience; demo purchases do not reward experiment
+PASS native live-capture/refund amount is consumed; immature and undersized trials cannot claim an effect
+PASS privacy revocation erases private graph and assignment and invalidates causal inference; foreign shop denied
+PASS mature final readout persists once to graph/outbox; stop and consent withdrawal invalidate cached inference
+PASS suggestion saves nothing; an approved self-running experiment is finished, read out and decided by the worker; a forged summary cannot publish; manual experiments wait
+PASS committed experiment events reach the native Flow worker and localized knowledge activity catalogue
+
+## sdk7-smoke
+PASS Python SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools
+PASS TypeScript SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools
+PASS Rust SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools
+PASS generated SDKs (TypeScript, Python, Rust) against the running server
+
+## full7
+PASS Exact preview, opaque document, cross-tenant denial, concurrent publish CAS and rollback
+PASS Revoke real planning identity, import signed artifact privately and reapprove under second operator
+PASS Transitive handover only, reject changed period under old digest, reproduce lock and reject mutation
+PASS A new model cannot silently rebind a published document or a running storefront
+PASS Release remains unverified without evidence
+PASS React artifact, binding manifest and editable source survive signed transfer byte-for-byte
+
+## lifecycle
+PASS rental loan v1 serviced after v2 and restart, replay still unique
+PASS booking-capacity slot v1 serviced after v2 and restart, replay still unique
+PASS subscription plan v1 serviced after v2 and restart, replay still unique
+PASS digital-access access v1 serviced after v2 and restart, replay still unique
+PASS membership-access plan+access v1 serviced after v2 and restart, replay still unique
+PASS services slot+access v1 serviced after v2 and restart, replay still unique
+PASS combined-messdienst slot+plan+loan v1 serviced after v2 and restart, replay still unique
+
+## final-access
+PASS 22 components own 1705 Rust sources and 226 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 57 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+
+## final-ci-roles
+PASS core
+PASS checkout
+
+## final-restore2
+PASS buyer holds expire and release peak capacity without a worker
+PASS cold restore, exact receipt and single agreement after replay {"bytes": 405073, "elapsedMs": 17698}

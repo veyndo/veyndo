@@ -87,6 +87,10 @@
     "modular_commerce_surfaces_and_release"
   ],
   "providers": [
+    "testing/module_isolation",
+    "testing/architecture_counterexamples",
+    "testing/profile_lifecycles",
+    "testing/recovery_and_release",
     "outbox_subscribers",
     "services",
     "agentic_scenarios",
@@ -147,6 +151,7 @@
     "architecture"
   ],
   "tooling": [
+    "testing/test_agent_holdout",
     "testing/test_release_evidence",
     "testing/test_ci_scope",
     "testing/test_ci_gate",

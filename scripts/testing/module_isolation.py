@@ -21,8 +21,20 @@ import uuid
 from runtime import ROOT, stop
 
 
+def postgres_command(url, tool, *options):
+    # The integration runner starts PostgreSQL in Docker. Use its matching client
+    # for dumps as well as queries. Standalone local runs use native clients.
+    parsed = urlsplit(url)
+    container = os.environ.get('TEST_DB_CONTAINER')
+    if container and not os.getenv('TEST_PSQL'):
+        return ['docker', 'exec', '-i', container, tool, '-U', unquote(parsed.username or 'postgres'),
+                '-d', parsed.path.lstrip('/'), *options]
+    override = 'PG_DUMP' if tool == 'pg_dump' else 'TEST_PSQL'
+    return [os.environ.get(override) or tool, *options]
+
+
 def sql(url, statement, *, reject=None):
-    command = ['psql', '-XAtq', '-v', 'ON_ERROR_STOP=1']
+    command = postgres_command(url, 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1')
     parsed = urlsplit(url)
     connection = dict(os.environ, PGDATABASE=parsed.path.lstrip('/'), PGHOST=parsed.hostname,
                       PGPORT=str(parsed.port or 5432))
@@ -263,4 +275,4 @@ if __name__ == '__main__':
                         help='test restricted scope grants in rolled-back transactions (requires CREATEROLE)')
     parser.add_argument('owners', nargs='*')
     args = parser.parse_args()
-    run(args.binary.resolve(), args.owners, args.signed_roles)
+    run(args.binary.resolve(), args.owners, args.signed_roles or bool(os.getenv('TEST_DB_CONTAINER')))

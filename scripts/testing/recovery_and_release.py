@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 import uuid
 
 from architecture_counterexamples import accept_external
-from module_isolation import ROOT, database, migrate, replica, request, sql
+from module_isolation import ROOT, database, migrate, postgres_command, replica, request, sql
 
 
 def client(url):
@@ -64,10 +64,10 @@ def restore(binary):
         backup = Path(work) / 'backup.sql'
         start = time.monotonic()
         with backup.open('wb') as out:
-            subprocess.run([os.environ.get('PG_DUMP', 'pg_dump'), '--no-owner', '--no-privileges'],
+            subprocess.run(postgres_command(origin, 'pg_dump', '--no-owner', '--no-privileges'),
                            env=client(origin), stdout=out, check=True)
         with backup.open('rb') as stream:
-            subprocess.run(['psql', '-Xq', '-v', 'ON_ERROR_STOP=1', '--single-transaction'],
+            subprocess.run(postgres_command(destination, 'psql', '-Xq', '-v', 'ON_ERROR_STOP=1', '--single-transaction'),
                            env=client(destination), stdin=stream, stdout=subprocess.DEVNULL, check=True)
         with replica(binary, lock, dict(env, DATABASE_URL=destination), 'http') as base:
             assert request(base, '/store-api/commerce/quotes/receipt', key, buyer) == receipt

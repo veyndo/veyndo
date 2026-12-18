@@ -17,6 +17,22 @@ class ProofTests(unittest.TestCase):
         self.record = dict(gain='fixture', implementation='src/project.rs', caller='src/bootstrap.rs',
                            proof='docs/evidence/modular-commerce-a01.md')
 
+    def test_architecture_progress_requires_a_separate_review(self):
+        packages = {f'P{i:02}': dict(work=[], remaining='open') for i in range(11)}
+        state = dict(architectureV2=packages)
+        self.assertEqual(len(plan.master(state)[1]), 11)
+        packages['P00'].update(work=[self.record], remaining='')
+        with self.assertRaisesRegex(ValueError, 'independent review'):
+            plan.master(state)
+        packages['P00']['review'] = self.record
+        with self.assertRaisesRegex(ValueError, 'separate review'):
+            plan.master(state)
+        report = dict(self.record, proof='docs/evidence/modular-commerce-p01.md')
+        packages['P00']['review'] = report
+        packages['P02'].update(work=[self.record], remaining='', review=report)
+        with self.assertRaisesRegex(ValueError, 'cannot precede'):
+            plan.master(state)
+
     def test_partition(self):
         root = plan.PLAN
         self.addCleanup(setattr, plan, 'PLAN', root)

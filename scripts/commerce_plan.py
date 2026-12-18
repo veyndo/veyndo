@@ -117,18 +117,18 @@ def checklist(proofs, tasks, state):
     for review in state["reviews"].values():
         done.update(review["delivered"])
     count = len(set(state['reviews']).difference({'Release'}))
-    total_proofs = len(ORDER) - 1
     lines = ["# Veyndo · Business Models as Software", "",
              "[Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)", "",
-             f"**{len(done)} von {len(tasks)} Paketen** · {count} von {total_proofs} Architekturbeweisen abgenommen"
-             f" · {len(state['coverage'])} von {len(PROFILES) * len(CHANNELS)} Bedienwegen geprüft"
-             f" · Freigabe {'belegt' if 'Release' in state['reviews'] else 'offen'}", "",
+             f"Früherer Stand · {len(done)} Arbeitspakete, {count} Berichte und {len(state['coverage'])} Aufgabenpläne. "
+             "Die Prüfpunkte L02, L03 und L04 sowie die Freigabe wurden wieder geöffnet.", "",
              "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. "
              "Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar."]
 
     def row(title, record):
         if not record:
             return f"- [ ] {title}"
+        if title.split(' · ')[0] in ('L02', 'L03', 'L04', 'Gesamtabnahme Release'):
+            return f"- [ ] {title} · [Früherer Bericht](../../../{record['proof']})"
         return f"- [x] {title} · [Nachweis](../../../{record['proof']})"
 
     for proof, (title, items, outcome) in proofs.items():
@@ -136,27 +136,67 @@ def checklist(proofs, tasks, state):
         for key in items:
             lines.append(row(f"{key} · {tasks[key].splitlines()[0]}", done.get(key)))
         lines.append(row(f"Gesamtabnahme {proof}", state["reviews"].get(proof, {}).get("integrated")))
-    lines.extend(["", "## Nachweise für die Bedienwege", ""])
+    lines.extend(["", "## Historische Aufgabenpläne je Kanal", ""])
     for profile in PROFILES:
         for channel in CHANNELS:
             key = f"{profile}.{channel}"
-            lines.append(row(key, state["coverage"].get(key)))
+            record = state["coverage"].get(key)
+            if record:
+                lines.append(f"- {key} · [Aufgabenplan](../../../{record['proof']})")
     return "\n".join(lines) + "\n"
+
+
+def master(state):
+    """Treat the old checklist as a snapshot. A completed gate needs independent evidence."""
+    document = (PLAN / "MASTERPLAN.md").read_text()
+    headings = re.findall(r"^### (P[0-9]{2}) – (.+)$", document, re.M)
+    stages = state["architectureV2"]
+    require([key for key, _ in headings] == list(stages) == [f"P{i:02}" for i in range(11)],
+            "Expected P00 through P10 in order")
+    open_items = []
+    lines = []
+    for key, title in headings:
+        stage = stages[key]
+        require(isinstance(stage.get("work"), list), f"{key} missing implementation record")
+        remaining = stage["remaining"].strip()
+        for record in stage["work"]:
+            evidence(record, key)
+        if remaining:
+            open_items.append(key)
+        else:
+            require(stage["work"] and stage.get("review"), f"{key} needs work and independent review")
+            evidence(stage["review"], key)
+            require(stage["review"]["proof"] not in {record["proof"] for record in stage["work"]},
+                    f"{key} needs a separate review report")
+            require(not open_items, f"{key} cannot precede {open_items}")
+        lines.extend(["", f"## {key} · {title}", ""])
+        for record in stage["work"]:
+            lines.append(f"- [{record['gain']}](../../../{record['proof']})")
+        lines.append(f"- [ ] {remaining}" if remaining else f"- [x] [Abnahme](../../../{stage['review']['proof']})")
+    return dict(headings), open_items, lines
 
 
 def report(args):
     proofs, tasks = read_plan()
     state = json.loads((PLAN / "progress.json").read_text(encoding="utf-8"))
-    active = validate(proofs, state)
+    stages, pending, lines = master(state)
+    state.pop("architectureV2")
+    validate(proofs, state)
+    active = pending[0] if pending else None
     if args.command == "focus":
-        require(active and args.item in proofs[active][1], "Outside the current architecture proof")
-        if args.edge and active != "Release":
-            require(state["blocker"] and state["blocker"]["resume"] == args.item,
-                    "Document why this case blocks the architecture proof")
+        require(args.item in pending, "Choose an open package from P00 to P10")
+        active = args.item
     else:
         require(not args.item and not args.edge, "Use focus ITEM [--edge]")
     path = PLAN / "CHECKLIST.md"
-    rendered = checklist(proofs, tasks, state)
+    summary = f"**{len(stages)-len(pending)} von {len(stages)} Paketen abgenommen** · " + (
+        "Produktionsfreigabe offen" if pending else "Separate Produktionsentscheidung erforderlich")
+    rendered = "\n".join(["# Veyndo · Architektur und Abnahme", "",
+        "[Masterplan](MASTERPLAN.md) · [Prüfprotokoll](../../evidence/architecture-v2/README.md)", "",
+        summary, "", "Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige Paket.",
+        *lines, "", "## Historische Abnahme", "",
+        "Der frühere Bericht bleibt nachvollziehbar. Seine Freigabe und die 36 Aufgabenpläne gelten nur für den alten Umfang.",
+        "", *checklist(proofs, tasks, state).splitlines()[4:]]) + "\n"
     if args.command == "checklist":
         path.write_text(rendered, encoding="utf-8")
         print(rendered.splitlines()[4])
@@ -166,22 +206,13 @@ def report(args):
                 "Update CHECKLIST.md with python3 scripts/commerce_plan.py checklist")
         print("PASS commerce plan structure.", rendered.splitlines()[4])
         return
-    if not active:
-        print("Alle sechs Architekturbeweise und die Gesamtabnahme sind dokumentiert.")
-        return
-    title, items, outcome = proofs[active]
-    print("Ziel · Ausführbare und frei kombinierbare Geschäftsmodelle für jede Anwendung")
-    print("Aktiv ·", active, title)
-    print("Abnahme ·", outcome)
-    print("Offen ·", " → ".join(p + " " + proofs[p][0] for p in ORDER if p not in state["reviews"]))
-    if state["current"]:
-        print("Bereits dokumentiert ·", ", ".join(sorted(state["current"])))
-    if state["blocker"]:
-        print("Begrenzte Ausnahme ·", state["blocker"])
-    for key in items:
-        if args.item == key or (not args.item and key not in state["current"]):
-            print(key, tasks[key].replace("\n", "\n    "))
-    print("Die Gesamtabnahme erfordert einen eigenen integrierten Nachweis.")
+    if active:
+        print("Aktiv ·", active, stages[active])
+        print("Offen ·", ", ".join(pending))
+        print("Abnahmekriterien · docs/plans/agent-commerce/MASTERPLAN.md")
+        print("Nächster Nachweis ·", next(line[6:] for line in lines[lines.index(f"## {active} · {stages[active]}"):] if line.startswith("- [ ] ")))
+    else:
+        print(summary)
 
 
 if __name__ == "__main__":

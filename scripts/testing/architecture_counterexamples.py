@@ -1,11 +1,14 @@
 """Probe real minimal projects on disposable PostgreSQL databases, independent of the full-shop suites."""
 import argparse
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import uuid
+
+from urllib.request import Request, urlopen
 
 from module_isolation import (ROOT, database, migrate, module_not_installed_no_schema_or_worker,
                               replica, request)
@@ -65,6 +68,34 @@ def accept_external(base, merchant, shop, with_capacity):
     return buyer, key, receipt
 
 
+def physical_order(base, merchant, shop, cart, submit=None):
+    """A stocked catalog item through the native, marketing-free order endpoint."""
+    sku = str(uuid.uuid4())
+    catalog = dict(active=True, parentId=None, productNumber='TEST-' + sku[:8], options={}, categoryIds=[])
+    commerce = dict(price=25, taxRate=19, stock=5, minPurchase=1, purchaseSteps=1, maxPurchase=None,
+                    deliveryDays=2, listPrice=None, advancedPrices=[], media=[], properties={})
+    request(base, '/api/merchant/products', dict(id=sku, revision=0, catalog=catalog, commerce=commerce,
+            extra={}, translations={'en': dict(name='Sensor', description='Physical item')}), merchant)
+    buyer = {'x-tenant': shop, 'sw-context-token': cart['token']}
+    cart = request(base, '/store-api/checkout/cart/line-item',
+                   dict(items=[dict(referencedId=sku, quantity=1)]), buyer)
+    address = dict(name='Test Buyer', firstName='Test', lastName='Buyer', street='Hauptstr 1',
+                   postalCode='10115', city='Berlin', country='DE')
+    selection = dict(cart['checkout'], customerEmail='test@example.test',
+                     address=address, billingAddress=address)
+    body = json.dumps(dict(revision=cart['revision'], checkout=selection)).encode()
+    with urlopen(Request(base + '/store-api/checkout/context', data=body, method='PUT',
+                         headers={**buyer, 'Content-Type': 'application/json'}), timeout=30) as resp:
+        cart = json.load(resp)
+    headers = {**buyer, 'Idempotency-Key': uuid.uuid4().hex,
+               'x-commerce-cart-revision': str(cart['revision']),
+               'x-commerce-total-minor': str(int(Decimal(str(cart['price']['totalPrice'])) * 100)),
+               'x-commerce-currency': 'EUR'}
+    endpoint = '/store-api/checkout/order'
+    order = (submit(endpoint, {}, headers) if submit else request(base, endpoint, {}, headers))
+    assert order['id'] and request(base, endpoint, {}, headers)['id'] == order['id']
+
+
 def probe(binary, paths):
     for path in paths:
         name = path.stem
@@ -93,6 +124,9 @@ def probe(binary, paths):
                     assert cart["token"]
                     accept_external(base, merchant, shop, "inventory" in selected["modules"])
                     outcome = "cart and external agreement"
+                    if name == "physical-goods":
+                        physical_order(base, merchant, shop, cart)
+                        outcome += ", physical order and replay"
                 overview = request(base, "/api/merchant/commerce/overview", headers=merchant)
                 assert overview["periodRatings"] if name == "usage-billing" else overview["agreements"]
                 plan = request(base, "/api/merchant/commerce/tasks/" + name + "/agent", headers=merchant)

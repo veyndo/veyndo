@@ -1,14 +1,16 @@
 # Veyndo · Business Models as Software
 
+**Verbindlich ist der [Masterplan P00–P10](MASTERPLAN.md).** Die historische Abnahme belegt keine Produktionsreife. [Aktueller Stand](CHECKLIST.md).
+
 [Fortschritt](CHECKLIST.md) · [Technische Umsetzung](UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Nachweise](progress.json)
 
 **Ziel vom 17. Dezember 2026** · Jede Software kann ein Geschäftsmodell bekommen und es wechseln, ohne ihre eigenen Daten, Nutzer oder Oberflächen neu aufzubauen. Ein vollständiger Shop entsteht über dieselben öffentlichen Verträge, die einem fremden Entwickler zur Verfügung stehen. Ein Geschäftsmodell kann selbst Bestandteil eines anderen Modells sein.
 
 Das Ergebnis gehört dem Betreiber. Die Definition ist lesbar, versionierbar, exportierbar und ohne laufenden Modellaufruf ausführbar. Entwickler und Agenten können eine einzelne Fähigkeit in eine laufende Anwendung einbauen, mit einem leeren Projekt beginnen oder eine fertige Lösung anpassen. Sie können jede generierte Oberfläche ersetzen. Eine Installation muss für ihre tatsächlichen Aufgaben bezahlen, auch bei Startzeit, Speicher, Migrationen und Hintergrundarbeit.
 
-## Sechs Architekturbeweise und eine Freigabe
+## Historische Abnahme vom 17. Dezember
 
-Die folgenden Paketlisten steuern `next`, `focus`, die Checkliste und die Abnahme. A bis L bleiben stabile fachliche Referenzen. Ihre alphabetische Reihenfolge ist aufgehoben. Pro Beweis führen wir früh einen vollständigen Weg durch die betroffenen Schichten und erweitern ihn dann auf die gesamte angegebene Breite. Ein später benötigter Vertrag wird beim ersten produktiven Verbraucher entwickelt. Die Reihenfolge der Beweise beschreibt, welche Architekturbehauptung zuerst belastbar sein muss.
+Die folgenden Paketlisten dokumentieren die erste Ausbaustufe. A bis L bleiben stabile fachliche Referenzen. Ihre alphabetische Reihenfolge ist aufgehoben. Pro Beweis führen wir früh einen vollständigen Weg durch die betroffenen Schichten und erweitern ihn dann auf die gesamte angegebene Breite. Ein später benötigter Vertrag wird beim ersten produktiven Verbraucher entwickelt. Die Reihenfolge der Beweise beschreibt, welche Architekturbehauptung zuerst belastbar sein muss.
 
 **Revidierte Steuerung (17. Dezember 2026).** P0.2 konzentriert sich auf die modulare Laufzeit, Ring-Entkopplung und Kern-Primitives (`A04–A10`, `B01–B08`, `D01–D02`) mit verpflichtender Zweitverbraucher- und Fremd-App-Gegenprobe. Skalierung und Betrieb (`K01–K03`) wechseln in die Freigabephase, Erweiterungen (`E01–E04`) in P0.3. P1.1 trennt deterministische Bedienbarkeit (`P1.1a`, 18 Kern-Bedienwege) von generativer Marken- und Design-Qualität (`P1.1b`). Die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) dienen in `P1.2` als echter Generalisierungsbeweis ohne Kernänderung und vervollständigen dort alle 36 Bedienwege.
 

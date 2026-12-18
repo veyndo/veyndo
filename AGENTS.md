@@ -1,6 +1,6 @@
 # Changes to Veyndo
 
-For the [commerce plan](docs/plans/agent-commerce/README.md), run `python3 scripts/commerce_plan.py next` on every resume. Follow the active architecture proof and its acceptance criteria. A through L are scope references, not a phase sequence. Use concrete cases to test the general design. Record verified work in progress.json and regenerate the checklist.
+Follow the [master plan](docs/plans/agent-commerce/MASTERPLAN.md). Run `python3 scripts/commerce_plan.py next` on resume. The original 100 tasks are historical. Record tested changes and remaining gaps in progress.json and regenerate the checklist. Preserve earlier evidence.
 
 Prefer the codebase-memory MCP graph for structural code discovery. Give every
 source file a responsibility comment; the structure check is mandatory. Files have

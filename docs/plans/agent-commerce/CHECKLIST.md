@@ -1,8 +1,76 @@
-# Veyndo · Business Models as Software
+# Veyndo · Architektur und Abnahme
 
-[Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
+[Masterplan](MASTERPLAN.md) · [Prüfprotokoll](../../evidence/architecture-v2/README.md)
 
-**100 von 100 Paketen** · 6 von 6 Architekturbeweisen abgenommen · 36 von 36 Bedienwegen geprüft · Freigabe belegt
+**0 von 11 Paketen abgenommen** · Produktionsfreigabe offen
+
+Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige Paket.
+
+## P00 · Abnahme korrigieren, Baseline einfrieren
+
+- [Freigabe prüft Build, Projekt, Ablaufzeit und elf getrennte Nachweise. Fehlende Belege liefern Gründe.](../../../scripts/testing/test_release_evidence.py)
+- [Startzeit und Bestellabschluss des Ausgangsstands gemessen](../../../docs/evidence/architecture-v2/f78ede2e.json)
+- [Je 20 physische Bestellungen einschließlich Wiederholung auf dem alten und dem neuen Stand gemessen](../../../docs/evidence/architecture-v2/README.md)
+- [ ] Unabhängigen CI-Bericht gegen denselben Commit und das aktive Projekt prüfen. L02–L04 bleiben offen.
+
+## P01 · Modulvertrag, echte Installation und deterministischer Host
+
+- [Fremder Rust-Anbieter mit zwei Instanzen, WIT-Ausführung und Zurückweisung eines manipulierten Locks](../../../scripts/testing/host_process.py)
+- [ ] Alle zustandsbehafteten Fachdienste auch aus dem Server-Build entfernen können. Externe Anbieter über den geprüften Preisadapter hinaus isolieren.
+
+## P02 · Daten-Ownership, Migrationen, lokale und externe Transaktionsgrenzen
+
+- [Installation, Schemaerweiterung, Rollen und aktive Worker folgen der Projektauswahl](../../../scripts/testing/module_isolation.py)
+- [Elf Warenkörbe und Vereinbarungen ohne Marketing. Verbrauchsabrechnung ohne Checkout.](../../../scripts/testing/architecture_counterexamples.py)
+- [Im Minimalshop einen physischen Artikel anlegen, bestellen und die Bestellung mit demselben Schlüssel wiederholen](../../../scripts/testing/architecture_counterexamples.py)
+- [ ] 49 lesende und acht schreibende Fremdtabellenzugriffe über geprüfte Ports führen oder ablösen. Beschaffung und Freigabe in der B2B-Auswahl ergänzen.
+
+## P03 · Modellcompiler und immutable Offer-to-Agreement-Pipeline
+
+- [Vertrag und Beleg sind an Käufer, Modell, Version, Bedingungen und Angebotsannahme gebunden. Der gemischte Kauf schreibt alle vier Datensätze in einer Transaktion.](../../../scripts/modular_commerce_p03.py)
+- [In sieben Minimalprojekten nach Modellwechsel und Prozessneustart den ursprünglichen Vertrag weiter bedienen und den Beleg ohne Doppelbuchung wiederholen](../../../scripts/testing/profile_lifecycles.py)
+- [ ] Sofort fällige Zusatzbeträge in gemischten Angeboten bis zur Provider-Abrechnung führen. Langfristige Weiterbedienung eingefrorener Verträge über Upgrades prüfen.
+
+## P04 · Typisierte Operationen, Tasks, dynamische Beiträge, SDK
+
+- [29 Aktionen aus Moduldateien auflösen, autorisieren und ausführen. Fehlerhafte Eingaben, fremde Käufer und veraltete Bestätigungen abweisen.](../../../scripts/testing/task_bindings.py)
+- [ ] 36 vollständige Endabläufe mit fachlich verschiedenen Ergebnissen und 20 SDK- und Releasewechseln prüfen.
+
+## P05 · Komplette wirtschaftliche Lifecycle-Module und Modellbibliothek
+
+- [Reservierungen an Käufer, Zeit, Menge und Ressource binden. Abgelaufene Plätze ohne Worker freigeben.](../../../scripts/testing/recovery_and_release.py)
+- [Abgeschlossene Nutzungsperioden gegen nachträgliche Ereignisse und Tarifänderungen schützen](../../../scripts/testing/architecture_counterexamples.py)
+- [ ] Mindestens 24 echte Modellpakete und vier unabhängige Kombinationen inklusive Folgeabrechnung, Storno und Rückabwicklung durchspielen.
+
+## P06 · Generative Experience-Plattform, zwei Renderer, echte Releases
+
+- [Drei React-Varianten als freigegebene Revisionen ausliefern und bei Modellwechsel sperren. Beleg in Storefront und Embed wieder aufrufen.](../../../scripts/modular_commerce_surfaces_and_release.py)
+- [ ] Freie Generierung aus Briefings in isolierten Builds. Neun Varianten, fünf Bildschirmbreiten, vollständige Barrierefreiheitsprüfung und Blindvergleich.
+
+## P07 · Vollständiger Agent-Lifecycle, Dev UX und Handover
+
+- [Erreichbare Modellversionen signieren und vor Import neu kompilieren. Bearbeitbare Anwendung zwischen zwei Mandanten derselben Installation übertragen.](../../../scripts/modular_commerce_surfaces_and_release.py)
+- [ ] Abbruch und Wiederanlauf in jeder Phase, Übernahme mit fremdem Vertrauensanker und unabhängiger Nachweis der Build-Herkunft.
+
+## P08 · Kontinuierliche Verbesserung, Experimente und echte Daten
+
+- [Einwilligung, Stichprobenverhältnis, Zahlungen und Rückerstattungen vor automatischer Übernahme erneut prüfen](../../../scripts/cognitive_experiments.py)
+- [ ] Vorab definierte Ziele und autorisierte Änderungen an realen Daten mit ausreichender Stichprobe, Rücknahme und Kostenmessung prüfen.
+
+## P09 · Produktion, Sicherheit, Skalierung und Betrieb
+
+- [Kaltes PostgreSQL-Backup in frischer Datenbank einspielen und dieselbe Annahme ohne zweite Vereinbarung wiederholen](../../../scripts/testing/recovery_and_release.py)
+- [ ] Verbindungsabbrüche unter Last klären, Failover und Wiederanlauf testen. Dienstleister in ihren Sandboxes und anschließend mit expliziter Pilotfreigabe prüfen.
+
+## P10 · Unabhängige Plattformabnahme und Marktreife
+
+- [ ] Bewertung und Manipulationsprüfungen stehen bereit. Unabhängige Ergebnisse für 30 unbekannte Briefings in je drei Agentenumgebungen pro Variante, Blindvergleich und 10–20 genehmigte Pilotanwendungen fehlen.
+
+## Historische Abnahme
+
+Der frühere Bericht bleibt nachvollziehbar. Seine Freigabe und die 36 Aufgabenpläne gelten nur für den alten Umfang.
+
+Früherer Stand · 100 Arbeitspakete, 6 Berichte und 36 Aufgabenpläne. Die Prüfpunkte L02, L03 und L04 sowie die Freigabe wurden wieder geöffnet.
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -141,48 +209,48 @@ Kapazitäts-Sharding, Lese-Skalierung und Wiederherstellung (`K01–K03`), alle 
 - [x] K03 · Betrieb und Wiederherstellung ermöglichen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
 - [x] K07 · Gesamtsystem vor Spezialisierung abnehmen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
 - [x] L01 · Öffentliche Einstiegspfade vergleichen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
-- [x] L02 · Unbekannte Geschäftsmodelle prüfen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
-- [x] L03 · Visuelle Qualität verbindlich machen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
-- [x] L04 · Den gesamten Bedienablauf prüfen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [ ] L02 · Unbekannte Geschäftsmodelle prüfen · [Früherer Bericht](../../../docs/evidence/modular-commerce-release.md)
+- [ ] L03 · Visuelle Qualität verbindlich machen · [Früherer Bericht](../../../docs/evidence/modular-commerce-release.md)
+- [ ] L04 · Den gesamten Bedienablauf prüfen · [Früherer Bericht](../../../docs/evidence/modular-commerce-release.md)
 - [x] L05 · Störungen und Konkurrenz einspielen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
 - [x] L06 · Echte Betriebsfreigabe entscheiden · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
-- [x] Gesamtabnahme Release · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [ ] Gesamtabnahme Release · [Früherer Bericht](../../../docs/evidence/modular-commerce-release.md)
 
-## Nachweise für die Bedienwege
+## Historische Aufgabenpläne je Kanal
 
-- [x] D02.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D02.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D02.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D03.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D03.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D03.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D04.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D04.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D04.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D05.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D05.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D05.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D06.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D06.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D06.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D07.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D07.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D07.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D08.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D08.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D08.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D09.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D09.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D09.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D10.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D10.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D10.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D11.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D11.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D11.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D12.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D12.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D12.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
-- [x] D13.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D13.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [x] D13.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
+- D02.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D02.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D02.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D03.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D03.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D03.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D04.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D04.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D04.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D05.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D05.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D05.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D06.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D06.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D06.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D07.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D07.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D07.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D08.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D08.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D08.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D09.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D09.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D09.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D10.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D10.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D10.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D11.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D11.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D11.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D12.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D12.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D12.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p12.md)
+- D13.agent · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D13.storefront · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)
+- D13.admin · [Aufgabenplan](../../../docs/evidence/modular-commerce-p11a.md)

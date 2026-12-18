@@ -8,7 +8,7 @@ def readme_errors(text):
     if re.search(r'(?i)\bPR\s*#?\s*\d+|\b20\d\d-\d\d-\d\d\b|^##? (?:Changelog|Release notes|Implementation notes)',text,re.M):errors.append('Move release/PR notes to CHANGELOG.md')
     if 'docs/status.md' not in text:errors.append('README must link canonical status')
     license=text.split('## License\n')
-    if len(license)!=2 or len(license[-1].strip().splitlines())>8:errors.append('License must be the final bounded section; app/PR notes belong in guides and changelog')
+    if len(license)!=2 or len(license[-1].strip().splitlines())>8 or '\n\n' in license[-1].strip():errors.append('License must be the final bounded section; app/PR notes belong in guides and changelog')
     return errors
 
 def main():
