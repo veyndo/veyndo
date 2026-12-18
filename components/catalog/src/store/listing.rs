@@ -211,12 +211,35 @@ pub async fn remove_missing(
     Ok(())
 }
 
-/// Folds up to `limit` logged order quantities into the sales counts and the bestseller key.
-pub async fn fold_sales(a: &State, limit: i64) -> Result<u64> {
-    Ok(sqlx::query!(r#"WITH taken AS (DELETE FROM order_product_sales WHERE id IN (SELECT id FROM order_product_sales ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1) RETURNING tenant,product_id,units), sums AS (SELECT tenant,product_id,sum(units)::bigint AS units FROM taken GROUP BY 1,2), counted AS (INSERT INTO storefront_listing_sales AS x(tenant,product_id,units) SELECT tenant,product_id,units FROM sums ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units RETURNING x.tenant,x.product_id,x.units) UPDATE storefront_listing l SET sales=c.units FROM counted c WHERE l.tenant=c.tenant AND l.product_id=c.product_id"#, limit)
-        .execute(&a.db)
-        .await?
-        .rows_affected())
+/// Apply claimed quantities before committing the owner's log consumption.
+pub async fn fold_sales(
+    conn: &mut PgConnection,
+    sales: Vec<crate::ports::ProductSales>,
+) -> Result<()> {
+    let mut tenants = Vec::with_capacity(sales.len());
+    let mut products = Vec::with_capacity(sales.len());
+    let mut units = Vec::with_capacity(sales.len());
+    for row in sales {
+        tenants.push(row.tenant);
+        products.push(row.product_id);
+        units.push(row.units);
+    }
+    sqlx::query!(
+        r#"WITH counted AS (
+            INSERT INTO storefront_listing_sales AS x(tenant,product_id,units)
+            SELECT * FROM unnest($1::text[], $2::text[], $3::bigint[]) ORDER BY 1, 2
+            ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units
+            RETURNING x.tenant,x.product_id,x.units
+        )
+        UPDATE storefront_listing l SET sales=c.units
+        FROM counted c WHERE l.tenant=c.tenant AND l.product_id=c.product_id"#,
+        &tenants,
+        &products,
+        &units
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// How a search matches.

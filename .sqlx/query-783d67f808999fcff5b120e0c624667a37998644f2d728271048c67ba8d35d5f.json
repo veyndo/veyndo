@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH counted AS (\n            INSERT INTO storefront_listing_sales AS x(tenant,product_id,units)\n            SELECT * FROM unnest($1::text[], $2::text[], $3::bigint[]) ORDER BY 1, 2\n            ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units\n            RETURNING x.tenant,x.product_id,x.units\n        )\n        UPDATE storefront_listing l SET sales=c.units\n        FROM counted c WHERE l.tenant=c.tenant AND l.product_id=c.product_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "783d67f808999fcff5b120e0c624667a37998644f2d728271048c67ba8d35d5f"
+}

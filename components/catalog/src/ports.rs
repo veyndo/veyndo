@@ -179,9 +179,21 @@ pub struct ListingConfig {
     pub digest: String,
 }
 
-/// The shop configuration the storefront listing projection depends on.
+/// Product sales claimed for one transactional projection batch.
+pub struct ProductSales {
+    pub tenant: String,
+    pub product_id: String,
+    pub units: i64,
+}
+
+/// Shop configuration and optional sales log consumed by the storefront projection.
 pub trait ListingSettings: Send + Sync {
     fn listing<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ListingConfig>;
+    fn claim_sales<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        limit: i64,
+    ) -> PortFuture<'a, Vec<ProductSales>>;
 }
 
 static LISTING: std::sync::OnceLock<Arc<dyn ListingSettings>> = std::sync::OnceLock::new();

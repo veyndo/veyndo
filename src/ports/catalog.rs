@@ -7,7 +7,7 @@ use sqlx::PgConnection;
 use std::sync::Arc;
 use veyndo_catalog::ports::{
     FeedModel, FeedPorts, FeedSurfaces, ListingChain, ListingConfig, ListingSettings, ModelAnswer,
-    Registries,
+    ProductSales, Registries,
 };
 use veyndo_core::{PortFuture, Result};
 
@@ -40,6 +40,26 @@ impl Registries for Server {
 struct Listing(App);
 
 impl ListingSettings for Listing {
+    fn claim_sales<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        limit: i64,
+    ) -> PortFuture<'a, Vec<ProductSales>> {
+        Box::pin(async move {
+            if !crate::project::process_includes("orders") {
+                return Ok(Vec::new());
+            }
+            let rows = veyndo_orders::store::product_demand::claim_sales(conn, limit).await?;
+            Ok(rows
+                .into_iter()
+                .map(|r| ProductSales {
+                    tenant: r.tenant,
+                    product_id: r.product_id,
+                    units: r.units,
+                })
+                .collect())
+        })
+    }
     fn listing<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ListingConfig> {
         Box::pin(listing_config(&self.0, tenant))
     }
