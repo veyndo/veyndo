@@ -128,21 +128,6 @@ impl HostApi<'_> {
             )
             .await
     }
-    /// `GET /store-api/commerce/capacity/{resourceKey}`
-    pub async fn get_store_commerce_capacity_by_resource_key(
-        &self,
-        resource_key: &str,
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
-        self.client
-            .request(
-                Method::GET,
-                "/store-api/commerce/capacity/{resourceKey}",
-                &[("resourceKey", resource_key)],
-                options,
-            )
-            .await
-    }
     /// `GET /store-api/commerce/entitlements/{holder}`
     pub async fn get_store_commerce_entitlements_by_holder(
         &self,
@@ -179,35 +164,7 @@ impl HostApi<'_> {
             )
             .await
     }
-    /// `POST /api/merchant/commerce/design/plan` · permission `settings.read`
-    pub async fn post_merchant_commerce_design_plan(
-        &self,
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
-        self.client
-            .request(
-                Method::POST,
-                "/api/merchant/commerce/design/plan",
-                &[],
-                options,
-            )
-            .await
-    }
-    /// `POST /api/merchant/commerce/design/publish` · permission `channels.manage`
-    pub async fn post_merchant_commerce_design_publish(
-        &self,
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
-        self.client
-            .request(
-                Method::POST,
-                "/api/merchant/commerce/design/publish",
-                &[],
-                options,
-            )
-            .await
-    }
-    /// `POST /api/merchant/commerce/handover/export` · permission `settings.read`
+    /// `POST /api/merchant/commerce/handover/export` · permission `settings.write`
     pub async fn post_merchant_commerce_handover_export(
         &self,
         options: RequestOptions,
@@ -249,6 +206,20 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/tasks/invoke` · permission `settings.read`
+    pub async fn post_merchant_commerce_tasks_invoke(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/tasks/invoke",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/custom-types` · permission `developer.manage`
     pub async fn post_merchant_custom_types(
         &self,
@@ -258,15 +229,15 @@ impl HostApi<'_> {
             .request(Method::POST, "/api/merchant/custom-types", &[], options)
             .await
     }
-    /// `POST /store-api/commerce/capacity/reserve`
-    pub async fn post_store_commerce_capacity_reserve(
+    /// `POST /store-api/commerce/tasks/invoke`
+    pub async fn post_store_commerce_tasks_invoke(
         &self,
         options: RequestOptions,
     ) -> Result<Value, Error> {
         self.client
             .request(
                 Method::POST,
-                "/store-api/commerce/capacity/reserve",
+                "/store-api/commerce/tasks/invoke",
                 &[],
                 options,
             )

@@ -182,6 +182,12 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/offers`
+    pub async fn get_store_commerce_offers(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/commerce/offers", &[], options)
+            .await
+    }
     /// `GET /store-api/company`
     pub async fn get_store_company(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -298,6 +304,48 @@ impl OrdersApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/entitlements/transition",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/offers/publish` · permission `settings.write`
+    pub async fn post_merchant_commerce_offers_publish(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/offers/publish",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/offers/quote` · permission `orders.write`
+    pub async fn post_merchant_commerce_offers_quote(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/offers/quote",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/quotes/accept` · permission `orders.write`
+    pub async fn post_merchant_commerce_quotes_accept(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/quotes/accept",
                 &[],
                 options,
             )
@@ -422,6 +470,48 @@ impl OrdersApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/settings/company-logo", &[], options)
+            .await
+    }
+    /// `POST /store-api/commerce/offers/quote`
+    pub async fn post_store_commerce_offers_quote(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/offers/quote",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/quotes/accept`
+    pub async fn post_store_commerce_quotes_accept(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/quotes/accept",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/quotes/receipt`
+    pub async fn post_store_commerce_quotes_receipt(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/quotes/receipt",
+                &[],
+                options,
+            )
             .await
     }
     /// `PUT /api/merchant/order-state-machine` · permission `settings.write`

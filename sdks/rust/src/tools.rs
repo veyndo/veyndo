@@ -866,20 +866,12 @@ pub struct MerchantProductsInput {
 /// Part of the `merchant.products` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantProductsOutput {
-    #[serde(
-        rename = "categories",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub categories: Option<Vec<Value>>,
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "products", default, skip_serializing_if = "Option::is_none")]
-    pub products: Option<Vec<Value>>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
+    #[serde(rename = "elements")]
+    pub elements: Vec<Value>,
+    #[serde(rename = "hasMore")]
+    pub has_more: bool,
+    #[serde(rename = "limit")]
+    pub limit: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -1269,20 +1261,16 @@ pub struct CatalogSearchInput {
 /// Part of the `catalog.search` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CatalogSearchOutput {
-    #[serde(
-        rename = "categories",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub categories: Option<Vec<Value>>,
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "products", default, skip_serializing_if = "Option::is_none")]
-    pub products: Option<Vec<Value>>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
+    #[serde(rename = "currencyContext")]
+    pub currency_context: Value,
+    #[serde(rename = "elements")]
+    pub elements: Vec<Value>,
+    #[serde(rename = "hasMore")]
+    pub has_more: bool,
+    #[serde(rename = "limit")]
+    pub limit: i64,
+    #[serde(rename = "locale")]
+    pub locale: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -1619,16 +1607,12 @@ pub struct CommerceCapacityPoolSaveInput {
 /// Part of the `commerce.capacity.pool.save` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceCapacityPoolSaveOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "resourceKey")]
+    pub resource_key: String,
+    #[serde(rename = "totalCapacity")]
+    pub total_capacity: i64,
+    #[serde(rename = "unit")]
+    pub unit: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -1662,16 +1646,18 @@ pub struct CommerceCapacityReserveInput {
 /// Part of the `commerce.capacity.reserve` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceCapacityReserveOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "endsAt")]
+    pub ends_at: i64,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    #[serde(rename = "resourceKey")]
+    pub resource_key: String,
+    #[serde(rename = "startsAt")]
+    pub starts_at: i64,
+    #[serde(rename = "state")]
+    pub state: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -1695,16 +1681,10 @@ pub struct CommerceCapacityReleaseInput {
 /// Part of the `commerce.capacity.release` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceCapacityReleaseOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "released")]
+    pub released: bool,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -1981,16 +1961,14 @@ pub struct CommerceMeteringRecordInput {
 /// Part of the `commerce.metering.record` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceMeteringRecordOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "acceptedAsNew")]
+    pub accepted_as_new: bool,
+    #[serde(rename = "externalEventId")]
+    pub external_event_id: String,
+    #[serde(rename = "periodTotalUnits")]
+    pub period_total_units: i64,
+    #[serde(rename = "subscriptionId")]
+    pub subscription_id: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -2024,16 +2002,18 @@ pub struct CommerceMeteringRateInput {
 /// Part of the `commerce.metering.rate` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceMeteringRateOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "periodKey")]
+    pub period_key: String,
+    #[serde(rename = "rated")]
+    pub rated: Value,
+    #[serde(rename = "subscriptionId")]
+    pub subscription_id: String,
+    #[serde(rename = "tariffVersion")]
+    pub tariff_version: String,
+    #[serde(rename = "totalUnits")]
+    pub total_units: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -2071,22 +2051,12 @@ pub struct MerchantDeliverySplitInput {
 /// Part of the `merchant.delivery.split` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantDeliverySplitOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(
-        rename = "orderNumber",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub order_number: Option<String>,
-    #[serde(rename = "orders", default, skip_serializing_if = "Option::is_none")]
-    pub orders: Option<Vec<Value>>,
-    #[serde(rename = "receipts", default, skip_serializing_if = "Option::is_none")]
-    pub receipts: Option<Vec<Value>>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
+    #[serde(rename = "deliveries")]
+    pub deliveries: Vec<Value>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -2704,20 +2674,16 @@ pub struct CheckoutCompleteOutput {
     pub approval_required: Option<bool>,
     #[serde(rename = "cart", default, skip_serializing_if = "Option::is_none")]
     pub cart: Option<Value>,
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
     #[serde(
         rename = "obligations",
         default,
         skip_serializing_if = "Option::is_none"
     )]
     pub obligations: Option<Vec<Value>>,
-    #[serde(
-        rename = "orderNumber",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub order_number: Option<String>,
+    #[serde(rename = "orderNumber")]
+    pub order_number: String,
     #[serde(rename = "payment", default, skip_serializing_if = "Option::is_none")]
     pub payment: Option<Value>,
     #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
@@ -3793,6 +3759,232 @@ impl Tool for MerchantOrderCompleteInput {
     type Output = MerchantOrderCompleteOutput;
 }
 
+/// Input of `commerce.offers.list`: List the published offers for a business model
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersListInput {
+    #[serde(rename = "profileId")]
+    pub profile_id: String,
+}
+
+/// Part of the `commerce.offers.list` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersListOutput {
+    #[serde(rename = "offers")]
+    pub offers: Vec<Value>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersListInput {
+    const NAME: &'static str = "commerce.offers.list";
+    type Output = CommerceOffersListOutput;
+}
+
+/// Input of `commerce.offers.request`: Price a published offer for the direct buyer
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersRequestInput {
+    #[serde(rename = "holds", default, skip_serializing_if = "Option::is_none")]
+    pub holds: Option<BTreeMap<String, String>>,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+}
+
+/// Part of the `commerce.offers.request` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersRequestOutput {
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "expiresAt")]
+    pub expires_at: i64,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(rename = "terms")]
+    pub terms: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersRequestInput {
+    const NAME: &'static str = "commerce.offers.request";
+    type Output = CommerceOffersRequestOutput;
+}
+
+/// Input of `commerce.quotes.confirm`: Accept the direct buyer's quote using a stable idempotency key
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesConfirmInput {
+    #[serde(rename = "idempotencyKey")]
+    pub idempotency_key: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+}
+
+/// Part of the `commerce.quotes.confirm` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesConfirmOutput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "quoteDigest")]
+    pub quote_digest: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(rename = "records")]
+    pub records: Vec<Value>,
+    #[serde(rename = "terms")]
+    pub terms: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceQuotesConfirmInput {
+    const NAME: &'static str = "commerce.quotes.confirm";
+    type Output = CommerceQuotesConfirmOutput;
+}
+
+/// Input of `commerce.quotes.receipt`: Recover the direct buyer's previous quote acceptance receipt
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesReceiptInput {
+    #[serde(rename = "idempotencyKey")]
+    pub idempotency_key: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+}
+
+/// Part of the `commerce.quotes.receipt` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesReceiptOutput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "quoteDigest")]
+    pub quote_digest: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(rename = "records")]
+    pub records: Vec<Value>,
+    #[serde(rename = "terms")]
+    pub terms: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceQuotesReceiptInput {
+    const NAME: &'static str = "commerce.quotes.receipt";
+    type Output = CommerceQuotesReceiptOutput;
+}
+
+/// Input of `commerce.offers.publish`: Publish immutable external resource terms against an exact model lock
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersPublishInput {
+    #[serde(rename = "compiledDigest")]
+    pub compiled_digest: String,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "lines")]
+    pub lines: Vec<Value>,
+    #[serde(rename = "modelId")]
+    pub model_id: String,
+    #[serde(rename = "modelVersion")]
+    pub model_version: String,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(rename = "ttlSeconds")]
+    pub ttl_seconds: i64,
+}
+
+/// Part of the `commerce.offers.publish` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersPublishOutput {
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersPublishInput {
+    const NAME: &'static str = "commerce.offers.publish";
+    type Output = CommerceOffersPublishOutput;
+}
+
+/// Input of `commerce.offers.quote`: Price an immutable offer and check availability for this principal
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersQuoteInput {
+    #[serde(rename = "holds", default, skip_serializing_if = "Option::is_none")]
+    pub holds: Option<BTreeMap<String, String>>,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+}
+
+/// Part of the `commerce.offers.quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersQuoteOutput {
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "expiresAt")]
+    pub expires_at: i64,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(rename = "terms")]
+    pub terms: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersQuoteInput {
+    const NAME: &'static str = "commerce.offers.quote";
+    type Output = CommerceOffersQuoteOutput;
+}
+
+/// Input of `commerce.quotes.accept`: Accept this principal's unexpired quote once, reserving exact commitments
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesAcceptInput {
+    #[serde(rename = "idempotencyKey")]
+    pub idempotency_key: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+}
+
+/// Part of the `commerce.quotes.accept` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceQuotesAcceptOutput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "quoteDigest")]
+    pub quote_digest: String,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(rename = "records")]
+    pub records: Vec<Value>,
+    #[serde(rename = "terms")]
+    pub terms: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceQuotesAcceptInput {
+    const NAME: &'static str = "commerce.quotes.accept";
+    type Output = CommerceQuotesAcceptOutput;
+}
+
 /// Input of `commerce.models.compile`: Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInput {
@@ -3814,16 +4006,14 @@ pub struct CommerceModelsCompileInput {
 /// Part of the `commerce.models.compile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "entries")]
+    pub entries: Value,
+    #[serde(rename = "rootId")]
+    pub root_id: String,
+    #[serde(rename = "rootVersion")]
+    pub root_version: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -3859,16 +4049,20 @@ pub struct CommerceAgreementsBindInput {
 /// Part of the `commerce.agreements.bind` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceAgreementsBindOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "compiledDigest")]
+    pub compiled_digest: String,
+    #[serde(rename = "modelId")]
+    pub model_id: String,
+    #[serde(rename = "modelVersion")]
+    pub model_version: String,
+    #[serde(rename = "openObligations")]
+    pub open_obligations: i64,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -3894,16 +4088,20 @@ pub struct CommerceAgreementsSettleInput {
 /// Part of the `commerce.agreements.settle` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceAgreementsSettleOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "compiledDigest")]
+    pub compiled_digest: String,
+    #[serde(rename = "modelId")]
+    pub model_id: String,
+    #[serde(rename = "modelVersion")]
+    pub model_version: String,
+    #[serde(rename = "openObligations")]
+    pub open_obligations: i64,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -3935,16 +4133,20 @@ pub struct CommerceEntitlementsGrantInput {
 /// Part of the `commerce.entitlements.grant` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEntitlementsGrantOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "holderId")]
+    pub holder_id: String,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "subjectId")]
+    pub subject_id: String,
+    #[serde(rename = "usedCount")]
+    pub used_count: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -3972,16 +4174,20 @@ pub struct CommerceEntitlementsTransitionInput {
 /// Part of the `commerce.entitlements.transition` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEntitlementsTransitionOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "holderId")]
+    pub holder_id: String,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "subjectId")]
+    pub subject_id: String,
+    #[serde(rename = "usedCount")]
+    pub used_count: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4015,16 +4221,20 @@ pub struct CommerceRentalsCreateInput {
 /// Part of the `commerce.rentals.create` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceRentalsCreateOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "depositCapturedMinor")]
+    pub deposit_captured_minor: i64,
+    #[serde(rename = "depositMinor")]
+    pub deposit_minor: i64,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "resourceKey")]
+    pub resource_key: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4052,16 +4262,10 @@ pub struct CommerceRentalsTransitionInput {
 /// Part of the `commerce.rentals.transition` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceRentalsTransitionOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "capacityReleased")]
+    pub capacity_released: bool,
+    #[serde(rename = "rental")]
+    pub rental: Value,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4091,16 +4295,14 @@ pub struct CommerceReconcileInput {
 /// Part of the `commerce.reconcile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceReconcileOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "nextActions")]
+    pub next_actions: Vec<Value>,
+    #[serde(rename = "openBalanceMinor")]
+    pub open_balance_minor: i64,
+    #[serde(rename = "openObligations")]
+    pub open_obligations: i64,
+    #[serde(rename = "settled")]
+    pub settled: bool,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4452,16 +4654,22 @@ pub struct CommerceSplitsRecordInput {
 /// Part of the `commerce.splits.record` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsRecordOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "grossMinor")]
+    pub gross_minor: i64,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "refundedMinor")]
+    pub refunded_minor: i64,
+    #[serde(rename = "releasedParties")]
+    pub released_parties: Vec<Value>,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "shares")]
+    pub shares: Vec<Value>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4489,16 +4697,12 @@ pub struct CommerceSplitsReleaseInput {
 /// Part of the `commerce.splits.release` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsReleaseOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "partyId")]
+    pub party_id: String,
+    #[serde(rename = "releasedMinor")]
+    pub released_minor: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4526,16 +4730,12 @@ pub struct CommerceSplitsRefundInput {
 /// Part of the `commerce.splits.refund` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsRefundOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "parts")]
+    pub parts: Vec<Value>,
+    #[serde(rename = "refundMinor")]
+    pub refund_minor: i64,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -11698,16 +11898,16 @@ pub struct CommerceTasksPlanInput {
 /// Part of the `commerce.tasks.plan` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceTasksPlanOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "channel")]
+    pub channel: String,
+    #[serde(rename = "missingBindings")]
+    pub missing_bindings: Vec<Value>,
+    #[serde(rename = "profileId")]
+    pub profile_id: String,
+    #[serde(rename = "profileVersion")]
+    pub profile_version: String,
+    #[serde(rename = "tasks")]
+    pub tasks: Vec<Value>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -11721,23 +11921,31 @@ impl Tool for CommerceTasksPlanInput {
 /// Input of `commerce.tools.discover`: Discover goal-relevant permitted native commerce operations without loading all schemas
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceToolsDiscoverInput {
+    #[serde(rename = "channel", default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
+    #[serde(
+        rename = "includeSchema",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub include_schema: Option<bool>,
+    #[serde(rename = "profileId", default, skip_serializing_if = "Option::is_none")]
+    pub profile_id: Option<String>,
     #[serde(rename = "q", default, skip_serializing_if = "Option::is_none")]
     pub q: Option<String>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
 }
 
 /// Part of the `commerce.tools.discover` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceToolsDiscoverOutput {
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
-    pub ok: Option<bool>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
-    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    #[serde(rename = "query")]
+    pub query: String,
+    #[serde(rename = "tools")]
+    pub tools: Vec<Value>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -11877,6 +12085,12 @@ pub struct MerchantProjectResolveOutputResolutionLockProvidersValue {
     pub capability: String,
     #[serde(rename = "contractHash")]
     pub contract_hash: String,
+    #[serde(
+        rename = "migrationDigests",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub migration_digests: Option<BTreeMap<String, String>>,
     #[serde(rename = "package", default, skip_serializing_if = "Option::is_none")]
     pub package: Option<MerchantProjectResolveOutputResolutionLockProvidersValuePackage>,
     #[serde(rename = "sourceHash")]
@@ -12101,6 +12315,13 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.order.context", "orders", false),
     ("merchant.order.review", "orders", false),
     ("merchant.order.complete", "orders", false),
+    ("commerce.offers.list", "orders", true),
+    ("commerce.offers.request", "orders", false),
+    ("commerce.quotes.confirm", "orders", false),
+    ("commerce.quotes.receipt", "orders", true),
+    ("commerce.offers.publish", "orders", false),
+    ("commerce.offers.quote", "orders", false),
+    ("commerce.quotes.accept", "orders", false),
     ("commerce.models.compile", "orders", false),
     ("commerce.agreements.bind", "orders", false),
     ("commerce.agreements.settle", "orders", false),

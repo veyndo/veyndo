@@ -26,6 +26,30 @@ impl InventoryApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/capacity`
+    pub async fn get_store_commerce_capacity(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/commerce/capacity", &[], options)
+            .await
+    }
+    /// `GET /store-api/commerce/capacity/{resourceKey}`
+    pub async fn get_store_commerce_capacity_by_resource_key(
+        &self,
+        resource_key: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/capacity/{resourceKey}",
+                &[("resourceKey", resource_key)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/capacity/pools` · permission `settings.write`
     pub async fn post_merchant_commerce_capacity_pools(
         &self,
@@ -84,6 +108,20 @@ impl InventoryApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/supply/proposal", &[], options)
+            .await
+    }
+    /// `POST /store-api/commerce/capacity/reserve`
+    pub async fn post_store_commerce_capacity_reserve(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/capacity/reserve",
+                &[],
+                options,
+            )
             .await
     }
 }

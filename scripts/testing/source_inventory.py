@@ -57,6 +57,9 @@ def render():
         for path in sorted((ROOT / directory).rglob('*')):
             if not path.is_file() or path.suffix not in suffixes or '__pycache__' in path.parts or 'target' in path.parts:
                 continue
+            # A local SDK build adds TypeScript declarations beside the packaged JS.
+            if directory == 'sdks' and {'dist', 'node_modules'} & set(path.relative_to(ROOT).parts):
+                continue
             relative = path.relative_to(ROOT).as_posix()
             summary = responsibility(path).replace('|', '\\|')
             lines.append(f'| [{relative}](../{relative}) | {summary} |')

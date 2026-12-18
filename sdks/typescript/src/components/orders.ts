@@ -64,6 +64,10 @@ export class OrdersApi {
   getStoreAccountOrdersByOrderReceiptsByIdPdf(params: { "order": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/orders/{order}/receipts/{id}/pdf", params, options);
   }
+  /** `GET /store-api/commerce/offers` */
+  getStoreCommerceOffers(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/offers", {}, options);
+  }
   /** `GET /store-api/company` */
   getStoreCompany(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/company", {}, options);
@@ -100,6 +104,18 @@ export class OrdersApi {
   postMerchantCommerceEntitlementsTransition(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, options);
   }
+  /** `POST /api/merchant/commerce/offers/publish` · permission `settings.write` */
+  postMerchantCommerceOffersPublish(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/offers/publish", {}, options);
+  }
+  /** `POST /api/merchant/commerce/offers/quote` · permission `orders.write` */
+  postMerchantCommerceOffersQuote(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/offers/quote", {}, options);
+  }
+  /** `POST /api/merchant/commerce/quotes/accept` · permission `orders.write` */
+  postMerchantCommerceQuotesAccept(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/quotes/accept", {}, options);
+  }
   /** `POST /api/merchant/commerce/reconcile` · permission `orders.read` */
   postMerchantCommerceReconcile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/reconcile", {}, options);
@@ -135,6 +151,18 @@ export class OrdersApi {
   /** `POST /api/settings/company-logo` · permission `settings.write` */
   postSettingsCompanyLogo(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/settings/company-logo", {}, options);
+  }
+  /** `POST /store-api/commerce/offers/quote` */
+  postStoreCommerceOffersQuote(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/offers/quote", {}, options);
+  }
+  /** `POST /store-api/commerce/quotes/accept` */
+  postStoreCommerceQuotesAccept(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/quotes/accept", {}, options);
+  }
+  /** `POST /store-api/commerce/quotes/receipt` */
+  postStoreCommerceQuotesReceipt(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/quotes/receipt", {}, options);
   }
   /** `PUT /api/merchant/order-state-machine` · permission `settings.write` */
   putMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {

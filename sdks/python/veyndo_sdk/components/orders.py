@@ -83,6 +83,11 @@ class OrdersApi:
         """`GET /store-api/account/orders/{order}/receipts/{id}/pdf`."""
         return self._transport.request("GET", "/store-api/account/orders/{order}/receipts/{id}/pdf", {"order": order, "id": id}, body=body, query=query, headers=headers)
 
+    def get_store_commerce_offers(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/offers`."""
+        return self._transport.request("GET", "/store-api/commerce/offers", {}, body=body, query=query, headers=headers)
+
     def get_store_company(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/company`."""
@@ -128,6 +133,21 @@ class OrdersApi:
         """`POST /api/merchant/commerce/entitlements/transition`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_offers_publish(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/offers/publish`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/offers/publish", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_offers_quote(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/offers/quote`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/offers/quote", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_quotes_accept(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/quotes/accept`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/quotes/accept", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_reconcile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/reconcile`. Permission `orders.read`."""
@@ -172,6 +192,21 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/settings/company-logo`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/settings/company-logo", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_offers_quote(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/offers/quote`."""
+        return self._transport.request("POST", "/store-api/commerce/offers/quote", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_quotes_accept(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/quotes/accept`."""
+        return self._transport.request("POST", "/store-api/commerce/quotes/accept", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_quotes_receipt(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/quotes/receipt`."""
+        return self._transport.request("POST", "/store-api/commerce/quotes/receipt", {}, body=body, query=query, headers=headers)
 
     def put_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

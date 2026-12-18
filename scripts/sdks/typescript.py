@@ -303,7 +303,7 @@ def index(contract, components):
     for c in components:
         lines.append(f'import {{ {pascal(c.name)}Api }} from "./components/{c.name}.ts";')
     lines.append('import { V1Api } from "./v1.ts";')
-    lines += ['export * from "./runtime.ts";', 'export * from "./tools.ts";', 'export * from "./v1.ts";']
+    lines += ['export * from "./runtime.ts";', 'export * from "./tools.ts";', 'export * from "./operations.ts";', 'export * from "./v1.ts";']
     for c in components:
         lines.append(f'export {{ {pascal(c.name)}Api }} from "./components/{c.name}.ts";')
     lines += ['', f'/** Contract version the SDK was generated from. */', f'export const contractVersion = {json.dumps(contract.version)};', '',
@@ -328,7 +328,8 @@ def package(contract):
         'description': 'Typed Veyndo Commerce client generated from the component contracts (fetch, no runtime dependencies).',
         'license': 'SEE LICENSE IN ../../LICENSE',
         'type': 'module',
-        'exports': {'.': {'types': './dist/index.d.ts', 'import': './dist/index.js'}},
+        'exports': {'.': {'types': './dist/index.d.ts', 'import': './dist/index.js'},
+                    './operations': {'types': './dist/operations.d.ts', 'import': './dist/operations.js'}},
         'files': ['dist'],
         'scripts': {'build': 'tsc -p tsconfig.build.json', 'typecheck': 'tsc -p tsconfig.json', 'smoke': 'node tests/smoke.ts'},
         'engines': {'node': '>=22.18'},
@@ -348,10 +349,65 @@ TSCONFIG_BUILD = json.dumps({'compilerOptions': {**COMPILER, 'rewriteRelativeImp
                              'include': ['src']}, indent=2) + '\n'
 
 
+OPERATIONS = '''/** Typed task transport for the trusted host. Generated from the canonical operation catalogue. */
+import type { ToolInputs, ToolName, ToolOutputs } from "./tools.ts";
+
+export type OperationInputs = ToolInputs;
+export type OperationOutputs = ToolOutputs;
+export type OperationName = keyof typeof requiredOutput & ToolName & keyof ToolOutputs;
+export type OperationResult<T> =
+  | { status: "ok"; data: T; nextState: string; receiptId?: string }
+  | { status: "requiresApproval" | "needsInput" | "awaitingExternal" | "conflict" | "rejected"; code: string };
+
+const requiredOutput = {
+__REQUIRED_FIELDS__
+} as const;
+
+export function isOperation(name: string): name is OperationName {
+  return Object.hasOwn(requiredOutput, name);
+}
+
+/** Send once. A failed response can follow a committed effect and must never trigger automatic replay. */
+export async function invokeOperation<N extends OperationName>(
+  transport: (name: string, args: unknown) => Promise<unknown>,
+  name: N,
+  args: OperationInputs[N],
+): Promise<OperationResult<OperationOutputs[N]>> {
+  if (!isOperation(name)) throw new TypeError("Unknown operation");
+  const reply = await transport(name, args);
+  if (!reply || typeof reply !== "object" || !("status" in reply)) throw new TypeError("Invalid task result");
+  if (reply.status === "ok") {
+    if (!("data" in reply) || !reply.data || typeof reply.data !== "object" || Array.isArray(reply.data)
+        || requiredOutput[name].some((field) => !Object.hasOwn(reply.data as object, field))
+        || !("nextState" in reply) || typeof reply.nextState !== "string" || !reply.nextState
+        || ("receiptId" in reply && typeof reply.receiptId !== "string")) throw new TypeError("Invalid task output");
+  } else if (typeof reply.status !== "string" ||
+      !["requiresApproval", "needsInput", "awaitingExternal", "conflict", "rejected"].includes(reply.status)
+      || !("code" in reply) || typeof reply.code !== "string" || !reply.code) {
+    throw new TypeError("Invalid task outcome");
+  }
+  return reply as OperationResult<OperationOutputs[N]>;
+}
+'''
+
+
+def operation_transport(components):
+    rows = []
+    for component in components:
+        for tool in component.tools:
+            if isinstance(tool.output, Struct):
+                required = [field.key for field in tool.output.fields if field.required]
+                # A task never binds to a catch-all. Unbound MCP tools remain available via Mcp.call.
+                if required:
+                    rows.append(f'  {json.dumps(tool.name)}: {json.dumps(required)},')
+    return OPERATIONS.replace('__REQUIRED_FIELDS__', '\n'.join(rows))
+
+
 def render(contract):
     components = [c for c in contract.components if c.routes or c.tools]
     files = {'sdks/typescript/src/runtime.ts': runtime(contract), 'sdks/typescript/src/tools.ts': tools(contract),
              'sdks/typescript/src/index.ts': index(contract, components),
+             'sdks/typescript/src/operations.ts': operation_transport(components),
              'sdks/typescript/package.json': package(contract), 'sdks/typescript/tsconfig.json': TSCONFIG,
              'sdks/typescript/tsconfig.build.json': TSCONFIG_BUILD}
     for c in components:

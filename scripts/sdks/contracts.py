@@ -230,6 +230,23 @@ def path_operation(row):
     }
     if row['method'] in ('POST', 'PUT', 'PATCH'):
         operation['requestBody'] = {'required': False, 'content': {'application/json': {'schema': {'type': 'object'}}}}
+    if row['path'] in ('/store-api/commerce/tasks/invoke', '/api/merchant/commerce/tasks/invoke'):
+        channels = ['storefront', 'embed']
+        if row['permission']:
+            channels += ['agent', 'admin']
+        fields = {name: {'type': 'string', 'minLength': 1}
+                  for name in ['profileId', 'taskId', 'state', 'actionId']}
+        fields.update(channel={'type': 'string', 'enum': channels}, arguments={'type': 'object'})
+        request = {'type': 'object', 'required': list(fields), 'additionalProperties': False,
+                   'properties': {**fields, 'confirm': {'type': 'boolean', 'default': False}}}
+        operation['requestBody'] = {'required': True, 'content': {'application/json': {'schema': request}}}
+        outcomes = [{'type': 'object', 'required': ['status', 'data', 'nextState'], 'properties': {
+            'status': {'const': 'ok'}, 'data': {'type': 'object'}, 'nextState': {'type': 'string'},
+            'receiptId': {'type': 'string'}}}]
+        for state in ('needsInput', 'requiresApproval', 'awaitingExternal', 'conflict', 'rejected'):
+            outcomes.append({'type': 'object', 'required': ['status', 'code'], 'properties': {
+                'status': {'const': state}, 'code': {'type': 'string'}}})
+        operation['responses']['200']['content']['application/json']['schema'] = {'oneOf': outcomes}
     if row['permission']:
         operation['x-veyndo-permission'] = row['permission']
         operation['security'] = [] if row['permission'] == 'public' else [{'personalSession': []}, {'integrationKey': []}]

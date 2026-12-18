@@ -22,6 +22,7 @@ import { HostApi } from "./components/host.ts";
 import { V1Api } from "./v1.ts";
 export * from "./runtime.ts";
 export * from "./tools.ts";
+export * from "./operations.ts";
 export * from "./v1.ts";
 export { IdentityApi } from "./components/identity.ts";
 export { ShopApi } from "./components/shop.ts";

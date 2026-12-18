@@ -58,11 +58,6 @@ class HostApi:
         """`GET /api/merchant/custom-types/{id}`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
 
-    def get_store_commerce_capacity_by_resource_key(self, resource_key: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
-            headers: Optional[dict[str, str]] = None) -> Any:
-        """`GET /store-api/commerce/capacity/{resourceKey}`."""
-        return self._transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", {"resourceKey": resource_key}, body=body, query=query, headers=headers)
-
     def get_store_commerce_entitlements_by_holder(self, holder: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/entitlements/{holder}`."""
@@ -78,19 +73,9 @@ class HostApi:
         """`GET /store-api/commerce/tasks/{profile}`."""
         return self._transport.request("GET", "/store-api/commerce/tasks/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
 
-    def post_merchant_commerce_design_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
-            headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /api/merchant/commerce/design/plan`. Permission `settings.read`."""
-        return self._transport.request("POST", "/api/merchant/commerce/design/plan", {}, body=body, query=query, headers=headers)
-
-    def post_merchant_commerce_design_publish(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
-            headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /api/merchant/commerce/design/publish`. Permission `channels.manage`."""
-        return self._transport.request("POST", "/api/merchant/commerce/design/publish", {}, body=body, query=query, headers=headers)
-
     def post_merchant_commerce_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /api/merchant/commerce/handover/export`. Permission `settings.read`."""
+        """`POST /api/merchant/commerce/handover/export`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/handover/export", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_handover_import(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
@@ -103,15 +88,20 @@ class HostApi:
         """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_tasks_invoke(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/tasks/invoke`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/tasks/invoke", {}, body=body, query=query, headers=headers)
+
     def post_merchant_custom_types(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/custom-types`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/merchant/custom-types", {}, body=body, query=query, headers=headers)
 
-    def post_store_commerce_capacity_reserve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+    def post_store_commerce_tasks_invoke(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /store-api/commerce/capacity/reserve`."""
-        return self._transport.request("POST", "/store-api/commerce/capacity/reserve", {}, body=body, query=query, headers=headers)
+        """`POST /store-api/commerce/tasks/invoke`."""
+        return self._transport.request("POST", "/store-api/commerce/tasks/invoke", {}, body=body, query=query, headers=headers)
 
     def put_merchant_custom_fields_by_resource_by_id(self, resource: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

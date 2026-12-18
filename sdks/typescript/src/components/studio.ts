@@ -36,6 +36,14 @@ export class StudioApi {
   getMerchantCatalogImportsByIdErrors(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", params, options);
   }
+  /** `GET /api/merchant/commerce/design/preview/{revision}` · permission `channels.manage` */
+  getMerchantCommerceDesignPreviewByRevision(params: { "revision": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/design/preview/{revision}", params, options);
+  }
+  /** `GET /api/merchant/commerce/design/review/{revision}` · permission `channels.manage` */
+  getMerchantCommerceDesignReviewByRevision(params: { "revision": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/design/review/{revision}", params, options);
+  }
   /** `GET /api/merchant/exports` · permission `read` */
   getMerchantExports(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/exports", {}, options);
@@ -67,6 +75,10 @@ export class StudioApi {
   /** `GET /api/runtime/outbox/quarantine` · permission `settings.read` */
   getRuntimeOutboxQuarantine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime/outbox/quarantine", {}, options);
+  }
+  /** `GET /store-api/commerce/experience/{profile}` */
+  getStoreCommerceExperienceByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/experience/{profile}", params, options);
   }
   /** `GET /api/studio/work` · permission `read` */
   getStudioWork(options?: RequestOptions): Promise<JsonValue> {
@@ -107,6 +119,26 @@ export class StudioApi {
   /** `POST /api/merchant/catalog-imports/{id}/validate` · permission `catalog.write` */
   postMerchantCatalogImportsByIdValidate(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", params, options);
+  }
+  /** `POST /api/merchant/commerce/design/approve` · permission `channels.manage` */
+  postMerchantCommerceDesignApprove(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/approve", {}, options);
+  }
+  /** `POST /api/merchant/commerce/design/plan` · permission `settings.read` */
+  postMerchantCommerceDesignPlan(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/plan", {}, options);
+  }
+  /** `POST /api/merchant/commerce/design/preview` · permission `channels.manage` */
+  postMerchantCommerceDesignPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/preview", {}, options);
+  }
+  /** `POST /api/merchant/commerce/design/publish` · permission `channels.manage` */
+  postMerchantCommerceDesignPublish(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/publish", {}, options);
+  }
+  /** `POST /api/merchant/commerce/design/rollback` · permission `channels.manage` */
+  postMerchantCommerceDesignRollback(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/rollback", {}, options);
   }
   /** `POST /api/merchant/exports` · permission `read` */
   postMerchantExports(options?: RequestOptions): Promise<JsonValue> {

@@ -48,6 +48,16 @@ class StudioApi:
         """`GET /api/merchant/catalog-imports/{id}/errors`. Permission `catalog.read`."""
         return self._transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_design_preview_by_revision(self, revision: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/design/preview/{revision}`. Permission `channels.manage`."""
+        return self._transport.request("GET", "/api/merchant/commerce/design/preview/{revision}", {"revision": revision}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_design_review_by_revision(self, revision: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/design/review/{revision}`. Permission `channels.manage`."""
+        return self._transport.request("GET", "/api/merchant/commerce/design/review/{revision}", {"revision": revision}, body=body, query=query, headers=headers)
+
     def get_merchant_exports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/exports`. Permission `read`."""
@@ -87,6 +97,11 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/runtime/outbox/quarantine`. Permission `settings.read`."""
         return self._transport.request("GET", "/api/runtime/outbox/quarantine", {}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_experience_by_profile(self, profile: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/experience/{profile}`."""
+        return self._transport.request("GET", "/store-api/commerce/experience/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
 
     def get_studio_work(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -137,6 +152,31 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/catalog-imports/{id}/validate`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_approve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/approve`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/approve", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/plan`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/plan", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/preview`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/preview", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_publish(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/publish`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/publish", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_rollback(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/rollback`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/rollback", {}, body=body, query=query, headers=headers)
 
     def post_merchant_exports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

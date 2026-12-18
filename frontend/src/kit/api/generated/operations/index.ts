@@ -21,6 +21,7 @@ import type { Inputs17 } from "./inputs-17";
 import type { Inputs18 } from "./inputs-18";
 import type { Inputs19 } from "./inputs-19";
 import type { Inputs20 } from "./inputs-20";
+import type { Inputs21 } from "./inputs-21";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -41,7 +42,8 @@ export type OperationInputs = Inputs0 &
   Inputs17 &
   Inputs18 &
   Inputs19 &
-  Inputs20;
+  Inputs20 &
+  Inputs21;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;
@@ -273,11 +275,9 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.products": {
-    categories?: Array<JsonValue>;
-    id?: string;
-    items?: Array<JsonValue>;
-    products?: Array<JsonValue>;
-    revision?: number;
+    elements: Array<JsonValue>;
+    hasMore: boolean;
+    limit: number;
   } & Record<string, JsonValue>;
   "merchant.product.create": {
     categories?: Array<JsonValue>;
@@ -479,12 +479,9 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.delivery.split": {
-    id?: string;
-    orderNumber?: string;
-    orders?: Array<JsonValue>;
-    receipts?: Array<JsonValue>;
-    revision?: number;
-    state?: string;
+    deliveries: Array<JsonValue>;
+    id: string;
+    revision: number;
   } & Record<string, JsonValue>;
   "merchant.receipts": {
     id?: string;
@@ -578,11 +575,11 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "catalog.search": {
-    categories?: Array<JsonValue>;
-    id?: string;
-    items?: Array<JsonValue>;
-    products?: Array<JsonValue>;
-    revision?: number;
+    currencyContext: JsonValue;
+    elements: Array<JsonValue>;
+    hasMore: boolean;
+    limit: number;
+    locale: string;
   } & Record<string, JsonValue>;
   "catalog.detail": {
     categories?: Array<JsonValue>;
@@ -807,9 +804,9 @@ export interface OperationOutputs {
     approvalId?: string;
     approvalRequired?: boolean;
     cart?: JsonValue;
-    id?: string;
+    id: string;
     obligations?: Array<JsonValue>;
-    orderNumber?: string;
+    orderNumber: string;
     payment?: JsonValue;
     state?: string;
     status?: string;
@@ -1837,131 +1834,170 @@ export interface OperationOutputs {
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.validate_flow": { revision: number; saved: false; valid: true };
+  "commerce.offers.list": { offers: Array<JsonValue> } & Record<
+    string,
+    JsonValue
+  >;
+  "commerce.offers.request": {
+    digest: string;
+    expiresAt: number;
+    quoteId: string;
+    terms: JsonValue;
+  } & Record<string, JsonValue>;
+  "commerce.quotes.confirm": {
+    agreementId: string;
+    quoteDigest: string;
+    quoteId: string;
+    records: Array<JsonValue>;
+    terms: JsonValue;
+  } & Record<string, JsonValue>;
+  "commerce.quotes.receipt": {
+    agreementId: string;
+    quoteDigest: string;
+    quoteId: string;
+    records: Array<JsonValue>;
+    terms: JsonValue;
+  } & Record<string, JsonValue>;
+  "commerce.offers.publish": {
+    digest: string;
+    offerId: string;
+    offerVersion: number;
+  } & Record<string, JsonValue>;
+  "commerce.offers.quote": {
+    digest: string;
+    expiresAt: number;
+    quoteId: string;
+    terms: JsonValue;
+  } & Record<string, JsonValue>;
+  "commerce.quotes.accept": {
+    agreementId: string;
+    quoteDigest: string;
+    quoteId: string;
+    records: Array<JsonValue>;
+    terms: JsonValue;
+  } & Record<string, JsonValue>;
   "commerce.models.compile": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    digest: string;
+    entries: JsonValue;
+    rootId: string;
+    rootVersion: string;
   } & Record<string, JsonValue>;
   "commerce.agreements.bind": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    agreementId: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+    revision: number;
+    status: string;
   } & Record<string, JsonValue>;
   "commerce.agreements.settle": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    agreementId: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+    revision: number;
+    status: string;
   } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    resourceKey: string;
+    totalCapacity: number;
+    unit: string;
   } & Record<string, JsonValue>;
   "commerce.capacity.reserve": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    endsAt: number;
+    id: string;
+    quantity: number;
+    resourceKey: string;
+    startsAt: number;
+    state: string;
   } & Record<string, JsonValue>;
-  "commerce.capacity.release": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
-  } & Record<string, JsonValue>;
+  "commerce.capacity.release": { id: string; released: boolean } & Record<
+    string,
+    JsonValue
+  >;
   "commerce.entitlements.grant": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    holderId: string;
+    id: string;
+    orderId: string;
+    revision: number;
+    state: string;
+    subjectId: string;
+    usedCount: number;
   } & Record<string, JsonValue>;
   "commerce.entitlements.transition": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    holderId: string;
+    id: string;
+    orderId: string;
+    revision: number;
+    state: string;
+    subjectId: string;
+    usedCount: number;
   } & Record<string, JsonValue>;
   "commerce.rentals.create": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    depositCapturedMinor: number;
+    depositMinor: number;
+    id: string;
+    orderId: string;
+    resourceKey: string;
+    revision: number;
+    state: string;
   } & Record<string, JsonValue>;
   "commerce.rentals.transition": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    capacityReleased: boolean;
+    rental: JsonValue;
   } & Record<string, JsonValue>;
   "commerce.metering.record": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    acceptedAsNew: boolean;
+    externalEventId: string;
+    periodTotalUnits: number;
+    subscriptionId: string;
   } & Record<string, JsonValue>;
   "commerce.metering.rate": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    currency: string;
+    periodKey: string;
+    rated: JsonValue;
+    subscriptionId: string;
+    tariffVersion: string;
+    totalUnits: number;
   } & Record<string, JsonValue>;
   "commerce.splits.record": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    currency: string;
+    currencyScale: number;
+    grossMinor: number;
+    orderId: string;
+    refundedMinor: number;
+    releasedParties: Array<JsonValue>;
+    revision: number;
+    shares: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "commerce.splits.release": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    orderId: string;
+    partyId: string;
+    releasedMinor: number;
   } & Record<string, JsonValue>;
   "commerce.splits.refund": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    orderId: string;
+    parts: Array<JsonValue>;
+    refundMinor: number;
   } & Record<string, JsonValue>;
   "commerce.reconcile": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    nextActions: Array<JsonValue>;
+    openBalanceMinor: number;
+    openObligations: number;
+    settled: boolean;
   } & Record<string, JsonValue>;
   "commerce.tasks.plan": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    channel: string;
+    missingBindings: Array<JsonValue>;
+    profileId: string;
+    profileVersion: string;
+    tasks: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "commerce.tools.discover": {
-    id?: string;
-    items?: Array<JsonValue>;
-    ok?: boolean;
-    revision?: number;
-    status?: string;
+    query: string;
+    tools: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.project.resolve": {
     currentAdmission: { admitted: Array<string>; denied: Array<string> };
@@ -1994,6 +2030,7 @@ export interface OperationOutputs {
             >;
             capability: string;
             contractHash: string;
+            migrationDigests?: Record<string, string>;
             package?: {
               contractDigest: string | null;
               digest: string;

@@ -82,10 +82,33 @@ def facts_negative_controls(ops):
         lambda b:(b[first]['facts'].update(reversibility={'kind':'irreversible'}),b[first].update(requiresApproval=False))]
     assert all(rejects(c) for c in controls),'Operation facts gate accepted a broken registry'
 
+def check_task_contracts(ops):
+    """Refuse an untyped modular operation, including a catch-all object with no required fields."""
+    for op in ops:
+        if not op['name'].startswith('commerce.'):
+            continue
+        for direction in ('inputSchema', 'outputSchema'):
+            schema = op.get(direction) or {}
+            fields = schema.get('properties') or {}
+            required = schema.get('required') or []
+            if (schema.get('type') != 'object' or not fields
+                    or (direction == 'outputSchema' and not required)
+                    or any(key not in fields or 'type' not in fields[key] for key in required)):
+                raise ValueError(f"{op['name']}: missing concrete {direction}")
+
+
 def outputs():
     registry=json.loads(subprocess.check_output([str(ROOT/'target/debug/veyndo'),'--operation-contracts'],cwd=ROOT))
     ops=registry['operations'];assert len(ops)>100 and len({o['name'] for o in ops})==len(ops)
     check_facts(ops);facts_negative_controls(ops)
+    check_task_contracts(ops)
+    sample = next(o for o in ops if o['name'] == 'commerce.tasks.plan')
+    for invalid in [None, {'type':'object'}, {'type':'object','properties':{'id':{'type':'string'}}}]:
+        try:
+            check_task_contracts([{**sample, 'outputSchema':invalid}])
+        except ValueError:
+            continue
+        raise AssertionError('Accepted empty task result')
     declared_outputs={o['name']:o['outputSchema'] for o in ops if 'outputSchema' in o}
     out={};prefix='/** Generated native operation input contracts; do not edit. */\n'
     out['extensions/sdk/generated/operations.json']=json.dumps(registry,indent=2)+'\n'

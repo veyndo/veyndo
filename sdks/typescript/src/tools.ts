@@ -434,11 +434,9 @@ export interface MerchantProductsInput {
 
 /** Output of `merchant.products`. */
 export interface MerchantProductsOutput {
-  "categories"?: Array<JsonValue>;
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "products"?: Array<JsonValue>;
-  "revision"?: number;
+  "elements": Array<JsonValue>;
+  "hasMore": boolean;
+  "limit": number;
   [key: string]: unknown;
 }
 
@@ -626,11 +624,11 @@ export interface CatalogSearchInput {
 
 /** Output of `catalog.search`. */
 export interface CatalogSearchOutput {
-  "categories"?: Array<JsonValue>;
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "products"?: Array<JsonValue>;
-  "revision"?: number;
+  "currencyContext": JsonValue;
+  "elements": Array<JsonValue>;
+  "hasMore": boolean;
+  "limit": number;
+  "locale": string;
   [key: string]: unknown;
 }
 
@@ -792,11 +790,9 @@ export interface CommerceCapacityPoolSaveInput {
 
 /** Output of `commerce.capacity.pool.save`. */
 export interface CommerceCapacityPoolSaveOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "resourceKey": string;
+  "totalCapacity": number;
+  "unit": string;
   [key: string]: unknown;
 }
 
@@ -813,11 +809,12 @@ export interface CommerceCapacityReserveInput {
 
 /** Output of `commerce.capacity.reserve`. */
 export interface CommerceCapacityReserveOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "endsAt": number;
+  "id": string;
+  "quantity": number;
+  "resourceKey": string;
+  "startsAt": number;
+  "state": string;
   [key: string]: unknown;
 }
 
@@ -829,11 +826,8 @@ export interface CommerceCapacityReleaseInput {
 
 /** Output of `commerce.capacity.release`. */
 export interface CommerceCapacityReleaseOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "id": string;
+  "released": boolean;
   [key: string]: unknown;
 }
 
@@ -961,11 +955,10 @@ export interface CommerceMeteringRecordInput {
 
 /** Output of `commerce.metering.record`. */
 export interface CommerceMeteringRecordOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "acceptedAsNew": boolean;
+  "externalEventId": string;
+  "periodTotalUnits": number;
+  "subscriptionId": string;
   [key: string]: unknown;
 }
 
@@ -982,11 +975,12 @@ export interface CommerceMeteringRateInput {
 
 /** Output of `commerce.metering.rate`. */
 export interface CommerceMeteringRateOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "currency": string;
+  "periodKey": string;
+  "rated": JsonValue;
+  "subscriptionId": string;
+  "tariffVersion": string;
+  "totalUnits": number;
   [key: string]: unknown;
 }
 
@@ -1007,12 +1001,9 @@ export interface MerchantDeliverySplitInput {
 
 /** Output of `merchant.delivery.split`. */
 export interface MerchantDeliverySplitOutput {
-  "id"?: string;
-  "orderNumber"?: string;
-  "orders"?: Array<JsonValue>;
-  "receipts"?: Array<JsonValue>;
-  "revision"?: number;
-  "state"?: string;
+  "deliveries": Array<JsonValue>;
+  "id": string;
+  "revision": number;
   [key: string]: unknown;
 }
 
@@ -1277,9 +1268,9 @@ export interface CheckoutCompleteOutput {
   "approvalId"?: string;
   "approvalRequired"?: boolean;
   "cart"?: JsonValue;
-  "id"?: string;
+  "id": string;
   "obligations"?: Array<JsonValue>;
-  "orderNumber"?: string;
+  "orderNumber": string;
   "payment"?: JsonValue;
   "state"?: string;
   "status"?: string;
@@ -1770,6 +1761,119 @@ export interface MerchantOrderCompleteOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.offers.list`. */
+export interface CommerceOffersListInput {
+  "profileId": string;
+}
+
+/** Output of `commerce.offers.list`. */
+export interface CommerceOffersListOutput {
+  "offers": Array<JsonValue>;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.request`. */
+export interface CommerceOffersRequestInput {
+  "holds"?: { [key: string]: string };
+  "offerId": string;
+  "offerVersion": number;
+  "quantity": number;
+}
+
+/** Output of `commerce.offers.request`. */
+export interface CommerceOffersRequestOutput {
+  "digest": string;
+  "expiresAt": number;
+  "quoteId": string;
+  "terms": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.quotes.confirm`. */
+export interface CommerceQuotesConfirmInput {
+  "idempotencyKey": string;
+  "quoteId": string;
+}
+
+/** Output of `commerce.quotes.confirm`. */
+export interface CommerceQuotesConfirmOutput {
+  "agreementId": string;
+  "quoteDigest": string;
+  "quoteId": string;
+  "records": Array<JsonValue>;
+  "terms": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.quotes.receipt`. */
+export interface CommerceQuotesReceiptInput {
+  "idempotencyKey": string;
+  "quoteId": string;
+}
+
+/** Output of `commerce.quotes.receipt`. */
+export interface CommerceQuotesReceiptOutput {
+  "agreementId": string;
+  "quoteDigest": string;
+  "quoteId": string;
+  "records": Array<JsonValue>;
+  "terms": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.publish`. */
+export interface CommerceOffersPublishInput {
+  "compiledDigest": string;
+  "currency": string;
+  "lines": Array<JsonValue>;
+  "modelId": string;
+  "modelVersion": string;
+  "offerId": string;
+  "offerVersion": number;
+  "ttlSeconds": number;
+}
+
+/** Output of `commerce.offers.publish`. */
+export interface CommerceOffersPublishOutput {
+  "digest": string;
+  "offerId": string;
+  "offerVersion": number;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.quote`. */
+export interface CommerceOffersQuoteInput {
+  "holds"?: { [key: string]: string };
+  "offerId": string;
+  "offerVersion": number;
+  "quantity": number;
+}
+
+/** Output of `commerce.offers.quote`. */
+export interface CommerceOffersQuoteOutput {
+  "digest": string;
+  "expiresAt": number;
+  "quoteId": string;
+  "terms": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.quotes.accept`. */
+export interface CommerceQuotesAcceptInput {
+  "idempotencyKey": string;
+  "quoteId": string;
+}
+
+/** Output of `commerce.quotes.accept`. */
+export interface CommerceQuotesAcceptOutput {
+  "agreementId": string;
+  "quoteDigest": string;
+  "quoteId": string;
+  "records": Array<JsonValue>;
+  "terms": JsonValue;
+  [key: string]: unknown;
+}
+
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
   "definitions": Array<JsonValue>;
@@ -1780,11 +1884,10 @@ export interface CommerceModelsCompileInput {
 
 /** Output of `commerce.models.compile`. */
 export interface CommerceModelsCompileOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "digest": string;
+  "entries": JsonValue;
+  "rootId": string;
+  "rootVersion": string;
   [key: string]: unknown;
 }
 
@@ -1800,11 +1903,13 @@ export interface CommerceAgreementsBindInput {
 
 /** Output of `commerce.agreements.bind`. */
 export interface CommerceAgreementsBindOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "agreementId": string;
+  "compiledDigest": string;
+  "modelId": string;
+  "modelVersion": string;
+  "openObligations": number;
+  "revision": number;
+  "status": string;
   [key: string]: unknown;
 }
 
@@ -1817,11 +1922,13 @@ export interface CommerceAgreementsSettleInput {
 
 /** Output of `commerce.agreements.settle`. */
 export interface CommerceAgreementsSettleOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "agreementId": string;
+  "compiledDigest": string;
+  "modelId": string;
+  "modelVersion": string;
+  "openObligations": number;
+  "revision": number;
+  "status": string;
   [key: string]: unknown;
 }
 
@@ -1837,11 +1944,13 @@ export interface CommerceEntitlementsGrantInput {
 
 /** Output of `commerce.entitlements.grant`. */
 export interface CommerceEntitlementsGrantOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "holderId": string;
+  "id": string;
+  "orderId": string;
+  "revision": number;
+  "state": string;
+  "subjectId": string;
+  "usedCount": number;
   [key: string]: unknown;
 }
 
@@ -1855,11 +1964,13 @@ export interface CommerceEntitlementsTransitionInput {
 
 /** Output of `commerce.entitlements.transition`. */
 export interface CommerceEntitlementsTransitionOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "holderId": string;
+  "id": string;
+  "orderId": string;
+  "revision": number;
+  "state": string;
+  "subjectId": string;
+  "usedCount": number;
   [key: string]: unknown;
 }
 
@@ -1874,11 +1985,13 @@ export interface CommerceRentalsCreateInput {
 
 /** Output of `commerce.rentals.create`. */
 export interface CommerceRentalsCreateOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "depositCapturedMinor": number;
+  "depositMinor": number;
+  "id": string;
+  "orderId": string;
+  "resourceKey": string;
+  "revision": number;
+  "state": string;
   [key: string]: unknown;
 }
 
@@ -1892,11 +2005,8 @@ export interface CommerceRentalsTransitionInput {
 
 /** Output of `commerce.rentals.transition`. */
 export interface CommerceRentalsTransitionOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "capacityReleased": boolean;
+  "rental": JsonValue;
   [key: string]: unknown;
 }
 
@@ -1909,11 +2019,10 @@ export interface CommerceReconcileInput {
 
 /** Output of `commerce.reconcile`. */
 export interface CommerceReconcileOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "nextActions": Array<JsonValue>;
+  "openBalanceMinor": number;
+  "openObligations": number;
+  "settled": boolean;
   [key: string]: unknown;
 }
 
@@ -2066,11 +2175,14 @@ export interface CommerceSplitsRecordInput {
 
 /** Output of `commerce.splits.record`. */
 export interface CommerceSplitsRecordOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "currency": string;
+  "currencyScale": number;
+  "grossMinor": number;
+  "orderId": string;
+  "refundedMinor": number;
+  "releasedParties": Array<JsonValue>;
+  "revision": number;
+  "shares": Array<JsonValue>;
   [key: string]: unknown;
 }
 
@@ -2084,11 +2196,9 @@ export interface CommerceSplitsReleaseInput {
 
 /** Output of `commerce.splits.release`. */
 export interface CommerceSplitsReleaseOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "orderId": string;
+  "partyId": string;
+  "releasedMinor": number;
   [key: string]: unknown;
 }
 
@@ -2102,11 +2212,9 @@ export interface CommerceSplitsRefundInput {
 
 /** Output of `commerce.splits.refund`. */
 export interface CommerceSplitsRefundOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "orderId": string;
+  "parts": Array<JsonValue>;
+  "refundMinor": number;
   [key: string]: unknown;
 }
 
@@ -5336,26 +5444,28 @@ export interface CommerceTasksPlanInput {
 
 /** Output of `commerce.tasks.plan`. */
 export interface CommerceTasksPlanOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "channel": string;
+  "missingBindings": Array<JsonValue>;
+  "profileId": string;
+  "profileVersion": string;
+  "tasks": Array<JsonValue>;
   [key: string]: unknown;
 }
 
 /** Input of `commerce.tools.discover`. */
 export interface CommerceToolsDiscoverInput {
+  "channel"?: "agent" | "storefront" | "admin" | "embed";
+  "includeSchema"?: boolean;
+  "profileId"?: string;
   "q"?: string;
+  "state"?: string;
+  "taskId"?: string;
 }
 
 /** Output of `commerce.tools.discover`. */
 export interface CommerceToolsDiscoverOutput {
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "ok"?: boolean;
-  "revision"?: number;
-  "status"?: string;
+  "query": string;
+  "tools": Array<JsonValue>;
   [key: string]: unknown;
 }
 
@@ -5435,6 +5545,7 @@ export interface MerchantProjectResolveOutputResolutionLockProvidersValue {
   "bound": { [key: string]: "required" | "optional" | "host" | "projection" };
   "capability": string;
   "contractHash": string;
+  "migrationDigests"?: { [key: string]: string };
   "package"?: MerchantProjectResolveOutputResolutionLockProvidersValuePackage;
   "sourceHash": string;
   "version": string;
@@ -5599,6 +5710,13 @@ export interface ToolInputs {
   "merchant.order.context": MerchantOrderContextInput;
   "merchant.order.review": MerchantOrderReviewInput;
   "merchant.order.complete": MerchantOrderCompleteInput;
+  "commerce.offers.list": CommerceOffersListInput;
+  "commerce.offers.request": CommerceOffersRequestInput;
+  "commerce.quotes.confirm": CommerceQuotesConfirmInput;
+  "commerce.quotes.receipt": CommerceQuotesReceiptInput;
+  "commerce.offers.publish": CommerceOffersPublishInput;
+  "commerce.offers.quote": CommerceOffersQuoteInput;
+  "commerce.quotes.accept": CommerceQuotesAcceptInput;
   "commerce.models.compile": CommerceModelsCompileInput;
   "commerce.agreements.bind": CommerceAgreementsBindInput;
   "commerce.agreements.settle": CommerceAgreementsSettleInput;
@@ -5849,6 +5967,13 @@ export interface ToolOutputs {
   "merchant.order.context": MerchantOrderContextOutput;
   "merchant.order.review": MerchantOrderReviewOutput;
   "merchant.order.complete": MerchantOrderCompleteOutput;
+  "commerce.offers.list": CommerceOffersListOutput;
+  "commerce.offers.request": CommerceOffersRequestOutput;
+  "commerce.quotes.confirm": CommerceQuotesConfirmOutput;
+  "commerce.quotes.receipt": CommerceQuotesReceiptOutput;
+  "commerce.offers.publish": CommerceOffersPublishOutput;
+  "commerce.offers.quote": CommerceOffersQuoteOutput;
+  "commerce.quotes.accept": CommerceQuotesAcceptOutput;
   "commerce.models.compile": CommerceModelsCompileOutput;
   "commerce.agreements.bind": CommerceAgreementsBindOutput;
   "commerce.agreements.settle": CommerceAgreementsSettleOutput;
@@ -6101,6 +6226,13 @@ export const toolCatalog = {
   "merchant.order.context": { component: "orders", readOnly: false, description: "Read configured manual order context" },
   "merchant.order.review": { component: "orders", readOnly: false, description: "Prepare an actor-private authoritative native order quote" },
   "merchant.order.complete": { component: "orders", readOnly: false, description: "Explicit idempotent admin order checkout bound to reviewed revision and exact total" },
+  "commerce.offers.list": { component: "orders", readOnly: true, description: "List the published offers for a business model" },
+  "commerce.offers.request": { component: "orders", readOnly: false, description: "Price a published offer for the direct buyer" },
+  "commerce.quotes.confirm": { component: "orders", readOnly: false, description: "Accept the direct buyer's quote using a stable idempotency key" },
+  "commerce.quotes.receipt": { component: "orders", readOnly: true, description: "Recover the direct buyer's previous quote acceptance receipt" },
+  "commerce.offers.publish": { component: "orders", readOnly: false, description: "Publish immutable external resource terms against an exact model lock" },
+  "commerce.offers.quote": { component: "orders", readOnly: false, description: "Price an immutable offer and check availability for this principal" },
+  "commerce.quotes.accept": { component: "orders", readOnly: false, description: "Accept this principal's unexpired quote once, reserving exact commitments" },
   "commerce.models.compile": { component: "orders", readOnly: false, description: "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL" },
   "commerce.agreements.bind": { component: "orders", readOnly: false, description: "Bind an immutable version-pinned commercial agreement in PostgreSQL" },
   "commerce.agreements.settle": { component: "orders", readOnly: false, description: "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS" },

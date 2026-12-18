@@ -104,6 +104,36 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/design/preview/{revision}` · permission `channels.manage`
+    pub async fn get_merchant_commerce_design_preview_by_revision(
+        &self,
+        revision: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/design/preview/{revision}",
+                &[("revision", revision)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/design/review/{revision}` · permission `channels.manage`
+    pub async fn get_merchant_commerce_design_review_by_revision(
+        &self,
+        revision: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/design/review/{revision}",
+                &[("revision", revision)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/exports` · permission `read`
     pub async fn get_merchant_exports(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -171,6 +201,21 @@ impl StudioApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/runtime/outbox/quarantine", &[], options)
+            .await
+    }
+    /// `GET /store-api/commerce/experience/{profile}`
+    pub async fn get_store_commerce_experience_by_profile(
+        &self,
+        profile: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/experience/{profile}",
+                &[("profile", profile)],
+                options,
+            )
             .await
     }
     /// `GET /api/studio/work` · permission `read`
@@ -288,6 +333,76 @@ impl StudioApi<'_> {
                 Method::POST,
                 "/api/merchant/catalog-imports/{id}/validate",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/approve` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_approve(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/approve",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/plan` · permission `settings.read`
+    pub async fn post_merchant_commerce_design_plan(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/plan",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/preview` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_preview(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/preview",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/publish` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_publish(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/publish",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/rollback` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_rollback(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/rollback",
+                &[],
                 options,
             )
             .await

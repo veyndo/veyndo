@@ -115,20 +115,12 @@ export interface Inputs18 {
     ruleId: string;
   };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
-  "commerce.models.compile": {
-    definitions: Array<JsonValue>;
-    rootId: string;
-    versionReq?: string;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.bind": {
-    agreementId?: string;
-    compiledDigest: string;
-    modelId: string;
-    modelVersion: string;
-    openObligations: number;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.settle": {
-    agreementId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
+  "commerce.offers.list": { profileId: string };
+  "commerce.offers.request": {
+    holds?: Record<string, string>;
+    offerId: string;
+    offerVersion: number;
+    quantity: number;
+  };
+  "commerce.quotes.confirm": { idempotencyKey: string; quoteId: string };
 }

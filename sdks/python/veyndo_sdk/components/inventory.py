@@ -18,6 +18,16 @@ class InventoryApi:
         """`GET /api/merchant/commerce/capacity/{resourceKey}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/capacity/{resourceKey}", {"resourceKey": resource_key}, body=body, query=query, headers=headers)
 
+    def get_store_commerce_capacity(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/capacity`."""
+        return self._transport.request("GET", "/store-api/commerce/capacity", {}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_capacity_by_resource_key(self, resource_key: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/capacity/{resourceKey}`."""
+        return self._transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", {"resourceKey": resource_key}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_capacity_pools(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/capacity/pools`. Permission `settings.write`."""
@@ -42,3 +52,8 @@ class InventoryApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/supply/proposal`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/supply/proposal", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_capacity_reserve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/capacity/reserve`."""
+        return self._transport.request("POST", "/store-api/commerce/capacity/reserve", {}, body=body, query=query, headers=headers)

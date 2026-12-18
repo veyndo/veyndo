@@ -12,6 +12,14 @@ export class InventoryApi {
   getMerchantCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/capacity/{resourceKey}", params, options);
   }
+  /** `GET /store-api/commerce/capacity` */
+  getStoreCommerceCapacity(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/capacity", {}, options);
+  }
+  /** `GET /store-api/commerce/capacity/{resourceKey}` */
+  getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", params, options);
+  }
   /** `POST /api/merchant/commerce/capacity/pools` · permission `settings.write` */
   postMerchantCommerceCapacityPools(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/capacity/pools", {}, options);
@@ -31,5 +39,9 @@ export class InventoryApi {
   /** `POST /api/merchant/supply/proposal` · permission `settings.read` */
   postMerchantSupplyProposal(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/supply/proposal", {}, options);
+  }
+  /** `POST /store-api/commerce/capacity/reserve` */
+  postStoreCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/capacity/reserve", {}, options);
   }
 }

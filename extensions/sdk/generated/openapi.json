@@ -17264,6 +17264,437 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "commerce.offers.list"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "profileId": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "profileId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.request"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "holds": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "offerId": {
+                                "type": "string"
+                              },
+                              "offerVersion": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "quantity": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "offerId",
+                              "offerVersion",
+                              "quantity"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.quotes.confirm"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "idempotencyKey": {
+                                "maxLength": 128,
+                                "minLength": 8,
+                                "type": "string"
+                              },
+                              "quoteId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "quoteId",
+                              "idempotencyKey"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.quotes.receipt"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "idempotencyKey": {
+                                "maxLength": 128,
+                                "minLength": 8,
+                                "type": "string"
+                              },
+                              "quoteId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "quoteId",
+                              "idempotencyKey"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.publish"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "compiledDigest": {
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "items": {
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "modelId": {
+                                "type": "string"
+                              },
+                              "modelVersion": {
+                                "type": "string"
+                              },
+                              "offerId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "offerVersion": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "ttlSeconds": {
+                                "maximum": 86400,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "offerId",
+                              "offerVersion",
+                              "modelId",
+                              "modelVersion",
+                              "compiledDigest",
+                              "currency",
+                              "ttlSeconds",
+                              "lines"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.quote"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "holds": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "offerId": {
+                                "type": "string"
+                              },
+                              "offerVersion": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "quantity": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "offerId",
+                              "offerVersion",
+                              "quantity"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.quotes.accept"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "idempotencyKey": {
+                                "maxLength": 128,
+                                "minLength": 8,
+                                "type": "string"
+                              },
+                              "quoteId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "quoteId",
+                              "idempotencyKey"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "commerce.models.compile"
                           },
                           "arguments": {
@@ -18299,7 +18730,32 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "channel": {
+                                "enum": [
+                                  "agent",
+                                  "storefront",
+                                  "admin",
+                                  "embed"
+                                ],
+                                "type": "string"
+                              },
+                              "includeSchema": {
+                                "type": "boolean"
+                              },
+                              "profileId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
                               "q": {
+                                "maxLength": 256,
+                                "type": "string"
+                              },
+                              "state": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "taskId": {
+                                "minLength": 1,
                                 "type": "string"
                               }
                             },
@@ -19249,23 +19705,21 @@
           },
           "merchant.products": {
             "properties": {
-              "categories": {
+              "elements": {
                 "type": "array"
               },
-              "id": {
-                "type": "string"
+              "hasMore": {
+                "type": "boolean"
               },
-              "items": {
-                "type": "array"
-              },
-              "products": {
-                "type": "array"
-              },
-              "revision": {
-                "minimum": 0,
+              "limit": {
                 "type": "integer"
               }
             },
+            "required": [
+              "elements",
+              "hasMore",
+              "limit"
+            ],
             "type": "object"
           },
           "merchant.product.create": {
@@ -19895,26 +20349,21 @@
           },
           "merchant.delivery.split": {
             "properties": {
+              "deliveries": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
-              "orderNumber": {
-                "type": "string"
-              },
-              "orders": {
-                "type": "array"
-              },
-              "receipts": {
-                "type": "array"
-              },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
-              },
-              "state": {
-                "type": "string"
               }
             },
+            "required": [
+              "deliveries",
+              "id",
+              "revision"
+            ],
             "type": "object"
           },
           "merchant.receipts": {
@@ -20187,23 +20636,29 @@
           },
           "catalog.search": {
             "properties": {
-              "categories": {
+              "currencyContext": {
+                "type": "object"
+              },
+              "elements": {
                 "type": "array"
               },
-              "id": {
-                "type": "string"
+              "hasMore": {
+                "type": "boolean"
               },
-              "items": {
-                "type": "array"
-              },
-              "products": {
-                "type": "array"
-              },
-              "revision": {
-                "minimum": 0,
+              "limit": {
                 "type": "integer"
+              },
+              "locale": {
+                "type": "string"
               }
             },
+            "required": [
+              "currencyContext",
+              "elements",
+              "hasMore",
+              "limit",
+              "locale"
+            ],
             "type": "object"
           },
           "catalog.detail": {
@@ -20948,6 +21403,10 @@
                 "type": "string"
               }
             },
+            "required": [
+              "id",
+              "orderNumber"
+            ],
             "type": "object"
           },
           "merchant.plan": {
@@ -23976,109 +24435,304 @@
             ],
             "type": "object"
           },
-          "commerce.models.compile": {
+          "commerce.offers.list": {
             "properties": {
-              "id": {
+              "offers": {
+                "type": "array"
+              }
+            },
+            "required": [
+              "offers"
+            ],
+            "type": "object"
+          },
+          "commerce.offers.request": {
+            "properties": {
+              "digest": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "expiresAt": {
                 "type": "integer"
               },
-              "status": {
+              "quoteId": {
+                "type": "string"
+              },
+              "terms": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "digest",
+              "expiresAt",
+              "quoteId",
+              "terms"
+            ],
+            "type": "object"
+          },
+          "commerce.quotes.confirm": {
+            "properties": {
+              "agreementId": {
+                "type": "string"
+              },
+              "quoteDigest": {
+                "type": "string"
+              },
+              "quoteId": {
+                "type": "string"
+              },
+              "records": {
+                "type": "array"
+              },
+              "terms": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "agreementId",
+              "quoteDigest",
+              "quoteId",
+              "records",
+              "terms"
+            ],
+            "type": "object"
+          },
+          "commerce.quotes.receipt": {
+            "properties": {
+              "agreementId": {
+                "type": "string"
+              },
+              "quoteDigest": {
+                "type": "string"
+              },
+              "quoteId": {
+                "type": "string"
+              },
+              "records": {
+                "type": "array"
+              },
+              "terms": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "agreementId",
+              "quoteDigest",
+              "quoteId",
+              "records",
+              "terms"
+            ],
+            "type": "object"
+          },
+          "commerce.offers.publish": {
+            "properties": {
+              "digest": {
+                "type": "string"
+              },
+              "offerId": {
+                "type": "string"
+              },
+              "offerVersion": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "digest",
+              "offerId",
+              "offerVersion"
+            ],
+            "type": "object"
+          },
+          "commerce.offers.quote": {
+            "properties": {
+              "digest": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "integer"
+              },
+              "quoteId": {
+                "type": "string"
+              },
+              "terms": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "digest",
+              "expiresAt",
+              "quoteId",
+              "terms"
+            ],
+            "type": "object"
+          },
+          "commerce.quotes.accept": {
+            "properties": {
+              "agreementId": {
+                "type": "string"
+              },
+              "quoteDigest": {
+                "type": "string"
+              },
+              "quoteId": {
+                "type": "string"
+              },
+              "records": {
+                "type": "array"
+              },
+              "terms": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "agreementId",
+              "quoteDigest",
+              "quoteId",
+              "records",
+              "terms"
+            ],
+            "type": "object"
+          },
+          "commerce.models.compile": {
+            "properties": {
+              "digest": {
+                "type": "string"
+              },
+              "entries": {
+                "type": "object"
+              },
+              "rootId": {
+                "type": "string"
+              },
+              "rootVersion": {
                 "type": "string"
               }
             },
+            "required": [
+              "digest",
+              "entries",
+              "rootId",
+              "rootVersion"
+            ],
             "type": "object"
           },
           "commerce.agreements.bind": {
             "properties": {
-              "id": {
+              "agreementId": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
+              "compiledDigest": {
+                "type": "string"
               },
-              "ok": {
-                "type": "boolean"
+              "modelId": {
+                "type": "string"
+              },
+              "modelVersion": {
+                "type": "string"
+              },
+              "openObligations": {
+                "type": "integer"
               },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
               },
               "status": {
                 "type": "string"
               }
             },
+            "required": [
+              "agreementId",
+              "compiledDigest",
+              "modelId",
+              "modelVersion",
+              "openObligations",
+              "revision",
+              "status"
+            ],
             "type": "object"
           },
           "commerce.agreements.settle": {
             "properties": {
-              "id": {
+              "agreementId": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
+              "compiledDigest": {
+                "type": "string"
               },
-              "ok": {
-                "type": "boolean"
+              "modelId": {
+                "type": "string"
+              },
+              "modelVersion": {
+                "type": "string"
+              },
+              "openObligations": {
+                "type": "integer"
               },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
               },
               "status": {
                 "type": "string"
               }
             },
+            "required": [
+              "agreementId",
+              "compiledDigest",
+              "modelId",
+              "modelVersion",
+              "openObligations",
+              "revision",
+              "status"
+            ],
             "type": "object"
           },
           "commerce.capacity.pool.save": {
             "properties": {
-              "id": {
+              "resourceKey": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "totalCapacity": {
                 "type": "integer"
               },
-              "status": {
+              "unit": {
                 "type": "string"
               }
             },
+            "required": [
+              "resourceKey",
+              "totalCapacity",
+              "unit"
+            ],
             "type": "object"
           },
           "commerce.capacity.reserve": {
             "properties": {
+              "endsAt": {
+                "type": "integer"
+              },
               "id": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "quantity": {
                 "type": "integer"
               },
-              "status": {
+              "resourceKey": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "integer"
+              },
+              "state": {
                 "type": "string"
               }
             },
+            "required": [
+              "endsAt",
+              "id",
+              "quantity",
+              "resourceKey",
+              "startsAt",
+              "state"
+            ],
             "type": "object"
           },
           "commerce.capacity.release": {
@@ -24086,272 +24740,330 @@
               "id": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
+              "released": {
                 "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "type": "string"
               }
             },
+            "required": [
+              "id",
+              "released"
+            ],
             "type": "object"
           },
           "commerce.entitlements.grant": {
             "properties": {
+              "holderId": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
+              "orderId": {
+                "type": "string"
               },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
               },
-              "status": {
+              "state": {
                 "type": "string"
+              },
+              "subjectId": {
+                "type": "string"
+              },
+              "usedCount": {
+                "type": "integer"
               }
             },
+            "required": [
+              "holderId",
+              "id",
+              "orderId",
+              "revision",
+              "state",
+              "subjectId",
+              "usedCount"
+            ],
             "type": "object"
           },
           "commerce.entitlements.transition": {
             "properties": {
+              "holderId": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
+              "orderId": {
+                "type": "string"
               },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
               },
-              "status": {
+              "state": {
                 "type": "string"
+              },
+              "subjectId": {
+                "type": "string"
+              },
+              "usedCount": {
+                "type": "integer"
               }
             },
+            "required": [
+              "holderId",
+              "id",
+              "orderId",
+              "revision",
+              "state",
+              "subjectId",
+              "usedCount"
+            ],
             "type": "object"
           },
           "commerce.rentals.create": {
             "properties": {
+              "depositCapturedMinor": {
+                "type": "integer"
+              },
+              "depositMinor": {
+                "type": "integer"
+              },
               "id": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
+              "orderId": {
+                "type": "string"
               },
-              "ok": {
-                "type": "boolean"
+              "resourceKey": {
+                "type": "string"
               },
               "revision": {
-                "minimum": 0,
                 "type": "integer"
               },
-              "status": {
+              "state": {
                 "type": "string"
               }
             },
+            "required": [
+              "depositCapturedMinor",
+              "depositMinor",
+              "id",
+              "orderId",
+              "resourceKey",
+              "revision",
+              "state"
+            ],
             "type": "object"
           },
           "commerce.rentals.transition": {
             "properties": {
-              "id": {
-                "type": "string"
-              },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
+              "capacityReleased": {
                 "type": "boolean"
               },
-              "revision": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "type": "string"
+              "rental": {
+                "type": "object"
               }
             },
+            "required": [
+              "capacityReleased",
+              "rental"
+            ],
             "type": "object"
           },
           "commerce.metering.record": {
             "properties": {
-              "id": {
-                "type": "string"
-              },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
+              "acceptedAsNew": {
                 "type": "boolean"
               },
-              "revision": {
-                "minimum": 0,
+              "externalEventId": {
+                "type": "string"
+              },
+              "periodTotalUnits": {
                 "type": "integer"
               },
-              "status": {
+              "subscriptionId": {
                 "type": "string"
               }
             },
+            "required": [
+              "acceptedAsNew",
+              "externalEventId",
+              "periodTotalUnits",
+              "subscriptionId"
+            ],
             "type": "object"
           },
           "commerce.metering.rate": {
             "properties": {
-              "id": {
+              "currency": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
+              "periodKey": {
+                "type": "string"
               },
-              "ok": {
-                "type": "boolean"
+              "rated": {
+                "type": "object"
               },
-              "revision": {
-                "minimum": 0,
+              "subscriptionId": {
+                "type": "string"
+              },
+              "tariffVersion": {
+                "type": "string"
+              },
+              "totalUnits": {
                 "type": "integer"
-              },
-              "status": {
-                "type": "string"
               }
             },
+            "required": [
+              "currency",
+              "periodKey",
+              "rated",
+              "subscriptionId",
+              "tariffVersion",
+              "totalUnits"
+            ],
             "type": "object"
           },
           "commerce.splits.record": {
             "properties": {
-              "id": {
+              "currency": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "currencyScale": {
                 "type": "integer"
               },
-              "status": {
+              "grossMinor": {
+                "type": "integer"
+              },
+              "orderId": {
                 "type": "string"
+              },
+              "refundedMinor": {
+                "type": "integer"
+              },
+              "releasedParties": {
+                "type": "array"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "shares": {
+                "type": "array"
               }
             },
+            "required": [
+              "currency",
+              "currencyScale",
+              "grossMinor",
+              "orderId",
+              "refundedMinor",
+              "releasedParties",
+              "revision",
+              "shares"
+            ],
             "type": "object"
           },
           "commerce.splits.release": {
             "properties": {
-              "id": {
+              "orderId": {
                 "type": "string"
               },
-              "items": {
-                "type": "array"
+              "partyId": {
+                "type": "string"
               },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "releasedMinor": {
                 "type": "integer"
-              },
-              "status": {
-                "type": "string"
               }
             },
+            "required": [
+              "orderId",
+              "partyId",
+              "releasedMinor"
+            ],
             "type": "object"
           },
           "commerce.splits.refund": {
             "properties": {
-              "id": {
+              "orderId": {
                 "type": "string"
               },
-              "items": {
+              "parts": {
                 "type": "array"
               },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "refundMinor": {
                 "type": "integer"
-              },
-              "status": {
-                "type": "string"
               }
             },
+            "required": [
+              "orderId",
+              "parts",
+              "refundMinor"
+            ],
             "type": "object"
           },
           "commerce.reconcile": {
             "properties": {
-              "id": {
-                "type": "string"
-              },
-              "items": {
+              "nextActions": {
                 "type": "array"
               },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
+              "openBalanceMinor": {
                 "type": "integer"
               },
-              "status": {
-                "type": "string"
+              "openObligations": {
+                "type": "integer"
+              },
+              "settled": {
+                "type": "boolean"
               }
             },
+            "required": [
+              "nextActions",
+              "openBalanceMinor",
+              "openObligations",
+              "settled"
+            ],
             "type": "object"
           },
           "commerce.tasks.plan": {
             "properties": {
-              "id": {
+              "channel": {
                 "type": "string"
               },
-              "items": {
+              "missingBindings": {
                 "type": "array"
               },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
+              "profileId": {
                 "type": "string"
+              },
+              "profileVersion": {
+                "type": "string"
+              },
+              "tasks": {
+                "type": "array"
               }
             },
+            "required": [
+              "channel",
+              "missingBindings",
+              "profileId",
+              "profileVersion",
+              "tasks"
+            ],
             "type": "object"
           },
           "commerce.tools.discover": {
             "properties": {
-              "id": {
+              "query": {
                 "type": "string"
               },
-              "items": {
+              "tools": {
                 "type": "array"
-              },
-              "ok": {
-                "type": "boolean"
-              },
-              "revision": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "type": "string"
               }
             },
+            "required": [
+              "query",
+              "tools"
+            ],
             "type": "object"
           },
           "merchant.project.resolve": {
@@ -24526,6 +25238,14 @@
                               "maxLength": 64,
                               "minLength": 64,
                               "type": "string"
+                            },
+                            "migrationDigests": {
+                              "additionalProperties": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              },
+                              "type": "object"
                             },
                             "package": {
                               "additionalProperties": false,

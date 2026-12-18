@@ -2,6 +2,40 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "commerce.quotes.receipt": { idempotencyKey: string; quoteId: string };
+  "commerce.offers.publish": {
+    compiledDigest: string;
+    currency: string;
+    lines: Array<JsonValue>;
+    modelId: string;
+    modelVersion: string;
+    offerId: string;
+    offerVersion: number;
+    ttlSeconds: number;
+  };
+  "commerce.offers.quote": {
+    holds?: Record<string, string>;
+    offerId: string;
+    offerVersion: number;
+    quantity: number;
+  };
+  "commerce.quotes.accept": { idempotencyKey: string; quoteId: string };
+  "commerce.models.compile": {
+    definitions: Array<JsonValue>;
+    rootId: string;
+    versionReq?: string;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
+    agreementId: string;
+    revision: number;
+  } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {
     resourceKey: string;
     totalCapacity: number;
@@ -26,47 +60,6 @@ export interface Inputs19 {
   "commerce.entitlements.transition": {
     action: string;
     id: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    orderId: string;
-    resourceKey: string;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.transition": {
-    action: string;
-    id: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.metering.record": {
-    externalEventId: string;
-    meterUnit: string;
-    periodKey: string;
-    quantity: number;
-    source: string;
-    subscriptionId: string;
-  } & Record<string, JsonValue>;
-  "commerce.metering.rate": {
-    currency: string;
-    meterUnit: string;
-    periodKey: string;
-    subscriptionId: string;
-    tariff: JsonValue;
-    tariffVersion: string;
-  } & Record<string, JsonValue>;
-  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
-    string,
-    JsonValue
-  >;
-  "commerce.splits.release": {
-    orderId: string;
-    partyId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.splits.refund": {
-    orderId: string;
-    refundMinor: number;
     revision: number;
   } & Record<string, JsonValue>;
 }
