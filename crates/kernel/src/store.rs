@@ -1716,7 +1716,18 @@ impl PgKernelStore {
                    account_kind AS "account_kind!", unit AS "unit!",
                    balance_minor AS "balance_minor!", revision AS "revision!"
             FROM public.kernel_ledger_accounts
-            WHERE tenant = $1 AND ($2::text IS NULL OR agreement_id = $2)
+            WHERE tenant = $1
+              AND (
+                $2::text IS NULL
+                OR agreement_id = $2
+                OR id IN (
+                    SELECT DISTINCT e.account_id
+                    FROM public.kernel_ledger_entries e
+                    JOIN public.kernel_ledger_transactions t
+                      ON t.tenant = e.tenant AND t.id = e.transaction_id
+                    WHERE t.tenant = $1 AND t.agreement_id = $2
+                )
+              )
             ORDER BY id
             "#,
             tenant,

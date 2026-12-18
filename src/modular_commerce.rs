@@ -1476,6 +1476,10 @@ const DEFAULT_USERLAND_BLUEPRINT: &str = include_str!("../profiles/dtc-retail/bl
 
 fn compile_userland_blueprint_lock(raw: &str) -> Result<KernelModelLock> {
     let bp: AlgebraicBlueprint = serde_json::from_str(raw).map_err(|e| bad(e.to_string()))?;
+    compile_blueprint_obj(bp)
+}
+
+fn compile_blueprint_obj(bp: AlgebraicBlueprint) -> Result<KernelModelLock> {
     let lock_digest = canonical_sha256(&bp.required_capabilities).map_err(bad)?;
     let project_lock = KernelProjectLock {
         project_id: format!("userland:{}", bp.model_id),
@@ -1486,6 +1490,60 @@ fn compile_userland_blueprint_lock(raw: &str) -> Result<KernelModelLock> {
     let model_id = bp.model_id.clone();
     let version = bp.version.clone();
     compile_algebraic_model(&model_id, &version, &[bp], &project_lock).map_err(|e| bad(e.0))
+}
+
+async fn resolve_checkout_model_lock(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    model_id: &str,
+) -> Result<KernelModelLock> {
+    let clean_id = model_id.split('@').next().unwrap_or(model_id);
+    if let Ok(defs) = order_store::list_model_definitions(&mut *tx, tenant).await
+        && let Some(row) = defs
+            .into_iter()
+            .find(|r| r.model_id == clean_id || r.model_id == model_id)
+        && let Ok(bp) = serde_json::from_value::<AlgebraicBlueprint>(row.definition.clone())
+        && let Ok(lock) = compile_blueprint_obj(bp)
+    {
+        return Ok(lock);
+    }
+    if let Ok(bp) = serde_json::from_str::<AlgebraicBlueprint>(DEFAULT_USERLAND_BLUEPRINT)
+        && bp.model_id == clean_id
+    {
+        return compile_blueprint_obj(bp);
+    }
+    if let Ok(profile) = load_builtin_profile(clean_id) {
+        let caps: Vec<String> = profile.capabilities.iter().map(|c| c.id.clone()).collect();
+        let obligations: Vec<KernelObligationNode> = profile
+            .capabilities
+            .iter()
+            .enumerate()
+            .map(|(idx, cap)| KernelObligationNode {
+                node_key: format!("cap_{idx}_{}", cap.id.replace('.', "_")),
+                debtor_party: "merchant".into(),
+                creditor_party: "buyer".into(),
+                type_uri: format!("veyndo:capability:{}", cap.id),
+                payload: serde_json::json!({ "capability": cap.id }),
+                state: KernelObligationState::Ready,
+                trigger_kind: "manual".into(),
+            })
+            .collect();
+        let exports = obligations.last().map(|o| vec![o.node_key.clone()]).unwrap_or_default();
+        return compile_blueprint_obj(AlgebraicBlueprint {
+            model_id: profile.id,
+            version: profile.version,
+            required_capabilities: caps,
+            pinned_ports: BTreeMap::new(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            obligations,
+            edges: Vec::new(),
+            submodels: Vec::new(),
+            cross_edges: Vec::new(),
+            exports,
+        });
+    }
+    compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
 }
 
 fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
@@ -1552,7 +1610,7 @@ pub(crate) async fn bind_checkout_obligations(
     }
 
     // Ring-0 kernel commit via authoritative Quote + Agreement + DAG + conserved Ledger
-    let model_lock = compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)?;
+    let model_lock = resolve_checkout_model_lock(&mut *tx, tenant, &draft.model_id).await?;
     let idem_key = format!("checkout:order:{order_id}");
     let kernel_agreement = if let Some(existing) =
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, &idem_key)
@@ -1612,6 +1670,11 @@ pub(crate) async fn bind_checkout_obligations(
         };
         let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
         let quote_id = format!("quote:checkout:{order_id}");
+        let mut quote_ctx = BTreeMap::new();
+        quote_ctx.insert("modelId".to_string(), model_lock.id.clone());
+        quote_ctx.insert("cartId".to_string(), draft.cart_id.clone());
+        let item_count: i64 = draft.items.iter().map(|i| i.quantity).sum();
+        quote_ctx.insert("itemCount".to_string(), item_count.max(1).to_string());
         let quote = PgKernelStore::create_quote_in_conn(
             &mut *tx,
             tenant,
@@ -1628,7 +1691,7 @@ pub(crate) async fn bind_checkout_obligations(
                 tax_bps: 0,
                 currency: currency.clone(),
                 time_epoch_secs: 0,
-                context: BTreeMap::new(),
+                context: quote_ctx,
             },
             300,
         )

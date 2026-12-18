@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT id AS \"id!\", agreement_id, holder_ref AS \"holder_ref!\",\n                   account_kind AS \"account_kind!\", unit AS \"unit!\",\n                   balance_minor AS \"balance_minor!\", revision AS \"revision!\"\n            FROM public.kernel_ledger_accounts\n            WHERE tenant = $1 AND ($2::text IS NULL OR agreement_id = $2)\n            ORDER BY id\n            ",
+  "query": "\n            SELECT id AS \"id!\", agreement_id, holder_ref AS \"holder_ref!\",\n                   account_kind AS \"account_kind!\", unit AS \"unit!\",\n                   balance_minor AS \"balance_minor!\", revision AS \"revision!\"\n            FROM public.kernel_ledger_accounts\n            WHERE tenant = $1\n              AND (\n                $2::text IS NULL\n                OR agreement_id = $2\n                OR id IN (\n                    SELECT DISTINCT e.account_id\n                    FROM public.kernel_ledger_entries e\n                    JOIN public.kernel_ledger_transactions t\n                      ON t.tenant = e.tenant AND t.id = e.transaction_id\n                    WHERE t.tenant = $1 AND t.agreement_id = $2\n                )\n              )\n            ORDER BY id\n            ",
   "describe": {
     "columns": [
       {
@@ -97,5 +97,5 @@
       false
     ]
   },
-  "hash": "c49f34c4b7bd295da314ec420a2e0e31568a480587da40396153e4c91b1076fc"
+  "hash": "54913b95998e808f3ae37405dfa01b6a02d380c8c232559469a1577e0ff41d73"
 }

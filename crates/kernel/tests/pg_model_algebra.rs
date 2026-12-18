@@ -717,6 +717,8 @@ async fn dtc_retail_blueprint_e2e_partial_and_return() {
     let model_id = bp.model_id.clone();
     let version = bp.version.clone();
     let lock = compile_algebraic_model(&model_id, &version, &[bp], &pl).unwrap();
+    println!("PROJECT_LOCK_DIGEST dtc_retail={}", pl.lock_digest);
+    println!("MODEL_LOCK_DIGEST dtc_retail={}", lock.digest);
     store.publish_model_lock(&tenant, &lock).await.unwrap();
 
     store
@@ -923,6 +925,7 @@ async fn external_equipment_fleet_e2e_zero_shop() {
     };
     let pl = project_lock_for(&["cap.time_window", "cap.escrow", "cap.metering"]);
     let lock = compile_algebraic_model("external-fleet-lease", "1.0.0", &[bp], &pl).unwrap();
+    println!("MODEL_LOCK_DIGEST equipment_fleet={}", lock.digest);
     store.publish_model_lock(&tenant, &lock).await.unwrap();
 
     // Exclusive time-window resource (zero catalog/SKU/customer dependencies!)
@@ -1168,6 +1171,7 @@ async fn b2b_rfq_approval_close_once_e2e() {
         exports: vec!["postpaid_settlement".into()],
     };
     let lock = compile_algebraic_model("b2b-rfq-framework", "1.0.0", &[bp], &pl).unwrap();
+    println!("MODEL_LOCK_DIGEST b2b_rfq={}", lock.digest);
     store.publish_model_lock(&tenant, &lock).await.unwrap();
 
     let offer = OfferVersion {
@@ -1369,6 +1373,7 @@ async fn holdout_model_and_foreign_wasm_zero_patch_e2e() {
         exports: vec!["m2_release_payout".into()],
     };
     let lock = compile_algebraic_model("holdout-escrow-milestones", "1.0.0", &[bp], &pl).unwrap();
+    println!("MODEL_LOCK_DIGEST holdout={}", lock.digest);
     store.publish_model_lock(&tenant, &lock).await.unwrap();
     let offer = OfferVersion {
         tenant: tenant.clone(),

@@ -41,7 +41,7 @@ pub(crate) async fn load_projection_in_conn(
     let edges = PgKernelStore::list_obligation_edges_in_conn(&mut *conn, tenant, &agreement.id)
         .await
         .map_err(map_kernel_err)?;
-    let ledger_accounts = PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, None)
+    let ledger_accounts = PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, Some(&agreement.id))
         .await
         .map_err(map_kernel_err)?;
     let outbox_effects = PgKernelStore::list_outbox_effects_in_conn(&mut *conn, tenant, &agreement.id)

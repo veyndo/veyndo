@@ -26,7 +26,7 @@ TRIAGE_PATH = ROOT / "docs/evidence/architecture-v2/foreign-table-triage.json"
 
 
 def run_cmd(cmd, *, env=None, capture=False, check=True):
-    return subprocess.run(
+    res = subprocess.run(
         cmd,
         cwd=ROOT,
         env=env or os.environ.copy(),
@@ -34,6 +34,9 @@ def run_cmd(cmd, *, env=None, capture=False, check=True):
         capture_output=capture,
         check=check,
     )
+    if capture and res.stdout:
+        print(res.stdout, end="")
+    return res
 
 
 def strip_cfg_test_blocks(source: str) -> str:
@@ -319,9 +322,11 @@ def main():
 
     db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url)
     http_dtc_info = None
+    model_lock_digests = {}
+    project_lock_digest = None
     try:
         pg_env = {**os.environ, "KERNEL_TEST_DATABASE_URL": scratch_url, "DATABASE_URL": scratch_url}
-        run_cmd(
+        alg_res = run_cmd(
             [
                 "cargo",
                 "test",
@@ -336,7 +341,15 @@ def main():
                 "--nocapture",
             ],
             env=pg_env,
+            capture=True,
         )
+        for m_digest in re.finditer(r"MODEL_LOCK_DIGEST ([a-zA-Z0-9_]+)=([0-9a-f]{64})", alg_res.stdout):
+            model_lock_digests[m_digest.group(1)] = m_digest.group(2)
+        m_proj = re.search(r"PROJECT_LOCK_DIGEST dtc_retail=([0-9a-f]{64})", alg_res.stdout)
+        if m_proj:
+            project_lock_digest = m_proj.group(1)
+        assert len(model_lock_digests) == 4, f"Expected 4 deterministic ModelLock digests, got {model_lock_digests}"
+        assert project_lock_digest is not None, "Expected deterministic ProjectLock digest"
         print("PASS pg_model_algebra: digest sensitivity, A1 double-submodel+Wasm, A2 upgrade+restart, 4 orthogonal compositions")
 
         if not args.skip_http_dtc:
@@ -356,6 +369,8 @@ def main():
         "coreModelNameBranches": core_model_violations,
         "foreignReadsCategoryB": kept_reads,
         "foreignWrites": 0,
+        "projectLockDigest": project_lock_digest,
+        "modelLockDigests": model_lock_digests,
         "checks": {
             "parameter_and_unit_digest_sensitivity": "passed",
             "double_submodel_and_unknown_wasm_plugin": "passed (A1)",

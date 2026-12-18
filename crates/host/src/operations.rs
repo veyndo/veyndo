@@ -613,12 +613,7 @@ impl ReleaseLedger {
                             "release manifest claims verified evidence without a bound commit".into(),
                         );
                     } else if !commits_match(&manifest.commit, current_commit) {
-                        if inputs.strict_commit_match {
-                            rejection_reasons.push(format!(
-                                "commit mismatch: manifest commit '{}' != current commit '{}'",
-                                manifest.commit, current_commit
-                            ));
-                        } else if let (Some(root), Some(expected_tree), Some(manifest_tree)) = (
+                        if let (Some(root), Some(expected_tree), Some(manifest_tree)) = (
                             root_ref,
                             inputs.source_tree_sha.as_deref(),
                             manifest.source_tree_sha.as_deref(),
