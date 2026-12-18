@@ -74,6 +74,10 @@ def negative_controls(packages):
     variant('veyndo-apps')['targets'][0]['src_path'] = str(ROOT / 'components/pricing/src/domain/lib.rs')
     variant('veyndo-kernel')['targets'].append(
         {'kind': ['custom-build'], 'src_path': str(ROOT / 'crates/kernel/build.rs')})
+    host_script = next(t for t in variant('veyndo-host')['targets'] if 'custom-build' in t['kind'])
+    host_script['src_path'] = str(ROOT / 'crates/host/another.rs')
+    variant('veyndo-host')['targets'].append(
+        {'kind': ['custom-build'], 'src_path': str(ROOT / 'crates/host/build.rs')})
     variant('veyndo-pricing')['manifest_path'] = str(ROOT / 'crates/apps/Cargo.toml')
     unknown = copy.deepcopy(packages)
     unknown.append({'name': 'business-helper'})

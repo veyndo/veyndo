@@ -87,11 +87,11 @@
     "modular_commerce_surfaces_and_release"
   ],
   "providers": [
+    "outbox_subscribers",
     "testing/module_isolation",
     "testing/architecture_counterexamples",
     "testing/profile_lifecycles",
     "testing/recovery_and_release",
-    "outbox_subscribers",
     "services",
     "agentic_scenarios",
     "providers",

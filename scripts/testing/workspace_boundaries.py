@@ -1,4 +1,5 @@
 """Enforce reviewed Cargo owners and dependency capabilities, including aliases and unnamed helper crates."""
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -174,7 +175,8 @@ EXTERNAL = {
     'veyndo-shipping': {'serde', 'serde_json', 'sqlx', 'axum'},
     'veyndo-customers': {'serde', 'serde_json', 'sqlx', 'axum', 'reqwest'},
     'veyndo-marketing': {'serde', 'serde_json', 'sqlx', 'axum', 'reqwest'},
-    'veyndo-orders': {'serde', 'serde_json', 'sqlx', 'axum', 'chrono', 'reqwest', 'sha2', 'uuid', 'pdf-extract', 'image', 'base64', 'tokio'},
+    # Published quotes compare semantic versions, including an out-of-order import.
+    'veyndo-orders': {'serde', 'serde_json', 'semver', 'sqlx', 'axum', 'chrono', 'reqwest', 'sha2', 'uuid', 'pdf-extract', 'image', 'base64', 'tokio'},
     'veyndo-payments': {'serde', 'serde_json', 'sqlx', 'chrono', 'reqwest', 'hmac', 'sha2', 'axum', 'base64', 'ring'},
     'veyndo-b2b': {'serde', 'serde_json', 'sqlx', 'chrono'},
     'veyndo-pos': {'serde', 'serde_json', 'sqlx'},
@@ -225,7 +227,16 @@ def check(packages):
                 assert dep in ALLOWED[name] and Path(dependency['path']).resolve() == OWNERS[dep].resolve(), (name, 'Path dependency escapes its owner', dep)
             elif dep in ALLOWED[name]:
                 raise AssertionError((name, 'Domain dependency must use its reviewed local owner', dep))
-        assert not any('custom-build' in t['kind'] for t in package['targets']), (name, 'Unreviewed domain build script')
+        scripts = [Path(t['src_path']) for t in package['targets'] if 'custom-build' in t['kind']]
+        if name == 'veyndo-host':
+            # Only the deterministic packager for the profiles and task JSON directories.
+            # Its source is independently locked in proof/manifest.json as well.
+            assert scripts == [owner / 'build.rs'] and not scripts[0].is_symlink(), 'Unexpected host build target'
+            assert hashlib.sha256(scripts[0].read_bytes()).hexdigest() == (
+                '4a481968dfeab6ec347d265645d1a8c37a04ec8c776e135fc3ce224fe5875d74'
+            ), 'Review the host packaging script before changing its capabilities'
+        else:
+            assert not scripts, (name, 'Unreviewed domain build script')
 
 
 # The `veyndo` command-line client is its own Cargo workspace (its executable shares the server's
