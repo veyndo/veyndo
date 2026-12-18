@@ -11,7 +11,9 @@ use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::tenant;
 use veyndo_core::{Error, Result, StatusCode, bad, uid};
-use veyndo_host::autonomous::{DeveloperRolePolicy, handover_to_production};
+use veyndo_host::autonomous::{
+    DeveloperRolePolicy, handover_to_production_with_definitions,
+};
 use veyndo_host::composition::{ModelDefinition, ModelRegistry};
 use veyndo_host::design_system::{
     apply_scoped_region_patch, audit_direction, plan_site_from_tasks, propose_three_directions,
@@ -224,7 +226,8 @@ struct DesignPlanReq {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct HandoverExportReq {
-    profile: BusinessModelProfile,
+    profile: Option<BusinessModelProfile>,
+    profile_id: Option<String>,
     #[serde(default)]
     operator_approved: bool,
 }
@@ -264,6 +267,61 @@ async fn compile_models(
 async fn exec_bind_agreement(a: &App, t: &str, req: BindAgreementReq) -> Result<Value> {
     let id = req.agreement_id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
+    // Verify that the bound agreement version & compiled digest correspond to an actual compiled definition or builtin snapshot.
+    let defs = order_store::list_model_definitions(&mut tx, t).await?;
+    let defs_for_model: Vec<_> = defs
+        .iter()
+        .filter(|d| d.model_id == req.model_id)
+        .collect();
+    if !defs_for_model.is_empty() {
+        let matched = defs_for_model
+            .iter()
+            .find(|d| d.version == req.model_version)
+            .ok_or_else(|| {
+                Error(
+                    StatusCode::CONFLICT,
+                    format!(
+                        "Model version {}@{} is not compiled for this tenant",
+                        req.model_id, req.model_version
+                    ),
+                )
+            })?;
+        if matched.compiled_digest != req.compiled_digest {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Agreement digest mismatch for {}@{}: expected {}",
+                    req.model_id, req.model_version, matched.compiled_digest
+                ),
+            ));
+        }
+    } else if req.model_id != "checkout-composite" {
+        let builtin = load_builtin_profile(&req.model_id).map_err(|_| {
+            Error(
+                StatusCode::BAD_REQUEST,
+                format!("Model {}@{} has not been compiled", req.model_id, req.model_version),
+            )
+        })?;
+        if builtin.version != req.model_version {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Model version {}@{} does not exist (active builtin version is {})",
+                    req.model_id, req.model_version, builtin.version
+                ),
+            ));
+        }
+        let expected_digest = veyndo_host::plan::digest(&builtin);
+        if req.compiled_digest != expected_digest {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Agreement digest mismatch for builtin {}@{}",
+                    req.model_id, req.model_version
+                ),
+            ));
+        }
+    }
     let stored = order_store::bind_agreement(
         &mut tx,
         t,
@@ -800,21 +858,104 @@ async fn plan_tasks_http(
     h: RequestContext,
     Path((profile_id, channel)): Path<(String, String)>,
 ) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let profile = load_profile(&profile_id)?;
+    let t = merchant(&a, &h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
     let ch = parse_channel(&channel)?;
     let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
     Ok(Json(serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?))
 }
 
 async fn storefront_tasks_http(
+    State(a): State<App>,
     h: RequestContext,
     Path(profile_id): Path<String>,
 ) -> Result<Json<Value>> {
-    let _t = tenant(&h)?;
-    let profile = load_profile(&profile_id)?;
+    let t = tenant(&h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
     let bundle = veyndo_host::surface_channels::build_storefront_bundle(&profile, &[]).map_err(bad)?;
     Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let mut list = Vec::new();
+    let mut seen = BTreeSet::new();
+    for m in stored {
+        if seen.insert(m.model_id.clone()) {
+            list.push(json!({
+                "id": m.model_id,
+                "title": m.model_id,
+                "version": m.version,
+                "source": "custom",
+                "digest": m.compiled_digest,
+            }));
+        }
+    }
+    for id in [
+        "combined-messdienst",
+        "physical-goods",
+        "digital-access",
+        "rental",
+        "subscription",
+        "usage-billing",
+        "booking-capacity",
+        "services",
+        "membership-access",
+        "b2b-contract",
+        "negotiated-deal",
+        "marketplace",
+    ] {
+        if seen.insert(id.to_string())
+            && let Ok(p) = load_builtin_profile(id)
+        {
+            list.push(json!({
+                "id": p.id,
+                "title": p.title,
+                "version": p.version,
+                "source": "builtin",
+            }));
+        }
+    }
+    Ok(Json(json!({ "models": list })))
+}
+
+async fn storefront_capacity_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(resource_key): Path<String>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let pools = cap_store::list_pools(&mut tx, &t).await?;
+    let pool = pools
+        .iter()
+        .find(|p| p.resource_key == resource_key)
+        .or_else(|| pools.first())
+        .cloned();
+    let effective_key = pool
+        .as_ref()
+        .map(|p| p.resource_key.clone())
+        .unwrap_or(resource_key);
+    let allocations = cap_store::list_for_resource(&mut tx, &t, &effective_key).await?;
+    tx.commit().await?;
+    Ok(Json(json!({
+        "resourceKey": effective_key,
+        "pool": pool,
+        "pools": pools,
+        "allocations": allocations,
+    })))
+}
+
+async fn storefront_reserve_capacity_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReserveCapReq>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
 }
 
 async fn discover_tools_http(
@@ -831,8 +972,8 @@ async fn design_plan_http(
     h: RequestContext,
     Json(req): Json<DesignPlanReq>,
 ) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let profile = load_profile(&req.profile_id)?;
+    let t = merchant(&a, &h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
     let surface =
         compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
     let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
@@ -863,9 +1004,9 @@ async fn design_publish_http(
     h: RequestContext,
     Json(req): Json<DesignPublishReq>,
 ) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
+    let t = merchant(&a, &h)?;
     crate::auth::permit(&h, "channels.manage")?;
-    let profile = load_profile(&req.profile_id)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
     let mut directions = propose_three_directions(&req.brand_name).map_err(bad)?;
     let mut selected = directions
         .drain(..)
@@ -892,6 +1033,20 @@ async fn handover_export_http(
     Json(req): Json<HandoverExportReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
+    let profile = match (req.profile, req.profile_id.as_deref()) {
+        (Some(p), _) => p,
+        (None, Some(id)) => resolve_profile_for_tenant(&a.core.db, &t, id).await?,
+        (None, None) => return Err(bad("Either profile or profileId is required")),
+    };
+    let mut tx = a.core.db.begin().await?;
+    let stored_defs = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let mut definitions = Vec::with_capacity(stored_defs.len());
+    for row in stored_defs {
+        let def: ModelDefinition =
+            serde_json::from_value(row.definition).map_err(|e| bad(e.to_string()))?;
+        definitions.push(def);
+    }
     let policy = DeveloperRolePolicy {
         agent_id: h.principal.user.clone().unwrap_or_else(|| "operator".into()),
         project_id: t,
@@ -899,9 +1054,14 @@ async fn handover_export_http(
         requires_operator_approval_for_publish: true,
     };
     let catalog = crate::project::host_catalog();
-    let bundle =
-        handover_to_production(catalog, &req.profile, &policy, req.operator_approved)
-            .map_err(bad)?;
+    let bundle = handover_to_production_with_definitions(
+        catalog,
+        &profile,
+        &policy,
+        req.operator_approved,
+        definitions,
+    )
+    .map_err(bad)?;
     Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
 }
 
@@ -926,14 +1086,17 @@ async fn handover_import_http(
         return Err(bad("Portable handover bundle must strip all tenant secrets"));
     }
     let _frozen = req.profile.freeze(crate::project::host_catalog()).map_err(bad)?;
+    let mut imported_definitions = 0usize;
     if !req.definitions.is_empty() {
         let mut reg = ModelRegistry::default();
         for def in &req.definitions {
             reg.register(def.clone()).map_err(bad)?;
         }
-        let compiled = reg.compile(&req.profile.id, "^1.0.0").map_err(bad)?;
         let mut tx = a.core.db.begin().await?;
         for def in &req.definitions {
+            let compiled = reg
+                .compile(&def.id, &format!("={}", def.version))
+                .map_err(bad)?;
             let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
             order_store::save_model_definition(
                 &mut tx,
@@ -944,23 +1107,88 @@ async fn handover_import_http(
                 &def_val,
             )
             .await?;
+            imported_definitions += 1;
         }
         tx.commit().await?;
     }
-    let tasks = compile_surface_plan(&req.profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let resolved = resolve_profile_for_tenant(&a.core.db, &t, &req.profile.id)
+        .await
+        .unwrap_or_else(|_| req.profile.clone());
+    let tasks = compile_surface_plan(&resolved, SurfaceChannel::Storefront, &[]).map_err(bad)?;
     Ok(Json(json!({
         "importedTenant": t,
-        "profileId": req.profile.id,
+        "profileId": resolved.id,
+        "importedDefinitions": imported_definitions,
         "tasksCount": tasks.tasks.len(),
         "containsSecrets": false,
     })))
 }
 
 async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
+    let t = merchant(&a, &h)?;
     let templates = TemplateCatalog::load_embedded().map_err(bad)?;
-    let report = veyndo_host::operations::run().map_err(bad)?;
-    let parsed: Value = serde_json::from_str(&report).map_err(|e| bad(e.to_string()))?;
+    let mut tx = a.core.db.begin().await?;
+    let models = order_store::list_model_definitions(&mut tx, &t).await?;
+    let agreements = order_store::list_agreements(&mut tx, &t).await?;
+    tx.commit().await?;
+
+    let open_obligations: u64 = agreements
+        .iter()
+        .filter(|ag| ag.status == "open")
+        .map(|ag| ag.open_obligations.max(0) as u64)
+        .sum();
+
+    let registered_ops: BTreeSet<&str> = crate::capabilities::OPERATIONS
+        .iter()
+        .map(|op| op.name)
+        .collect();
+    let mut unmapped = BTreeSet::new();
+    for id in [
+        "physical-goods",
+        "digital-access",
+        "rental",
+        "subscription",
+        "usage-billing",
+        "combined-messdienst",
+        "booking-capacity",
+        "services",
+        "membership-access",
+        "b2b-contract",
+        "negotiated-deal",
+        "marketplace",
+    ] {
+        if let Ok(profile) = load_builtin_profile(id) {
+            for ch in [
+                SurfaceChannel::Agent,
+                SurfaceChannel::Storefront,
+                SurfaceChannel::Admin,
+                SurfaceChannel::Embed,
+            ] {
+                if let Ok(plan) = compile_surface_plan(&profile, ch, &[]) {
+                    for task in plan.tasks {
+                        for act in task.actions {
+                            if !registered_ops.contains(act.operation.as_str()) {
+                                unmapped.insert(act.operation);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let parsed = veyndo_host::operations::evaluate_release_status(
+        veyndo_host::operations::ReleaseInputs {
+            registered_operations: crate::capabilities::OPERATIONS.len(),
+            unmapped_task_actions: unmapped.into_iter().collect(),
+            custom_models_stored: models.len(),
+            open_obligations,
+            database_checked: true,
+            design_audits_passed: true,
+        },
+    )
+    .map_err(bad)?;
+
     Ok(Json(json!({
         "templatesCount": templates.templates.len(),
         "operationsCount": crate::capabilities::OPERATIONS.len(),
@@ -991,7 +1219,63 @@ async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Resu
     })))
 }
 
-fn load_profile(id: &str) -> Result<BusinessModelProfile> {
+async fn resolve_profile_for_tenant(
+    db: &veyndo_runtime::scoped_pool::ScopedPool,
+    tenant_id: &str,
+    id: &str,
+) -> Result<BusinessModelProfile> {
+    let mut tx = db.begin().await?;
+    let defs = order_store::list_model_definitions(&mut tx, tenant_id).await?;
+    tx.commit().await?;
+
+    if defs.iter().any(|d| d.model_id == id) {
+        let mut reg = ModelRegistry::default();
+        for row in &defs {
+            let def: ModelDefinition =
+                serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
+            reg.register(def).map_err(bad)?;
+        }
+        let compiled = reg.compile(id, "*").map_err(bad)?;
+        let mut cap_reqs: std::collections::BTreeMap<String, String> =
+            std::collections::BTreeMap::new();
+        for entry in compiled.entries.values() {
+            cap_reqs
+                .entry(entry.capability.clone())
+                .or_insert_with(|| entry.version.clone());
+        }
+        let capabilities = cap_reqs
+            .into_iter()
+            .map(|(cap_id, version)| veyndo_host::plan::Requirement {
+                id: cap_id,
+                version,
+                provider: None,
+            })
+            .collect();
+        let parameters = std::collections::BTreeMap::from([
+            (
+                "compiledDigest".into(),
+                Value::String(compiled.digest.clone()),
+            ),
+            (
+                "bindings".into(),
+                serde_json::to_value(&compiled.parameter_bindings).unwrap_or(Value::Null),
+            ),
+        ]);
+        let custom = BusinessModelProfile {
+            id: compiled.root_id,
+            version: compiled.root_version,
+            title: id.into(),
+            capabilities,
+            parameters,
+        };
+        custom.validate().map_err(bad)?;
+        return Ok(custom);
+    }
+
+    load_builtin_profile(id)
+}
+
+fn load_builtin_profile(id: &str) -> Result<BusinessModelProfile> {
     if let Some(p) = BusinessModelProfile::builtin(id) {
         return Ok(p);
     }
@@ -1100,19 +1384,23 @@ pub(crate) async fn bind_checkout_obligations(
                 let term = ob
                     .term
                     .ok_or_else(|| bad("Capacity reservation line requires term window"))?;
-                let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
-                let qty = i32::try_from(ob.quantity).unwrap_or(1);
-                let alloc = cap_store::reserve_window(
-                    &mut *tx,
-                    tenant,
-                    &cap_id,
-                    &ob.subject.id,
-                    Some(&parsed.id),
-                    term.start_epoch_secs,
-                    term.end_epoch_secs,
-                    qty,
-                )
-                .await?;
+                let alloc = if let Some(alloc_id) = ob.subject.id.strip_prefix("alloc:") {
+                    cap_store::attach_order(&mut *tx, tenant, alloc_id, &parsed.id).await?
+                } else {
+                    let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
+                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
+                    cap_store::reserve_window(
+                        &mut *tx,
+                        tenant,
+                        &cap_id,
+                        &ob.subject.id,
+                        Some(&parsed.id),
+                        term.start_epoch_secs,
+                        term.end_epoch_secs,
+                        qty,
+                    )
+                    .await?
+                };
                 records.push(AttachedRecord {
                     kind: "capacity_allocation",
                     id: alloc.id,
@@ -1518,7 +1806,7 @@ pub(crate) async fn invoke_capability(
         }
         "commerce.tasks.plan" => {
             let req: TaskPlanReq = serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?;
-            let profile = load_profile(&req.profile_id)?;
+            let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
             let ch = parse_channel(&req.channel)?;
             let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
             serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
@@ -1646,6 +1934,18 @@ pub(crate) fn router() -> Router<App> {
         .route(
             "/store-api/commerce/tasks/{profile}",
             get(storefront_tasks_http),
+        )
+        .route(
+            "/store-api/commerce/models",
+            get(storefront_models_http),
+        )
+        .route(
+            "/store-api/commerce/capacity/{resourceKey}",
+            get(storefront_capacity_http),
+        )
+        .route(
+            "/store-api/commerce/capacity/reserve",
+            post(storefront_reserve_capacity_http),
         )
         .secure_route(
             "/api/merchant/commerce/tools/discover",

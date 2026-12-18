@@ -6,7 +6,7 @@ pub(crate) use web::web_root;
 mod runtime;
 pub(crate) use runtime::{
     event_available, module_available, module_for_shop, operation_available, optional_routers,
-    prepare, process_includes, project_access, project_surface, require,
+    prepare, process_includes, project_access, project_surface, require, route_gate,
 };
 mod schema;
 

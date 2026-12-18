@@ -2466,12 +2466,19 @@ class AutomationCatalogInput:
 @dataclass
 class AutomationCatalogOutput:
     """Part of the `AutomationCatalogOutput` tool contract."""
-    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
-    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
-    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    actions: list[str] = field(metadata={"json": "actions"})
+    conditions: list[str] = field(metadata={"json": "conditions"})
+    events: list[str] = field(metadata={"json": "events"})
+    source_actions: list[Any] = field(metadata={"json": "sourceActions"})
+    source_conditions: list[Any] = field(metadata={"json": "sourceConditions"})
+    action_facts: Optional[list[Any]] = field(default=None, metadata={"json": "actionFacts"})
+    apps: Optional[list[Any]] = field(default=None, metadata={"json": "apps"})
+    complete_upstream_condition_catalog: Optional[bool] = field(default=None, metadata={"json": "completeUpstreamConditionCatalog"})
+    fields_: Optional[list[str]] = field(default=None, metadata={"json": "fields"})
+    flow_catalog_version: Optional[int] = field(default=None, metadata={"json": "flowCatalogVersion"})
+    pipeline_contract: Optional[Any] = field(default=None, metadata={"json": "pipelineContract"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
-    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    upstream: Optional[str] = field(default=None, metadata={"json": "upstream"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 

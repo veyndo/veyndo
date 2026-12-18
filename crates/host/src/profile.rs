@@ -180,9 +180,25 @@ impl BusinessModelProfile {
     /// Translate the profile into the standard project specification consumed by `plan::resolve` and `plan::freeze`.
     pub fn to_project_spec(&self) -> Check<ProjectSpec> {
         self.validate()?;
+        let mut seen = BTreeSet::new();
+        let mut normalized = Vec::new();
+        for req in &self.capabilities {
+            // Map finer semantic sub-capabilities (like metered tariffs) onto their owning module capability.
+            let mapped = match req.id.as_str() {
+                "pricing.metering" => "pricing.quote",
+                other => other,
+            };
+            if seen.insert(mapped.to_string()) {
+                normalized.push(Requirement {
+                    id: mapped.to_string(),
+                    version: req.version.clone(),
+                    provider: req.provider.clone(),
+                });
+            }
+        }
         Ok(ProjectSpec {
             format: 1,
-            capabilities: self.capabilities.clone(),
+            capabilities: normalized,
         })
     }
 

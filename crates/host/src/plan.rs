@@ -260,7 +260,7 @@ fn checksum(lock: &ProjectLock) -> String {
     digest(lock)
 }
 
-pub(crate) fn digest(lock: &impl Serialize) -> String {
+pub fn digest(lock: &impl Serialize) -> String {
     // Stable with or without serde_json/preserve_order in the embedding application.
     let mut value = serde_json::to_value(lock).expect("serializable project lock");
     value.sort_all_objects();

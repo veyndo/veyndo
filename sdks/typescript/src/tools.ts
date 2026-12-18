@@ -2116,12 +2116,19 @@ export interface AutomationCatalogInput {
 
 /** Output of `automation.catalog`. */
 export interface AutomationCatalogOutput {
-  "flows"?: Array<JsonValue>;
-  "id"?: string;
-  "items"?: Array<JsonValue>;
-  "revision"?: number;
+  "actionFacts"?: Array<JsonValue>;
+  "actions": Array<string>;
+  "apps"?: Array<JsonValue>;
+  "completeUpstreamConditionCatalog"?: boolean;
+  "conditions": Array<string>;
+  "events": Array<string>;
+  "fields"?: Array<string>;
+  "flowCatalogVersion"?: number;
+  "pipelineContract"?: JsonValue;
   "rules"?: Array<JsonValue>;
-  "valid"?: boolean;
+  "sourceActions": Array<JsonValue>;
+  "sourceConditions": Array<JsonValue>;
+  "upstream"?: string;
   [key: string]: unknown;
 }
 

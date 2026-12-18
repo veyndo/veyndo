@@ -13,6 +13,8 @@ pub struct ParameterSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     pub required: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<Value>,
 }
 
 /// One entry inside a model definition: either a capability leaf or a nested sub-model instance.
@@ -48,6 +50,8 @@ pub struct ModelDefinition {
     pub version: String,
     #[serde(default)]
     pub parameters: BTreeMap<String, ParameterSpec>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
     pub entries: Vec<ModelEntry>,
     #[serde(default)]
     pub exports: Vec<String>,
@@ -74,6 +78,10 @@ pub struct CompiledModel {
     pub entries: BTreeMap<String, CompiledEntry>,
     pub instances: BTreeSet<String>,
     pub exports: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub parameter_bindings: BTreeMap<String, BTreeMap<String, Value>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub parameter_specs: BTreeMap<String, ParameterSpec>,
     pub digest: String,
 }
 
@@ -116,29 +124,43 @@ impl ModelRegistry {
         Ok(matches[0].0)
     }
 
-    /// Recursively compile `root_id` matching `version_req`, isolating state per instance and rejecting cycles.
+    /// Recursively compile `root_id` matching `version_req`, isolating state and parameter values per instance and rejecting cycles.
     pub fn compile(&self, root_id: &str, version_req: &str) -> Check<CompiledModel> {
         let root = self.resolve(root_id, version_req)?;
         let mut entries = BTreeMap::new();
         let mut instances = BTreeSet::new();
         let mut exports = BTreeSet::new();
+        let mut parameter_bindings = BTreeMap::new();
+        let mut parameter_specs = BTreeMap::new();
         let mut stack = Vec::new();
         self.expand(
             root,
             "",
-            &BTreeMap::new(),
+            &root.values,
             &mut stack,
             &mut entries,
             &mut instances,
             &mut exports,
+            &mut parameter_bindings,
+            &mut parameter_specs,
         )?;
-        let digest = plan::digest(&(&root.id, &root.version, &entries, &instances, &exports));
+        let digest = plan::digest(&(
+            &root.id,
+            &root.version,
+            &entries,
+            &instances,
+            &exports,
+            &parameter_bindings,
+            &parameter_specs,
+        ));
         Ok(CompiledModel {
             root_id: root.id.clone(),
             root_version: root.version.clone(),
             entries,
             instances,
             exports,
+            parameter_bindings,
+            parameter_specs,
             digest,
         })
     }
@@ -153,21 +175,46 @@ impl ModelRegistry {
         out: &mut BTreeMap<String, CompiledEntry>,
         instances: &mut BTreeSet<String>,
         exports: &mut BTreeSet<String>,
+        parameter_bindings: &mut BTreeMap<String, BTreeMap<String, Value>>,
+        parameter_specs: &mut BTreeMap<String, ParameterSpec>,
     ) -> Check<()> {
         let key = format!("{}@{}", def.id, def.version);
         if stack.contains(&key) {
             return Err(format!("cyclic model composition: {} -> {key}", stack.join(" -> ")));
         }
         // Validate required parameters and reject unknown parameter bindings.
+        let mut effective = BTreeMap::new();
         for (name, spec) in &def.parameters {
-            if spec.required && !bindings.contains_key(name) && !prefix.is_empty() {
+            let scoped_name = if prefix.is_empty() {
+                name.clone()
+            } else {
+                format!("{prefix}::{name}")
+            };
+            parameter_specs.insert(scoped_name, spec.clone());
+            if let Some(val) = bindings
+                .get(name)
+                .or_else(|| def.values.get(name))
+                .or(spec.default.as_ref())
+            {
+                effective.insert(name.clone(), val.clone());
+            } else if spec.required && !prefix.is_empty() {
                 return Err(format!("{prefix}: missing required parameter {name} for {}", def.id));
             }
         }
-        for name in bindings.keys() {
+        for (name, val) in bindings {
             if !def.parameters.contains_key(name) {
                 return Err(format!("{prefix}: unknown parameter {name} for {}", def.id));
             }
+            effective.insert(name.clone(), val.clone());
+        }
+        for (name, val) in &def.values {
+            if !def.parameters.contains_key(name) {
+                return Err(format!("{prefix}: unknown parameter value {name} for {}", def.id));
+            }
+            effective.entry(name.clone()).or_insert_with(|| val.clone());
+        }
+        if !effective.is_empty() {
+            parameter_bindings.insert(prefix.to_string(), effective);
         }
         stack.push(key);
         let mut local_ids = BTreeSet::new();
@@ -214,7 +261,17 @@ impl ModelRegistry {
                     };
                     instances.insert(child_ns.clone());
                     let child = self.resolve(model_id, version)?;
-                    self.expand(child, &child_ns, child_bindings, stack, out, instances, exports)?;
+                    self.expand(
+                        child,
+                        &child_ns,
+                        child_bindings,
+                        stack,
+                        out,
+                        instances,
+                        exports,
+                        parameter_bindings,
+                        parameter_specs,
+                    )?;
                 }
             }
         }
@@ -259,14 +316,16 @@ mod tests {
         reg.register(ModelDefinition {
             id: "recurring-access".into(),
             version: "1.0.0".into(),
-            parameters: BTreeMap::from([(
-                "period".into(),
-                ParameterSpec {
-                    value_type: "string".into(),
-                    unit: Some("calendar_period".into()),
-                    required: true,
-                },
-            )]),
+                parameters: BTreeMap::from([(
+                    "period".into(),
+                    ParameterSpec {
+                        value_type: "string".into(),
+                        unit: Some("calendar_period".into()),
+                        required: true,
+                        default: None,
+                    },
+                )]),
+                values: BTreeMap::new(),
             entries: vec![
                 ModelEntry::Capability {
                     entry_id: "entitlement".into(),
@@ -307,6 +366,7 @@ mod tests {
                 id: "dual-sub-bundle".into(),
                 version: "1.0.0".into(),
                 parameters: BTreeMap::new(),
+                values: BTreeMap::new(),
                 entries,
                 exports: vec!["monthly_seat::entitlement".into()],
             }
@@ -334,6 +394,7 @@ mod tests {
             id: "a".into(),
             version: "1.0.0".into(),
             parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
             entries: vec![ModelEntry::SubModel {
                 instance_id: "b1".into(),
                 model_id: "b".into(),
@@ -347,6 +408,7 @@ mod tests {
             id: "b".into(),
             version: "1.0.0".into(),
             parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
             entries: vec![ModelEntry::SubModel {
                 instance_id: "a1".into(),
                 model_id: "a".into(),
@@ -358,5 +420,54 @@ mod tests {
         .unwrap();
         let err = reg.compile("a", "^1.0.0").unwrap_err();
         assert!(err.contains("cyclic model composition"));
+    }
+
+    #[test]
+    fn parameter_values_change_compiled_representation_and_digest() {
+        let make = |period: &str| {
+            let mut reg = ModelRegistry::default();
+            reg.register(ModelDefinition {
+                id: "child".into(),
+                version: "1.0.0".into(),
+                parameters: BTreeMap::from([(
+                    "period".into(),
+                    ParameterSpec {
+                        value_type: "string".into(),
+                        unit: None,
+                        required: true,
+                        default: None,
+                    },
+                )]),
+                values: BTreeMap::new(),
+                entries: vec![ModelEntry::Capability {
+                    entry_id: "seat".into(),
+                    capability: "orders.fulfilment".into(),
+                    version: "^1.0.0".into(),
+                    unit: None,
+                }],
+                exports: vec!["seat".into()],
+            })
+            .unwrap();
+            reg.register(ModelDefinition {
+                id: "parent".into(),
+                version: "1.0.0".into(),
+                parameters: BTreeMap::new(),
+                values: BTreeMap::new(),
+                entries: vec![ModelEntry::SubModel {
+                    instance_id: "plan".into(),
+                    model_id: "child".into(),
+                    version: "^1.0.0".into(),
+                    bindings: BTreeMap::from([("period".into(), json!(period))]),
+                }],
+                exports: vec!["plan::seat".into()],
+            })
+            .unwrap();
+            reg.compile("parent", "^1.0.0").unwrap()
+        };
+
+        let monthly = make("month");
+        let yearly = make("year");
+        assert_ne!(monthly.parameter_bindings, yearly.parameter_bindings);
+        assert_ne!(monthly.digest, yearly.digest);
     }
 }

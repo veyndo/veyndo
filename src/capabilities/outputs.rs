@@ -11,6 +11,7 @@ pub(super) fn schema(name: &str) -> Option<Value> {
         "checkout.options" => Some(checkout_options()),
         planner::LIST => Some(list()),
         planner::CHECK => Some(check()),
+        "automation.catalog" => Some(automation_catalog()),
         n if n.starts_with("b2b.") => Some(b2b_result()),
         n if n.starts_with("pos.") => Some(pos_result()),
         n if n.starts_with("currency.") || n.starts_with("merchant.currencies.") => {
@@ -148,6 +149,25 @@ fn automation_result() -> Value {
         "id":{"type":"string"},"revision":{"type":"integer","minimum":0},"valid":{"type":"boolean"},
         "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"}
     }})
+}
+
+fn automation_catalog() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
+    json!({"type":"object","properties":{
+        "upstream":{"type":"string"},
+        "conditions":strings(),
+        "fields":strings(),
+        "events":strings(),
+        "apps":objects,
+        "rules":objects,
+        "actions":strings(),
+        "actionFacts":objects,
+        "sourceConditions":objects,
+        "sourceActions":objects,
+        "flowCatalogVersion":{"type":"integer","minimum":1},
+        "completeUpstreamConditionCatalog":{"type":"boolean"},
+        "pipelineContract":{"type":"object"}
+    },"required":["events","conditions","actions","sourceConditions","sourceActions"]})
 }
 
 fn catalog_result() -> Value {

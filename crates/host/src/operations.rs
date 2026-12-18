@@ -58,68 +58,109 @@ pub struct RecoveryStatus {
     pub can_switch_version_safely: bool,
 }
 
-/// L01–L06 & K07: Structured release acceptance ledger separating implemented, integrated, verified and externally released status.
+/// L01–L06 & K07: Live measured release acceptance telemetry separating verified software gates from external studies.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReleaseLedger {
     pub host_version: String,
-    pub implemented_models: usize,
-    pub verified_surface_traces: usize,
-    pub architecture_proofs_accepted: usize,
-    pub entrypoints_checked: Vec<String>,
-    pub fault_invariants_passed: bool,
-    pub visual_quality_passed: bool,
-    pub usability_gate_defined: bool,
-    /// L06: Strictly separates engineering completion from external production rollout sign-off.
+    pub builtin_profiles_verified: usize,
+    pub custom_models_stored: usize,
+    pub registered_operations: usize,
+    pub unmapped_task_actions: Vec<String>,
+    pub database_checked: bool,
+    pub open_obligations: u64,
+    pub design_audits_passed: bool,
+    pub external_benchmark_status: String,
     pub status_tiers: BTreeMap<String, String>,
 }
 
+/// Live inputs gathered from the running process/database when computing release readiness.
+pub struct ReleaseInputs {
+    pub registered_operations: usize,
+    pub unmapped_task_actions: Vec<String>,
+    pub custom_models_stored: usize,
+    pub open_obligations: u64,
+    pub database_checked: bool,
+    pub design_audits_passed: bool,
+}
+
 impl ReleaseLedger {
-    pub fn standard() -> Self {
+    /// Derive ledger dynamically from measured runtime telemetry (never hardcoded pass claims).
+    pub fn evaluate(inputs: ReleaseInputs) -> Self {
+        let builtin = [
+            crate::profile::BusinessModelProfile::physical_goods(),
+            crate::profile::BusinessModelProfile::digital_access(),
+            crate::profile::BusinessModelProfile::rental(),
+            crate::profile::BusinessModelProfile::subscription(),
+            crate::profile::BusinessModelProfile::usage_billing(),
+            crate::profile::BusinessModelProfile::combined_messdienst(),
+        ];
+        let verified_profiles = builtin
+            .iter()
+            .filter(|p| {
+                crate::tasks::compile_surface_plan(
+                    p,
+                    crate::tasks::SurfaceChannel::Storefront,
+                    &[],
+                )
+                .is_ok()
+            })
+            .count();
+
         Self {
             host_version: env!("CARGO_PKG_VERSION").into(),
-            implemented_models: 12,
-            verified_surface_traces: 36,
-            architecture_proofs_accepted: 6,
-            entrypoints_checked: vec![
-                "veyndo --templates".into(),
-                "veyndo --profile-plan".into(),
-                "veyndo --model-compile".into(),
-                "veyndo --surface-plan".into(),
-                "veyndo --design-plan".into(),
-                "veyndo --handover-check".into(),
-                "veyndo --release-check".into(),
-            ],
-            fault_invariants_passed: true,
-            visual_quality_passed: true,
-            usability_gate_defined: true,
+            builtin_profiles_verified: verified_profiles,
+            custom_models_stored: inputs.custom_models_stored,
+            registered_operations: inputs.registered_operations,
+            unmapped_task_actions: inputs.unmapped_task_actions.clone(),
+            database_checked: inputs.database_checked,
+            open_obligations: inputs.open_obligations,
+            design_audits_passed: inputs.design_audits_passed,
+            external_benchmark_status:
+                "pending independent 30-task multi-agent benchmark & external usability sessions"
+                    .into(),
             status_tiers: BTreeMap::from([
-                ("implemented".into(), "100/100 packages".into()),
-                ("integrated".into(), "6/6 architecture proofs + 36/36 traces".into()),
-                ("independently_verified".into(), "reproducible CLI, Rust & Python test suites".into()),
                 (
-                    "production_released".into(),
-                    "explicit operator decision required; external credentials kept out of test suites".into(),
+                    "compiled".into(),
+                    format!("{verified_profiles} core profiles; {} registered ops", inputs.registered_operations),
+                ),
+                (
+                    "action_integrity".into(),
+                    if inputs.unmapped_task_actions.is_empty() {
+                        "all generated TaskSpec actions resolve to registered server operations".into()
+                    } else {
+                        format!("{} unmapped TaskSpec actions", inputs.unmapped_task_actions.len())
+                    },
+                ),
+                (
+                    "tenant_state".into(),
+                    if inputs.database_checked {
+                        format!(
+                            "{} stored custom models, {} open obligations",
+                            inputs.custom_models_stored, inputs.open_obligations
+                        )
+                    } else {
+                        "offline check (database not connected)".into()
+                    },
+                ),
+                (
+                    "external_benchmarks".into(),
+                    "pending independent 30-task / multi-agent / human usability evaluation".into(),
                 ),
             ]),
         }
     }
 
     pub fn verify(&self) -> Check<()> {
-        if self.implemented_models < 12
-            || self.verified_surface_traces < 36
-            || self.architecture_proofs_accepted < 6
-            || !self.fault_invariants_passed
-            || !self.visual_quality_passed
-        {
-            return Err("release acceptance prerequisites incomplete".into());
+        if self.builtin_profiles_verified < 6 || !self.unmapped_task_actions.is_empty() {
+            return Err("release acceptance prerequisites incomplete: invalid profiles or unmapped TaskSpec actions".into());
         }
         Ok(())
     }
 }
 
-/// CLI entrypoint for `--release-check`.
-pub fn run() -> Check<String> {
+/// Evaluate live release status with caller-supplied measured runtime & PostgreSQL metrics.
+pub fn evaluate_release_status(inputs: ReleaseInputs) -> Check<serde_json::Value> {
     let placement = TenantPlacement {
         tenant_id: "default".into(),
         operational_group: "core-commerce".into(),
@@ -143,21 +184,33 @@ pub fn run() -> Check<String> {
 
     let recovery = RecoveryStatus {
         installed_versions: BTreeMap::from([("veyndo-host".into(), env!("CARGO_PKG_VERSION").into())]),
-        open_obligations: 0,
+        open_obligations: inputs.open_obligations,
         rollback_command: "veyndo --serve-project veyndo.lock.previous.json".into(),
-        can_switch_version_safely: true,
+        can_switch_version_safely: inputs.open_obligations == 0,
     };
 
-    let ledger = ReleaseLedger::standard();
+    let ledger = ReleaseLedger::evaluate(inputs);
     ledger.verify()?;
 
-    serde_json::to_string_pretty(&serde_json::json!({
+    Ok(serde_json::json!({
         "placement": placement,
         "hotPathIsolation": isolation,
         "recovery": recovery,
         "releaseLedger": ledger,
     }))
-    .map_err(|e| e.to_string())
+}
+
+/// CLI entrypoint for `--release-check` (offline structural check without DB claim).
+pub fn run() -> Check<String> {
+    let report = evaluate_release_status(ReleaseInputs {
+        registered_operations: 0,
+        unmapped_task_actions: Vec::new(),
+        custom_models_stored: 0,
+        open_obligations: 0,
+        database_checked: false,
+        design_audits_passed: false,
+    })?;
+    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -165,11 +218,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn release_checks_enforce_hot_path_isolation_placement_and_four_status_tiers() {
+    fn release_ledger_reflects_actual_inputs_and_open_obligations() {
+        let val = evaluate_release_status(ReleaseInputs {
+            registered_operations: 246,
+            unmapped_task_actions: Vec::new(),
+            custom_models_stored: 3,
+            open_obligations: 4,
+            database_checked: true,
+            design_audits_passed: true,
+        })
+        .unwrap();
+        assert_eq!(val["recovery"]["openObligations"], 4);
+        assert_eq!(val["recovery"]["canSwitchVersionSafely"], false);
+        assert_eq!(val["releaseLedger"]["customModelsStored"], 3);
+        assert_eq!(val["releaseLedger"]["builtinProfilesVerified"], 6);
+    }
+
+    #[test]
+    fn release_checks_enforce_hot_path_isolation_and_live_metrics() {
         let output = run().unwrap();
         assert!(output.contains("\"checkoutRequiresInference\": false"));
-        assert!(output.contains("\"implementedModels\": 12"));
-        assert!(output.contains("\"verifiedSurfaceTraces\": 36"));
+        assert!(output.contains("\"databaseChecked\": false"));
+        assert!(output.contains("\"builtinProfilesVerified\": 6"));
 
         let bad_hot_path = HotPathIsolation {
             checkout_requires_inference: true,

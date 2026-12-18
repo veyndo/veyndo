@@ -128,6 +128,21 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/capacity/{resourceKey}`
+    pub async fn get_store_commerce_capacity_by_resource_key(
+        &self,
+        resource_key: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/capacity/{resourceKey}",
+                &[("resourceKey", resource_key)],
+                options,
+            )
+            .await
+    }
     /// `GET /store-api/commerce/entitlements/{holder}`
     pub async fn get_store_commerce_entitlements_by_holder(
         &self,
@@ -141,6 +156,12 @@ impl HostApi<'_> {
                 &[("holder", holder)],
                 options,
             )
+            .await
+    }
+    /// `GET /store-api/commerce/models`
+    pub async fn get_store_commerce_models(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/commerce/models", &[], options)
             .await
     }
     /// `GET /store-api/commerce/tasks/{profile}`
@@ -235,6 +256,20 @@ impl HostApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/custom-types", &[], options)
+            .await
+    }
+    /// `POST /store-api/commerce/capacity/reserve`
+    pub async fn post_store_commerce_capacity_reserve(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/capacity/reserve",
+                &[],
+                options,
+            )
             .await
     }
     /// `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read`

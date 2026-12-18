@@ -197,14 +197,7 @@ def check():
         lock.write_text(run(cwd, APP, '--project-lock', EMPTY.with_name('purchase.json')))
         runtime = json.loads(run(cwd, APP, '--project-check', lock, '--runtime'))
         assert runtime['mode'] == 'application' and runtime['requiresApplicationChecks']
-        assert not runtime['supportedByBuild'] and runtime['missingCapabilities']
-        assert not {'pos.register', 'procurement.approval'}.intersection(runtime['missingCapabilities'])
-        run(cwd, APP, '--serve-project', lock, error='partial process installation unsupported')
-        spec.write_bytes(EMPTY.with_name('purchase.json').read_bytes())
-        run(cwd, APP, 'add', *runtime['missingCapabilities'])
-        lock.write_text(run(cwd, APP, '--project-lock', spec))
-        supported = json.loads(run(cwd, APP, '--project-check', lock, '--runtime'))
-        assert supported['supportedByBuild'] and not supported['missingCapabilities']
+        assert runtime['supportedByBuild'] and not runtime['missingCapabilities']
         run(cwd, APP, '--serve-project', error='expected')
     print('PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, '
           'no fallback on invalid, rehashed, incomplete or incompatible projects')

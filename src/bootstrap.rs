@@ -103,8 +103,13 @@ pub(crate) async fn bootstrap() -> App {
     };
     veyndo_shop::service::read_cache::register_conditions(marketing::validate_condition);
     crate::ports::register(&a);
+    let seed_full_demo = crate::project::process_includes("catalog")
+        && crate::project::process_includes("shop")
+        && crate::project::process_includes("pricing")
+        && crate::project::process_includes("marketing")
+        && crate::project::process_includes("intelligence");
     if let Some(setup) = setup {
-        if env::var("SEED_DEMO").as_deref() != Ok("false") {
+        if seed_full_demo && env::var("SEED_DEMO").as_deref() != Ok("false") {
             migrations::seed_demo(&a, &setup).await;
             demo_catalog::seed_builtin(&a)
                 .await
@@ -113,9 +118,13 @@ pub(crate) async fn bootstrap() -> App {
         setup.close().await;
     }
     crate::project::prepare(&a).await;
-    let seeded = crate::store::migrations::demo_seeded(&a.db)
-        .await
-        .expect("completed setup");
+    let seeded = if seed_full_demo {
+        crate::store::migrations::demo_seeded(&a.db)
+            .await
+            .expect("completed setup")
+    } else {
+        true
+    };
     assert!(
         seeded || env::var("SEED_DEMO").as_deref() == Ok("false"),
         "Setup is incomplete: run BOOTSTRAP_MODE=migrate"
@@ -166,9 +175,13 @@ pub(crate) async fn run() {
     let app_enabled = workers::app_enabled(&role);
     let a = bootstrap().await;
     let app_workers = workers::start(&a, &role, app_enabled);
-    currencies::worker(&a);
+    if crate::project::process_includes("pricing") {
+        currencies::worker(&a);
+    }
     performance::start_invalidations();
-    if matches!(role.as_str(), "all" | "memory-worker") {
+    if matches!(role.as_str(), "all" | "memory-worker")
+        && crate::project::process_includes("intelligence")
+    {
         knowledge::vectors::start(a.db.clone());
     }
     if role.ends_with("-worker") {

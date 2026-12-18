@@ -44,9 +44,17 @@ export class HostApi {
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
   }
+  /** `GET /store-api/commerce/capacity/{resourceKey}` */
+  getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", params, options);
+  }
   /** `GET /store-api/commerce/entitlements/{holder}` */
   getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
+  }
+  /** `GET /store-api/commerce/models` */
+  getStoreCommerceModels(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/models", {}, options);
   }
   /** `GET /store-api/commerce/tasks/{profile}` */
   getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -75,6 +83,10 @@ export class HostApi {
   /** `POST /api/merchant/custom-types` · permission `developer.manage` */
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
+  }
+  /** `POST /store-api/commerce/capacity/reserve` */
+  postStoreCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/capacity/reserve", {}, options);
   }
   /** `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
   putMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {

@@ -266,6 +266,12 @@ const text = {
     fr: "Bundle JSON invalide",
     es: "JSON de modelo inválido",
   },
+  runTaskActionBtn: {
+    en: "Execute via MCP",
+    de: "Über MCP ausführen",
+    fr: "Exécuter via MCP",
+    es: "Ejecutar vía MCP",
+  },
   profiles: {
     "physical-goods": {
       en: "Physical goods",

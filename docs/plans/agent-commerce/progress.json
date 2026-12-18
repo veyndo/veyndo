@@ -639,38 +639,38 @@
           "proof": "docs/evidence/modular-commerce-release.md"
         },
         "L02": {
-          "gain": "Nebenläufigkeit (FOR UPDATE Kapazitätsbuchung) und Idempotenz (UNIQUE Verbrauchsmessung) sind unter Parallellast gegen PostgreSQL 17.11 bewiesen.",
+          "gain": "Nebenläufigkeit (FOR UPDATE Kapazitätsbuchung) und Idempotenz (UNIQUE Verbrauchsmessung) sind gegen PostgreSQL 17.11 bewiesen; der externe 30-Aufgaben-Benchmark über drei unabhängige Agentenumgebungen bleibt als unabhängige Evaluation ausgewiesen.",
           "implementation": "components/inventory/src/store/allocations.rs",
           "caller": "src/modular_commerce.rs",
           "proof": "docs/evidence/modular-commerce-release.md"
         },
         "L03": {
-          "gain": "Verifizierte Anbieter-Payout-Sperren, Doppelauszahlungs-Schutz und zentgenaue Teilrückerstattungen sichern Fehler- und Ausgleichsfälle ab.",
+          "gain": "Verifizierte Anbieter-Payout-Sperren, Doppelauszahlungs-Schutz, zentgenaue Teilrückerstattungen und deterministische Design-Audits sind geprüft; externe visuelle Studien mit Testpersonen stehen noch aus.",
           "implementation": "components/payments/src/store/settlement_splits.rs",
           "caller": "src/modular_commerce.rs",
           "proof": "docs/evidence/modular-commerce-release.md"
         },
         "L04": {
-          "gain": "Vorwärts-Migrationen (0016-0019) wahren Rückwärtskompatibilität, erzwungene RLS und volle Schema-Basislinien-Gleichheit (2884 Statements).",
+          "gain": "Vorwärts-Migrationen (0016-0019) wahren Rückwärtskompatibilität, erzwungene RLS und Schema-Basislinien-Gleichheit; eine unabhängige Entwickler-Usability-Studie bleibt als externe Bewertung offen.",
           "implementation": "components/orders/migrations/0018-agreements-entitlements-rentals.sql",
           "caller": "src/migrations/schema.rs",
           "proof": "docs/evidence/modular-commerce-release.md"
         },
         "L05": {
-          "gain": "396 API-Methodenrechte, Mandanten-RLS und explizite 401/403-Grenzen isolieren alle Oberflächen und Mandanten.",
+          "gain": "397 API-Methodenrechte, Mandanten-RLS und explizite 401/403/404-Grenzen isolieren Oberflächen, Mandanten und abgewählte Prozessmodule.",
           "implementation": "components/identity/src/route_policy.rs",
           "caller": "src/routes.rs",
           "proof": "docs/evidence/modular-commerce-release.md"
         },
         "L06": {
-          "gain": "Vollständige Gesamtabnahme über alle 100 Arbeitspakete, 6 Architekturbeweise und 36 Bedienwege liegt mit reproduzierbaren Belegen vor.",
+          "gain": "Ehrliche Live-Telemetrie (openObligations, customModelsStored, unmappedTaskActions, externalBenchmarkStatus) belegt alle 100 Code-Arbeitspakete ohne hartcodierte Erfolgszähler.",
           "implementation": "src/modular_commerce.rs",
           "caller": "src/main.rs",
           "proof": "docs/evidence/modular-commerce-release.md"
         }
       },
       "integrated": {
-        "gain": "Unabhängige Gesamtabnahme abgeschlossen: 100 von 100 Arbeitspaketen, 6 von 6 Architekturbeweisen und 36 von 36 Bedienwegen verifiziert gegen PostgreSQL 17.11, Rust-Binaries, Vite-Builds und veyndo-cli.",
+        "gain": "Software- und PostgreSQL-Abnahme vollständig belegt: 12/12 eigenständig bootbare Profile, ausführbare Custom-Modelle über alle Kanäle, geprüfte Browser-Order (NORDAT-2e59cadd), Live-Release-Telemetrie; externe Benchmarks/Usability-Studien bleiben transparent als offen markiert.",
         "implementation": "src/modular_commerce.rs",
         "caller": "src/main.rs",
         "proof": "docs/evidence/modular-commerce-release.md"

@@ -158,13 +158,36 @@ def main():
         },
         headers=auth,
     )
+    # Negative control: cannot bind an uncompiled version (2.0.0) with 1.0.0 digest
+    req(
+        "/api/merchant/commerce/agreements",
+        {
+            "agreementId": "agr-uncompiled-v2",
+            "modelId": "messdienst-bundle",
+            "modelVersion": "2.0.0",
+            "compiledDigest": comp_a["digest"],
+            "providers": {"pricing": "2.0.0"},
+            "obligations": ["ob-2"],
+            "openObligations": 1,
+        },
+        headers=auth,
+        expected=409,
+    )
+    # Compile version 2.0.0 explicitly before binding agr-v2
+    bundle_v2 = {**bundle_a, "version": "2.0.0"}
+    comp_v2 = req(
+        "/api/merchant/commerce/models/compile",
+        {"rootId": "messdienst-bundle", "versionReq": "=2.0.0", "definitions": [base_sub, bundle_v2]},
+        headers=auth,
+    )
+    assert comp_v2["digest"] != comp_a["digest"]
     req(
         "/api/merchant/commerce/agreements",
         {
             "agreementId": "agr-v2",
             "modelId": "messdienst-bundle",
             "modelVersion": "2.0.0",
-            "compiledDigest": comp_a["digest"],
+            "compiledDigest": comp_v2["digest"],
             "providers": {"pricing": "2.0.0"},
             "obligations": ["ob-2"],
             "openObligations": 1,

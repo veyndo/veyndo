@@ -148,6 +148,29 @@ pub async fn release_window(tx: &mut PgConnection, tenant: &str, id: &str) -> Re
     Ok(rows > 0)
 }
 
+/// Bind an existing unattached capacity allocation to a committed order atomically.
+pub async fn attach_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    order_id: &str,
+) -> Result<AllocationRow> {
+    let row = sqlx::query_as!(
+        AllocationRow,
+        r#"UPDATE capacity_allocations
+           SET order_id = $3
+           WHERE tenant = $1 AND id = $2 AND state <> 'released' AND (order_id IS NULL OR order_id = $3)
+           RETURNING id, resource_key, order_id, starts_at, ends_at, quantity, state"#,
+        tenant,
+        id,
+        order_id
+    )
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(|| conflict("Capacity reservation not found or already claimed by another order"))?;
+    Ok(row)
+}
+
 /// List current allocations for a capacity resource in chronological order.
 pub async fn list_for_resource(
     tx: &mut PgConnection,

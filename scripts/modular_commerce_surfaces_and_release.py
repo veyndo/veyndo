@@ -190,6 +190,40 @@ def main():
             {"id": "payments.settlement", "version": "^1.0.0"},
         ],
     }
+    # Compile two recursive models in Tenant A BEFORE handover export
+    req(
+        "/api/merchant/commerce/models/compile",
+        {
+            "rootId": "handover-custom-bundle",
+            "versionReq": "^1.0.0",
+            "definitions": [
+                {
+                    "id": "handover-sub-usage",
+                    "version": "1.0.0",
+                    "parameters": {},
+                    "entries": [
+                        {"kind": "capability", "entryId": "meter", "capability": "pricing.metering", "version": "^1.0.0"}
+                    ],
+                    "exports": ["meter"],
+                },
+                {
+                    "id": "handover-custom-bundle",
+                    "version": "1.0.0",
+                    "parameters": {},
+                    "entries": [
+                        {"kind": "capability", "entryId": "fulfil", "capability": "orders.fulfilment", "version": "^1.0.0"},
+                        {"kind": "sub_model", "instanceId": "u", "modelId": "handover-sub-usage", "version": "^1.0.0", "bindings": {}},
+                    ],
+                    "exports": ["fulfil", "u.meter"],
+                },
+            ],
+        },
+        headers=auth_a,
+    )
+    # Tenant A can execute TaskSpec & Storefront surface immediately on its newly compiled custom model
+    custom_sf = req("/store-api/commerce/tasks/handover-custom-bundle", headers=public_a)
+    assert custom_sf["profileId"] == "handover-custom-bundle" and len(custom_sf["blocks"]) >= 1, custom_sf
+
     req(
         "/api/merchant/commerce/handover/export",
         {"profile": profile_payload, "operatorApproved": False},
@@ -199,10 +233,11 @@ def main():
 
     exported = req(
         "/api/merchant/commerce/handover/export",
-        {"profile": profile_payload, "operatorApproved": True},
+        {"profileId": "handover-custom-bundle", "operatorApproved": True},
         headers=auth_a,
     )
     assert exported["containsSecrets"] is False and exported["syntheticDataStripped"] is True and exported["temporaryTokensRevoked"] is True
+    assert len(exported["definitions"]) >= 2, exported["definitions"]
 
     # Reject bundle claiming unstripped secrets
     req(
@@ -211,31 +246,16 @@ def main():
         headers=auth_b,
         expected=400,
     )
+    # Import the EXACT exported bundle unchanged into clean Tenant B
     imported = req(
         "/api/merchant/commerce/handover/import",
-        {
-            "profile": exported["profile"],
-            "definitions": [
-                {
-                    "id": "combined-messdienst",
-                    "version": "1.0.0",
-                    "parameters": {},
-                    "entries": [
-                        {
-                            "kind": "capability",
-                            "entryId": "fulfil",
-                            "capability": "orders.fulfilment",
-                            "version": "^1.0.0",
-                        }
-                    ],
-                    "exports": ["fulfil"],
-                }
-            ],
-            "containsSecrets": False,
-        },
+        exported,
         headers=auth_b,
     )
-    assert imported["importedTenant"] == tenant_b and imported["containsSecrets"] is False and imported["tasksCount"] >= 3
+    assert imported["importedTenant"] == tenant_b and imported["containsSecrets"] is False
+    assert imported["importedDefinitions"] == len(exported["definitions"])
+    custom_sf_b = req("/store-api/commerce/tasks/handover-custom-bundle", headers={"x-tenant": tenant_b})
+    assert custom_sf_b["profileId"] == "handover-custom-bundle" and len(custom_sf_b["blocks"]) >= 1
     check("P1.2 Live portable handover export/import across clean PostgreSQL tenants verified")
 
     # 6. P1.2: Real veyndo-cli binary against running server using generated Rust SDK

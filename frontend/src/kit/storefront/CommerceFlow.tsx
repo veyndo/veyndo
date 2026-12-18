@@ -44,7 +44,7 @@ export function CommerceFlow({
   tenant: string;
   locale: string;
   initialBundle?: StorefrontTaskBundle;
-  onSelectAction?: (task: StorefrontTaskItem, action: StorefrontTaskAction) => void;
+  onSelectAction?: (task: StorefrontTaskItem, action: StorefrontTaskAction) => unknown;
 }) {
   const t = storefrontText(locale);
   const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(initialBundle);

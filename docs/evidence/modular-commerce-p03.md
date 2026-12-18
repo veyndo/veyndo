@@ -43,6 +43,13 @@ Die Domain-Bausteine für freie, rekursiv kombinierbare Geschäftsmodelle sind v
     - Unautorisierter Zugriff abgelehnt (`401`).
     - Rekursive Komposition & Zyklus-Ablehnung, PostgreSQL-Versionsbindung und Schutz vor vorzeitiger Anbieter-Ablösung (`409`).
     - 6 parallele Threads auf `totalCapacity=2`: exakt 2 Reservations (`200`) und 4 Konflikte (`409`) via `SELECT ... FOR UPDATE`; disjunkte Fenster erfolgreich.
+
+### Nachtrag 2026-12-18 · Parameter-sensitive Digests, Live-Ausführung beliebiger Custom-Modelle & Browser-Checkout
+
+- **Parameter-sensitive Kompilierung:** `crates/host/src/composition.rs` überführt `ParameterSpec.default`, `ModelDefinition.values` und instanzbezogene `bindings` in kanonische `parameterBindings` im `CompiledModel` und berechnet diese in den deterministischen SHA-256-`digest` ein (Verifikation: `month` -> `9cdafbbb9e64...` != `year` -> `67ea782bf185...`).
+- **Ausführung beliebiger kompilierter Modelle:** `resolve_profile_for_tenant` in [src/modular_commerce.rs](../../src/modular_commerce.rs) lädt gespeicherte Custom-Modelle (`team-b-equipment-cloud`, `nordmess-pro-bundle`) dynamisch aus PostgreSQL (`business_model_definitions`) in `/store-api/commerce/tasks/{id}`, `/api/merchant/commerce/tasks/{id}/{channel}`, `/api/merchant/commerce/design/plan` sowie MCP `commerce.tasks.plan` — ohne fest hinterlegte Profilnamen-Liste.
+- **Strikte Vertragsprüfung & vollständiger Browser-Checkout:** Unkompilierte Modellversionen werden bei `agreements` mit `400`/`409` abgewiesen; `components/shop/src/domain/cart_lines.rs` prüft Eindeutigkeit über `(id, offer.line_id)` und `components/inventory/src/store/allocations.rs` (`attach_order`) bindet vorab reservierte `alloc:<id>`-Slots atomar an Bestellungen (`NORDAT-2e59cadd` Ende-zu-Ende im Browser inklusive `order_rentals` und `order_entitlements` bestätigt).
+- **100 % abgebildete TaskSpec-Aktionen:** Alle generierten `TaskSpec.actions[].operation`-Werte sind in `capabilities::OPERATIONS` registriert (`unmappedTaskActions: []` laut Live-`release/status`).
     - 4 parallele Threads mit identischer `externalEventId`: genau einmal akzeptiert, 3 Dubletten ignoriert, exakte `Messdienst`-Tarifberechnung (`tariff_version`, `period_key`).
     - Entitlements mit Quotenbegrenzung, Mandantentrennung auf `/store-api/commerce/entitlements/{holder}`, Subscription-Perioden (`renew`/`suspend`/`revoke`) und Verleih-Lebenszyklus (`handover` -> `return_clean` mit atomarer Kapazitätsfreigabe).
     - Multi-Party Splits mit `verified`-Gate vor Payout-Freigabe (`409` vor Verifizierung, `200` nach Verifizierung, Doppel-Payout `409`), zent-genaue Teilerstattung.

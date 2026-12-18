@@ -268,6 +268,30 @@ const words = {
     "Créneau sélectionné : {slot}",
     "Franja seleccionada: {slot}",
   ],
+  slotReservedStatus: [
+    "Reserved capacity window {slot} in PostgreSQL (ID: {id}).",
+    "Zeitfenster {slot} verbindlich in PostgreSQL reserviert (ID: {id}).",
+    "Créneau {slot} réservé dans PostgreSQL (ID : {id}).",
+    "Franja {slot} reservada en PostgreSQL (ID: {id}).",
+  ],
+  slotReserveFailed: [
+    "Capacity window {slot} is unavailable or exhausted.",
+    "Zeitfenster {slot} konnte nicht reserviert werden (ausgebucht oder Konflikt).",
+    "Créneau {slot} indisponible.",
+    "Franja {slot} no disponible.",
+  ],
+  bundleAddedStatus: [
+    "Added hybrid bundle with {count} commitments & window {slot} to cart.",
+    "Kombiniertes Angebot mit {count} Leistungen & Zeitfenster {slot} in den Warenkorb gelegt.",
+    "Offre combinée ({count} prestations, créneau {slot}) ajoutée au panier.",
+    "Oferta combinada ({count} prestaciones, franja {slot}) añadida al carrito.",
+  ],
+  actionExecutedStatus: [
+    "Executed {op} ({state}).",
+    "Aktion {op} ausgeführt ({state}).",
+    "Action {op} exécutée ({state}).",
+    "Acción {op} ejecutada ({state}).",
+  ],
 } as const;
 export type StorefrontWord = keyof typeof words;
 const index = (locale: string) =>

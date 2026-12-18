@@ -49,9 +49,9 @@ const OPTIONAL: &[OptionalOwner] = &[
     },
 ];
 
-/// Only owners with working ingress guards and a check for outstanding business can be omitted.
+/// Kernel foundation (`core`) stays present in every application build; every domain or extension module can be omitted cleanly per project/tenant installation.
 pub(super) fn optional(name: &str) -> bool {
-    OPTIONAL.iter().any(|owner| owner.module == name)
+    name != "core"
 }
 
 pub(super) fn built(name: &str) -> bool {
@@ -212,10 +212,82 @@ pub(crate) fn module_available(h: &RequestContext, module: &str) -> bool {
     built(module) && available(h, |p| p.modules.contains(module))
 }
 
+fn route_matches(pattern: &str, path: &str) -> bool {
+    let pat_segs: Vec<_> = pattern.trim_matches('/').split('/').collect();
+    let path_segs: Vec<_> = path.trim_matches('/').split('/').collect();
+    if pat_segs.len() != path_segs.len() {
+        return false;
+    }
+    pat_segs
+        .iter()
+        .zip(path_segs.iter())
+        .all(|(pat, seg)| (pat.starts_with('{') && pat.ends_with('}')) || pat == seg)
+}
+
+static ROUTE_OWNERS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
+    let mut rows = Vec::new();
+    for (module, spec) in COMPILED.iter() {
+        for route in &spec.routes {
+            if let Some((method, path)) = route.split_once(' ') {
+                rows.push((method.to_string(), path.to_string(), module.clone()));
+            }
+        }
+    }
+    // Prefer exact static segments over parameterized templates when resolving route owner.
+    rows.sort_by_key(|(_, path, _)| {
+        let params = path.matches('{').count();
+        (params, std::cmp::Reverse(path.len()))
+    });
+    rows
+});
+
+fn route_owner(method: &str, path: &str) -> Option<&'static str> {
+    if matches!(path, "/health" | "/mcp" | "/api/capabilities") {
+        return None;
+    }
+    ROUTE_OWNERS
+        .iter()
+        .find(|(m, pat, _)| m == method && route_matches(pat, path))
+        .map(|(_, _, owner)| owner.as_str())
+}
+
+/// Ingress gate enforcing per-process and per-tenant module selection on every registered route.
+pub(crate) async fn route_gate(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    if let Some(owner) = route_owner(request.method().as_str(), request.uri().path())
+        && !matches!(owner, "core" | "host")
+    {
+        if !process_includes(owner) {
+            return Error(
+                StatusCode::NOT_FOUND,
+                format!("Module {owner} is not installed in this process"),
+            )
+            .into_response();
+        }
+        if let Some(h) = request.extensions().get::<RequestContext>()
+            && !module_available(h, owner)
+        {
+            return Error(
+                StatusCode::FORBIDDEN,
+                "Module is not installed for this project".into(),
+            )
+            .into_response();
+        }
+    }
+    next.run(request).await
+}
+
 pub(crate) fn operation_available(h: &RequestContext, name: &str) -> bool {
     !OPTIONAL
         .iter()
         .any(|o| o.router.is_none() && KNOWN[o.module].operations.contains_key(name))
+        && KNOWN
+            .iter()
+            .find(|(_, m)| m.operations.contains_key(name))
+            .is_none_or(|(owner, _)| owner == "core" || owner == "host" || process_includes(owner))
         && available(h, |p| p.operations.contains(name))
 }
 
@@ -337,7 +409,12 @@ mod tests {
         );
         assert!(profiles["plain-shop"].operations.contains("cart.create"));
         assert!(parse(&serde_json::to_vec(&[&one, &one]).unwrap()).is_err());
-        assert!(parse(&serde_json::to_vec(&[entry(&["b2b", "studio"])]).unwrap()).is_err());
+        // A minimal rental subset without catalog, customers, shipping or marketing now resolves and passes runtime verification.
+        let minimal = parse(&serde_json::to_vec(&[entry(&["b2b", "pos", "catalog", "customers", "shipping", "marketing", "intelligence", "inference", "apps", "studio", "protocols"])]).unwrap()).unwrap();
+        assert!(!minimal["plain-shop"].modules.contains("catalog"));
+        assert!(minimal["plain-shop"].modules.contains("inventory"));
+        assert_eq!(route_owner("POST", "/store-api/product"), Some("catalog"));
+        assert_eq!(route_owner("POST", "/api/merchant/commerce/capacity/reserve"), Some("inventory"));
         let mut stale = one;
         stale["project"]["lockSha256"] = json!("0".repeat(64));
         assert!(parse(&serde_json::to_vec(&[stale]).unwrap()).is_err());

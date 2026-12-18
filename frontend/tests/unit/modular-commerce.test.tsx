@@ -259,6 +259,9 @@ describe("modular commerce UI surfaces", () => {
           periodRatings: [],
         };
       }
+      if (path === "/mcp") {
+        return { result: { isError: false, content: [{ text: "{\"id\":\"ent-mcp-1\"}" }] } };
+      }
       if (path === "/api/merchant/commerce/models/compile") {
         return { rootId: "nordmess-custom", digest: "customdigest1234" };
       }
@@ -297,9 +300,18 @@ describe("modular commerce UI surfaces", () => {
       }),
     );
 
-    await waitFor(() => expect(screen.getByText("nordmess-bundle")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: /Load into workbench|Übernehmen/i }));
+    await waitFor(() => expect(screen.getAllByText("nordmess-bundle").length).toBeGreaterThan(0));
+    const applyBtns = screen.getAllByRole("button", { name: /Load into workbench|Übernehmen/i });
+    fireEvent.click(applyBtns[1]!);
     expect((screen.getByLabelText(/Capacity resource key|Kapazitäts-Ressource/i) as HTMLInputElement).value).toBe("montage-team-a");
+
+    fireEvent.click(screen.getByRole("button", { name: /Execute via MCP|Über MCP ausführen/i }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/mcp",
+        expect.objectContaining({ method: "tools/call" }),
+      ),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Compile & persist custom JSON|Eigenes JSON kompilieren & speichern/i }));
     await waitFor(() =>

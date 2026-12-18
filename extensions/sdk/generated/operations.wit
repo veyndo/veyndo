@@ -2375,12 +2375,19 @@ interface typed-results {
     %revision: option<s64>,
   }
   record automation-catalog-output {
-    %flows: option<list<string>>,
-    %id: option<string>,
-    %items: option<list<string>>,
-    %revision: option<s64>,
+    %action-facts: option<list<string>>,
+    %actions: list<string>,
+    %apps: option<list<string>>,
+    %complete-upstream-condition-catalog: option<bool>,
+    %conditions: list<string>,
+    %events: list<string>,
+    %fields: option<list<string>>,
+    %flow-catalog-version: option<s64>,
+    %pipeline-contract: option<string>,
     %rules: option<list<string>>,
-    %valid: option<bool>,
+    %source-actions: list<string>,
+    %source-conditions: list<string>,
+    %upstream: option<string>,
   }
   record automation-list-output {
     %flows: option<list<string>>,

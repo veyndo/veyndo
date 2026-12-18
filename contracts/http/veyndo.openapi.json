@@ -24429,6 +24429,92 @@
         }
       }
     },
+    "/store-api/commerce/capacity/reserve": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityReserve",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/commerce/capacity/{resourceKey}": {
+      "get": {
+        "operationId": "getStoreCommerceCapacityByResourceKey",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "resourceKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
     "/store-api/commerce/entitlements/{holder}": {
       "get": {
         "operationId": "getStoreCommerceEntitlementsByHolder",
@@ -24444,6 +24530,40 @@
               "type": "string"
             }
           },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
+    "/store-api/commerce/models": {
+      "get": {
+        "operationId": "getStoreCommerceModels",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
           {
             "$ref": "#/components/parameters/Tenant"
           }
@@ -28402,26 +28522,81 @@
       },
       "AutomationCatalogOutput": {
         "properties": {
-          "flows": {
+          "actionFacts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
-          "id": {
-            "type": "string"
-          },
-          "items": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
             "type": "array"
           },
-          "revision": {
-            "minimum": 0,
+          "apps": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "completeUpstreamConditionCatalog": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flowCatalogVersion": {
+            "minimum": 1,
             "type": "integer"
           },
+          "pipelineContract": {
+            "type": "object"
+          },
           "rules": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
-          "valid": {
-            "type": "boolean"
+          "sourceActions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sourceConditions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "upstream": {
+            "type": "string"
           }
         },
+        "required": [
+          "events",
+          "conditions",
+          "actions",
+          "sourceConditions",
+          "sourceActions"
+        ],
         "type": "object"
       },
       "AutomationListInput": {

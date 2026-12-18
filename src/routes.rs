@@ -387,6 +387,7 @@ fn layered(a: App) -> Router {
         .merge(commerce_routes())
         .merge(assistant_routes())
         .fallback_service(performance::delivery::assets())
+        .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
         // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.
         .layer(axum::middleware::from_fn_with_state(

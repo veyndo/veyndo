@@ -4553,18 +4553,48 @@ pub struct AutomationCatalogInput {}
 /// Part of the `automation.catalog` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationCatalogOutput {
-    #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
-    pub flows: Option<Vec<Value>>,
-    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
-    pub items: Option<Vec<Value>>,
-    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
+    #[serde(
+        rename = "actionFacts",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub action_facts: Option<Vec<Value>>,
+    #[serde(rename = "actions")]
+    pub actions: Vec<String>,
+    #[serde(rename = "apps", default, skip_serializing_if = "Option::is_none")]
+    pub apps: Option<Vec<Value>>,
+    #[serde(
+        rename = "completeUpstreamConditionCatalog",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub complete_upstream_condition_catalog: Option<bool>,
+    #[serde(rename = "conditions")]
+    pub conditions: Vec<String>,
+    #[serde(rename = "events")]
+    pub events: Vec<String>,
+    #[serde(rename = "fields", default, skip_serializing_if = "Option::is_none")]
+    pub fields: Option<Vec<String>>,
+    #[serde(
+        rename = "flowCatalogVersion",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub flow_catalog_version: Option<i64>,
+    #[serde(
+        rename = "pipelineContract",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pipeline_contract: Option<Value>,
     #[serde(rename = "rules", default, skip_serializing_if = "Option::is_none")]
     pub rules: Option<Vec<Value>>,
-    #[serde(rename = "valid", default, skip_serializing_if = "Option::is_none")]
-    pub valid: Option<bool>,
+    #[serde(rename = "sourceActions")]
+    pub source_actions: Vec<Value>,
+    #[serde(rename = "sourceConditions")]
+    pub source_conditions: Vec<Value>,
+    #[serde(rename = "upstream", default, skip_serializing_if = "Option::is_none")]
+    pub upstream: Option<String>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,

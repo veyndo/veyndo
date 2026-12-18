@@ -147,7 +147,7 @@ export default function ModularCommerceManager({
   headers?: Record<string, string>;
 }) {
   const { m, profileName, channelName } = useModularText();
-  const [profile, setProfile] = useState<ProfileOptionId>("combined-messdienst");
+  const [profile, setProfile] = useState<string>("combined-messdienst");
   const [channel, setChannel] = useState<ChannelOptionId>("storefront");
   const [keyword, setKeyword] = useState("commerce");
   const [brandName, setBrandName] = useState("NordMess");
@@ -183,6 +183,75 @@ export default function ModularCommerceManager({
     void loadOverview();
   }, [loadOverview]);
 
+  const mcpArgsForOperation = (op: string): Record<string, unknown> => {
+    switch (op) {
+      case "catalog.search":
+      case "merchant.products":
+        return { limit: 5 };
+      case "commerce.capacity.reserve":
+        return { resourceKey, startsAt: 9000, endsAt: 9720, quantity: 1 };
+      case "commerce.capacity.release":
+        return { id: "alloc-1" };
+      case "commerce.metering.record":
+        return {
+          subscriptionId: subId,
+          externalEventId: `adm-task-${Date.now()}`,
+          source: "studio-task",
+          meterUnit: "unit",
+          quantity: Math.max(0, Number.parseInt(meterQty, 10) || 1),
+          periodKey: "2026-12",
+        };
+      case "commerce.metering.rate":
+        return {
+          subscriptionId: subId,
+          periodKey: "2026-12",
+          tariffVersion: "v1",
+          currency: "EUR",
+          meterUnit: "unit",
+          tariff: { baseMinor: 500, includedUnits: 100, minorPerUnit: 5 },
+        };
+      case "commerce.entitlements.grant":
+        return {
+          orderId,
+          subjectId: subjectKey,
+          holderId: orderId,
+          paid: true,
+          maxUses: 5,
+        };
+      case "commerce.reconcile":
+        return { orderId, openBalanceMinor: 0 };
+      case "commerce.splits.record":
+        return {
+          orderId,
+          split: {
+            currency: "EUR",
+            currencyScale: 2,
+            grossMinor: 10000,
+            shares: [
+              {
+                partyId: partnerId,
+                role: "service",
+                obligationId: "ob-svc",
+                shareMinor: 2500,
+                providerVerified: true,
+              },
+              {
+                partyId: "platform",
+                role: "executor",
+                obligationId: "ob-main",
+                shareMinor: 7500,
+                providerVerified: true,
+              },
+            ],
+          },
+        };
+      case "commerce.splits.release":
+        return { orderId, partyId: partnerId, revision: 1 };
+      default:
+        return {};
+    }
+  };
+
   async function run<T>(fn: () => Promise<T>, onOk: (val: T) => void) {
     setBusy(true);
     setError("");
@@ -211,16 +280,23 @@ export default function ModularCommerceManager({
         <div className="field-row">
           <label>
             <span>{m("profileLabel")}</span>
-            <select
-              value={profile}
-              onChange={(e) => setProfile(e.target.value as ProfileOptionId)}
-            >
-              {PROFILES.map((id) => (
-                <option key={id} value={id}>
-                  {profileName(id)}
-                </option>
-              ))}
-            </select>
+              <select
+                value={profile}
+                onChange={(e) => setProfile(e.target.value)}
+              >
+                {PROFILES.map((id) => (
+                  <option key={id} value={id}>
+                    {profileName(id)}
+                  </option>
+                ))}
+                {(overview?.models ?? [])
+                  .filter((mod) => !PROFILES.includes(mod.modelId as ProfileOptionId))
+                  .map((mod) => (
+                    <option key={mod.modelId} value={mod.modelId}>
+                      {mod.modelId}
+                    </option>
+                  ))}
+              </select>
           </label>
           <label>
             <span>{m("channelLabel")}</span>
@@ -678,7 +754,14 @@ export default function ModularCommerceManager({
                 {overview.models.map((mod) => (
                   <li key={`${mod.modelId}@${mod.version}`}>
                     <strong>{mod.modelId}</strong>@{mod.version} ·{" "}
-                    <code>{mod.compiledDigest.slice(0, 12)}</code>
+                    <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => setProfile(mod.modelId)}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -802,11 +885,49 @@ export default function ModularCommerceManager({
               const title = task.goal ?? task.id;
               const mod = task.capability ?? task.module ?? "";
               const badge = task.pattern ?? task.state ?? "";
-              const primaryOp = task.actions?.[0]?.operation;
+              const actions = task.actions ?? [];
               return (
                 <li key={task.id}>
                   <strong>{title}</strong> · {mod} ({badge})
-                  {primaryOp ? ` → ${primaryOp}` : ""}
+                  {actions.length > 0 && (
+                    <span className="field-row">
+                      {actions.map((act) => (
+                        <Button
+                          key={act.id}
+                          type="button"
+                          tone="secondary"
+                          disabled={busy}
+                          onClick={() =>
+                            run(
+                              () =>
+                                request("/mcp" as never, {
+                                  jsonrpc: "2.0",
+                                  id: Date.now(),
+                                  method: "tools/call",
+                                  params: {
+                                    name: act.operation,
+                                    arguments: mcpArgsForOperation(act.operation),
+                                  },
+                                }) as Promise<{
+                                  result?: { isError?: boolean; content?: Array<{ text?: string }> };
+                                }>,
+                              (rpc) => {
+                                const failed = rpc?.result?.isError;
+                                const text = rpc?.result?.content?.[0]?.text ?? "";
+                                if (failed) {
+                                  setError(`${act.operation}: ${text.slice(0, 140)}`);
+                                } else {
+                                  setSummary(`${act.operation} · ${text.slice(0, 80)}`);
+                                }
+                              },
+                            )
+                          }
+                        >
+                          {m("runTaskActionBtn")}: {act.operation}
+                        </Button>
+                      ))}
+                    </span>
+                  )}
                 </li>
               );
             })}

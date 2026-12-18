@@ -103,6 +103,8 @@ pub fn discover_tools_for_goal(
 pub struct PortableProjectBundle {
     pub format: u32,
     pub profile: BusinessModelProfile,
+    #[serde(default)]
+    pub definitions: Vec<crate::composition::ModelDefinition>,
     pub lock: Frozen,
     pub digest: String,
     pub contains_secrets: bool,
@@ -119,9 +121,26 @@ pub fn handover_to_production(
     policy: &DeveloperRolePolicy,
     operator_approved: bool,
 ) -> Check<PortableProjectBundle> {
+    handover_to_production_with_definitions(
+        catalog,
+        profile,
+        policy,
+        operator_approved,
+        Vec::new(),
+    )
+}
+
+/// N08 & F07: Verify and freeze a profile alongside all persisted recursive model definitions without secrets.
+pub fn handover_to_production_with_definitions(
+    catalog: &Catalog,
+    profile: &BusinessModelProfile,
+    policy: &DeveloperRolePolicy,
+    operator_approved: bool,
+    definitions: Vec<crate::composition::ModelDefinition>,
+) -> Check<PortableProjectBundle> {
     policy.can_publish_production(operator_approved)?;
     let lock = profile.freeze(catalog)?;
-    let digest = plan::digest(&plan::resolve(catalog, profile.to_project_spec()?)?);
+    let digest = plan::digest(&(&plan::resolve(catalog, profile.to_project_spec()?)?, &definitions));
     let mut surface_task_counts = BTreeMap::new();
     for (name, ch) in [
         ("agent", SurfaceChannel::Agent),
@@ -134,6 +153,7 @@ pub fn handover_to_production(
     Ok(PortableProjectBundle {
         format: 1,
         profile: profile.clone(),
+        definitions,
         lock,
         digest,
         contains_secrets: false,
