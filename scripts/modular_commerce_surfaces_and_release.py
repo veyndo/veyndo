@@ -208,6 +208,23 @@ def transfer(auth_a, auth_b):
     assert custom["profileId"] == root and custom["blocks"]
     check("Transitive handover only, reject changed period under old digest, reproduce lock and reject mutation")
 
+    design = "/api/merchant/commerce/design/"
+    preview = req(design + "preview", {"profileId":root, "brandName":"NordMess", "directionId":"editorial"}, auth_b)
+    approved = req(design + "approve", preview, auth_b)
+    url = req(design + "publish", approved, auth_b)["url"]
+    document(url, {})
+    task, action = next((t, a) for t in custom["surface"]["tasks"] for a in t["actions"]
+                        if a["operation"] == "commerce.offers.list")
+    call = {"profileId":root, "channel":"storefront", "taskId":task["id"], "state":action["fromStates"][0],
+            "actionId":action["id"], "arguments":{"profileId":root}}
+    public = {"x-tenant":auth_b["x-tenant"]}
+    invoke = "/store-api/commerce/tasks/invoke"
+    req(invoke, call, public)
+    req(compile_url, {"rootId":root, "definitions":[dict(parent,version="1.0.1"),child]}, auth_b)
+    req(url, expected=409)
+    req(invoke, call, public, expected=409)
+    check("A new model cannot silently rebind a published document or a running storefront")
+
 
 def main():
     suffix = uuid.uuid4().hex[:10]

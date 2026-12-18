@@ -142,7 +142,7 @@ veyndo model approve review.json > approval.json
 veyndo model release approval.json
 ```
 
-The operator has ten minutes to deploy the reviewed artifact. The active generation, tenant, storefront, profile, model, surface, metadata, artifact and revision are bound to the change. A second deployment against the same generation fails. Use `veyndo model rollback approval.json` after reviewing and approving a previous deployment again. Rollback appends a deployment and never rewrites agreements. The storefront delivers the exact HTML under a sandbox policy. The build manifest validates declared versions and task bindings. It cannot attest to the provenance or behavior of arbitrary submitted code.
+The operator has ten minutes to deploy the reviewed artifact. The active generation, tenant, storefront, profile, model, surface, metadata, artifact and revision are bound to the change. A second deployment against the same generation fails. Use `veyndo model rollback approval.json` after reviewing and approving a previous deployment again. Rollback appends a deployment and never rewrites agreements. The storefront delivers the exact HTML under a sandbox policy. If the installed model or surface changes, document delivery and storefront action dispatch return HTTP 409 until a matching revision has been reviewed and promoted. The build manifest validates declared versions and task bindings. It cannot attest to the provenance or behavior of arbitrary submitted code.
 
 A personal operator with `settings.write` can transfer the selected model and only its pinned transitive definitions. To include a live artifact and its source, also supply its digest and hold `channels.manage`. Use `--revoke-agent-key ID` once per temporary planning key to revoke during export. This requires permission to administer workspace integrations. Other credentials stay untouched. Review source and model inputs before transfer because the credential scanner catches common formats only.
 
@@ -153,7 +153,7 @@ veyndo --shop "$TARGET" model import handover.json
 
 The server uses the configured Ed25519 fact signing key with a handover-specific message prefix. The target verifies the signature against the installation key, reconstructs the portable bundle and recompiles the model against its own installed providers. Untrusted signers, changed content, incompatible locks or conflicting model versions abort the transaction. An imported experience becomes a **private preview**. A new review and personal operator approval on the target are required to publish.
 
-Run `python3 scripts/modular_commerce_surfaces_and_release.py --releases-only` against an isolated migrated server with signup and fact signing configured. The suite creates two workspaces and exercises release races, rollback, scoped transfer, credential revocation and model mutation rejection.
+Run `python3 scripts/modular_commerce_surfaces_and_release.py --releases-only` against an isolated migrated server with signup and fact signing configured. The suite creates two workspaces and exercises release races, rollback, scoped transfer, credential revocation and model mutation rejection. Add `--generated` with frontend dependencies installed to build a React artifact and verify that the target preview serves identical bytes and preserves the editable source.
 
 ---
 
