@@ -72,3 +72,38 @@ Prices, stock and totals always come from the server; parts only show them.
 ## Verification
 
 Run `npm test -- kit-storefront` and `npm run architecture` from `frontend/`.
+
+## Task-bound experiences
+
+The server supplies a scoped SurfacePlan. CommerceFlow uses the installed task
+schemas from that plan. The optional released application runs in a sandboxed
+frame. The host resolves task and instance identity, asks for confirmation,
+and applies the native result. The frame receives the locale, public offer IDs and
+versions, operation status and next state. For offers the frame can focus the
+trusted quote controls. Requests and confirmations stay in the host. An installed module may add actions without a frontend registry entry.
+Legacy bundles without a surface still emit selection events.
+
+From frontend/, save the authenticated response of POST
+/api/merchant/commerce/design/plan as plan.json. The following command writes
+a new preview request body and refuses to overwrite a file.
+
+    npm run experience -- plan.json editorial preview.json
+
+The resulting source field is an editable default-export React module. To
+rebuild an edited module with fresh task bindings and the current SDK use
+
+    npm run experience -- plan.json editorial next.json Experience.tsx
+
+POST a reviewed JSON artifact to /api/merchant/commerce/design/preview.
+Only an operator can approve and publish its pinned revision. The compiler
+never imports a merchant module in Node. It bundles allowed SDK and React
+imports with the generated source. Run it in an isolated build job with no
+secrets, outbound connectivity or production data. Size limits and a static
+import policy alone cannot sandbox arbitrary JavaScript or attest provenance.
+
+Run npm run experience:test for local build and DOM tests. Set
+EXPERIENCE_TEST_URL to a disposable local Rust server serving the freshly
+built assets and install Playwright Chromium to also exercise a new operator,
+an external-resource model, three live releases, browser isolation and axe,
+a native agreement, then reload and check the same receipt. These tests use
+a synthetic offer and never contact a payment provider.

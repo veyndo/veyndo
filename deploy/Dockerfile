@@ -2,6 +2,9 @@
 FROM node:22-bookworm-slim AS frontend
 WORKDIR /build/frontend
 COPY LICENSE /build/LICENSE
+COPY sdks/ui-headless/ /build/sdks/ui-headless/
+COPY sdks/ui-patterns/ /build/sdks/ui-patterns/
+COPY sdks/typescript/src/ /build/sdks/typescript/src/
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./

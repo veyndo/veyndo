@@ -14,7 +14,9 @@
     "architecture": "node scripts/architecture.mjs",
     "localization": "node scripts/localization.mjs && node scripts/translation-catalog.mjs check && node scripts/app-localization.mjs",
     "translations": "node scripts/translation-catalog.mjs",
-    "api:check": "python3 ../scripts/api_catalogue.py --check"
+    "api:check": "python3 ../scripts/api_catalogue.py --check",
+    "experience": "node scripts/experience.mjs",
+    "experience:test": "node --test tests/browser/generated-experience.spec.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "4.4.0",
@@ -26,6 +28,8 @@
     "@tiptap/react": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
     "@veyndo/sdk": "https://github.com/veyndo/sdk/releases/download/v0.4.15/veyndo-sdk-0.4.15.tgz",
+    "@veyndo/ui-headless": "file:../sdks/ui-headless",
+    "@veyndo/ui-patterns": "file:../sdks/ui-patterns",
     "marked": "17.0.6",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -41,7 +45,9 @@
     "@vitejs/plugin-react": "^5.0.0",
     "@vitest/coverage-v8": "^4.1.11",
     "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
     "jsdom": "^29.1.1",
+    "playwright": "1.64.1",
     "prettier": "^3.9.9",
     "typescript": "^5.9.0",
     "vite": "^7.1.0",

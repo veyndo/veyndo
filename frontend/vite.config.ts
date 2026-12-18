@@ -1,17 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { sdkAlias, sdkPeers } from "./sdk-resolve";
 export default defineConfig({
   plugins: [react()],
   resolve: {
     // Component UI folders (components/*/ui) resolve packages from this frontend.
-    dedupe: [
-      "react",
-      "react-dom",
-      "zod",
-      "@veyndo/sdk",
-      "@openuidev/react-lang",
-    ],
+    dedupe: [...sdkPeers, "zod", "@veyndo/sdk", "@openuidev/react-lang"],
     alias: {
+      ...sdkAlias,
       // OpenUI's parser carries opt-in Node telemetry whose `ci-info` import reads `process`.
       "ci-info": new URL(
         "./src/kit/catalog/ci-info-disabled.ts",

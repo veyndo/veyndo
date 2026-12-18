@@ -68,6 +68,7 @@ const text = {
     fr: "Clé de ressource",
     es: "Clave de recurso",
   },
+  unit: { en: "Unit", de: "Einheit", fr: "Unité", es: "Unidad" },
   capacityCount: {
     en: "Total capacity",
     de: "Gesamtkapazität",
@@ -123,10 +124,10 @@ const text = {
     es: "Herramientas admitidas",
   },
   designHeading: {
-    en: "Design & WCAG audit",
-    de: "Design- & WCAG-Prüfung",
-    fr: "Design et audit WCAG",
-    es: "Diseño y auditoría WCAG",
+    en: "Design directions",
+    de: "Designrichtungen",
+    fr: "Pistes de conception",
+    es: "Opciones de diseño",
   },
   statusReady: {
     en: "Ready",
@@ -348,7 +349,12 @@ const text = {
   },
   channels: {
     agent: { en: "Agent", de: "Agent", fr: "Agent", es: "Agente" },
-    storefront: { en: "Storefront", de: "Storefront", fr: "Boutique", es: "Tienda" },
+    storefront: {
+      en: "Storefront",
+      de: "Storefront",
+      fr: "Boutique",
+      es: "Tienda",
+    },
     admin: { en: "Admin", de: "Admin", fr: "Admin", es: "Admin" },
     embed: { en: "Embed", de: "Einbettung", fr: "Intégré", es: "Incrustado" },
   },
@@ -369,7 +375,8 @@ export function useModularText() {
         : "en";
   return {
     m: (key: ModularWord) => text[key][lang],
-    profileName: (id: ProfileOptionId) => text.profiles[id][lang],
+    locale,
+    profileName: (id: ProfileOptionId) => text.profiles[id]?.[lang],
     channelName: (id: ChannelOptionId) => text.channels[id][lang],
   };
 }

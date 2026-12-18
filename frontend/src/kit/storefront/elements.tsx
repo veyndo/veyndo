@@ -112,8 +112,12 @@ export function registerFlowElement(
         if (root) queueMicrotask(() => root.unmount());
       }
       private render() {
-        const profile = this.getAttribute("profile") ?? "combined-messdienst";
-        const tenant = this.getAttribute("tenant") ?? "demo";
+        const profile = this.getAttribute("profile");
+        const tenant = this.getAttribute("tenant");
+        if (!tenant || !profile) {
+          this.root?.render(null);
+          return;
+        }
         const locale = this.getAttribute("locale") ?? "en-GB";
         this.root ??= createRoot(this);
         this.root.render(
@@ -124,7 +128,11 @@ export function registerFlowElement(
             onSelectAction={(task, action) =>
               this.dispatchEvent(
                 new CustomEvent(openEvent, {
-                  detail: { kind: "line", id: `${task.id}:${action.id}`, operation: action.operation },
+                  detail: {
+                    kind: "line",
+                    id: `${task.id}:${action.id}`,
+                    operation: action.operation,
+                  },
                   bubbles: true,
                   composed: true,
                 }),

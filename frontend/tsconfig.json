@@ -9,10 +9,16 @@
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "resolveJsonModule": true,
     "paths": {
+      "@veyndo/commerce-client/operations": [
+        "../sdks/typescript/src/operations.ts"
+      ],
+      "@veyndo/ui-headless": ["../sdks/ui-headless/index.ts"],
+      "@veyndo/ui-patterns": ["../sdks/ui-patterns/index.tsx"],
       "react": ["./node_modules/@types/react"],
       "react/*": ["./node_modules/@types/react/*"],
       "react-dom": ["./node_modules/@types/react-dom"],

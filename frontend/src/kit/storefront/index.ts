@@ -41,3 +41,6 @@ export {
 };
 export { parts, partById } from "./parts";
 export type { PartId } from "./parts";
+
+export { ExperienceFrame } from "./ExperienceFrame";
+export { taskDispatch } from "./task-dispatch";

@@ -1,4 +1,12 @@
 /** Deterministic TaskSpec flow renderer for Storefront & external embedded hosts (zero runtime AI). */
+import { TaskCollection } from "@veyndo/ui-patterns";
+import {
+  type Surface,
+  type OfferSelection,
+  isBuyerTask,
+} from "@veyndo/ui-headless";
+import { taskDispatch } from "./task-dispatch";
+import { ExperienceFrame } from "./ExperienceFrame";
 import { useEffect, useState } from "react";
 import { Button } from "../ui";
 import { storefrontText } from "./storefront-i18n";
@@ -29,6 +37,7 @@ export interface StorefrontTaskBundle {
   profileId: string;
   requiresAiSession: boolean;
   preservesHostChrome: boolean;
+  surface?: Surface;
   tasks?: StorefrontTaskItem[];
   blocks?: StorefrontBlockItem[];
 }
@@ -39,15 +48,26 @@ export function CommerceFlow({
   locale,
   initialBundle,
   onSelectAction,
+  invoke,
+  publishedUrl,
+  selection,
 }: {
   profileId: string;
   tenant: string;
   locale: string;
   initialBundle?: StorefrontTaskBundle;
-  onSelectAction?: (task: StorefrontTaskItem, action: StorefrontTaskAction) => unknown;
+  invoke?: (body: unknown) => Promise<unknown>;
+  publishedUrl?: string;
+  selection?: OfferSelection;
+  onSelectAction?: (
+    task: StorefrontTaskItem,
+    action: StorefrontTaskAction,
+  ) => unknown;
 }) {
   const t = storefrontText(locale);
-  const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(initialBundle);
+  const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(
+    initialBundle,
+  );
   const [error, setError] = useState("");
   const [lastSelected, setLastSelected] = useState("");
 
@@ -93,6 +113,51 @@ export function CommerceFlow({
     );
   }
 
+  if (bundle.surface) {
+    if (
+      bundle.surface.profileId !== profileId ||
+      !["storefront", "embed"].includes(bundle.surface.channel) ||
+      bundle.surface.missingBindings.length
+    )
+      return <p role="alert">{t("loadFlowFailed")}</p>;
+    const send =
+      invoke ??
+      (async (body: unknown) => {
+        const result = await fetch("/store-api/commerce/tasks/invoke", {
+          method: "POST",
+          headers: { "x-tenant": tenant, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!result.ok) throw Error(String(result.status));
+        return result.json();
+      });
+    if (publishedUrl)
+      return (
+        <ExperienceFrame
+          key={JSON.stringify([tenant, profileId, publishedUrl, locale])}
+          surface={bundle.surface}
+          locale={locale}
+          send={send}
+          url={publishedUrl}
+          selection={selection}
+        />
+      );
+    return (
+      <TaskCollection
+        key={JSON.stringify([tenant, profileId, bundle.surface.profileVersion])}
+        surface={
+          selection
+            ? {
+                ...bundle.surface,
+                tasks: bundle.surface.tasks.filter((t) => !isBuyerTask(t)),
+              }
+            : bundle.surface
+        }
+        locale={locale}
+        dispatch={taskDispatch(bundle.surface, send)}
+      />
+    );
+  }
   const normalizedTasks: StorefrontTaskItem[] =
     bundle.tasks ??
     (bundle.blocks ?? []).map((b) => ({
@@ -100,7 +165,9 @@ export function CommerceFlow({
       capability: b.pattern,
       goal: b.taskId,
       state: "ready",
-      allowedActions: b.operation ? [{ id: b.blockId || b.taskId, operation: b.operation }] : [],
+      allowedActions: b.operation
+        ? [{ id: b.blockId || b.taskId, operation: b.operation }]
+        : [],
     }));
 
   return (
@@ -119,16 +186,25 @@ export function CommerceFlow({
             <article key={task.id} className="vy-sf-flow-step">
               <header>
                 <strong>{task.goal}</strong>
-                <span className="vy-sf-badge">{t("stepState", { state: task.state })}</span>
+                <span className="vy-sf-badge">
+                  {t("stepState", { state: task.state })}
+                </span>
               </header>
               <small>{task.capability}</small>
               {actions.length > 0 && (
-                <div className="vy-sf-flow-actions" aria-label={t("taskActions")}>
+                <div
+                  className="vy-sf-flow-actions"
+                  aria-label={t("taskActions")}
+                >
                   {actions.map((act) => (
                     <Button
                       key={act.id}
                       type="button"
-                      tone={lastSelected === `${task.id}:${act.id}` ? "primary" : "secondary"}
+                      tone={
+                        lastSelected === `${task.id}:${act.id}`
+                          ? "primary"
+                          : "secondary"
+                      }
                       onClick={() => {
                         setLastSelected(`${task.id}:${act.id}`);
                         onSelectAction?.(task, act);

@@ -2,16 +2,12 @@
 import { coverageConfigDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import { sdkAlias, sdkPeers } from "./sdk-resolve";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    dedupe: [
-      "react",
-      "react-dom",
-      "zod",
-      "@veyndo/sdk",
-      "@openuidev/react-lang",
-    ],
+    alias: sdkAlias,
+    dedupe: [...sdkPeers, "zod", "@veyndo/sdk", "@openuidev/react-lang"],
   },
   test: {
     environment: "jsdom",

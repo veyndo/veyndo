@@ -34,7 +34,8 @@ impl BrandTokens {
                 self.contrast_ratio_body
             ));
         }
-        if self.focus_ring_px < 2 || !self.supports_reduced_motion || self.breakpoints_px.len() < 3 {
+        if self.focus_ring_px < 2 || !self.supports_reduced_motion || self.breakpoints_px.len() < 3
+        {
             return Err("brand tokens must guarantee focus visibility, reduced motion and responsive breakpoints".into());
         }
         Ok(())
@@ -236,7 +237,10 @@ pub fn publish_site(
     let site_map = plan_site_from_tasks(&surface)?;
     let report = audit_direction(&site_map, direction);
     if !report.passed {
-        return Err(format!("design audit failed: {}", report.findings.join("; ")));
+        return Err(format!(
+            "design audit failed: {}",
+            report.findings.join("; ")
+        ));
     }
     Ok(PublishedSiteArtifact {
         profile_id: profile.id.clone(),
@@ -247,6 +251,52 @@ pub fn publish_site(
         visually_editable: true,
         publish_permission: "storefront.publish".into(),
     })
+}
+
+/// Portable controlled preview. It selects a task in the trusted shell, which
+/// owns schema rendering, confirmation and dispatch. No credentials in HTML.
+pub fn render_html(surface: &SurfacePlan, selected: &DesignDirection) -> Check<String> {
+    selected.tokens.validate()?;
+    if !surface.missing_bindings.is_empty() || surface.tasks.is_empty() {
+        return Err("unbound experience".into());
+    }
+    let brand = selected
+        .tokens
+        .brand_name
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let mut tasks = Vec::new();
+    for task in &surface.tasks {
+        task.validate()?;
+        tasks.push(serde_json::json!({"id":task.id, "goal":task.goal_key, "labels":task.locales}));
+    }
+    let encoded = serde_json::to_string(&tasks)
+        .map_err(|e| e.to_string())?
+        .replace('<', "\\u003c");
+    Ok(format!(
+        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{brand}</title>
+<style>body{{margin:5vw;font:1rem system-ui;overflow-wrap:anywhere}}button{{display:block;width:100%;margin-block:1rem;padding:1rem;border:1px solid currentColor;background:white;color:#162338;font:inherit;text-align:start}}button:focus-visible{{outline:3px solid #00696f}}</style></head>
+<body><main><h1>{brand}</h1></main><script>
+const tasks={encoded};
+window.addEventListener("message",function init(e){{
+  if(e.source!==parent||e.data!=="veyndo.tasks.v1"||e.ports.length!==1)return;
+  window.removeEventListener("message",init);
+  const port=e.ports[0];
+  port.onmessage=({{data}})=>{{
+    if(!data.locale)return;
+    document.documentElement.lang=data.locale;
+    for(const task of tasks){{
+      const language=data.locale.split("-")[0];
+      const button=document.createElement("button");
+      button.textContent=(task.labels[data.locale]??task.labels[language]??task.labels.en)[task.goal]??task.id;
+      button.onclick=()=>port.postMessage({{select:task.id}});
+      document.querySelector("main").append(button);
+    }}
+  }}
+}});
+</script></body></html>"#
+    ))
 }
 
 /// CLI entrypoint for `--design-plan PROFILE BRAND`.
@@ -265,6 +315,7 @@ pub fn run(args: Vec<String>) -> Check<String> {
         .collect();
     serde_json::to_string_pretty(&serde_json::json!({
         "siteMap": site_map,
+        "surface": surface,
         "directions": directions,
         "audits": audits,
     }))
@@ -276,6 +327,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn controlled_experience_escapes_brand_and_task_markup() {
+        let profile = BusinessModelProfile::combined_messdienst();
+        let mut surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).unwrap();
+        assert!(render_html(&surface, &propose_three_directions("Brand").unwrap()[0]).is_err());
+        surface.missing_bindings.clear();
+        let mut directions = propose_three_directions("</title><script>attack()</script>").unwrap();
+        let direction = directions.pop().unwrap();
+        surface.tasks[0]
+            .locales
+            .get_mut("en")
+            .unwrap()
+            .insert("title".into(), "</script><img src=x>".into());
+        let html = render_html(&surface, &direction).unwrap();
+        assert_eq!(html.matches("</script>").count(), 1);
+        assert!(!html.contains("<img"));
+        assert!(!html.contains("<script>attack()"));
+        surface.missing_bindings.push("absent".into());
+        assert!(render_html(&surface, &direction).is_err());
+    }
+
+    #[test]
     fn three_distinct_directions_share_task_bindings_pass_audit_and_publish_without_llm() {
         let profile = BusinessModelProfile::combined_messdienst();
         let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).unwrap();
@@ -284,7 +356,10 @@ mod tests {
 
         let mut dirs = propose_three_directions("NordMess GmbH").unwrap();
         assert_eq!(dirs.len(), 3);
-        let fonts: BTreeSet<&str> = dirs.iter().map(|d| d.tokens.display_font.as_str()).collect();
+        let fonts: BTreeSet<&str> = dirs
+            .iter()
+            .map(|d| d.tokens.display_font.as_str())
+            .collect();
         assert_eq!(fonts.len(), 3, "directions must be visually differentiated");
 
         let report = audit_direction(&site, &dirs[0]);

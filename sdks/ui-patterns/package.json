@@ -1,0 +1,8 @@
+{
+  "name": "@veyndo/ui-patterns",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "exports": "./index.tsx",
+  "peerDependencies": { "@veyndo/ui-headless": "1.0.0", "react": "^19.2.0" }
+}

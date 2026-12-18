@@ -163,7 +163,7 @@ export default function Storefront(props: { onMerchant: () => void }) {
                       initialProfile={
                         appPath.startsWith("#commerce-flow/")
                           ? appPath.slice("#commerce-flow/".length)
-                          : "combined-messdienst"
+                          : ""
                       }
                       locale={locale}
                     />
