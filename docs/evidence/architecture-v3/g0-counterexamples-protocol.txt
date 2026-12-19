@@ -1,6 +1,5 @@
 PASS triage completeness: 32 remaining Cat-B reads classified (0 Cat A, 0 Cat C, 0 writes)
 PASS all 11 offline CLI counterexample checks
-
 PASS 560 region checks through veyndo-modules
 PASS 560 region checks through veyndo
 PASS atomic install and removal, local calls and streams, schema discovery and source drift

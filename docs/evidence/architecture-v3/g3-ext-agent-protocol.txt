@@ -1,0 +1,13 @@
+Context-Limited External Agent Verification (--external-agent-session)
+Conversation ID: e7a780b0-ec75-4e00-b6a8-9dce1aafe774 (generated solve.py strictly from EIS_REFERENCE.md, target.json, and veyndo_sdk)
+Model Lock: acoustic-calibration-service@1.0.0 (unseen foreign service model + Wasm port acoustic.lab.wasm@1.0.0)
+PostgreSQL: PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+Result Summary:
+{
+  "passed": true,
+  "agreementId": "68a04fd1-d63d-4026-a011-12c8542cbfb4",
+  "quoteTotalMinor": 5380,
+  "obligations": "satisfied,satisfied",
+  "closedPeriods": 1,
+  "conservedUsd": 0
+}

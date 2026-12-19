@@ -1,0 +1,86 @@
+{
+  "gate": "G3",
+  "status": "PASS",
+  "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "foreignTablesRemaining": 0,
+  "projectLockDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "modelLockDigests": [
+    "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+    "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
+    "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
+    "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0"
+  ],
+  "checks": {
+    "zero_catchall_and_100pct_resolution": {
+      "passed": true,
+      "verbsCount": 14,
+      "emptyHostVerbsCount": 14
+    },
+    "cross_channel_receipt_equivalence": {
+      "passed": true,
+      "channels": [
+        "http",
+        "typescript_sdk",
+        "cli",
+        "mcp",
+        "python_sdk"
+      ],
+      "stepsVerified": 5
+    },
+    "unknown_wasm_module_auto_discoverable": {
+      "passed": true,
+      "discoveredToolName": "eis.port.holdout_g3_wasm_1_0_0",
+      "computedTotalMinor": 7050
+    },
+    "four_orthogonal_compositions_via_eis": {
+      "passed": true,
+      "compositions": [
+        {
+          "id": "dtc-retail",
+          "agreementId": "5aad6d60-dbeb-4ec2-8243-2dfc5edd4765",
+          "modelLockDigest": "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+          "conservedEur": 0
+        },
+        {
+          "id": "external-equipment-fleet",
+          "agreementId": "69ab5440-ec95-454e-95f6-c793b18c6467",
+          "modelLockDigest": "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
+          "conservedEur": 0
+        },
+        {
+          "id": "b2b-rfq-framework",
+          "agreementId": "b319ef32-6918-4e33-83ea-0deb979cf59e",
+          "modelLockDigest": "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
+          "conservedUsd": 0,
+          "closeOnceVerified": true
+        },
+        {
+          "id": "holdout-escrow-wasm",
+          "agreementId": "804e8e8e-d2f4-4f6e-b52a-3e505e7e2fcc",
+          "modelLockDigest": "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0",
+          "conservedUsd": 0,
+          "wasmTotalMinor": 7100
+        }
+      ],
+      "projectLockDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelLockDigests": [
+        "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+        "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
+        "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
+        "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0"
+      ]
+    },
+    "context_limited_external_agent": {
+      "passed": true,
+      "agreementId": "68a04fd1-d63d-4026-a011-12c8542cbfb4",
+      "modelLockId": "acoustic-calibration-service@1.0.0",
+      "valuationPortId": "acoustic.lab.wasm@1.0.0",
+      "quoteTotalMinor": 5380,
+      "obligations": "satisfied,satisfied",
+      "closedPeriods": 1,
+      "conservedUsd": 0,
+      "solverConversationId": "e7a780b0-ec75-4e00-b6a8-9dce1aafe774"
+    }
+  }
+}

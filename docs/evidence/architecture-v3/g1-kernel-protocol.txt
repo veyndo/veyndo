@@ -1,56 +1,43 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.18s
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
-     Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-f678b8daa0a8ddfb)
 
 running 2 tests
 test empty_or_zero_leg_transactions_fail_closed ... ok
 test ledger_conservation_proptest_10000_sequences ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
-     Running unittests src/lib.rs (target/debug/deps/veyndo_kernel-f57690b1381628aa)
 
 running 2 tests
 test wasm::tests::runaway_wasm_evaluator_is_aborted_by_fuel_budget ... ok
 test wasm::tests::wasm_and_rust_valuation_ports_produce_bit_identical_line_math ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s
 
-     Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-cacd041a82782109)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
 
-     Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-af2c065bfd97e496)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/pg_model_algebra.rs (target/debug/deps/pg_model_algebra-20c77afc0ffc4840)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
-     Running unittests src/lib.rs (target/debug/deps/veyndo_host-ee98e784039fa1d2)
 
 running 1 test
 test registry::tests::registry_swaps_native_and_wasm_valuations_without_host_changes ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.04s
 
-     Running unittests src/main.rs (target/debug/deps/veyndo_host-4200da3676b4dd5a)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
-     Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-58130f6ef622e65f)
 
 running 3 tests
 test full_external_resource_lifecycle_and_pg_triggers ... ok
@@ -102,3 +89,21 @@ PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, 
     "wasm_and_rust_port_equivalence": "passed (WIT bit-identical + fuel abort)"
   }
 }
+   Compiling veyndo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.68s
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.36s
+     Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-f678b8daa0a8ddfb)
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.18s
+     Running unittests src/lib.rs (target/debug/deps/veyndo_kernel-f57690b1381628aa)
+     Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-cacd041a82782109)
+     Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-af2c065bfd97e496)
+     Running tests/pg_model_algebra.rs (target/debug/deps/pg_model_algebra-20c77afc0ffc4840)
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+   Compiling veyndo-host v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/host)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.34s
+     Running unittests src/lib.rs (target/debug/deps/veyndo_host-ee98e784039fa1d2)
+     Running unittests src/main.rs (target/debug/deps/veyndo_host-4200da3676b4dd5a)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-58130f6ef622e65f)

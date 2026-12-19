@@ -37,9 +37,9 @@
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
-        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
+        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "b716e4cd410d7846e17df6dccf91248692c3a3761024a12ca2885c1a033df5c0"
+        "proofSha256": "01a42186456605e195db9ebb093ce5738847fc68bd240f6ccc0750b904eb24c1"
       }
     },
     "Phase1": {
@@ -82,7 +82,7 @@
         "implementation": "crates/kernel/src/lib.rs",
         "caller": "scripts/testing/kernel_invariants.py",
         "proof": "docs/evidence/architecture-v3/g1-kernel.json",
-        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
+        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
         "proofSha256": "de5ff2358d4a3b669c58aebec01136ec0ef84d3dd52c06470c48f39f1ce11737"
       }
@@ -127,9 +127,9 @@
         "implementation": "crates/kernel/src/algebra.rs",
         "caller": "scripts/testing/model_algebra.py",
         "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
+        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "0a7e4ef1c9668e5c9b072bf6e1c9dd881e8181128d64b46ad630aa6ba4dc57cc"
+        "proofSha256": "29bb61c952a9399daec724062f781b296753a11f4535827899787b801a7351f4"
       }
     }
   },

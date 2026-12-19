@@ -1,8 +1,8 @@
 # Gate G2 · Algebraic Model Compiler & DTC Retail Userland Demotion
 
 - **Branch:** `feature/modular-commerce-01`
-- **Frozen Code Commit:** `3c07b95c331a0a3be3d5c2367b7385deb223482c`
-- **Source Tree SHA-256:** `50690de4e299afc4629b44f5cf96fab8906b0455c591d6dc1d21ee6b783f720b`
+- **Frozen Code Commit:** `d8c15562b83485ceffcc84749b5969da07fd79c5`
+- **Source Tree SHA-256:** `d088ef0fabdcc2f435ae6d56697b0cf305e5a67a3b6b277e4785b50538f5039e`
 - **PostgreSQL:** `PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0`
 
 ## Delivered Artifacts & Invariants

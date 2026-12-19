@@ -1,46 +1,41 @@
 PASS Cargo owner/dependency boundaries and the CLI client boundary; 16 port bindings; 106 bypass negative controls
-
 PASS commerce plan V3 structure. **3 von 5 Phasen abgenommen** · **14 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
-...
-----------------------------------------------------------------------
-Ran 3 tests in 0.022s
-
-OK
 PASS mirror negative controls: port adapter kinds, server dependency and escaping path refused
 PASS component workspace inherits shared Cargo metadata without server features
 PASS exact component commits, owner paths, file sets, SHA-256 contents and runtime/SDK WIT parity
 PASS host contract fields agree with native order/line/amount/address DTOs and versioned job admission
 PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
-...............
-----------------------------------------------------------------------
-Ran 15 tests in 0.835s
-
-OK
 core candidate prepared: candidate-build; no deployment was changed
 experience candidate prepared: experience-candidate; no deployment was changed
 Core and App Worker: pinned shared migration history matched
 PASS plugin ownership, private returns runtime, leak and symlink negative controls
-PASS 400 API methods: explicit route rights, no wildcard route fallback
-PASS 22 components own 1701 Rust sources and 238 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 32 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+PASS 408 API methods: explicit route rights, no wildcard route fallback
+PASS 22 components own 1703 Rust sources and 238 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 32 foreign table accesses and 7 files with glob imports remain; negative controls rejected
 PASS typed inputs: component and server JSON parameters read through typed views; 3 listed readers (keyed-lookup 4); negative controls rejected
 PASS 22 module contracts and frontend architecture checks
 PASS no untranslated rendered UI literals; 250 countries and bundled methods/classes localized EN/DE/FR/ES. catalogue placeholders verified.
 PASS exact source inventory and responsibility map
-API catalogue: 539 static route/method pairs; app routes are discovered per shop at runtime
+API catalogue: 549 static route/method pairs; app routes are discovered per shop at runtime
 PASS API v1 style: 55 routes follow docs/api-style.md; 17 negative controls rejected
-PASS contracts: 22 components, API v1 (38 paths), 539 route/method pairs, 246 native tools
-PASS SDKs: 73 generated files for python, rust, typescript
+PASS contracts: 22 components, API v1 (38 paths), 549 route/method pairs, 260 native tools
+PASS SDKs: 76 generated files for python, rust, typescript
 PASS API reference: 21 pages
 PASS 4 templates: index, descriptors, languages and shared files
-PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example documented
+PASS 2051 Rust modules: responsibility documented; main <=120; every WAT example documented
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.021s
 
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.707s
+
+OK
+PASS 1853 checked query macros match the migrated schema and the committed .sqlx cache
     Checking veyndo-runtime v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/runtime)
     Checking veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
     Checking veyndo-connector-runtime v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/services/connector-runtime)
-    Checking veyndo-core v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/core)
-    Checking veyndo-automation v0.1.0 (/Users/stefanhamann/Projekte/veyndonew/crates/automation)
-    Checking veyndo-apps v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/apps)
-    Checking veyndo-host v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/host)
     Checking veyndo-provider-webhooks v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/webhooks)
     Checking veyndo-provider-google-merchant v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/google-merchant)
     Checking veyndo-provider-meta-catalog v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/meta-catalog)
@@ -51,6 +46,10 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-provider-contentful v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/contentful)
     Checking veyndo-provider-vercel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/vercel)
     Checking veyndo-provider-google-analytics v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/google-analytics)
+    Checking veyndo-core v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/core)
+    Checking veyndo-automation v0.1.0 (/Users/stefanhamann/Projekte/veyndonew/crates/automation)
+    Checking veyndo-apps v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/apps)
+    Checking veyndo-host v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/host)
     Checking veyndo-cognition v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/cognition)
     Checking veyndo-geography v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/geography)
     Checking veyndo-site-forms v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/site-forms)
@@ -61,9 +60,9 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
     Checking veyndo-shipping v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/shipping)
     Checking veyndo-migration v0.1.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/migration)
-    Checking veyndo-provider-klaviyo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/klaviyo)
     Checking veyndo-provider-slack v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/slack)
     Checking veyndo-provider-hubspot v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/hubspot)
+    Checking veyndo-provider-klaviyo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/klaviyo)
     Checking veyndo-inventory v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/inventory)
     Checking veyndo-connectors v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/services/connectors)
     Checking veyndo-shop v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/shop)
@@ -82,5 +81,4 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-port-contracts v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/port-contracts)
     Checking veyndo-site-builder v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/site-builder)
     Checking veyndo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.20s
-PASS 1841 checked query macros match the migrated schema and the committed .sqlx cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 39.17s
