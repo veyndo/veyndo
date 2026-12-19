@@ -6570,6 +6570,11 @@
       "sha256": "4dd324b463ff9d109322eb9ed80aedde54e6765372b5868cc996c08046c66899",
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
+    "crates/host/src/action_space.rs": {
+      "status": "unproved",
+      "sha256": "9a637b366657615084b2c64d0e98c046b919552fe3bed3bb83aef82617c5502b",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+    },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
       "sha256": "5e45b0d4047975f2b8b4adfe30a758e411fd46488a0e3aa1dbfe63480b1de10f",
@@ -6607,8 +6612,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "6306e7c62f41e78e72093bf0ec9e220d4cd2641b309b64065a22e08eacea2d8d",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "a4709bb9596afe0c9b87711139e766d8ecfbcfc6d1a6db610a465d55660d3569",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6657,8 +6662,8 @@
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
-      "sha256": "5b517a03267542a6446260ccce47c3749d69a2ca278a6c94ec2a9916acb1675f",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "318b7b89e431bc94e580b19830d7bfcaf122a065d82274828f2cb756c3031066",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
@@ -6667,8 +6672,8 @@
     },
     "crates/host/src/tasks.rs": {
       "status": "unproved",
-      "sha256": "06ece15e559eb55e50b7aa60b9021a85a25424a8a1087d51333521e76dfbfd72",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "c405864313a2878a62539842ff4c1d966c98986143d4f2c37d71b4c269cd5706",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/host/src/templates.rs": {
       "status": "unproved",
@@ -6697,8 +6702,13 @@
     },
     "crates/kernel/src/effects.rs": {
       "status": "unproved",
-      "sha256": "13004e713a4aa0820b073ef4301a8d0ffb9f91f5609791016b73f65157e6994f",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "518d757a363c96f1bbcff6d480c364819cf5120bbc59f67d1816ea0b65ef9bb4",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+    },
+    "crates/kernel/src/eis.rs": {
+      "status": "unproved",
+      "sha256": "913c685cd808d624ecd94606d0019f5bc29b93d9d650c6cb3be7eb3a4ebb0faa",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6707,8 +6717,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d6d319be32a3b5bdd0bd6a5934443661c6d9346a610a70015e4269620b6dcf8f",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "143908a33bd000ef388ca5a1054a40b4bb76c181986cc776f307969d0a9d8090",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -6722,18 +6732,18 @@
     },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
-      "sha256": "ed92c282335920069b5f0c99e1f00d51b9714203ea3786c29638c17240a91097",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "d75255a312e22ca34ee7c26d1049a1571d34a10f289cbb29ef08618cb8aefe22",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "6eb014815ed9a89ea646630c5cc694cb3af793bb45d2d8b341e03232bfde6977",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "2898a3bbf8ea722d0a10c9284d38ea18baf68a55554b55b1d606bde9fe696a5d",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
-      "sha256": "5d77c760a3936a92749aa3bb9325a2f9d055251136af3de515add54c3658310c",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "c546772c5d3cf2433ea718d5908af654ed62fa63679a4fdd672bcc0431c2675c",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/kernel/src/valuation.rs": {
       "status": "unproved",
@@ -9407,8 +9417,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "397b86c9893a522bcc6ca7fc80072c9659ac6f8de35910aa1efc1a030a6f0aa6",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "8eaf0048a8f73821aaccf3c87cd780a35211721d694c11855037244ccbd39231",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -9447,8 +9457,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "6c0dba35978f6f76433e42fc7f96e017afa7716a32d243f0f0113ef40cb0922a",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "dfe58825160ec183bafb6fba198f2454edd18c79a8d68cca64154b10feb94782",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9462,8 +9472,8 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "842a302ee943d3b11397200e98142f45847e5d69c91abb0fb76c6dacc549066b",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "fd32d2b347ef3c8775061bd13050dac0314ff8d3d22434f4242eb80564973a67",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -10172,8 +10182,8 @@
     },
     "src/mcp/protocol.rs": {
       "status": "unproved",
-      "sha256": "aa6a62b7a940112764cadeb0f9209f1da6be98d040d8ebb4ca53bdc0c820b2c7",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "5aaf34e5c93acfe1412139f7521b8dbba7a28124fdc69888807892296f9ce5ba",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
@@ -10187,8 +10197,8 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "2d087435b8214775d438616d199c10920f2c76f590e87d0ed673a9bc05f33d99",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "f7d2c3454e45e1b409f444bfc64c7acb5df1f9f55608a6fb5ad8496d1d6f39d0",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
@@ -10207,8 +10217,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "bf8b1c7517d881c2ed7e3be1c99660ee2c1750f5a843c849559ebb7f0024888b",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "145121325adc901fe0e76226afea2e6ee879f6e899130d1356fa791fdc74d65c",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11413,8 +11423,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "81ba3f8b1abf9d3e5e349ed36c08d4e06ed30f667196a8337c07f0e9f2cb9036",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "28bd3b3d173c29155548dcdb7fa2f6ebaa96cc6f990372392cb599f3fee73a41",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11633,8 +11643,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "fb97baa8cdd28d2bc7efc12c82971b8db5f8e111a07b7fbb59cb96734f68f7ab",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "9d3a0c2bd18fb3ab4caf3e4e0213c9184d3336b37d77960944e980fe1845f3f3",
+      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

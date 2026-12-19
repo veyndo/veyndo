@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", port_id AS \"port_id!\", version AS \"version!\",\n                   runtime_kind AS \"runtime_kind!\", artifact_digest AS \"artifact_digest!\",\n                   unit_schema AS \"unit_schema!\", status AS \"status!\",\n                   metadata AS \"metadata!\", revision AS \"revision!\"\n            FROM public.kernel_evaluator_registry\n            WHERE tenant = $1\n            ORDER BY port_id, version\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "port_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "port_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "runtime_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "runtime_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "artifact_digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "artifact_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "unit_schema!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "unit_schema"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "metadata!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "metadata"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5a948878f26728b1055bc277e8a06599ff5f8db55f4448b457c06323ab9f3222"
+}

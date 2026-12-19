@@ -56,10 +56,17 @@ async fn main() {
         .await
         .expect("apply standalone kernel migrations");
 
+    let mut inner_reg = registry.into_inner();
+    let _ = inner_reg.register_effect_adapter(Arc::new(
+        veyndo_kernel::effects::DeterministicEffectAdapter::new("payout.webhook", "1.0.0"),
+    ));
+    let _ = inner_reg.register_effect_adapter(Arc::new(
+        veyndo_kernel::effects::DeterministicEffectAdapter::new("effect.psp", "1.0.0"),
+    ));
     let ledger_root = env::current_dir().unwrap_or_default();
     let state = KernelServerState {
         store,
-        registry: Arc::new(veyndo_kernel::traits::KernelRegistry::new()),
+        registry: Arc::new(std::sync::RwLock::new(inner_reg)),
         project_lock_digest: lock_digest,
         commit_sha: option_env!("GIT_SHA").unwrap_or("working-tree").into(),
     };

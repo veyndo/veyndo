@@ -9579,6 +9579,406 @@
         ]
       }
     },
+    "/api/merchant/commerce/eis/action-space": {
+      "get": {
+        "operationId": "getMerchantCommerceEisActionSpace",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "orders.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/evaluators": {
+      "get": {
+        "operationId": "getMerchantCommerceEisEvaluators",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postMerchantCommerceEisEvaluators",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/execute": {
+      "post": {
+        "operationId": "postMerchantCommerceEisExecute",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/query": {
+      "post": {
+        "operationId": "postMerchantCommerceEisQuery",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/setup": {
+      "post": {
+        "operationId": "postMerchantCommerceEisSetup",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/verbs": {
+      "get": {
+        "operationId": "getMerchantCommerceEisVerbs",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/eis/verbs/{verb}": {
+      "post": {
+        "operationId": "postMerchantCommerceEisVerbsByVerb",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "verb",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/entitlements": {
       "post": {
         "operationId": "postMerchantCommerceEntitlements",
@@ -24702,6 +25102,84 @@
           }
         },
         "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
+    "/store-api/commerce/eis/action-space": {
+      "get": {
+        "operationId": "getStoreCommerceEisActionSpace",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
+    "/store-api/commerce/eis/execute": {
+      "post": {
+        "operationId": "postStoreCommerceEisExecute",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/store-api/commerce/entitlements/{holder}": {
@@ -42197,6 +42675,750 @@
         },
         "type": "object"
       },
+      "CommerceEisInspectProjectLockInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "CommerceEisInspectProjectLockOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisDiscoverOffersInput": {
+        "additionalProperties": false,
+        "properties": {
+          "modelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisDiscoverOffersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisInspectActionSpaceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisInspectActionSpaceOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisReadLedgerStatementInput": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agreementId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisReadLedgerStatementOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisReserveAllocationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "poolId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "slotEndSecs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slotStartSecs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ttlSeconds": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "poolId",
+          "quantity",
+          "ttlSeconds"
+        ],
+        "type": "object"
+      },
+      "CommerceEisReserveAllocationOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisRequestQuoteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "offerVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ttlSeconds": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valuationInput": {
+            "properties": {
+              "context": {
+                "type": "object"
+              },
+              "currency": {
+                "maxLength": 3,
+                "minLength": 3,
+                "type": "string"
+              },
+              "quantity": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "selectionKey": {
+                "type": "string"
+              },
+              "taxBps": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "timeEpochSecs": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unitMinor": {
+                "type": "integer"
+              },
+              "usageUnits": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "selectionKey",
+              "unitMinor",
+              "quantity",
+              "usageUnits",
+              "taxBps",
+              "currency",
+              "timeEpochSecs"
+            ],
+            "type": "object"
+          },
+          "valuationPortId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "offerId",
+          "offerVersion",
+          "valuationInput"
+        ],
+        "type": "object"
+      },
+      "CommerceEisRequestQuoteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisCommitAgreementInput": {
+        "additionalProperties": false,
+        "properties": {
+          "allocationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buyerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ledgerTransaction": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "partyIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "quoteId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skipInitialLedger": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "quoteId"
+        ],
+        "type": "object"
+      },
+      "CommerceEisCommitAgreementOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisProposeAmendmentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "amendmentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deltaDag": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deltaLedger": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "reason": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "CommerceEisProposeAmendmentOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisAcceptAmendmentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "amendmentId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agreementId",
+          "amendmentId"
+        ],
+        "type": "object"
+      },
+      "CommerceEisAcceptAmendmentOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisSubmitAttestationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attestationType": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object"
+          },
+          "obligationId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "outboxEffect": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "proofDigest": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "obligationId",
+          "attestationType",
+          "proofDigest"
+        ],
+        "type": "object"
+      },
+      "CommerceEisSubmitAttestationOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisRecordMeterReadingInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "meterKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "periodKey",
+          "meterKey",
+          "quantity",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "CommerceEisRecordMeterReadingOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisCloseBillingPeriodInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buyerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxBps": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unitMinorPerUnit": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valuationPortId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agreementId",
+          "periodKey"
+        ],
+        "type": "object"
+      },
+      "CommerceEisCloseBillingPeriodOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisApproveMandateActionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "mandateId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mandateId",
+          "approvalDigest"
+        ],
+        "type": "object"
+      },
+      "CommerceEisApproveMandateActionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceEisReconcileEffectInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "effectId"
+        ],
+        "type": "object"
+      },
+      "CommerceEisReconcileEffectOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProjectResolveInput": {
         "additionalProperties": false,
         "properties": {
@@ -52293,6 +53515,509 @@
       },
       "output": {
         "$ref": "#/components/schemas/CommerceToolsDiscoverOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.inspect_project_lock",
+      "description": "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisInspectProjectLockInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisInspectProjectLockOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.discover_offers",
+      "description": "Read-only EIS verb: discover published OfferVersions and typed parameter schemas",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisDiscoverOffersInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisDiscoverOffersOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.inspect_action_space",
+      "description": "Read-only EIS verb: compute deterministic next permitted actions and MCP tools",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisInspectActionSpaceInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisInspectActionSpaceOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.read_ledger_statement",
+      "description": "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisReadLedgerStatementInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisReadLedgerStatementOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.reserve_allocation",
+      "description": "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisReserveAllocationInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisReserveAllocationOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.request_quote",
+      "description": "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisRequestQuoteInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisRequestQuoteOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.commit_agreement",
+      "description": "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisCommitAgreementInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "commerce.eis.propose_amendment",
+          "kind": "compensatable"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisCommitAgreementOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.propose_amendment",
+      "description": "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisProposeAmendmentInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisProposeAmendmentOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.accept_amendment",
+      "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisAcceptAmendmentInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisAcceptAmendmentOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.submit_attestation",
+      "description": "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisSubmitAttestationInput"
+      },
+      "cost": "provider",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisSubmitAttestationOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.record_meter_reading",
+      "description": "Mutating EIS verb: deduplicate and store an immutable usage meter reading",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisRecordMeterReadingInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisRecordMeterReadingOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.close_billing_period",
+      "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisCloseBillingPeriodInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisCloseBillingPeriodOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.approve_mandate_action",
+      "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisApproveMandateActionInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "company",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisApproveMandateActionOutput"
+      }
+    },
+    {
+      "name": "commerce.eis.reconcile_effect",
+      "description": "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceEisReconcileEffectInput"
+      },
+      "cost": "provider",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceEisReconcileEffectOutput"
       }
     },
     {

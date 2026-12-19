@@ -32,6 +32,48 @@ impl HostApi<'_> {
             .request(Method::GET, "/health", &[], options)
             .await
     }
+    /// `GET /api/merchant/commerce/eis/action-space` · permission `orders.read`
+    pub async fn get_merchant_commerce_eis_action_space(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/action-space",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/eis/evaluators` · permission `settings.read`
+    pub async fn get_merchant_commerce_eis_evaluators(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/evaluators",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/eis/verbs` · permission `settings.read`
+    pub async fn get_merchant_commerce_eis_verbs(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/verbs",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/release/status` · permission `settings.read`
     pub async fn get_merchant_commerce_release_status(
         &self,
@@ -149,6 +191,20 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/eis/action-space`
+    pub async fn get_store_commerce_eis_action_space(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/eis/action-space",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /store-api/commerce/entitlements/{holder}`
     pub async fn get_store_commerce_entitlements_by_holder(
         &self,
@@ -209,6 +265,77 @@ impl HostApi<'_> {
                 Method::POST,
                 "/api/merchant/commerce/design/publish",
                 &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/evaluators` · permission `settings.write`
+    pub async fn post_merchant_commerce_eis_evaluators(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/evaluators",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/execute` · permission `orders.write`
+    pub async fn post_merchant_commerce_eis_execute(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/execute",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/query` · permission `orders.read`
+    pub async fn post_merchant_commerce_eis_query(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/query",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/setup` · permission `settings.write`
+    pub async fn post_merchant_commerce_eis_setup(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/setup",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/verbs/{verb}` · permission `orders.write`
+    pub async fn post_merchant_commerce_eis_verbs_by_verb(
+        &self,
+        verb: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/verbs/{verb}",
+                &[("verb", verb)],
                 options,
             )
             .await
@@ -287,6 +414,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/store-api/commerce/capacity/reserve",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/eis/execute`
+    pub async fn post_store_commerce_eis_execute(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/eis/execute",
                 &[],
                 options,
             )

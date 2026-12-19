@@ -129,6 +129,25 @@ pub(super) async fn call(
     if !input.is_object() {
         return Err(RpcError::invalid("Tool arguments must be an object"));
     }
+    if name.starts_with("eis.") {
+        let eis_tools = crate::modular_commerce::eis_mcp_tools(a, h)
+            .await
+            .map_err(RpcError::server)?;
+        if !eis_tools
+            .iter()
+            .any(|tool| view::<ToolName>(tool).name.as_deref() == Some(name))
+        {
+            return Err(RpcError::invalid("Unknown or unavailable EIS tool"));
+        }
+        let result = crate::modular_commerce::invoke_eis_mcp(a, h, name, input).await;
+        return Ok(match result {
+            Ok(mut value) => {
+                crate::agent_gateway::redact(h, &mut value);
+                ToolResult::json(value)
+            }
+            Err(error) => error.tool_result(),
+        });
+    }
     let native = capabilities::OPERATIONS
         .iter()
         .any(|operation| operation.name == name);

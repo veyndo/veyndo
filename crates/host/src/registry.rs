@@ -22,6 +22,11 @@ impl HostPortRegistry {
         Self::default()
     }
 
+    /// Consume the host registry wrapper into the underlying runtime KernelRegistry.
+    pub fn into_inner(self) -> KernelRegistry {
+        self.inner
+    }
+
     /// Register any EconomicModule (native crate or metadata bundle) into the kernel registry.
     pub fn register_module(&mut self, module: &dyn EconomicModule) -> Result<ModuleRelease, ContractError> {
         let release = module.release_manifest();

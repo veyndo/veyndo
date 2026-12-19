@@ -5359,6 +5359,270 @@ export interface CommerceToolsDiscoverOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.eis.inspect_project_lock`. */
+export interface CommerceEisInspectProjectLockInput {
+}
+
+/** Output of `commerce.eis.inspect_project_lock`. */
+export interface CommerceEisInspectProjectLockOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.discover_offers`. */
+export interface CommerceEisDiscoverOffersInput {
+  "modelId"?: string | null;
+}
+
+/** Output of `commerce.eis.discover_offers`. */
+export interface CommerceEisDiscoverOffersOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.inspect_action_space`. */
+export interface CommerceEisInspectActionSpaceInput {
+  "agreementId"?: string | null;
+}
+
+/** Output of `commerce.eis.inspect_action_space`. */
+export interface CommerceEisInspectActionSpaceOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.read_ledger_statement`. */
+export interface CommerceEisReadLedgerStatementInput {
+  "accountId"?: string | null;
+  "agreementId"?: string | null;
+}
+
+/** Output of `commerce.eis.read_ledger_statement`. */
+export interface CommerceEisReadLedgerStatementOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.reserve_allocation`. */
+export interface CommerceEisReserveAllocationInput {
+  "poolId": string;
+  "quantity": number;
+  "slotEndSecs"?: number | null;
+  "slotStartSecs"?: number | null;
+  "ttlSeconds": number;
+}
+
+/** Output of `commerce.eis.reserve_allocation`. */
+export interface CommerceEisReserveAllocationOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.request_quote`. */
+export interface CommerceEisRequestQuoteInputValuationInput {
+  "context"?: JsonValue;
+  "currency": string;
+  "quantity": number;
+  "selectionKey": string;
+  "taxBps": number;
+  "timeEpochSecs": number;
+  "unitMinor": number;
+  "usageUnits": number;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.request_quote`. */
+export interface CommerceEisRequestQuoteInput {
+  "offerId": string;
+  "offerVersion": number;
+  "ttlSeconds"?: number | null;
+  "valuationInput": CommerceEisRequestQuoteInputValuationInput;
+  "valuationPortId"?: string | null;
+}
+
+/** Output of `commerce.eis.request_quote`. */
+export interface CommerceEisRequestQuoteOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.commit_agreement`. */
+export interface CommerceEisCommitAgreementInput {
+  "allocationIds"?: Array<string>;
+  "approvalDigest"?: string | null;
+  "buyerAccountId"?: string | null;
+  "ledgerTransaction"?: JsonValue | null;
+  "partyIds"?: Array<string>;
+  "quoteId": string;
+  "sellerAccountId"?: string | null;
+  "skipInitialLedger"?: boolean | null;
+}
+
+/** Output of `commerce.eis.commit_agreement`. */
+export interface CommerceEisCommitAgreementOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.propose_amendment`. */
+export interface CommerceEisProposeAmendmentInput {
+  "agreementId": string;
+  "amendmentId"?: string | null;
+  "deltaDag"?: JsonValue | null;
+  "deltaLedger"?: JsonValue | null;
+  "reason": string;
+}
+
+/** Output of `commerce.eis.propose_amendment`. */
+export interface CommerceEisProposeAmendmentOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.accept_amendment`. */
+export interface CommerceEisAcceptAmendmentInput {
+  "agreementId": string;
+  "amendmentId": string;
+  "approvalDigest"?: string | null;
+}
+
+/** Output of `commerce.eis.accept_amendment`. */
+export interface CommerceEisAcceptAmendmentOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.submit_attestation`. */
+export interface CommerceEisSubmitAttestationInput {
+  "agreementId": string;
+  "approvalDigest"?: string | null;
+  "attestationType": string;
+  "evidence"?: JsonValue;
+  "obligationId": string;
+  "outboxEffect"?: JsonValue | null;
+  "proofDigest": string;
+}
+
+/** Output of `commerce.eis.submit_attestation`. */
+export interface CommerceEisSubmitAttestationOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.record_meter_reading`. */
+export interface CommerceEisRecordMeterReadingInput {
+  "agreementId": string;
+  "meterKey": string;
+  "periodKey": string;
+  "quantity": number;
+  "unit": string;
+}
+
+/** Output of `commerce.eis.record_meter_reading`. */
+export interface CommerceEisRecordMeterReadingOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.close_billing_period`. */
+export interface CommerceEisCloseBillingPeriodInput {
+  "agreementId": string;
+  "approvalDigest"?: string | null;
+  "buyerAccountId"?: string | null;
+  "currency"?: string | null;
+  "periodKey": string;
+  "sellerAccountId"?: string | null;
+  "taxBps"?: number | null;
+  "unitMinorPerUnit"?: number | null;
+  "valuationPortId"?: string | null;
+}
+
+/** Output of `commerce.eis.close_billing_period`. */
+export interface CommerceEisCloseBillingPeriodOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.approve_mandate_action`. */
+export interface CommerceEisApproveMandateActionInput {
+  "approvalDigest": string;
+  "mandateId": string;
+}
+
+/** Output of `commerce.eis.approve_mandate_action`. */
+export interface CommerceEisApproveMandateActionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.eis.reconcile_effect`. */
+export interface CommerceEisReconcileEffectInput {
+  "approvalDigest"?: string | null;
+  "effectId": string;
+}
+
+/** Output of `commerce.eis.reconcile_effect`. */
+export interface CommerceEisReconcileEffectOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.project.resolve`. */
 export interface MerchantProjectResolveInputDesiredCapabilitiesItem {
   "id": string;
@@ -5757,6 +6021,20 @@ export interface ToolInputs {
   "merchant.custom.search": MerchantCustomSearchInput;
   "commerce.tasks.plan": CommerceTasksPlanInput;
   "commerce.tools.discover": CommerceToolsDiscoverInput;
+  "commerce.eis.inspect_project_lock": CommerceEisInspectProjectLockInput;
+  "commerce.eis.discover_offers": CommerceEisDiscoverOffersInput;
+  "commerce.eis.inspect_action_space": CommerceEisInspectActionSpaceInput;
+  "commerce.eis.read_ledger_statement": CommerceEisReadLedgerStatementInput;
+  "commerce.eis.reserve_allocation": CommerceEisReserveAllocationInput;
+  "commerce.eis.request_quote": CommerceEisRequestQuoteInput;
+  "commerce.eis.commit_agreement": CommerceEisCommitAgreementInput;
+  "commerce.eis.propose_amendment": CommerceEisProposeAmendmentInput;
+  "commerce.eis.accept_amendment": CommerceEisAcceptAmendmentInput;
+  "commerce.eis.submit_attestation": CommerceEisSubmitAttestationInput;
+  "commerce.eis.record_meter_reading": CommerceEisRecordMeterReadingInput;
+  "commerce.eis.close_billing_period": CommerceEisCloseBillingPeriodInput;
+  "commerce.eis.approve_mandate_action": CommerceEisApproveMandateActionInput;
+  "commerce.eis.reconcile_effect": CommerceEisReconcileEffectInput;
   "merchant.project.resolve": MerchantProjectResolveInput;
 }
 
@@ -6007,6 +6285,20 @@ export interface ToolOutputs {
   "merchant.custom.search": MerchantCustomSearchOutput;
   "commerce.tasks.plan": CommerceTasksPlanOutput;
   "commerce.tools.discover": CommerceToolsDiscoverOutput;
+  "commerce.eis.inspect_project_lock": CommerceEisInspectProjectLockOutput;
+  "commerce.eis.discover_offers": CommerceEisDiscoverOffersOutput;
+  "commerce.eis.inspect_action_space": CommerceEisInspectActionSpaceOutput;
+  "commerce.eis.read_ledger_statement": CommerceEisReadLedgerStatementOutput;
+  "commerce.eis.reserve_allocation": CommerceEisReserveAllocationOutput;
+  "commerce.eis.request_quote": CommerceEisRequestQuoteOutput;
+  "commerce.eis.commit_agreement": CommerceEisCommitAgreementOutput;
+  "commerce.eis.propose_amendment": CommerceEisProposeAmendmentOutput;
+  "commerce.eis.accept_amendment": CommerceEisAcceptAmendmentOutput;
+  "commerce.eis.submit_attestation": CommerceEisSubmitAttestationOutput;
+  "commerce.eis.record_meter_reading": CommerceEisRecordMeterReadingOutput;
+  "commerce.eis.close_billing_period": CommerceEisCloseBillingPeriodOutput;
+  "commerce.eis.approve_mandate_action": CommerceEisApproveMandateActionOutput;
+  "commerce.eis.reconcile_effect": CommerceEisReconcileEffectOutput;
   "merchant.project.resolve": MerchantProjectResolveOutput;
 }
 
@@ -6259,6 +6551,20 @@ export const toolCatalog = {
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
   "commerce.tasks.plan": { component: "host", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
   "commerce.tools.discover": { component: "host", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
+  "commerce.eis.inspect_project_lock": { component: "host", readOnly: true, description: "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks" },
+  "commerce.eis.discover_offers": { component: "host", readOnly: true, description: "Read-only EIS verb: discover published OfferVersions and typed parameter schemas" },
+  "commerce.eis.inspect_action_space": { component: "host", readOnly: true, description: "Read-only EIS verb: compute deterministic next permitted actions and MCP tools" },
+  "commerce.eis.read_ledger_statement": { component: "host", readOnly: true, description: "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings" },
+  "commerce.eis.reserve_allocation": { component: "host", readOnly: false, description: "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL" },
+  "commerce.eis.request_quote": { component: "host", readOnly: false, description: "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort" },
+  "commerce.eis.commit_agreement": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger" },
+  "commerce.eis.propose_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement" },
+  "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG" },
+  "commerce.eis.submit_attestation": { component: "host", readOnly: false, description: "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect" },
+  "commerce.eis.record_meter_reading": { component: "host", readOnly: false, description: "Mutating EIS verb: deduplicate and store an immutable usage meter reading" },
+  "commerce.eis.close_billing_period": { component: "host", readOnly: false, description: "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger" },
+  "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions" },
+  "commerce.eis.reconcile_effect": { component: "host", readOnly: false, description: "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;
 

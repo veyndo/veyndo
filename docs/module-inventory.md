@@ -508,6 +508,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
 | [crates/geography/src/lib.rs](../crates/geography/src/lib.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
+| [crates/host/src/action_space.rs](../crates/host/src/action_space.rs) | Deterministic HATEOAS ActionSpace compiler replacing hardcoded task fallbacks across HTTP, SDK, CLI, and MCP. |
 | [crates/host/src/agent_surface.rs](../crates/host/src/agent_surface.rs) | Agent-surface views, interruptible resumable runs, saved workspaces and host capability adaptation (H01–H04). |
 | [crates/host/src/agreement.rs](../crates/host/src/agreement.rs) | Version-pinned agreements that survive business-model upgrades and gate retirement of superseded providers (N06). |
 | [crates/host/src/autonomous.rs](../crates/host/src/autonomous.rs) | Autonomous agent development, ephemeral sandboxes, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06). |
@@ -534,6 +535,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/binding.rs](../crates/kernel/src/binding.rs) | Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots. |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/effects.rs](../crates/kernel/src/effects.rs) | Atom 7 (Effect & Attestation): Strict outbox boundary outside DB TX, Unknown reconciliation, and immutable proofs. |
+| [crates/kernel/src/eis.rs](../crates/kernel/src/eis.rs) | Ring-0 Economic Instruction Set (EIS v1) dispatcher, typed contracts, and deterministic ActionSpace computation. |
 | [crates/kernel/src/ledger.rs](../crates/kernel/src/ledger.rs) | Atom 6 (Conserved Ledger): Append-only multi-asset double-entry accounting with conservation invariant. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
 | [crates/kernel/src/obligation_dag.rs](../crates/kernel/src/obligation_dag.rs) | Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness. |
@@ -2507,6 +2509,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/kit/api/generated/operations/inputs-19.ts](../frontend/src/kit/api/generated/operations/inputs-19.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-2.ts](../frontend/src/kit/api/generated/operations/inputs-2.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-20.ts](../frontend/src/kit/api/generated/operations/inputs-20.ts) | Generated native operation input contracts; do not edit. |
+| [frontend/src/kit/api/generated/operations/inputs-21.ts](../frontend/src/kit/api/generated/operations/inputs-21.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-3.ts](../frontend/src/kit/api/generated/operations/inputs-3.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-4.ts](../frontend/src/kit/api/generated/operations/inputs-4.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-5.ts](../frontend/src/kit/api/generated/operations/inputs-5.ts) | Generated native operation input contracts; do not edit. |
@@ -3754,6 +3757,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
+| [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
@@ -3840,6 +3844,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/agents.rs](../sdks/cli/src/agents.rs) | Agent surfaces: the operations graph and planner check over MCP, the evaluation runner wrapper, MCP client configuration and a stdio bridge. |
 | [sdks/cli/src/apps.rs](../sdks/cli/src/apps.rs) | App developer loop over the native app API: scaffold from a pattern, review (`/api/apps/review`), install into a private sandbox and read the metadata-only activity log. |
 | [sdks/cli/src/catalog.rs](../sdks/cli/src/catalog.rs) | Product and order reads, and CSV import through the native catalogue intake into a private sandbox (never the live shop). |
+| [sdks/cli/src/eis.rs](../sdks/cli/src/eis.rs) | Universal Ring-0 Economic Instruction Set (EIS v1) CLI commands backed by `veyndo_sdk::EisClient`. |
 | [sdks/cli/src/failure.rs](../sdks/cli/src/failure.rs) | Exit codes and user-facing failures: one stable code per failure class, so scripts can branch on them. |
 | [sdks/cli/src/main.rs](../sdks/cli/src/main.rs) | `veyndo` command-line entry: argument grammar, help text and dispatch; every call goes through the generated Rust SDK. |
 | [sdks/cli/src/models.rs](../sdks/cli/src/models.rs) | Modular business-model CLI commands built directly on the generated Rust SDK (`veyndo model …`). |
@@ -3849,7 +3854,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/templates.rs](../sdks/cli/src/templates.rs) | App starter templates: the same app-owned pattern Manifests App Studio clones (components/apps/ui/admin/developer/app-recipes.ts). |
 | [sdks/python/examples/catalog.py](../sdks/python/examples/catalog.py) | Example: list a shop's products page by page, then call a typed MCP tool. |
 | [sdks/python/tests/smoke.py](../sdks/python/tests/smoke.py) | Smoke test of the generated Python SDK against a running Veyndo server (BASE_URL); synthetic accounts only. |
-| [sdks/python/veyndo_sdk/__init__.py](../sdks/python/veyndo_sdk/__init__.py) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
+| [sdks/python/veyndo_sdk/__init__.py](../sdks/python/veyndo_sdk/__init__.py) | Veyndo client: one typed API object per component plus MCP and Ring-0 EIS. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/__init__.py](../sdks/python/veyndo_sdk/components/__init__.py) | One module per component with HTTP routes. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/apps.py](../sdks/python/veyndo_sdk/components/apps.py) | HTTP routes of the apps component: App packages, managed data, UI surfaces, Wasm extensions and the app builder. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/b2b.py](../sdks/python/veyndo_sdk/components/b2b.py) | HTTP routes of the b2b component: Company procurement: organisations, budgets, approvals and quotes. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
@@ -3869,6 +3874,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/python/veyndo_sdk/components/shipping.py](../sdks/python/veyndo_sdk/components/shipping.py) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/shop.py](../sdks/python/veyndo_sdk/components/shop.py) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/studio.py](../sdks/python/veyndo_sdk/components/studio.py) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
+| [sdks/python/veyndo_sdk/eis.py](../sdks/python/veyndo_sdk/eis.py) | Ring-0 Economic Instruction Set (EIS v1), dynamic ActionSpace and Wasm plugin discovery. Generated by scripts/sdks/python.py. |
 | [sdks/python/veyndo_sdk/runtime.py](../sdks/python/veyndo_sdk/runtime.py) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/tools.py](../sdks/python/veyndo_sdk/tools.py) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/v1.py](../sdks/python/veyndo_sdk/v1.py) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
@@ -3893,7 +3899,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/rust/src/components/shipping.rs](../sdks/rust/src/components/shipping.rs) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/shop.rs](../sdks/rust/src/components/shop.rs) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/studio.rs](../sdks/rust/src/components/studio.rs) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
-| [sdks/rust/src/lib.rs](../sdks/rust/src/lib.rs) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
+| [sdks/rust/src/eis.rs](../sdks/rust/src/eis.rs) | Ring-0 Economic Instruction Set (EIS v1), dynamic ActionSpace and Wasm plugin discovery. Generated by scripts/sdks/rust.py; do not edit. |
+| [sdks/rust/src/lib.rs](../sdks/rust/src/lib.rs) | Veyndo client: one typed API object per component plus MCP and Ring-0 EIS. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/runtime.rs](../sdks/rust/src/runtime.rs) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/tools.rs](../sdks/rust/src/tools.rs) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/v1.rs](../sdks/rust/src/v1.rs) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
@@ -3940,7 +3947,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/typescript/src/components/shipping.ts](../sdks/typescript/src/components/shipping.ts) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/components/shop.ts](../sdks/typescript/src/components/shop.ts) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/components/studio.ts](../sdks/typescript/src/components/studio.ts) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
-| [sdks/typescript/src/index.ts](../sdks/typescript/src/index.ts) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
+| [sdks/typescript/src/eis.ts](../sdks/typescript/src/eis.ts) | Ring-0 Economic Instruction Set (EIS v1), dynamic ActionSpace and Wasm plugin discovery. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
+| [sdks/typescript/src/index.ts](../sdks/typescript/src/index.ts) | Veyndo client: one typed API object per component plus MCP and Ring-0 EIS. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/runtime.ts](../sdks/typescript/src/runtime.ts) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/tools.ts](../sdks/typescript/src/tools.ts) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/v1.ts](../sdks/typescript/src/v1.ts) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |

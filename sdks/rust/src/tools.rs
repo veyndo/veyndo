@@ -11748,6 +11748,623 @@ impl Tool for CommerceToolsDiscoverInput {
     type Output = CommerceToolsDiscoverOutput;
 }
 
+/// Input of `commerce.eis.inspect_project_lock`: Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisInspectProjectLockInput {}
+
+/// Part of the `commerce.eis.inspect_project_lock` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisInspectProjectLockOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisInspectProjectLockInput {
+    const NAME: &'static str = "commerce.eis.inspect_project_lock";
+    type Output = CommerceEisInspectProjectLockOutput;
+}
+
+/// Input of `commerce.eis.discover_offers`: Read-only EIS verb: discover published OfferVersions and typed parameter schemas
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisDiscoverOffersInput {
+    #[serde(rename = "modelId", default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+}
+
+/// Part of the `commerce.eis.discover_offers` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisDiscoverOffersOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisDiscoverOffersInput {
+    const NAME: &'static str = "commerce.eis.discover_offers";
+    type Output = CommerceEisDiscoverOffersOutput;
+}
+
+/// Input of `commerce.eis.inspect_action_space`: Read-only EIS verb: compute deterministic next permitted actions and MCP tools
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisInspectActionSpaceInput {
+    #[serde(
+        rename = "agreementId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agreement_id: Option<String>,
+}
+
+/// Part of the `commerce.eis.inspect_action_space` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisInspectActionSpaceOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisInspectActionSpaceInput {
+    const NAME: &'static str = "commerce.eis.inspect_action_space";
+    type Output = CommerceEisInspectActionSpaceOutput;
+}
+
+/// Input of `commerce.eis.read_ledger_statement`: Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReadLedgerStatementInput {
+    #[serde(rename = "accountId", default, skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<String>,
+    #[serde(
+        rename = "agreementId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agreement_id: Option<String>,
+}
+
+/// Part of the `commerce.eis.read_ledger_statement` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReadLedgerStatementOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisReadLedgerStatementInput {
+    const NAME: &'static str = "commerce.eis.read_ledger_statement";
+    type Output = CommerceEisReadLedgerStatementOutput;
+}
+
+/// Input of `commerce.eis.reserve_allocation`: Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReserveAllocationInput {
+    #[serde(rename = "poolId")]
+    pub pool_id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    #[serde(
+        rename = "slotEndSecs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub slot_end_secs: Option<i64>,
+    #[serde(
+        rename = "slotStartSecs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub slot_start_secs: Option<i64>,
+    #[serde(rename = "ttlSeconds")]
+    pub ttl_seconds: i64,
+}
+
+/// Part of the `commerce.eis.reserve_allocation` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReserveAllocationOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisReserveAllocationInput {
+    const NAME: &'static str = "commerce.eis.reserve_allocation";
+    type Output = CommerceEisReserveAllocationOutput;
+}
+
+/// Part of the `commerce.eis.request_quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisRequestQuoteInputValuationInput {
+    #[serde(rename = "context", default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<Value>,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    #[serde(rename = "selectionKey")]
+    pub selection_key: String,
+    #[serde(rename = "taxBps")]
+    pub tax_bps: i64,
+    #[serde(rename = "timeEpochSecs")]
+    pub time_epoch_secs: i64,
+    #[serde(rename = "unitMinor")]
+    pub unit_minor: i64,
+    #[serde(rename = "usageUnits")]
+    pub usage_units: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Input of `commerce.eis.request_quote`: Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisRequestQuoteInput {
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(
+        rename = "ttlSeconds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ttl_seconds: Option<i64>,
+    #[serde(rename = "valuationInput")]
+    pub valuation_input: CommerceEisRequestQuoteInputValuationInput,
+    #[serde(
+        rename = "valuationPortId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub valuation_port_id: Option<String>,
+}
+
+/// Part of the `commerce.eis.request_quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisRequestQuoteOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisRequestQuoteInput {
+    const NAME: &'static str = "commerce.eis.request_quote";
+    type Output = CommerceEisRequestQuoteOutput;
+}
+
+/// Input of `commerce.eis.commit_agreement`: Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisCommitAgreementInput {
+    #[serde(
+        rename = "allocationIds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub allocation_ids: Option<Vec<String>>,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+    #[serde(
+        rename = "buyerAccountId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_account_id: Option<String>,
+    #[serde(
+        rename = "ledgerTransaction",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ledger_transaction: Option<Value>,
+    #[serde(rename = "partyIds", default, skip_serializing_if = "Option::is_none")]
+    pub party_ids: Option<Vec<String>>,
+    #[serde(rename = "quoteId")]
+    pub quote_id: String,
+    #[serde(
+        rename = "sellerAccountId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub seller_account_id: Option<String>,
+    #[serde(
+        rename = "skipInitialLedger",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub skip_initial_ledger: Option<bool>,
+}
+
+/// Part of the `commerce.eis.commit_agreement` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisCommitAgreementOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisCommitAgreementInput {
+    const NAME: &'static str = "commerce.eis.commit_agreement";
+    type Output = CommerceEisCommitAgreementOutput;
+}
+
+/// Input of `commerce.eis.propose_amendment`: Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisProposeAmendmentInput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(
+        rename = "amendmentId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub amendment_id: Option<String>,
+    #[serde(rename = "deltaDag", default, skip_serializing_if = "Option::is_none")]
+    pub delta_dag: Option<Value>,
+    #[serde(
+        rename = "deltaLedger",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub delta_ledger: Option<Value>,
+    #[serde(rename = "reason")]
+    pub reason: String,
+}
+
+/// Part of the `commerce.eis.propose_amendment` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisProposeAmendmentOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisProposeAmendmentInput {
+    const NAME: &'static str = "commerce.eis.propose_amendment";
+    type Output = CommerceEisProposeAmendmentOutput;
+}
+
+/// Input of `commerce.eis.accept_amendment`: Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisAcceptAmendmentInput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "amendmentId")]
+    pub amendment_id: String,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+}
+
+/// Part of the `commerce.eis.accept_amendment` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisAcceptAmendmentOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisAcceptAmendmentInput {
+    const NAME: &'static str = "commerce.eis.accept_amendment";
+    type Output = CommerceEisAcceptAmendmentOutput;
+}
+
+/// Input of `commerce.eis.submit_attestation`: Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisSubmitAttestationInput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+    #[serde(rename = "attestationType")]
+    pub attestation_type: String,
+    #[serde(rename = "evidence", default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<Value>,
+    #[serde(rename = "obligationId")]
+    pub obligation_id: String,
+    #[serde(
+        rename = "outboxEffect",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub outbox_effect: Option<Value>,
+    #[serde(rename = "proofDigest")]
+    pub proof_digest: String,
+}
+
+/// Part of the `commerce.eis.submit_attestation` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisSubmitAttestationOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisSubmitAttestationInput {
+    const NAME: &'static str = "commerce.eis.submit_attestation";
+    type Output = CommerceEisSubmitAttestationOutput;
+}
+
+/// Input of `commerce.eis.record_meter_reading`: Mutating EIS verb: deduplicate and store an immutable usage meter reading
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisRecordMeterReadingInput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(rename = "meterKey")]
+    pub meter_key: String,
+    #[serde(rename = "periodKey")]
+    pub period_key: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    #[serde(rename = "unit")]
+    pub unit: String,
+}
+
+/// Part of the `commerce.eis.record_meter_reading` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisRecordMeterReadingOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisRecordMeterReadingInput {
+    const NAME: &'static str = "commerce.eis.record_meter_reading";
+    type Output = CommerceEisRecordMeterReadingOutput;
+}
+
+/// Input of `commerce.eis.close_billing_period`: Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisCloseBillingPeriodInput {
+    #[serde(rename = "agreementId")]
+    pub agreement_id: String,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+    #[serde(
+        rename = "buyerAccountId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_account_id: Option<String>,
+    #[serde(rename = "currency", default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    #[serde(rename = "periodKey")]
+    pub period_key: String,
+    #[serde(
+        rename = "sellerAccountId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub seller_account_id: Option<String>,
+    #[serde(rename = "taxBps", default, skip_serializing_if = "Option::is_none")]
+    pub tax_bps: Option<i64>,
+    #[serde(
+        rename = "unitMinorPerUnit",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unit_minor_per_unit: Option<i64>,
+    #[serde(
+        rename = "valuationPortId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub valuation_port_id: Option<String>,
+}
+
+/// Part of the `commerce.eis.close_billing_period` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisCloseBillingPeriodOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisCloseBillingPeriodInput {
+    const NAME: &'static str = "commerce.eis.close_billing_period";
+    type Output = CommerceEisCloseBillingPeriodOutput;
+}
+
+/// Input of `commerce.eis.approve_mandate_action`: Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisApproveMandateActionInput {
+    #[serde(rename = "approvalDigest")]
+    pub approval_digest: String,
+    #[serde(rename = "mandateId")]
+    pub mandate_id: String,
+}
+
+/// Part of the `commerce.eis.approve_mandate_action` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisApproveMandateActionOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisApproveMandateActionInput {
+    const NAME: &'static str = "commerce.eis.approve_mandate_action";
+    type Output = CommerceEisApproveMandateActionOutput;
+}
+
+/// Input of `commerce.eis.reconcile_effect`: Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReconcileEffectInput {
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+    #[serde(rename = "effectId")]
+    pub effect_id: String,
+}
+
+/// Part of the `commerce.eis.reconcile_effect` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceEisReconcileEffectOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceEisReconcileEffectInput {
+    const NAME: &'static str = "commerce.eis.reconcile_effect";
+    type Output = CommerceEisReconcileEffectOutput;
+}
+
 /// Part of the `merchant.project.resolve` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantProjectResolveInputDesiredCapabilitiesItem {
@@ -12259,6 +12876,20 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.custom.search", "host", false),
     ("commerce.tasks.plan", "host", true),
     ("commerce.tools.discover", "host", true),
+    ("commerce.eis.inspect_project_lock", "host", true),
+    ("commerce.eis.discover_offers", "host", true),
+    ("commerce.eis.inspect_action_space", "host", true),
+    ("commerce.eis.read_ledger_statement", "host", true),
+    ("commerce.eis.reserve_allocation", "host", false),
+    ("commerce.eis.request_quote", "host", false),
+    ("commerce.eis.commit_agreement", "host", false),
+    ("commerce.eis.propose_amendment", "host", false),
+    ("commerce.eis.accept_amendment", "host", false),
+    ("commerce.eis.submit_attestation", "host", false),
+    ("commerce.eis.record_meter_reading", "host", false),
+    ("commerce.eis.close_billing_period", "host", false),
+    ("commerce.eis.approve_mandate_action", "host", false),
+    ("commerce.eis.reconcile_effect", "host", false),
     ("merchant.project.resolve", "host", true),
 ];
 

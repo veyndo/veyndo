@@ -57,6 +57,18 @@ impl std::fmt::Display for CompileError {
 impl std::error::Error for CompileError {}
 
 /// Error returned by transactional kernel verb execution.
+impl From<ContractError> for KernelError {
+    fn from(err: ContractError) -> Self {
+        Self::validation(err.0)
+    }
+}
+
+impl From<PolicyError> for KernelError {
+    fn from(err: PolicyError) -> Self {
+        Self::validation(err.0)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KernelError {
@@ -230,6 +242,13 @@ impl KernelRegistry {
         self.valuations
             .values()
             .map(|p| p.port_id().clone())
+            .collect()
+    }
+
+    pub fn valuation_entries(&self) -> Vec<(String, std::sync::Arc<dyn ValuationPort>)> {
+        self.valuations
+            .iter()
+            .map(|(k, v)| (k.clone(), std::sync::Arc::clone(v)))
             .collect()
     }
 
@@ -476,7 +495,7 @@ pub enum KernelVerb {
 }
 
 /// Canonical receipt produced identically across HTTP, SDK, CLI, and MCP channels.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperationReceipt {
     pub operation: String,
@@ -488,6 +507,8 @@ pub struct OperationReceipt {
     pub events: Vec<String>,
     pub external_status: Option<String>,
     pub next_actions: Vec<String>,
+    #[serde(default)]
+    pub result: serde_json::Value,
 }
 
 /// Deterministic kernel verb execution contract (backed by `store::PgKernelStore` when postgres is active).
@@ -529,5 +550,6 @@ pub async fn execute_verb_in_memory(
         events: vec![format!("kernel.{op_name}")],
         external_status: None,
         next_actions: Vec::new(),
+        result: serde_json::json!({}),
     })
 }

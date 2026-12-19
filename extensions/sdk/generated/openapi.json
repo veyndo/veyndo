@@ -18340,6 +18340,974 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "commerce.eis.inspect_project_lock"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.discover_offers"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "modelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.inspect_action_space"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.read_ledger_statement"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "agreementId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.reserve_allocation"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "poolId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "slotEndSecs": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "slotStartSecs": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "ttlSeconds": {
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "poolId",
+                              "quantity",
+                              "ttlSeconds"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.request_quote"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "offerId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "offerVersion": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "ttlSeconds": {
+                                "minimum": 1,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "valuationInput": {
+                                "properties": {
+                                  "context": {
+                                    "type": "object"
+                                  },
+                                  "currency": {
+                                    "maxLength": 3,
+                                    "minLength": 3,
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "selectionKey": {
+                                    "type": "string"
+                                  },
+                                  "taxBps": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "timeEpochSecs": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "unitMinor": {
+                                    "type": "integer"
+                                  },
+                                  "usageUnits": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "selectionKey",
+                                  "unitMinor",
+                                  "quantity",
+                                  "usageUnits",
+                                  "taxBps",
+                                  "currency",
+                                  "timeEpochSecs"
+                                ],
+                                "type": "object"
+                              },
+                              "valuationPortId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "offerId",
+                              "offerVersion",
+                              "valuationInput"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.commit_agreement"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "allocationIds": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "buyerAccountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ledgerTransaction": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "partyIds": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "quoteId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "sellerAccountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "skipInitialLedger": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "quoteId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.propose_amendment"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "amendmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deltaDag": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "deltaLedger": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "agreementId",
+                              "reason"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.accept_amendment"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "amendmentId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "agreementId",
+                              "amendmentId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.submit_attestation"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "attestationType": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "evidence": {
+                                "type": "object"
+                              },
+                              "obligationId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "outboxEffect": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "proofDigest": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "agreementId",
+                              "obligationId",
+                              "attestationType",
+                              "proofDigest"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.record_meter_reading"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "meterKey": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "periodKey": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "agreementId",
+                              "periodKey",
+                              "meterKey",
+                              "quantity",
+                              "unit"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.close_billing_period"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "agreementId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "buyerAccountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "currency": {
+                                "maxLength": 3,
+                                "minLength": 3,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodKey": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "sellerAccountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "taxBps": {
+                                "minimum": 0,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "unitMinorPerUnit": {
+                                "minimum": 0,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "valuationPortId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "agreementId",
+                              "periodKey"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.approve_mandate_action"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approvalDigest": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "mandateId": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "mandateId",
+                              "approvalDigest"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.eis.reconcile_effect"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "effectId": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "effectId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.project.resolve"
                           },
                           "arguments": {
@@ -24379,6 +25347,300 @@
             "type": "object"
           },
           "commerce.tools.discover": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.inspect_project_lock": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.discover_offers": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.inspect_action_space": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.read_ledger_statement": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.reserve_allocation": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.request_quote": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.commit_agreement": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.propose_amendment": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.accept_amendment": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.submit_attestation": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.record_meter_reading": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.close_billing_period": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.approve_mandate_action": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.eis.reconcile_effect": {
             "properties": {
               "id": {
                 "type": "string"

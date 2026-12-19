@@ -7,10 +7,11 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, OnceLock, RwLock};
 use veyndo_checkout::domain::draft_selection::DraftSelection;
 use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
-use veyndo_core::shop_scope::tenant;
+use veyndo_core::shop_scope::{header as req_header, tenant};
 use veyndo_core::{Error, Result, StatusCode, bad, conflict, uid};
 use veyndo_host::autonomous::{
     DeveloperRolePolicy, handover_to_production_with_definitions,
@@ -25,10 +26,18 @@ use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
 use veyndo_host::templates::TemplateCatalog;
 use veyndo_inventory::store::allocations as cap_store;
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
+use veyndo_kernel::allocation::{
+    ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
+};
 use veyndo_kernel::binding::{
     ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
 };
+use veyndo_kernel::eis::{
+    all_eis_verbs, build_action_space_report, execute_eis_verb, normalize_eis_verb_name,
+    register_wasm_evaluator_persistent, sync_and_collect_evaluators,
+};
+use veyndo_kernel::effects::DeterministicEffectAdapter;
 use veyndo_kernel::ledger::{
     LedgerAccount as KernelLedgerAccount, LedgerEntry as KernelLedgerEntry,
     LedgerTransaction as KernelLedgerTransaction,
@@ -36,9 +45,13 @@ use veyndo_kernel::ledger::{
 use veyndo_kernel::obligation_dag::{
     ObligationNode as KernelObligationNode, ObligationState as KernelObligationState,
 };
-use veyndo_kernel::principal::Principal as KernelPrincipal;
+use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
 use veyndo_kernel::store::PgKernelStore;
-use veyndo_kernel::traits::{ProjectLock as KernelProjectLock, ValuationPort, canonical_sha256};
+use veyndo_kernel::traits::{
+    IdempotencyKey as KernelIdempotencyKey, KernelRegistry as KernelPortRegistry,
+    ProjectLock as KernelProjectLock, RequestScope as KernelRequestScope, ValuationPort,
+    canonical_sha256,
+};
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
@@ -306,6 +319,18 @@ async fn exec_compile_models(a: &App, t: &str, req: CompileModelReq) -> Result<V
     veyndo_orders::ports::kernel_projection()?
         .store_model_lock(&mut tx, t, &kernel_lock)
         .await?;
+    let default_offer = KernelOfferVersion {
+        tenant: t.to_string(),
+        id: format!("offer:{}", kernel_lock.model_id),
+        model_lock_id: kernel_lock.id.clone(),
+        offer_version: 1,
+        digest: kernel_lock.digest.clone(),
+        parameters: kernel_lock.definition.parameters.clone(),
+        active: true,
+    };
+    PgKernelStore::publish_offer_in_conn(&mut *tx, &default_offer)
+        .await
+        .map_err(map_kernel_err)?;
     for def in &req.definitions {
         let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
         order_store::save_model_definition(
@@ -1547,11 +1572,758 @@ async fn resolve_checkout_model_lock(
 }
 
 fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
-    if err.code == "conflict" {
-        conflict(&err.message)
-    } else {
-        bad(err.message)
+    match err.code.as_str() {
+        "conflict" => conflict(&err.message),
+        "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
+        "not_found" => Error(StatusCode::NOT_FOUND, err.message),
+        _ => bad(err.message),
     }
+}
+
+#[derive(Clone, Debug)]
+struct ScopedPoolTxProvider(veyndo_runtime::scoped_pool::ScopedPool);
+
+impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
+    fn begin_tenant_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = std::result::Result<
+                        sqlx::Transaction<'static, sqlx::Postgres>,
+                        veyndo_kernel::traits::KernelError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        Box::pin(async move {
+            use veyndo_kernel::traits::KernelError;
+            use veyndo_runtime::tenant_scope::{Scope, current};
+            match current() {
+                Scope::Tenant(ref active)
+                | Scope::Personal {
+                    tenant: ref active, ..
+                }
+                | Scope::Actor {
+                    tenant: ref active, ..
+                } => {
+                    if active != tenant {
+                        return Err(KernelError::unauthorized("tenant scope mismatch"));
+                    }
+                    self.0
+                        .begin()
+                        .await
+                        .map_err(|e| KernelError::internal(format!("begin scoped tx failed: {e}")))
+                }
+                Scope::Denied | Scope::System => {
+                    Err(KernelError::unauthorized("active tenant database scope required"))
+                }
+            }
+        })
+    }
+}
+
+fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {
+    static REGISTRY: OnceLock<Arc<RwLock<KernelPortRegistry>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut reg = KernelPortRegistry::new();
+        let _ = reg.register_valuation(Arc::new(ReferenceLinearValuation::new(
+            "eval.linear",
+            "1.0.0",
+        )));
+        let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
+            "payout.webhook",
+            "1.0.0",
+        )));
+        let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
+            "effect.psp",
+            "1.0.0",
+        )));
+        Arc::new(RwLock::new(reg))
+    })
+}
+
+fn host_project_lock_from_registry(registry: &Arc<RwLock<KernelPortRegistry>>) -> KernelProjectLock {
+    let mut caps = Vec::new();
+    let mut modules = BTreeMap::new();
+    if let Ok(guard) = registry.read() {
+        for rel in guard.releases.values() {
+            modules.insert(rel.id.clone(), rel.clone());
+            caps.extend(rel.capabilities.clone());
+        }
+    }
+    caps.sort();
+    caps.dedup();
+    let digest = canonical_sha256(&caps).unwrap_or_else(|_| "0".repeat(64));
+    KernelProjectLock {
+        project_id: "veyndo-host".into(),
+        modules,
+        capabilities: caps,
+        lock_digest: digest,
+    }
+}
+
+fn eis_verb_permission(verb: &str) -> &'static str {
+    match verb {
+        "inspect_project_lock" => "settings.read",
+        "discover_offers" | "inspect_action_space" | "read_ledger_statement" => "orders.read",
+        "approve_mandate_action" => "b2b.manage",
+        _ => "orders.write",
+    }
+}
+
+fn is_eis_read_verb(verb: &str) -> bool {
+    matches!(
+        verb,
+        "inspect_project_lock"
+            | "discover_offers"
+            | "inspect_action_space"
+            | "read_ledger_statement"
+    )
+}
+
+fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
+    matches!(
+        verb,
+        "discover_offers"
+            | "inspect_action_space"
+            | "read_ledger_statement"
+            | "reserve_allocation"
+            | "request_quote"
+            | "commit_agreement"
+            | "submit_attestation"
+    )
+}
+
+fn resolve_eis_principal(h: &RequestContext, explicit: Option<&str>, fallback: &str) -> String {
+    explicit
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| req_header(h, "x-principal-id").map(str::trim).filter(|s| !s.is_empty()))
+        .or_else(|| h.principal.user.as_deref().map(str::trim).filter(|s| !s.is_empty()))
+        .unwrap_or(fallback)
+        .to_string()
+}
+
+fn resolve_idempotency_key(h: &RequestContext, explicit: Option<&str>) -> String {
+    explicit
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| req_header(h, "idempotency-key").map(str::trim).filter(|s| !s.is_empty()))
+        .or_else(|| req_header(h, "x-idempotency-key").map(str::trim).filter(|s| !s.is_empty()))
+        .map(ToString::to_string)
+        .unwrap_or_default()
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisActionSpaceQuery {
+    agreement_id: Option<String>,
+    principal_id: Option<String>,
+    role: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EisExecuteReq {
+    verb: String,
+    #[serde(default)]
+    args: Value,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+    #[serde(default)]
+    principal_id: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisVerbPathReq {
+    #[serde(default)]
+    args: Value,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+    #[serde(default)]
+    principal_id: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EisRegisterEvaluatorReq {
+    port_id: String,
+    version: String,
+    source_wat: String,
+    #[serde(default)]
+    unit_schema: Value,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupPrincipalInput {
+    id: String,
+    party_ref: String,
+    #[serde(default = "default_display_kind")]
+    display_kind: String,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+fn default_display_kind() -> String {
+    "operator".into()
+}
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupMandateInput {
+    id: String,
+    principal_id: String,
+    role: String,
+    #[serde(default)]
+    allowed_actions: BTreeSet<String>,
+    delegated_from: Option<String>,
+    approval_threshold_minor: Option<i64>,
+    budget_ceiling_minor: Option<i64>,
+    budget_unit: Option<String>,
+    expires_at_epoch_secs: Option<i64>,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupPoolInput {
+    id: String,
+    owner: String,
+    kind: String,
+    resource_id: String,
+    #[serde(default = "default_rev_one")]
+    rev: i64,
+    capacity: i64,
+    unit: String,
+}
+fn default_rev_one() -> i64 {
+    1
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupOfferInput {
+    id: String,
+    model_lock_id: String,
+    #[serde(default = "default_offer_ver_one")]
+    offer_version: i32,
+    #[serde(default)]
+    parameters: BTreeMap<String, Value>,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+fn default_offer_ver_one() -> i32 {
+    1
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupReq {
+    #[serde(default)]
+    principals: Vec<EisSetupPrincipalInput>,
+    #[serde(default)]
+    mandates: Vec<EisSetupMandateInput>,
+    #[serde(default)]
+    revoke_mandates: Vec<String>,
+    #[serde(default)]
+    pools: Vec<EisSetupPoolInput>,
+    #[serde(default)]
+    blueprints: Vec<AlgebraicBlueprint>,
+    #[serde(default)]
+    offers: Vec<EisSetupOfferInput>,
+    #[serde(default)]
+    evaluators: Vec<EisRegisterEvaluatorReq>,
+}
+
+async fn eis_verbs_http(State(_a): State<App>, _h: RequestContext) -> Result<Json<Value>> {
+    Ok(Json(json!({ "verbs": all_eis_verbs() })))
+}
+
+async fn eis_action_space_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<EisActionSpaceQuery>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let _ = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let lock = host_project_lock_from_registry(registry);
+    let scope = KernelRequestScope {
+        tenant: t,
+        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "operator"),
+        role: q.role.unwrap_or_else(|| "merchant".into()),
+    };
+    let report = build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(serde_json::to_value(report).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn eis_execute_core(
+    a: &App,
+    h: &RequestContext,
+    tenant_id: String,
+    principal_id: String,
+    role: String,
+    verb: &str,
+    args: Value,
+    idempotency: String,
+    enforce_merchant_rbac: bool,
+) -> Result<Value> {
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &tenant_id)
+        .await
+        .map_err(map_kernel_err)?;
+    let resolved_canon = normalize_eis_verb_name(verb).or_else(|| {
+        veyndo_kernel::eis::match_port_tool_name(verb, &evaluators).map(|_| "request_quote")
+    });
+    if enforce_merchant_rbac && let Some(canon) = resolved_canon {
+        crate::auth::permit(h, eis_verb_permission(canon))?;
+    }
+    let lock = host_project_lock_from_registry(registry);
+    let scope = KernelRequestScope {
+        tenant: tenant_id,
+        principal_id,
+        role,
+    };
+    let receipt = execute_eis_verb(
+        &store,
+        registry,
+        &lock,
+        scope,
+        verb,
+        args,
+        KernelIdempotencyKey(idempotency),
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    serde_json::to_value(receipt).map_err(|e| bad(e.to_string()))
+}
+
+async fn eis_execute_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, role, &req.verb, req.args, idem, true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_query_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let canon = normalize_eis_verb_name(&req.verb)
+        .filter(|v| is_eis_read_verb(v))
+        .ok_or_else(|| {
+            Error(
+                StatusCode::FORBIDDEN,
+                "Read-only EIS query endpoint only permits read verbs".into(),
+            )
+        })?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let out = eis_execute_core(&a, &h, t, principal, role, canon, req.args, String::new(), true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_execute_verb_path_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(verb): Path<String>,
+    Json(req): Json<EisVerbPathReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, role, &verb, req.args, idem, true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_list_evaluators_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(json!({ "evaluators": evaluators })))
+}
+
+async fn eis_register_evaluator_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisRegisterEvaluatorReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let ev = register_wasm_evaluator_persistent(
+        &store,
+        registry,
+        &t,
+        &req.port_id,
+        &req.version,
+        &req.source_wat,
+        req.unit_schema,
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    Ok(Json(json!({ "evaluator": ev })))
+}
+
+async fn eis_setup_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisSetupReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let caller_principal = resolve_eis_principal(&h, None, "operator");
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+
+    let mut evaluator_summaries = Vec::new();
+    for ev in req.evaluators {
+        let out = register_wasm_evaluator_persistent(
+            &store,
+            registry,
+            &t,
+            &ev.port_id,
+            &ev.version,
+            &ev.source_wat,
+            ev.unit_schema,
+        )
+        .await
+        .map_err(map_kernel_err)?;
+        evaluator_summaries.push(out);
+    }
+
+    for p in &req.principals {
+        let resolved_id = if p.id == "@self" {
+            caller_principal.clone()
+        } else {
+            p.id.clone()
+        };
+        let resolved_party = if p.party_ref == "@self" {
+            format!("party:{caller_principal}")
+        } else {
+            p.party_ref.clone()
+        };
+        store
+            .upsert_principal(&KernelPrincipal {
+                tenant: t.clone(),
+                id: resolved_id,
+                party_ref: resolved_party,
+                display_kind: p.display_kind.clone(),
+                active: p.active,
+                revision: 1,
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    for m in &req.mandates {
+        let resolved_pid = if m.principal_id == "@self" {
+            caller_principal.clone()
+        } else {
+            m.principal_id.clone()
+        };
+        store
+            .upsert_mandate(&KernelMandate {
+                tenant: t.clone(),
+                id: m.id.clone(),
+                principal_id: resolved_pid,
+                role: m.role.clone(),
+                allowed_actions: m.allowed_actions.clone(),
+                delegated_from: m.delegated_from.clone(),
+                approval_threshold_minor: m.approval_threshold_minor,
+                budget_ceiling_minor: m.budget_ceiling_minor,
+                budget_unit: m.budget_unit.clone(),
+                spent_minor: 0,
+                expires_at_epoch_secs: m.expires_at_epoch_secs,
+                active: m.active,
+                revision: 1,
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    for mid in &req.revoke_mandates {
+        store.revoke_mandate(&t, mid).await.map_err(map_kernel_err)?;
+    }
+
+    for pool in &req.pools {
+        store
+            .upsert_resource_pool(&KernelResourcePool {
+                tenant: t.clone(),
+                id: pool.id.clone(),
+                resource: KernelResourceRef {
+                    owner: pool.owner.clone(),
+                    kind: pool.kind.clone(),
+                    id: pool.resource_id.clone(),
+                    rev: pool.rev,
+                },
+                capacity: pool.capacity,
+                unit: pool.unit.clone(),
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    let mut compiled_locks = Vec::new();
+    for bp in req.blueprints {
+        let model_lock = compile_blueprint_obj(bp)?;
+        store
+            .publish_model_lock(&t, &model_lock)
+            .await
+            .map_err(map_kernel_err)?;
+        compiled_locks.push(json!({
+            "id": model_lock.id,
+            "modelId": model_lock.model_id,
+            "version": model_lock.version,
+            "digest": model_lock.digest,
+        }));
+    }
+
+    let mut published_offers = Vec::new();
+    for o in req.offers {
+        let digest = canonical_sha256(&(&o.id, &o.model_lock_id, o.offer_version, &o.parameters))
+            .map_err(bad)?;
+        let offer = KernelOfferVersion {
+            tenant: t.clone(),
+            id: o.id.clone(),
+            model_lock_id: o.model_lock_id.clone(),
+            offer_version: o.offer_version,
+            digest,
+            parameters: o.parameters,
+            active: o.active,
+        };
+        store.publish_offer(&offer).await.map_err(map_kernel_err)?;
+        published_offers.push(json!({
+            "id": offer.id,
+            "modelLockId": offer.model_lock_id,
+            "offerVersion": offer.offer_version,
+            "digest": offer.digest,
+        }));
+    }
+
+    Ok(Json(json!({
+        "tenant": t,
+        "callerPrincipalId": caller_principal,
+        "principalsConfigured": req.principals.len(),
+        "mandatesConfigured": req.mandates.len(),
+        "mandatesRevoked": req.revoke_mandates.len(),
+        "poolsConfigured": req.pools.len(),
+        "modelLocks": compiled_locks,
+        "offers": published_offers,
+        "evaluators": evaluator_summaries,
+    })))
+}
+
+async fn storefront_eis_action_space_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<EisActionSpaceQuery>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let _ = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let lock = host_project_lock_from_registry(registry);
+    let scope = KernelRequestScope {
+        tenant: t,
+        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "buyer"),
+        role: "buyer".into(),
+    };
+    let report = build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(serde_json::to_value(report).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_eis_execute_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let canon = normalize_eis_verb_name(&req.verb)
+        .or_else(|| {
+            veyndo_kernel::eis::match_port_tool_name(&req.verb, &evaluators).map(|_| "request_quote")
+        })
+        .ok_or_else(|| bad(format!("Unknown EIS verb '{}'", req.verb)))?;
+    if !is_storefront_buyer_eis_verb(canon) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            format!("Storefront buyer callers may not execute merchant verb '{canon}'"),
+        ));
+    }
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "buyer");
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, "buyer".into(), &req.verb, req.args, idem, false).await?;
+    Ok(Json(out))
+}
+
+/// Discover dynamic EIS and live registered evaluator tools for MCP `tools/list`.
+pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Value>> {
+    if let Ok(t) = merchant(a, h) {
+        let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+        let registry = host_kernel_registry();
+        let _ = sync_and_collect_evaluators(&store, registry, &t)
+            .await
+            .map_err(map_kernel_err)?;
+        let lock = host_project_lock_from_registry(registry);
+        let scope = KernelRequestScope {
+            tenant: t,
+            principal_id: resolve_eis_principal(h, None, "operator"),
+            role: "merchant".into(),
+        };
+        let report = build_action_space_report(&store, registry, &lock, &scope, None)
+            .await
+            .map_err(map_kernel_err)?;
+        let mut filtered = Vec::new();
+        for tool in report.mcp_tools {
+            let Some(name) = tool.get("name").and_then(Value::as_str) else {
+                continue;
+            };
+            let allowed_tool = if let Some(verb) = normalize_eis_verb_name(name) {
+                crate::auth::allowed(h, eis_verb_permission(verb))
+            } else {
+                // Dynamic evaluator port tools map to `request_quote` (`orders.write`)
+                crate::auth::allowed(h, "orders.write")
+            };
+            if allowed_tool {
+                filtered.push(tool);
+            }
+        }
+        return Ok(filtered);
+    }
+
+    if req_header(h, "x-principal-id").is_some()
+        && let Ok(t) = tenant(h)
+    {
+        let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+        let registry = host_kernel_registry();
+        let _ = sync_and_collect_evaluators(&store, registry, &t)
+            .await
+            .map_err(map_kernel_err)?;
+        let lock = host_project_lock_from_registry(registry);
+        let scope = KernelRequestScope {
+            tenant: t,
+            principal_id: resolve_eis_principal(h, None, "buyer"),
+            role: "buyer".into(),
+        };
+        let report = build_action_space_report(&store, registry, &lock, &scope, None)
+            .await
+            .map_err(map_kernel_err)?;
+        let buyer_tools = report
+            .mcp_tools
+            .into_iter()
+            .filter(|tool| {
+                let Some(name) = tool.get("name").and_then(Value::as_str) else {
+                    return false;
+                };
+                if let Some(v) = normalize_eis_verb_name(name) {
+                    is_storefront_buyer_eis_verb(v)
+                } else {
+                    true
+                }
+            })
+            .collect();
+        return Ok(buyer_tools);
+    }
+
+    Ok(Vec::new())
+}
+
+/// Execute any `eis.<verb>` or dynamic `eis.port.<id>` MCP call via the Ring-0 EIS dispatcher.
+pub(crate) async fn invoke_eis_mcp(
+    a: &App,
+    h: &RequestContext,
+    name: &str,
+    input: &Value,
+) -> Result<Value> {
+    let idem = resolve_idempotency_key(h, None);
+    let effective_idem = if idem.is_empty() {
+        format!("mcp-{}", uuid::Uuid::new_v4())
+    } else {
+        idem
+    };
+    if let Ok(t) = merchant(a, h) {
+        let principal = resolve_eis_principal(h, None, "operator");
+        return eis_execute_core(
+            a,
+            h,
+            t,
+            principal,
+            "merchant".into(),
+            name,
+            input.clone(),
+            effective_idem,
+            true,
+        )
+        .await;
+    }
+    let t = tenant(h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let canon = normalize_eis_verb_name(name)
+        .or_else(|| {
+            veyndo_kernel::eis::match_port_tool_name(name, &evaluators).map(|_| "request_quote")
+        })
+        .ok_or_else(|| bad(format!("Unknown EIS tool '{name}'")))?;
+    if !is_storefront_buyer_eis_verb(canon) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            format!("Storefront buyer MCP caller cannot invoke '{canon}'"),
+        ));
+    }
+    let principal = resolve_eis_principal(h, None, "buyer");
+    eis_execute_core(
+        a,
+        h,
+        t,
+        principal,
+        "buyer".into(),
+        name,
+        input.clone(),
+        effective_idem,
+        false,
+    )
+    .await
 }
 
 /// Bind every checkout DraftSelection into Ring-0 kernel atoms (`ModelLock -> OfferVersion -> Quote -> Agreement + DAG + Ledger`) plus userland fulfilment records.
@@ -1974,6 +2746,62 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
         "commerce.tools.discover",
         "Discover goal-relevant permitted native commerce operations without loading all schemas",
     ),
+    (
+        "commerce.eis.inspect_project_lock",
+        "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks",
+    ),
+    (
+        "commerce.eis.discover_offers",
+        "Read-only EIS verb: discover published OfferVersions and typed parameter schemas",
+    ),
+    (
+        "commerce.eis.inspect_action_space",
+        "Read-only EIS verb: compute deterministic next permitted actions and MCP tools",
+    ),
+    (
+        "commerce.eis.read_ledger_statement",
+        "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings",
+    ),
+    (
+        "commerce.eis.reserve_allocation",
+        "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL",
+    ),
+    (
+        "commerce.eis.request_quote",
+        "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort",
+    ),
+    (
+        "commerce.eis.commit_agreement",
+        "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger",
+    ),
+    (
+        "commerce.eis.propose_amendment",
+        "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement",
+    ),
+    (
+        "commerce.eis.accept_amendment",
+        "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+    ),
+    (
+        "commerce.eis.submit_attestation",
+        "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect",
+    ),
+    (
+        "commerce.eis.record_meter_reading",
+        "Mutating EIS verb: deduplicate and store an immutable usage meter reading",
+    ),
+    (
+        "commerce.eis.close_billing_period",
+        "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+    ),
+    (
+        "commerce.eis.approve_mandate_action",
+        "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+    ),
+    (
+        "commerce.eis.reconcile_effect",
+        "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect",
+    ),
 ];
 
 /// Required merchant permission scope for each modular commerce native operation.
@@ -1996,6 +2824,10 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
         "commerce.reconcile" => "orders.read",
         "commerce.tasks.plan" => "settings.read",
         "commerce.tools.discover" => "apps.read",
+        other if other.starts_with("commerce.eis.") => {
+            let verb = normalize_eis_verb_name(other)?;
+            eis_verb_permission(verb)
+        }
         _ => return None,
     })
 }
@@ -2161,6 +2993,13 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
             },
             "additionalProperties": false
         }),
+        other if other.starts_with("commerce.eis.") => {
+            let verb = normalize_eis_verb_name(other)?;
+            all_eis_verbs()
+                .into_iter()
+                .find(|d| d.verb == verb)?
+                .input_schema
+        }
         _ => return None,
     })
 }
@@ -2239,6 +3078,9 @@ pub(crate) async fn invoke_capability(
         "commerce.tools.discover" => {
             let q: DiscoverQuery = veyndo_core::document::view(v);
             Ok(exec_discover_tools(a, h, q.q.as_deref()))
+        }
+        other if other.starts_with("commerce.eis.") => {
+            invoke_eis_mcp(a, h, other, v).await
         }
         _ => Err(bad("Unknown modular commerce capability")),
     }
@@ -2421,6 +3263,49 @@ pub(crate) fn router() -> Router<App> {
             "/api/merchant/commerce/overview",
             &[("GET", "orders.read")],
             get(commerce_overview_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/verbs",
+            &[("GET", "settings.read")],
+            get(eis_verbs_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/action-space",
+            &[("GET", "orders.read")],
+            get(eis_action_space_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/query",
+            &[("POST", "orders.read")],
+            post(eis_query_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/execute",
+            &[("POST", "orders.write")],
+            post(eis_execute_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/verbs/{verb}",
+            &[("POST", "orders.write")],
+            post(eis_execute_verb_path_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/evaluators",
+            &[("GET", "settings.read"), ("POST", "settings.write")],
+            get(eis_list_evaluators_http).post(eis_register_evaluator_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/setup",
+            &[("POST", "settings.write")],
+            post(eis_setup_http),
+        )
+        .route(
+            "/store-api/commerce/eis/action-space",
+            get(storefront_eis_action_space_http),
+        )
+        .route(
+            "/store-api/commerce/eis/execute",
+            post(storefront_eis_execute_http),
         )
 }
 

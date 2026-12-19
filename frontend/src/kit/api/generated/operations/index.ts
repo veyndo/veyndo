@@ -21,6 +21,7 @@ import type { Inputs17 } from "./inputs-17";
 import type { Inputs18 } from "./inputs-18";
 import type { Inputs19 } from "./inputs-19";
 import type { Inputs20 } from "./inputs-20";
+import type { Inputs21 } from "./inputs-21";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -41,7 +42,8 @@ export type OperationInputs = Inputs0 &
   Inputs17 &
   Inputs18 &
   Inputs19 &
-  Inputs20;
+  Inputs20 &
+  Inputs21;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;
@@ -1957,6 +1959,104 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "commerce.tools.discover": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.inspect_project_lock": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.discover_offers": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.inspect_action_space": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.read_ledger_statement": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.reserve_allocation": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.request_quote": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.commit_agreement": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.propose_amendment": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.accept_amendment": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.submit_attestation": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.record_meter_reading": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.close_billing_period": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.approve_mandate_action": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.eis.reconcile_effect": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;

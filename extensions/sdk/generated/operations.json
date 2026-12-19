@@ -23939,6 +23939,1239 @@
     },
     {
       "cost": "free",
+      "description": "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "commerce.eis.inspect_project_lock",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read-only EIS verb: discover published OfferVersions and typed parameter schemas",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "modelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "commerce.eis.discover_offers",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read-only EIS verb: compute deterministic next permitted actions and MCP tools",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "commerce.eis.inspect_action_space",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agreementId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "commerce.eis.read_ledger_statement",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "poolId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "slotEndSecs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slotStartSecs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ttlSeconds": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "poolId",
+          "quantity",
+          "ttlSeconds"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.reserve_allocation",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "offerVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ttlSeconds": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valuationInput": {
+            "properties": {
+              "context": {
+                "type": "object"
+              },
+              "currency": {
+                "maxLength": 3,
+                "minLength": 3,
+                "type": "string"
+              },
+              "quantity": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "selectionKey": {
+                "type": "string"
+              },
+              "taxBps": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "timeEpochSecs": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unitMinor": {
+                "type": "integer"
+              },
+              "usageUnits": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "selectionKey",
+              "unitMinor",
+              "quantity",
+              "usageUnits",
+              "taxBps",
+              "currency",
+              "timeEpochSecs"
+            ],
+            "type": "object"
+          },
+          "valuationPortId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "offerId",
+          "offerVersion",
+          "valuationInput"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.request_quote",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "commerce.eis.propose_amendment",
+          "kind": "compensatable"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "allocationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buyerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ledgerTransaction": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "partyIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "quoteId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skipInitialLedger": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "quoteId"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.commit_agreement",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "amendmentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deltaDag": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deltaLedger": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "reason": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.propose_amendment",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "amendmentId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agreementId",
+          "amendmentId"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.accept_amendment",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "provider",
+      "description": "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attestationType": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object"
+          },
+          "obligationId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "outboxEffect": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "proofDigest": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "obligationId",
+          "attestationType",
+          "proofDigest"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.submit_attestation",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: deduplicate and store an immutable usage meter reading",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "meterKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementId",
+          "periodKey",
+          "meterKey",
+          "quantity",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.record_meter_reading",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buyerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxBps": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unitMinorPerUnit": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valuationPortId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agreementId",
+          "periodKey"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.close_billing_period",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "standard",
+      "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "company",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "mandateId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mandateId",
+          "approvalDigest"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.approve_mandate_action",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "provider",
+      "description": "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "effectId"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.eis.reconcile_effect",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
       "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything.",
       "facts": {
         "audience": "merchant",

@@ -6204,6 +6204,314 @@ class CommerceToolsDiscoverOutput:
 
 
 @dataclass
+class CommerceEisInspectProjectLockInput:
+    """Input of the `commerce.eis.inspect_project_lock` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.inspect_project_lock"
+    pass
+
+
+@dataclass
+class CommerceEisInspectProjectLockOutput:
+    """Part of the `CommerceEisInspectProjectLockOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisDiscoverOffersInput:
+    """Input of the `commerce.eis.discover_offers` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.discover_offers"
+    model_id: Optional[Optional[str]] = field(default=None, metadata={"json": "modelId"})
+
+
+@dataclass
+class CommerceEisDiscoverOffersOutput:
+    """Part of the `CommerceEisDiscoverOffersOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisInspectActionSpaceInput:
+    """Input of the `commerce.eis.inspect_action_space` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.inspect_action_space"
+    agreement_id: Optional[Optional[str]] = field(default=None, metadata={"json": "agreementId"})
+
+
+@dataclass
+class CommerceEisInspectActionSpaceOutput:
+    """Part of the `CommerceEisInspectActionSpaceOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisReadLedgerStatementInput:
+    """Input of the `commerce.eis.read_ledger_statement` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.read_ledger_statement"
+    account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "accountId"})
+    agreement_id: Optional[Optional[str]] = field(default=None, metadata={"json": "agreementId"})
+
+
+@dataclass
+class CommerceEisReadLedgerStatementOutput:
+    """Part of the `CommerceEisReadLedgerStatementOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisReserveAllocationInput:
+    """Input of the `commerce.eis.reserve_allocation` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.reserve_allocation"
+    pool_id: str = field(metadata={"json": "poolId"})
+    quantity: int = field(metadata={"json": "quantity"})
+    ttl_seconds: int = field(metadata={"json": "ttlSeconds"})
+    slot_end_secs: Optional[Optional[int]] = field(default=None, metadata={"json": "slotEndSecs"})
+    slot_start_secs: Optional[Optional[int]] = field(default=None, metadata={"json": "slotStartSecs"})
+
+
+@dataclass
+class CommerceEisReserveAllocationOutput:
+    """Part of the `CommerceEisReserveAllocationOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisRequestQuoteInputValuationInput:
+    """Part of the `CommerceEisRequestQuoteInputValuationInput` tool contract."""
+    currency: str = field(metadata={"json": "currency"})
+    quantity: int = field(metadata={"json": "quantity"})
+    selection_key: str = field(metadata={"json": "selectionKey"})
+    tax_bps: int = field(metadata={"json": "taxBps"})
+    time_epoch_secs: int = field(metadata={"json": "timeEpochSecs"})
+    unit_minor: int = field(metadata={"json": "unitMinor"})
+    usage_units: int = field(metadata={"json": "usageUnits"})
+    context: Optional[Any] = field(default=None, metadata={"json": "context"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisRequestQuoteInput:
+    """Input of the `commerce.eis.request_quote` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.request_quote"
+    offer_id: str = field(metadata={"json": "offerId"})
+    offer_version: int = field(metadata={"json": "offerVersion"})
+    valuation_input: CommerceEisRequestQuoteInputValuationInput = field(metadata={"json": "valuationInput"})
+    ttl_seconds: Optional[Optional[int]] = field(default=None, metadata={"json": "ttlSeconds"})
+    valuation_port_id: Optional[Optional[str]] = field(default=None, metadata={"json": "valuationPortId"})
+
+
+@dataclass
+class CommerceEisRequestQuoteOutput:
+    """Part of the `CommerceEisRequestQuoteOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisCommitAgreementInput:
+    """Input of the `commerce.eis.commit_agreement` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.commit_agreement"
+    quote_id: str = field(metadata={"json": "quoteId"})
+    allocation_ids: Optional[list[str]] = field(default=None, metadata={"json": "allocationIds"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
+    buyer_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "buyerAccountId"})
+    ledger_transaction: Optional[Optional[Any]] = field(default=None, metadata={"json": "ledgerTransaction"})
+    party_ids: Optional[list[str]] = field(default=None, metadata={"json": "partyIds"})
+    seller_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "sellerAccountId"})
+    skip_initial_ledger: Optional[Optional[bool]] = field(default=None, metadata={"json": "skipInitialLedger"})
+
+
+@dataclass
+class CommerceEisCommitAgreementOutput:
+    """Part of the `CommerceEisCommitAgreementOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisProposeAmendmentInput:
+    """Input of the `commerce.eis.propose_amendment` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.propose_amendment"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    reason: str = field(metadata={"json": "reason"})
+    amendment_id: Optional[Optional[str]] = field(default=None, metadata={"json": "amendmentId"})
+    delta_dag: Optional[Optional[Any]] = field(default=None, metadata={"json": "deltaDag"})
+    delta_ledger: Optional[Optional[Any]] = field(default=None, metadata={"json": "deltaLedger"})
+
+
+@dataclass
+class CommerceEisProposeAmendmentOutput:
+    """Part of the `CommerceEisProposeAmendmentOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisAcceptAmendmentInput:
+    """Input of the `commerce.eis.accept_amendment` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.accept_amendment"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    amendment_id: str = field(metadata={"json": "amendmentId"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
+
+
+@dataclass
+class CommerceEisAcceptAmendmentOutput:
+    """Part of the `CommerceEisAcceptAmendmentOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisSubmitAttestationInput:
+    """Input of the `commerce.eis.submit_attestation` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.submit_attestation"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    attestation_type: str = field(metadata={"json": "attestationType"})
+    obligation_id: str = field(metadata={"json": "obligationId"})
+    proof_digest: str = field(metadata={"json": "proofDigest"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
+    evidence: Optional[Any] = field(default=None, metadata={"json": "evidence"})
+    outbox_effect: Optional[Optional[Any]] = field(default=None, metadata={"json": "outboxEffect"})
+
+
+@dataclass
+class CommerceEisSubmitAttestationOutput:
+    """Part of the `CommerceEisSubmitAttestationOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisRecordMeterReadingInput:
+    """Input of the `commerce.eis.record_meter_reading` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.record_meter_reading"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    meter_key: str = field(metadata={"json": "meterKey"})
+    period_key: str = field(metadata={"json": "periodKey"})
+    quantity: int = field(metadata={"json": "quantity"})
+    unit: str = field(metadata={"json": "unit"})
+
+
+@dataclass
+class CommerceEisRecordMeterReadingOutput:
+    """Part of the `CommerceEisRecordMeterReadingOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisCloseBillingPeriodInput:
+    """Input of the `commerce.eis.close_billing_period` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.close_billing_period"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    period_key: str = field(metadata={"json": "periodKey"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
+    buyer_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "buyerAccountId"})
+    currency: Optional[Optional[str]] = field(default=None, metadata={"json": "currency"})
+    seller_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "sellerAccountId"})
+    tax_bps: Optional[Optional[int]] = field(default=None, metadata={"json": "taxBps"})
+    unit_minor_per_unit: Optional[Optional[int]] = field(default=None, metadata={"json": "unitMinorPerUnit"})
+    valuation_port_id: Optional[Optional[str]] = field(default=None, metadata={"json": "valuationPortId"})
+
+
+@dataclass
+class CommerceEisCloseBillingPeriodOutput:
+    """Part of the `CommerceEisCloseBillingPeriodOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisApproveMandateActionInput:
+    """Input of the `commerce.eis.approve_mandate_action` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.approve_mandate_action"
+    approval_digest: str = field(metadata={"json": "approvalDigest"})
+    mandate_id: str = field(metadata={"json": "mandateId"})
+
+
+@dataclass
+class CommerceEisApproveMandateActionOutput:
+    """Part of the `CommerceEisApproveMandateActionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEisReconcileEffectInput:
+    """Input of the `commerce.eis.reconcile_effect` tool contract."""
+    TOOL: ClassVar[str] = "commerce.eis.reconcile_effect"
+    effect_id: str = field(metadata={"json": "effectId"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
+
+
+@dataclass
+class CommerceEisReconcileEffectOutput:
+    """Part of the `CommerceEisReconcileEffectOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantProjectResolveInputDesiredCapabilitiesItem:
     """Part of the `MerchantProjectResolveInputDesiredCapabilitiesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
@@ -6618,5 +6926,19 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.custom.search": {"component": "host", "read_only": False, "input": MerchantCustomSearchInput, "description": "Find objects by exact indexed custom field values with a keyset cursor"},
     "commerce.tasks.plan": {"component": "host", "read_only": True, "input": CommerceTasksPlanInput, "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel"},
     "commerce.tools.discover": {"component": "host", "read_only": True, "input": CommerceToolsDiscoverInput, "description": "Discover goal-relevant permitted native commerce operations without loading all schemas"},
+    "commerce.eis.inspect_project_lock": {"component": "host", "read_only": True, "input": CommerceEisInspectProjectLockInput, "description": "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks"},
+    "commerce.eis.discover_offers": {"component": "host", "read_only": True, "input": CommerceEisDiscoverOffersInput, "description": "Read-only EIS verb: discover published OfferVersions and typed parameter schemas"},
+    "commerce.eis.inspect_action_space": {"component": "host", "read_only": True, "input": CommerceEisInspectActionSpaceInput, "description": "Read-only EIS verb: compute deterministic next permitted actions and MCP tools"},
+    "commerce.eis.read_ledger_statement": {"component": "host", "read_only": True, "input": CommerceEisReadLedgerStatementInput, "description": "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings"},
+    "commerce.eis.reserve_allocation": {"component": "host", "read_only": False, "input": CommerceEisReserveAllocationInput, "description": "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL"},
+    "commerce.eis.request_quote": {"component": "host", "read_only": False, "input": CommerceEisRequestQuoteInput, "description": "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort"},
+    "commerce.eis.commit_agreement": {"component": "host", "read_only": False, "input": CommerceEisCommitAgreementInput, "description": "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger"},
+    "commerce.eis.propose_amendment": {"component": "host", "read_only": False, "input": CommerceEisProposeAmendmentInput, "description": "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement"},
+    "commerce.eis.accept_amendment": {"component": "host", "read_only": False, "input": CommerceEisAcceptAmendmentInput, "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG"},
+    "commerce.eis.submit_attestation": {"component": "host", "read_only": False, "input": CommerceEisSubmitAttestationInput, "description": "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect"},
+    "commerce.eis.record_meter_reading": {"component": "host", "read_only": False, "input": CommerceEisRecordMeterReadingInput, "description": "Mutating EIS verb: deduplicate and store an immutable usage meter reading"},
+    "commerce.eis.close_billing_period": {"component": "host", "read_only": False, "input": CommerceEisCloseBillingPeriodInput, "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger"},
+    "commerce.eis.approve_mandate_action": {"component": "host", "read_only": False, "input": CommerceEisApproveMandateActionInput, "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions"},
+    "commerce.eis.reconcile_effect": {"component": "host", "read_only": False, "input": CommerceEisReconcileEffectInput, "description": "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect"},
     "merchant.project.resolve": {"component": "host", "read_only": True, "input": MerchantProjectResolveInput, "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything."},
 }

@@ -3,6 +3,7 @@ pub mod algebra;
 pub mod allocation;
 pub mod binding;
 pub mod effects;
+pub mod eis;
 pub mod ledger;
 pub mod obligation_dag;
 pub mod principal;

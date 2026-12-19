@@ -2332,4 +2332,134 @@ pub(super) const FACTS: &[(&str, F)] = &[
         "commerce.tools.discover",
         F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
     ),
+    (
+        "commerce.eis.inspect_project_lock",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Settings]),
+    ),
+    (
+        "commerce.eis.discover_offers",
+        F::read(Audience::Merchant, &["orders.read"]).on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.eis.inspect_action_space",
+        F::read(Audience::Merchant, &["orders.read"]).on(&[E::Operation, E::Order]),
+    ),
+    (
+        "commerce.eis.read_ledger_statement",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order, E::Payment])
+            .money(),
+    ),
+    (
+        "commerce.eis.reserve_allocation",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Product])
+        .stock(),
+    ),
+    (
+        "commerce.eis.request_quote",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Quote, E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.commit_agreement",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Compensatable {
+                by: "commerce.eis.propose_amendment",
+            },
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money()
+        .stock(),
+    ),
+    (
+        "commerce.eis.propose_amendment",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.accept_amendment",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.submit_attestation",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.eis.record_meter_reading",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.eis.close_billing_period",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
+        "commerce.eis.approve_mandate_action",
+        F::write(
+            Audience::Merchant,
+            &["b2b.manage"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Company, E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.reconcile_effect",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order, E::Payment])
+        .effects(&[S::ExternalCall]),
+    ),
 ];

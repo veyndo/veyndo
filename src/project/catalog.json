@@ -1225,7 +1225,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "6b58e48eff8722fa5db4fe734688f3d5de9abd99b84edc7c60e50b32809a4c51",
+    "sourceHash": "5b9a2c974befd4e3cf2daa328c4023c4e1f7546008f49c9b9241a61662851c27",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1496,11 +1496,137 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "bd1de37f03260f056f53ab9a3dac9720ba2ebc5d5fed97f136770d3f5e20945c",
+    "contractHash": "0a7c2d326cebe2f5e1ce64fe38fbfc3142951f130c1ca3a6fe5d3082b1a35ceb",
     "events": [],
     "id": "host.composition",
     "migrations": [],
     "operations": {
+      "commerce.eis.accept_amendment": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "07bd925b418b3f60c7480918bc2a9076ab77a5b8192194c994c1d7a4258a954d"
+      },
+      "commerce.eis.approve_mandate_action": {
+        "hasOutput": true,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "fc73cf2ee375a689af6ddd5e2a7aa0f2f41f38c6c23034e09c68b6b509b9b5ea"
+      },
+      "commerce.eis.close_billing_period": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "72394a0f37d2b50f3d05c28e64a2339b5a9501ee6e61e7254f77938021ad9961"
+      },
+      "commerce.eis.commit_agreement": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "ec6cc900f4b1e68dd4fad4b1d24e406213cc85d427e3413be6e1b428d441f3e3"
+      },
+      "commerce.eis.discover_offers": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "fa2fb2f3d067efb9231f556bf87bbe655766fa496c95fe7e470cdc7f31177568"
+      },
+      "commerce.eis.inspect_action_space": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "cabd4614c4380b265e8a9aae8f8d34549977a98e36c84fe5686148b4df0e5e29"
+      },
+      "commerce.eis.inspect_project_lock": {
+        "hasOutput": true,
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "113338c220e01d9c63d66d06625f64af796c9742702f9caf5eae35ea3e37684e"
+      },
+      "commerce.eis.propose_amendment": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "b2dc2f33f7bdad9742b096d3c1968a49c12cc63674cf0bb35c4cb67e1bf0c48c"
+      },
+      "commerce.eis.read_ledger_statement": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "b85b81d323461ac888727f19620d766e8894738bbc07ede301c53050a56928d5"
+      },
+      "commerce.eis.reconcile_effect": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "f486d8b912f3e45f4c81729f13d0483759665278ef136678d27c47a25c51207b"
+      },
+      "commerce.eis.record_meter_reading": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "ed1453bb6169bbb220bf6c883baad98810e44efebad14a9631d1025e4da669ad"
+      },
+      "commerce.eis.request_quote": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "f79d1e818afa13fd6ff270b92b7e5d7366fffac807fbfebcf00303af330ebf27"
+      },
+      "commerce.eis.reserve_allocation": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "3f0a9f76931f56ed5dd19070e7d6c3f23ab169c2eeb2c13df41a1248341aeedf"
+      },
+      "commerce.eis.submit_attestation": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "959fd45a6420c889517eda5aba1c2eddda11f042d1e91e3c4ab233b67a3d6b86"
+      },
       "commerce.tasks.plan": {
         "hasOutput": true,
         "permissions": [
@@ -1570,6 +1696,14 @@
     "routes": [
       "POST /api/merchant/commerce/design/plan",
       "POST /api/merchant/commerce/design/publish",
+      "GET /api/merchant/commerce/eis/action-space",
+      "GET /api/merchant/commerce/eis/evaluators",
+      "POST /api/merchant/commerce/eis/evaluators",
+      "POST /api/merchant/commerce/eis/execute",
+      "POST /api/merchant/commerce/eis/query",
+      "POST /api/merchant/commerce/eis/setup",
+      "GET /api/merchant/commerce/eis/verbs",
+      "POST /api/merchant/commerce/eis/verbs/{verb}",
       "POST /api/merchant/commerce/handover/export",
       "POST /api/merchant/commerce/handover/import",
       "POST /api/merchant/commerce/models/compile",
@@ -1589,11 +1723,13 @@
       "GET /release/status",
       "POST /store-api/commerce/capacity/reserve",
       "GET /store-api/commerce/capacity/{resourceKey}",
+      "GET /store-api/commerce/eis/action-space",
+      "POST /store-api/commerce/eis/execute",
       "GET /store-api/commerce/entitlements/{holder}",
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "8f2178fb1a7482915ae6e831c133e2c61f34a88464cae3b8b4eb3e3cc17b9958",
+    "sourceHash": "c53b700d72cdbbccc15329012d35af684b9f180a4bea5076b726a5260caf35d9",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3654,7 +3790,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "00b3439c58af49d7c424abc1d7c27fe6bca4c55b5c67ebe55877c84d7cf6d33f",
+    "sourceHash": "c6e069c9c9bed97ef90c9fe51f641c95137332f9d0c3fda07397c476232a08c5",
     "studio": [],
     "surfaces": [],
     "tables": [],

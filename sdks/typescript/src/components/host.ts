@@ -16,6 +16,18 @@ export class HostApi {
   getHealth(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/health", {}, options);
   }
+  /** `GET /api/merchant/commerce/eis/action-space` · permission `orders.read` */
+  getMerchantCommerceEisActionSpace(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/action-space", {}, options);
+  }
+  /** `GET /api/merchant/commerce/eis/evaluators` · permission `settings.read` */
+  getMerchantCommerceEisEvaluators(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/evaluators", {}, options);
+  }
+  /** `GET /api/merchant/commerce/eis/verbs` · permission `settings.read` */
+  getMerchantCommerceEisVerbs(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/verbs", {}, options);
+  }
   /** `GET /api/merchant/commerce/release/status` · permission `settings.read` */
   getMerchantCommerceReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/release/status", {}, options);
@@ -52,6 +64,10 @@ export class HostApi {
   getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", params, options);
   }
+  /** `GET /store-api/commerce/eis/action-space` */
+  getStoreCommerceEisActionSpace(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/eis/action-space", {}, options);
+  }
   /** `GET /store-api/commerce/entitlements/{holder}` */
   getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
@@ -71,6 +87,26 @@ export class HostApi {
   /** `POST /api/merchant/commerce/design/publish` · permission `channels.manage` */
   postMerchantCommerceDesignPublish(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/design/publish", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/evaluators` · permission `settings.write` */
+  postMerchantCommerceEisEvaluators(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/evaluators", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/execute` · permission `orders.write` */
+  postMerchantCommerceEisExecute(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/execute", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/query` · permission `orders.read` */
+  postMerchantCommerceEisQuery(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/query", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/setup` · permission `settings.write` */
+  postMerchantCommerceEisSetup(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/setup", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/verbs/{verb}` · permission `orders.write` */
+  postMerchantCommerceEisVerbsByVerb(params: { "verb": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/verbs/{verb}", params, options);
   }
   /** `POST /api/merchant/commerce/handover/export` · permission `settings.read` */
   postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
@@ -95,6 +131,10 @@ export class HostApi {
   /** `POST /store-api/commerce/capacity/reserve` */
   postStoreCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/commerce/capacity/reserve", {}, options);
+  }
+  /** `POST /store-api/commerce/eis/execute` */
+  postStoreCommerceEisExecute(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/eis/execute", {}, options);
   }
   /** `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
   putMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {

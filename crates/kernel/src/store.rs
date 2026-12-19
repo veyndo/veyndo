@@ -1,5 +1,5 @@
 //! Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation.
-use crate::allocation::{Allocation, AllocationState, ResourcePool, TimeWindow};
+use crate::allocation::{Allocation, AllocationState, ResourcePool, ResourceRef, TimeWindow};
 use crate::binding::{Agreement, Amendment, ModelLock, OfferVersion, Quote};
 use crate::effects::{Attestation, EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{EntrySide, LedgerAccount, LedgerTransaction};
@@ -10,6 +10,9 @@ use crate::valuation::ValuationInput;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
 
 pub use crate::binding::AgreementProjection;
 
@@ -47,6 +50,21 @@ pub struct NewOutboxEffect {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StoredEvaluator {
+    pub tenant: String,
+    pub id: String,
+    pub port_id: String,
+    pub version: String,
+    pub runtime_kind: String,
+    pub artifact_digest: String,
+    pub unit_schema: serde_json::Value,
+    pub status: String,
+    pub metadata: serde_json::Value,
+    pub revision: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct MandateScopeDoc {
     #[serde(default)]
     allowed_actions: BTreeSet<String>,
@@ -54,27 +72,49 @@ struct MandateScopeDoc {
     approvals: BTreeSet<String>,
 }
 
+/// Host-provided transaction opener preserving signed RLS scope tickets when present.
+pub trait TenantTxProvider: Send + Sync + std::fmt::Debug {
+    fn begin_tenant_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Transaction<'static, Postgres>, KernelError>> + Send + 'a>>;
+}
+
 /// PostgreSQL-backed authoritative Ring-0 store for the 7 irreducible economic atoms.
 #[derive(Clone, Debug)]
 pub struct PgKernelStore {
-    pool: PgPool,
+    pool: Option<PgPool>,
+    tx_provider: Option<Arc<dyn TenantTxProvider>>,
 }
 
 impl PgKernelStore {
     /// Wrap a PostgreSQL pool with Ring-0 atomic kernel semantics.
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self {
+            pool: Some(pool),
+            tx_provider: None,
+        }
+    }
+
+    /// Wrap a host-scoped transaction provider (e.g. `ScopedPool`) without exposing raw pools.
+    pub fn with_tx_provider(tx_provider: Arc<dyn TenantTxProvider>) -> Self {
+        Self {
+            pool: None,
+            tx_provider: Some(tx_provider),
+        }
     }
 
     /// Borrow the underlying PostgreSQL pool for diagnostic inspection.
     pub fn pool(&self) -> &PgPool {
-        &self.pool
+        self.pool
+            .as_ref()
+            .expect("direct PgPool unavailable on scoped host store")
     }
 
     /// Apply the standalone 18-table kernel migration idempotently under an advisory transaction lock.
     pub async fn apply_kernel_migrations(&self) -> Result<(), KernelError> {
         let mut tx = self
-            .pool
+            .pool()
             .begin()
             .await
             .map_err(|e| KernelError::internal(format!("begin kernel migration tx failed: {e}")))?;
@@ -129,7 +169,7 @@ impl PgKernelStore {
         let rows = sqlx::query_scalar!(
             r#"SELECT tablename AS "tablename!" FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"#
         )
-        .fetch_all(&self.pool)
+        .fetch_all(self.pool())
         .await
         .map_err(|e| KernelError::internal(format!("table inventory failed: {e}")))?;
         Ok(rows)
@@ -139,8 +179,11 @@ impl PgKernelStore {
         if tenant.trim().is_empty() {
             return Err(KernelError::unauthorized("tenant scope must not be empty"));
         }
+        if let Some(provider) = &self.tx_provider {
+            return provider.begin_tenant_tx(tenant).await;
+        }
         let mut tx = self
-            .pool
+            .pool()
             .begin()
             .await
             .map_err(|e| KernelError::internal(format!("begin tx failed: {e}")))?;
@@ -726,6 +769,18 @@ impl PgKernelStore {
         port: &VersionedPortId,
         unit_schema: serde_json::Value,
     ) -> Result<(), KernelError> {
+        self.register_evaluator_with_metadata(tenant, port, unit_schema, serde_json::json!({}))
+            .await
+    }
+
+    /// Atom 3: Register evaluator metadata, unit schema, and optional Wasm module metadata in PostgreSQL.
+    pub async fn register_evaluator_with_metadata(
+        &self,
+        tenant: &str,
+        port: &VersionedPortId,
+        unit_schema: serde_json::Value,
+        metadata: serde_json::Value,
+    ) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let runtime = match port.runtime_kind {
             crate::traits::PortRuntimeKind::NativeRust => "rust",
@@ -763,9 +818,9 @@ impl PgKernelStore {
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_evaluator_registry (
-                tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status
+                tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, 'active')
+            VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8)
             "#,
             tenant,
             eval_id,
@@ -773,7 +828,8 @@ impl PgKernelStore {
             port.version,
             runtime,
             port.digest,
-            unit_schema
+            unit_schema,
+            metadata
         )
         .execute(&mut *tx)
         .await
@@ -1076,6 +1132,20 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit quote failed: {e}")))?;
         Ok(quote)
+    }
+
+    /// Find an Agreement by tenant + idempotency key.
+    pub async fn find_agreement_by_idempotency(
+        &self,
+        tenant: &str,
+        idempotency_key: &str,
+    ) -> Result<Option<Agreement>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let found = Self::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, idempotency_key).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit find agreement failed: {e}")))?;
+        Ok(found)
     }
 
     /// Lookup an immutable Agreement by its idempotency key inside an active tenant connection.
@@ -2747,6 +2817,25 @@ impl PgKernelStore {
         if let Some(mut ledger_tx) = delta.ledger_tx {
             ledger_tx.tenant = tenant.to_string();
             ledger_tx.agreement_id = Some(agreement_id.to_string());
+            let mut seen_accts = BTreeSet::new();
+            for entry in &ledger_tx.entries {
+                if seen_accts.insert(entry.account_id.clone()) {
+                    Self::ensure_ledger_account_in_conn(
+                        &mut *tx,
+                        &LedgerAccount {
+                            tenant: tenant.to_string(),
+                            id: entry.account_id.clone(),
+                            agreement_id: Some(agreement_id.to_string()),
+                            holder_ref: entry.account_id.clone(),
+                            account_kind: "amendment".into(),
+                            unit: entry.unit.clone(),
+                            balance_minor: 0,
+                            revision: 1,
+                        },
+                    )
+                    .await?;
+                }
+            }
             Self::post_ledger_in_conn(&mut *tx, &ledger_tx).await?;
         }
 
@@ -2923,6 +3012,498 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit close_billing_period failed: {e}")))?;
         Ok((posted, total_qty))
+    }
+
+    /// Atom 3: List all registered evaluators (`active` + `retired`) for a tenant.
+    pub async fn list_evaluators(&self, tenant: &str) -> Result<Vec<StoredEvaluator>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", port_id AS "port_id!", version AS "version!",
+                   runtime_kind AS "runtime_kind!", artifact_digest AS "artifact_digest!",
+                   unit_schema AS "unit_schema!", status AS "status!",
+                   metadata AS "metadata!", revision AS "revision!"
+            FROM public.kernel_evaluator_registry
+            WHERE tenant = $1
+            ORDER BY port_id, version
+            "#,
+            tenant
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list evaluators failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list evaluators failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| StoredEvaluator {
+                tenant: tenant.to_string(),
+                id: r.id,
+                port_id: r.port_id,
+                version: r.version,
+                runtime_kind: r.runtime_kind,
+                artifact_digest: r.artifact_digest,
+                unit_schema: r.unit_schema,
+                status: r.status,
+                metadata: r.metadata,
+                revision: r.revision,
+            })
+            .collect())
+    }
+
+    /// Atom 4: List all immutable compiled ModelLocks for a tenant.
+    pub async fn list_model_locks(&self, tenant: &str) -> Result<Vec<ModelLock>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query_scalar!(
+            r#"
+            SELECT canonical_json AS "canonical_json!"
+            FROM public.kernel_model_locks
+            WHERE tenant = $1
+            ORDER BY model_id, version
+            "#,
+            tenant
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list model locks failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list model locks failed: {e}")))?;
+        rows.into_iter()
+            .map(|raw| {
+                serde_json::from_value(raw)
+                    .map_err(|e| KernelError::internal(format!("decode model lock failed: {e}")))
+            })
+            .collect()
+    }
+
+    /// Atom 1: List mandates for a tenant (optionally filtered by principal_id).
+    pub async fn list_mandates(
+        &self,
+        tenant: &str,
+        principal_id: Option<&str>,
+    ) -> Result<Vec<Mandate>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", principal_id AS "principal_id!", role AS "role!",
+                   scope AS "scope!", delegated_from,
+                   approval_threshold_minor, budget_ceiling_minor, budget_unit,
+                   spent_minor AS "spent_minor!",
+                   EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,
+                   active AS "active!", revision AS "revision!"
+            FROM public.kernel_mandates
+            WHERE tenant = $1 AND ($2::text IS NULL OR principal_id = $2)
+            ORDER BY id
+            "#,
+            tenant,
+            principal_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list mandates failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list mandates failed: {e}")))?;
+        rows.into_iter()
+            .map(|r| {
+                let scope_doc: MandateScopeDoc = serde_json::from_value(r.scope)
+                    .map_err(|e| KernelError::internal(format!("decode mandate scope failed: {e}")))?;
+                Ok(Mandate {
+                    tenant: tenant.to_string(),
+                    id: r.id,
+                    principal_id: r.principal_id,
+                    role: r.role,
+                    allowed_actions: scope_doc.allowed_actions,
+                    delegated_from: r.delegated_from,
+                    approval_threshold_minor: r.approval_threshold_minor,
+                    budget_ceiling_minor: r.budget_ceiling_minor,
+                    budget_unit: r.budget_unit,
+                    spent_minor: r.spent_minor,
+                    expires_at_epoch_secs: r.expires_at_secs,
+                    active: r.active,
+                    revision: r.revision,
+                })
+            })
+            .collect()
+    }
+
+    /// Atom 4: Load a single persisted Quote.
+    pub async fn get_quote(&self, tenant: &str, quote_id: &str) -> Result<Quote, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let row = sqlx::query!(
+            r#"
+            SELECT id AS "id!", offer_id AS "offer_id!", offer_version AS "offer_version!",
+                   principal_id AS "principal_id!", digest AS "digest!",
+                   valuation_output AS "valuation_output!", currency AS "currency!",
+                   total_minor AS "total_minor!",
+                   EXTRACT(EPOCH FROM expires_at)::bigint AS "expires_at_secs!",
+                   consumed AS "consumed!"
+            FROM public.kernel_quotes
+            WHERE tenant = $1 AND id = $2
+            "#,
+            tenant,
+            quote_id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("get quote failed: {e}")))?
+        .ok_or_else(|| KernelError::validation(format!("quote '{quote_id}' not found")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit get quote failed: {e}")))?;
+        Ok(Quote {
+            tenant: tenant.to_string(),
+            id: row.id,
+            offer_id: row.offer_id,
+            offer_version: row.offer_version,
+            principal_id: row.principal_id,
+            digest: row.digest,
+            valuation_output: row.valuation_output,
+            currency: row.currency,
+            total_minor: row.total_minor,
+            expires_at_epoch_secs: row.expires_at_secs,
+            consumed: row.consumed,
+        })
+    }
+
+    /// Atom 4: Fetch a single Amendment by id.
+    pub async fn get_amendment(&self, tenant: &str, amendment_id: &str) -> Result<Amendment, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let r = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id AS "agreement_id!", amendment_seq AS "amendment_seq!",
+                   delta_dag AS "delta_dag!", delta_ledger AS "delta_ledger!",
+                   state AS "state!", proposer_principal_id AS "proposer_principal_id!",
+                   approved_by_principal_id, digest AS "digest!",
+                   idempotency_key AS "idempotency_key!"
+            FROM public.kernel_amendments
+            WHERE tenant = $1 AND id = $2
+            "#,
+            tenant,
+            amendment_id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("get amendment failed: {e}")))?
+        .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit get amendment failed: {e}")))?;
+        Ok(Amendment {
+            tenant: tenant.to_string(),
+            id: r.id,
+            agreement_id: r.agreement_id,
+            amendment_seq: r.amendment_seq,
+            delta_dag: r.delta_dag,
+            delta_ledger: r.delta_ledger,
+            state: r.state,
+            proposer_principal_id: r.proposer_principal_id,
+            approved_by_principal_id: r.approved_by_principal_id,
+            digest: r.digest,
+            idempotency_key: r.idempotency_key,
+        })
+    }
+
+    /// Atom 4: List Amendments for an Agreement.
+    pub async fn list_amendments(&self, tenant: &str, agreement_id: &str) -> Result<Vec<Amendment>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id AS "agreement_id!", amendment_seq AS "amendment_seq!",
+                   delta_dag AS "delta_dag!", delta_ledger AS "delta_ledger!",
+                   state AS "state!", proposer_principal_id AS "proposer_principal_id!",
+                   approved_by_principal_id, digest AS "digest!",
+                   idempotency_key AS "idempotency_key!"
+            FROM public.kernel_amendments
+            WHERE tenant = $1 AND agreement_id = $2
+            ORDER BY amendment_seq
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list amendments failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list amendments failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| Amendment {
+                tenant: tenant.to_string(),
+                id: r.id,
+                agreement_id: r.agreement_id,
+                amendment_seq: r.amendment_seq,
+                delta_dag: r.delta_dag,
+                delta_ledger: r.delta_ledger,
+                state: r.state,
+                proposer_principal_id: r.proposer_principal_id,
+                approved_by_principal_id: r.approved_by_principal_id,
+                digest: r.digest,
+                idempotency_key: r.idempotency_key,
+            })
+            .collect())
+    }
+
+    /// Atom 4: List Agreements for a tenant.
+    pub async fn list_agreements(&self, tenant: &str) -> Result<Vec<Agreement>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", quote_id AS "quote_id!", offer_id AS "offer_id!",
+                   offer_version AS "offer_version!", offer_digest AS "offer_digest!",
+                   model_lock_id AS "model_lock_id!", model_lock_digest AS "model_lock_digest!",
+                   quote_digest AS "quote_digest!", pinned_provider_digests AS "pinned_provider_digests!",
+                   agreement_digest AS "agreement_digest!", parties AS "parties!",
+                   state AS "state!", idempotency_key AS "idempotency_key!",
+                   revision AS "revision!"
+            FROM public.kernel_agreements
+            WHERE tenant = $1
+            ORDER BY created_at DESC
+            "#,
+            tenant
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list agreements failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list agreements failed: {e}")))?;
+        rows.into_iter()
+            .map(|r| {
+                let pinned_provider_digests: BTreeMap<String, String> =
+                    serde_json::from_value(r.pinned_provider_digests)
+                        .map_err(|e| KernelError::internal(format!("decode pinned digests failed: {e}")))?;
+                let parties: Vec<String> = serde_json::from_value(r.parties)
+                    .map_err(|e| KernelError::internal(format!("decode parties failed: {e}")))?;
+                Ok(Agreement {
+                    tenant: tenant.to_string(),
+                    id: r.id,
+                    quote_id: r.quote_id,
+                    offer_id: r.offer_id,
+                    offer_version: r.offer_version,
+                    offer_digest: r.offer_digest,
+                    model_lock_id: r.model_lock_id,
+                    model_lock_digest: r.model_lock_digest,
+                    quote_digest: r.quote_digest,
+                    pinned_provider_digests,
+                    agreement_digest: r.agreement_digest,
+                    parties,
+                    state: r.state,
+                    idempotency_key: r.idempotency_key,
+                    revision: r.revision,
+                })
+            })
+            .collect()
+    }
+
+    /// Atom 2: List all ResourcePools for a tenant.
+    pub async fn list_resource_pools(&self, tenant: &str) -> Result<Vec<ResourcePool>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", owner AS "owner!", kind AS "kind!", resource_id AS "resource_id!",
+                   capacity AS "capacity!", unit AS "unit!"
+            FROM public.kernel_resource_pools
+            WHERE tenant = $1
+            ORDER BY id
+            "#,
+            tenant
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list resource pools failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list resource pools failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ResourcePool {
+                tenant: tenant.to_string(),
+                id: r.id,
+                resource: ResourceRef {
+                    owner: r.owner,
+                    kind: r.kind,
+                    id: r.resource_id,
+                    rev: 1,
+                },
+                capacity: r.capacity,
+                unit: r.unit,
+            })
+            .collect())
+    }
+
+    /// Atom 2: List active/recent Allocations for a tenant (optionally scoped by pool_id).
+    pub async fn list_allocations(
+        &self,
+        tenant: &str,
+        pool_id: Option<&str>,
+    ) -> Result<Vec<Allocation>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", pool_id AS "pool_id!",
+                   holder_principal_id AS "holder_principal_id!",
+                   agreement_id, state AS "state!", quantity AS "quantity!",
+                   EXTRACT(EPOCH FROM slot_start)::bigint AS slot_start_secs,
+                   EXTRACT(EPOCH FROM slot_end)::bigint AS slot_end_secs,
+                   EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,
+                   idempotency_key AS "idempotency_key!", revision AS "revision!"
+            FROM public.kernel_allocations
+            WHERE tenant = $1 AND ($2::text IS NULL OR pool_id = $2)
+            ORDER BY created_at DESC
+            "#,
+            tenant,
+            pool_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list allocations failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list allocations failed: {e}")))?;
+        rows.into_iter()
+            .map(|r| {
+                let state = parse_allocation_state(&r.state)?;
+                let window = match (r.slot_start_secs, r.slot_end_secs) {
+                    (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
+                    _ => None,
+                };
+                Ok(Allocation {
+                    tenant: tenant.to_string(),
+                    id: r.id,
+                    pool_id: r.pool_id,
+                    holder_principal_id: r.holder_principal_id,
+                    agreement_id: r.agreement_id,
+                    state,
+                    quantity: r.quantity,
+                    window,
+                    idempotency_key: r.idempotency_key,
+                    expires_at_epoch_secs: r.expires_at_secs,
+                    revision: r.revision,
+                })
+            })
+            .collect()
+    }
+
+    /// Atom 6: List double-entry LedgerTransactions (with their entries) for a tenant.
+    pub async fn list_ledger_transactions(
+        &self,
+        tenant: &str,
+        agreement_id: Option<&str>,
+    ) -> Result<Vec<LedgerTransaction>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let tx_rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id, idempotency_key AS "idempotency_key!",
+                   description AS "description!", reversals_tx_id
+            FROM public.kernel_ledger_transactions
+            WHERE tenant = $1 AND ($2::text IS NULL OR agreement_id = $2)
+            ORDER BY created_at, id
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list ledger txs failed: {e}")))?;
+
+        let entry_rows = sqlx::query!(
+            r#"
+            SELECT e.id AS "id!", e.transaction_id AS "transaction_id!",
+                   e.account_id AS "account_id!", e.unit AS "unit!",
+                   e.debit_minor AS "debit_minor!", e.credit_minor AS "credit_minor!"
+            FROM public.kernel_ledger_entries e
+            JOIN public.kernel_ledger_transactions t
+              ON t.tenant = e.tenant AND t.id = e.transaction_id
+            WHERE e.tenant = $1 AND ($2::text IS NULL OR t.agreement_id = $2)
+            ORDER BY e.created_at, e.id
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list ledger entries failed: {e}")))?;
+
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list ledger txs failed: {e}")))?;
+
+        let mut by_tx: BTreeMap<String, Vec<crate::ledger::LedgerEntry>> = BTreeMap::new();
+        for e in entry_rows {
+            let (side, amount_minor) = if e.debit_minor > 0 {
+                (crate::ledger::EntrySide::Debit, e.debit_minor)
+            } else {
+                (crate::ledger::EntrySide::Credit, e.credit_minor)
+            };
+            by_tx
+                .entry(e.transaction_id)
+                .or_default()
+                .push(crate::ledger::LedgerEntry {
+                    id: e.id,
+                    account_id: e.account_id,
+                    unit: e.unit,
+                    side,
+                    amount_minor,
+                });
+        }
+        Ok(tx_rows
+            .into_iter()
+            .map(|r| LedgerTransaction {
+                tenant: tenant.to_string(),
+                entries: by_tx.remove(&r.id).unwrap_or_default(),
+                id: r.id,
+                agreement_id: r.agreement_id,
+                idempotency_key: r.idempotency_key,
+                description: r.description,
+                reversals_tx_id: r.reversals_tx_id,
+            })
+            .collect())
+    }
+
+    /// Atom 7: List MeterReadings for an Agreement.
+    pub async fn list_meter_readings(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<MeterReading>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id AS "agreement_id!",
+                   period_key AS "period_key!", meter_key AS "meter_key!",
+                   quantity AS "quantity!", unit AS "unit!",
+                   idempotency_key AS "idempotency_key!", period_closed AS "period_closed!"
+            FROM public.kernel_meter_readings
+            WHERE tenant = $1 AND agreement_id = $2
+            ORDER BY recorded_at, id
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list meter readings failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list meter readings failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| MeterReading {
+                tenant: tenant.to_string(),
+                id: r.id,
+                agreement_id: r.agreement_id,
+                period_key: r.period_key,
+                meter_key: r.meter_key,
+                quantity: r.quantity,
+                unit: r.unit,
+                idempotency_key: r.idempotency_key,
+                period_closed: r.period_closed,
+            })
+            .collect())
     }
 }
 

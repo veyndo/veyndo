@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
-| [Host](host.md) | 24 | 8 | 1 |
+| [Host](host.md) | 34 | 22 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -138,6 +138,20 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.capacity.pool.save`](inventory.md#tool-commerce-capacity-pool-save) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.release`](inventory.md#tool-commerce-capacity-release) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.reserve`](inventory.md#tool-commerce-capacity-reserve) | inventory | merchant | yes | low | no |
+| [`commerce.eis.accept_amendment`](host.md#tool-commerce-eis-accept_amendment) | host | merchant | yes | high | yes |
+| [`commerce.eis.approve_mandate_action`](host.md#tool-commerce-eis-approve_mandate_action) | host | merchant | yes | high | yes |
+| [`commerce.eis.close_billing_period`](host.md#tool-commerce-eis-close_billing_period) | host | merchant | yes | high | yes |
+| [`commerce.eis.commit_agreement`](host.md#tool-commerce-eis-commit_agreement) | host | merchant | yes | high | yes |
+| [`commerce.eis.discover_offers`](host.md#tool-commerce-eis-discover_offers) | host | merchant | no | low | no |
+| [`commerce.eis.inspect_action_space`](host.md#tool-commerce-eis-inspect_action_space) | host | merchant | no | low | no |
+| [`commerce.eis.inspect_project_lock`](host.md#tool-commerce-eis-inspect_project_lock) | host | merchant | no | low | no |
+| [`commerce.eis.propose_amendment`](host.md#tool-commerce-eis-propose_amendment) | host | merchant | yes | medium | no |
+| [`commerce.eis.read_ledger_statement`](host.md#tool-commerce-eis-read_ledger_statement) | host | merchant | no | low | no |
+| [`commerce.eis.reconcile_effect`](host.md#tool-commerce-eis-reconcile_effect) | host | merchant | yes | medium | no |
+| [`commerce.eis.record_meter_reading`](host.md#tool-commerce-eis-record_meter_reading) | host | merchant | yes | low | no |
+| [`commerce.eis.request_quote`](host.md#tool-commerce-eis-request_quote) | host | merchant | yes | low | no |
+| [`commerce.eis.reserve_allocation`](host.md#tool-commerce-eis-reserve_allocation) | host | merchant | yes | low | no |
+| [`commerce.eis.submit_attestation`](host.md#tool-commerce-eis-submit_attestation) | host | merchant | yes | medium | no |
 | [`commerce.entitlements.grant`](orders.md#tool-commerce-entitlements-grant) | orders | merchant | yes | low | no |
 | [`commerce.entitlements.transition`](orders.md#tool-commerce-entitlements-transition) | orders | merchant | yes | medium | no |
 | [`commerce.metering.rate`](pricing.md#tool-commerce-metering-rate) | pricing | merchant | yes | low | no |

@@ -1,4 +1,5 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
+pub mod action_space;
 pub mod agent_surface;
 pub mod agreement;
 pub mod autonomous;

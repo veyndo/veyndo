@@ -133,7 +133,13 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
             match apps::app_tools(&a, &h).await {
                 Ok(apps) => {
                     tools.extend(apps);
-                    Ok(json!({"tools":tools}))
+                    match crate::modular_commerce::eis_mcp_tools(&a, &h).await {
+                        Ok(eis) => {
+                            tools.extend(eis);
+                            Ok(json!({"tools":tools}))
+                        }
+                        Err(e) => Err(RpcError::server(e)),
+                    }
                 }
                 Err(e) => Err(RpcError::server(e)),
             }

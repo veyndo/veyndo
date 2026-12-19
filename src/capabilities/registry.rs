@@ -122,6 +122,10 @@ fn assemble(
                     | "commerce.reconcile"
                     | "commerce.tasks.plan"
                     | "commerce.tools.discover"
+                    | "commerce.eis.inspect_project_lock"
+                    | "commerce.eis.discover_offers"
+                    | "commerce.eis.inspect_action_space"
+                    | "commerce.eis.read_ledger_statement"
             );
             // Unclassified operations deliberately retain conservative mutating hints.
             let read = agent_read

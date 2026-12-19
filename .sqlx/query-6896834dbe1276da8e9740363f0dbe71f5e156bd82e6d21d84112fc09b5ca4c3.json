@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT canonical_json AS \"canonical_json!\"\n            FROM public.kernel_model_locks\n            WHERE tenant = $1\n            ORDER BY model_id, version\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "canonical_json!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_model_locks",
+            "name": "canonical_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6896834dbe1276da8e9740363f0dbe71f5e156bd82e6d21d84112fc09b5ca4c3"
+}
