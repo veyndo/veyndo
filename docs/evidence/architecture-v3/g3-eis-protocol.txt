@@ -29,26 +29,26 @@
       "compositions": [
         {
           "id": "dtc-retail",
-          "agreementId": "5aad6d60-dbeb-4ec2-8243-2dfc5edd4765",
+          "agreementId": "30d8a05c-3bef-49a9-a7b1-3327b3377862",
           "modelLockDigest": "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
           "conservedEur": 0
         },
         {
           "id": "external-equipment-fleet",
-          "agreementId": "69ab5440-ec95-454e-95f6-c793b18c6467",
+          "agreementId": "cc3eaf49-55a8-4067-95e3-4fa90bd8dec9",
           "modelLockDigest": "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
           "conservedEur": 0
         },
         {
           "id": "b2b-rfq-framework",
-          "agreementId": "b319ef32-6918-4e33-83ea-0deb979cf59e",
+          "agreementId": "e622445e-c62f-4da4-a8ba-d9eac7074cb8",
           "modelLockDigest": "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
           "conservedUsd": 0,
           "closeOnceVerified": true
         },
         {
           "id": "holdout-escrow-wasm",
-          "agreementId": "804e8e8e-d2f4-4f6e-b52a-3e505e7e2fcc",
+          "agreementId": "c2114b33-226d-443f-a722-7fc9b615a47f",
           "modelLockDigest": "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0",
           "conservedUsd": 0,
           "wasmTotalMinor": 7100

@@ -1,8 +1,8 @@
 # Gate G1 · 7-Atom Microkernel & Wasm/Rust Ports
 
 - **Branch:** `feature/modular-commerce-01`
-- **Frozen Code Commit:** `bb5c8caef46b18b3adf077e1950990144926425e`
-- **Source Tree SHA-256:** `93c679e434d94b2e87f83ffff56f4841725a724f6009e080ab64fcba1f5146e6`
+- **Frozen Code Commit:** `feedd15e3969133949f70ff38d321b00d32a043e`
+- **Source Tree SHA-256:** `6ad588c48f6259dad0c48f876fccc43eef41ca097333a2be58d0ee35c1b9393f`
 - **PostgreSQL:** `PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0`
 
 ## Delivered Artifacts & Invariants
@@ -13,4 +13,4 @@
 4. **Empty Ring-0 Binary (`cargo build --no-default-features --bin veyndo-kernel`):** Dependency graph strictly `[veyndo, veyndo-host, veyndo-kernel]`; boots against an empty PostgreSQL 17.11 DB with 19 `kernel_*` tables only and `404` on domain routes.
 5. **Real PG 17.11 & Formal Protocols:**
    - [g1-kernel-protocol.txt](file:///Users/stefanhamann/Projekte/veyndonew/docs/evidence/architecture-v3/g1-kernel-protocol.txt): `empty_host_zero_commerce_tables`, `ledger_conservation_proptest` (10,000 sequences), 32-way `concurrent_last_allocation_pg` + workerless TTL + cross-tenant RLS, `crash_after_external_dispatch_reconcile` (`A3` real child `SIGABRT` + duplicate webhook -> 1 charge & 1 attestation), and `wasm_and_rust_port_equivalence` (bit-identical math + runaway fuel trap).
-   - [g1-formal-protocol.txt](file:///Users/stefanhamann/Projekte/veyndonew/docs/evidence/architecture-v3/g1-formal-protocol.txt): 74 policies, 217 Lean theorems, 0 sorry, 229,207 conformance cases, 2,043 tracked Rust modules.
+   - [g1-formal-protocol.txt](file:///Users/stefanhamann/Projekte/veyndonew/docs/evidence/architecture-v3/g1-formal-protocol.txt): 74 policies, 217 Lean theorems, 0 sorry, 229,207 conformance cases, 2,054 tracked Rust modules.

@@ -2,7 +2,7 @@
 
 [Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-**4 von 5 Phasen abgenommen** · **18 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+**5 von 5 Phasen abgenommen** · **23 von 23 Arbeitspaketen** · **5 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Verified
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.
 
@@ -52,20 +52,20 @@ Alle 4 Referenzkompositionen laufen vollständig über die 14 EIS-Verben (HTTP, 
 
 Alle 5 Adversarial-Szenarien (A1–A5) auf demselben Commit grün; vollständige Browser-E2E-Belege nach Reload für DTC + >= 2 Nicht-Shop-Modelle (inkl. Fremd-Wasm); echte PSP-Sandbox-Zertifizierung, Cold-Restore-Drill und Last-Benchmark im `ReleaseLedger` unter `docs/evidence/architecture-v3/` dokumentiert.
 
-- [ ] P4_HEADLESS_AND_CONTROLLED_UI
-- [ ] P4_TRUSTED_HOST_SHELL
-- [ ] P4_GENERATIVE_GLASS_PIPELINE
-- [ ] P4_PORTABLE_HANDOVER
-- [ ] P4_PRODUCTION_HARDENING
-- [ ] Gate G4 Gesamtabnahme
+- [x] P4_HEADLESS_AND_CONTROLLED_UI · [Nachweis](../../../docs/evidence/architecture-v3/g4-glass.json)
+- [x] P4_TRUSTED_HOST_SHELL · [Nachweis](../../../docs/evidence/architecture-v3/g4-glass-protocol.txt)
+- [x] P4_GENERATIVE_GLASS_PIPELINE · [Nachweis](../../../docs/evidence/architecture-v3/g4-glass.json)
+- [x] P4_PORTABLE_HANDOVER · [Nachweis](../../../docs/evidence/architecture-v3/g4-recovery.json)
+- [x] P4_PRODUCTION_HARDENING · [Nachweis](../../../docs/evidence/architecture-v3/g4-recovery-protocol.txt)
+- [x] Gate G4 Gesamtabnahme · [Nachweis](../../../docs/evidence/architecture-v3/g4-recovery.json)
 
 ## Verpflichtende Adversarial-Szenarien (A1–A5)
 
 - [x] A1 · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
 - [x] A2 · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
 - [x] A3 · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel-protocol.txt)
-- [ ] A4
-- [ ] A5
+- [x] A4 · [Nachweis](../../../docs/evidence/architecture-v3/g4-glass.json)
+- [x] A5 · [Nachweis](../../../docs/evidence/architecture-v3/g4-recovery.json)
 
 ## Ausgelagerte Layer-2-Programme (Start erst nach Gate G4)
 

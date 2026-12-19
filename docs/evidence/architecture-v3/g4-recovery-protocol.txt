@@ -1,0 +1,18 @@
+PASS PG_LEASE_CRASH_RESUME: child SIGABRT exit=101 fenced=409 resumedOwner=recovery-worker-2 run=grun-36fc1d1d9c5a43c3babf7eca95e3cecf
+PASS A5_GLASS_UPGRADE_CAS_ROLLBACK: casRace=[200, 409] lockedSha=855c324ae1c88e52... intactAgreement=9f99858e-e146-4573-805b-fa2b40d6c3de
+PASS OTEL_5_SPANS_PII_SCRUBBING: trace=trace-g4-674f8b8f61 spans=5 evidenceRedacted=True
+PASS PSP_SANDBOX_DISPATCH_AND_RECONCILE: dispatches=2 reconciles=1 effect=eff-dfab7828c3027e2d
+PASS PSP_WEBHOOK_SECURITY_AND_CONSERVATION: spoof=401 dupIgnored=True conservedEur=0
+PASS STREAMING_REPLICA_LAG_ROUTING: lowLag=replica(reads=1) pausedLagMs=504->primary(fallback=lag) resumed=replica(reads=6)
+PASS CLI_HANDOVER_LLM_FREE: targetTenant=g4ops2-c1212b40 agreement=fa4e8a0b-9dc4-4f7c-a9c4-d43760810d02 llmFree=True
+PASS SIGINT_GRACEFUL_DRAIN: exitCode=0
+PASS COLD_PG_DUMP_RESTORE_IDEMPOTENCY: agreementsBefore=2 agreementsAfterReplay=2 duplicates=0
+PASS VEYNDO_LOAD_BENCHMARK: {"profile": "smoke", "dataset": "builtin-demo", "durationSeconds": 8, "phase0BaselineFairnessP95Ms": 10, "maxEndpointP50Ms": 35.36, "maxEndpointP95Ms": 43.06, "maxEndpointP99Ms": 43.06, "endpoints": {"cart-add": {"p50Ms": 25.28, "p95Ms": 34.93, "p99Ms": 34.93, "maxMs": 34.93, "meanMs": 25.08, "samples": 18, "ok": 18, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "cart-change": {"p50Ms": 22.34, "p95Ms": 31.42, "p99Ms": 31.42, "maxMs": 31.42, "meanMs": 23.93, "samples": 7, "ok": 7, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "cart-create": {"p50Ms": 13.16, "p95Ms": 17.33, "p99Ms": 17.33, "maxMs": 17.33, "meanMs": 13.12, "samples": 18, "ok": 18, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "category-page": {"p50Ms": 4.03, "p95Ms": 14.06, "p99Ms": 15.63, "maxMs": 15.63, "meanMs": 6.22, "samples": 46, "ok": 46, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "navigation": {"p50Ms": 4.14, "p95Ms": 9.12, "p99Ms": 9.34, "maxMs": 9.34, "meanMs": 4.94, "samples": 38, "ok": 38, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "navigation-root": {"p50Ms": 3.88, "p95Ms": 9.64, "p99Ms": 9.64, "maxMs": 9.64, "meanMs": 4.89, "samples": 8, "ok": 8, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "order-place": {"p50Ms": 35.36, "p95Ms": 43.06, "p99Ms": 43.06, "maxMs": 43.06, "meanMs": 35.38, "samples": 11, "ok": 11, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "product-detail": {"p50Ms": 4.2, "p95Ms": 18.19, "p99Ms": 22.17, "maxMs": 22.17, "meanMs": 7.09, "samples": 67, "ok": 67, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "product-list": {"p50Ms": 4.39, "p95Ms": 7.86, "p99Ms": 18.39, "maxMs": 18.39, "meanMs": 4.97, "samples": 42, "ok": 42, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}, "search": {"p50Ms": 9.89, "p95Ms": 16.98, "p99Ms": 18.21, "maxMs": 18.21, "meanMs": 9.99, "samples": 31, "ok": 31, "errors": 0, "errorRate": 0.0, "expectsRefusals": false}}, "correctnessPassed": true}
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `veyndo` (bin "veyndo") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+  Executable tests/glass_lease_crash.rs (target/debug/deps/glass_lease_crash-593025ba3d613529)

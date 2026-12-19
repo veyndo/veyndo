@@ -1,1 +1,8 @@
-PASS fresh-install schema and starting rows equal the reference (3068 statements)
+PASS fresh-install schema and starting rows equal the reference (3094 statements)
+Previous release: 72c4c865b805 (docs(evidence): record independent Gate G3 PASS certification)
+PASS Previous release 72c4c865b805 installed fresh; shop settings, two products, a price edit, a cart, an order and its recorded payment written through its HTTP API
+PASS The new binary migrates it: ledger records the new migrations, every product price is backfilled to its exact decimal (0.3, not 0.29999999999999999), and the schema equals the fresh-install reference
+PASS The new release serves the same products, storefront prices and the complete merchant order document, including its payment
+PASS New behaviour: the new release writes exact numeric prices (19.99, 0.1) and keeps the previous release's binary64 column in step; it prices and places an order from them
+PASS Old and new release serve together: each reads the price the other wrote, both list the same storefront prices, price the same order equally and read each other's orders
+PASS schema upgrade from 72c4c865b805: 5 checks

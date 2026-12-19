@@ -1,7 +1,8 @@
 # Gate G3 · Economic Instruction Set (EIS v1) & Dynamic ActionSpace
 
 - **Branch:** `feature/modular-commerce-01`
-- **Frozen Code Commit:** `d8c15562b83485ceffcc84749b5969da07fd79c5`
+- **Frozen Code Commit:** `feedd15e3969133949f70ff38d321b00d32a043e`
+- **Source Tree SHA-256:** `6ad588c48f6259dad0c48f876fccc43eef41ca097333a2be58d0ee35c1b9393f`
 - **PostgreSQL:** `PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0`
 
 ## Delivered Artifacts & Invariants
@@ -16,4 +17,4 @@
    - Generated `EisClient` in Python (`veyndo_sdk.eis`), TypeScript (`src/eis.ts`), Rust (`veyndo_sdk::eis`), CLI (`veyndo eis ...`), and dynamic MCP tools (`eis.*`, `eis.port.*`) with client-side JSON schema validation (`discover_and_execute`).
 4. **Real PostgreSQL 17.11 Verification (`scripts/testing/eis_contract_suite.py`):**
    - [g3-eis-protocol.txt](g3-eis-protocol.txt) & [g3-eis.json](g3-eis.json): `zero_catchall_and_100pct_resolution` (`14/14` verbs on `veyndo` and `veyndo-kernel`), `cross_channel_receipt_equivalence` across HTTP / TypeScript SDK / CLI / MCP / Python SDK, `unknown_wasm_module_auto_discoverable` (`eis.port.holdout_g3_wasm_1_0_0`, `7050` minor units), and all 4 orthogonal reference compositions (`dtc-retail`, `external-equipment-fleet`, `b2b-rfq-framework`, `holdout-escrow-wasm`) executed purely via EIS.
-   - [g3-ext-agent-protocol.txt](g3-ext-agent-protocol.txt): Context-limited external agent (`e7a780b0-ec75-4e00-b6a8-9dce1aafe774`) dynamically discovered and completed unseen foreign Wasm model `acoustic-calibration-service@1.0.0` (`5380` minor units, DAG obligations `satisfied,satisfied`, billing period closed, `USD: 0` conserved ledger) using only `EIS_REFERENCE.md`, `target.json`, and `veyndo_sdk`.
+   - [g3-ext-agent-protocol.txt](g3-ext-agent-protocol.txt): Context-limited external agent (`dc587f95-827f-427e-bae1-226b37ff69ac` / `923d24d3-c365-4a43-b575-edf0077c4170`) dynamically discovered and completed unseen foreign Wasm model `acoustic-calibration-service@1.0.0` (`agreementId: 022a99cd-a085-488e-9883-faad29878c79`, `5380` minor units, DAG obligations `satisfied,satisfied`, billing period closed, `USD: 0` conserved ledger) using only `EIS_REFERENCE.md`, `target.json`, and `veyndo_sdk`.

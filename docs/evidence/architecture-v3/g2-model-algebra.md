@@ -1,8 +1,8 @@
 # Gate G2 · Algebraic Model Compiler & DTC Retail Userland Demotion
 
 - **Branch:** `feature/modular-commerce-01`
-- **Frozen Code Commit:** `d8c15562b83485ceffcc84749b5969da07fd79c5`
-- **Source Tree SHA-256:** `d088ef0fabdcc2f435ae6d56697b0cf305e5a67a3b6b277e4785b50538f5039e`
+- **Frozen Code Commit:** `feedd15e3969133949f70ff38d321b00d32a043e`
+- **Source Tree SHA-256:** `6ad588c48f6259dad0c48f876fccc43eef41ca097333a2be58d0ee35c1b9393f`
 - **PostgreSQL:** `PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0`
 
 ## Delivered Artifacts & Invariants
@@ -20,4 +20,4 @@
    - `OrderKernelProjection` / `KernelOrderAdapter` rebuild order state, obligation DAG, and order-scoped double-entry ledger accounts purely from Ring-0 kernel tables (`GET /api/merchant/orders/{id}/projection`).
    - Workspace-wide unauthorized foreign table accesses eliminated (`0` Category A, `0` Category C, `0` foreign writes; `32` documented Category-B read views).
 4. **Real PostgreSQL 17.11 & Regression Protocols:**
-   - [g2-algebra-protocol.txt](g2-algebra-protocol.txt) & [g2-model-algebra.json](g2-model-algebra.json): `parameter_and_unit_digest_sensitivity`, `double_submodel_and_unknown_wasm_plugin` (**A1**), `upgrade_and_restart_preserves_running_agreements` (**A2**), all 4 orthogonal E2E compositions, and full HTTP DTC strangler + `modular_commerce_p03` regression.
+   - [g2-algebra-protocol.txt](g2-algebra-protocol.txt) & [g2-model-algebra.json](g2-model-algebra.json): `parameter_and_unit_digest_sensitivity`, `double_submodel_and_unknown_wasm_plugin` (**A1**), `upgrade_and_restart_preserves_running_agreements` (**A2**), all 4 orthogonal E2E compositions, and full HTTP DTC strangler (`orderId: 40640aa526864ea787999748a6d0ec7e`) + `modular_commerce_p03` regression.

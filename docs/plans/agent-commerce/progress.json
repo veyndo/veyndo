@@ -33,13 +33,13 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G0 re-verified on frozen commit 3c07b95c against PG 17.11 with 3 consecutive load stability runs",
+        "gain": "Gate G0 re-verified on frozen commit feedd15e against PG 17.11 with 3 consecutive load stability runs",
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
-        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+        "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "01a42186456605e195db9ebb093ce5738847fc68bd240f6ccc0750b904eb24c1"
+        "proofSha256": "a3b7ec0ca9cd31f6400cbf2dc1939e5938db6b0932792ceb7901e178d2740b36"
       }
     },
     "Phase1": {
@@ -78,11 +78,11 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G1 certified on frozen commit 3c07b95c against fresh empty PostgreSQL 17.11 with 0 foreign-table SQL in crates/kernel and crates/host",
+        "gain": "Gate G1 certified on frozen commit feedd15e against fresh empty PostgreSQL 17.11 with 0 foreign-table SQL in crates/kernel and crates/host",
         "implementation": "crates/kernel/src/lib.rs",
         "caller": "scripts/testing/kernel_invariants.py",
         "proof": "docs/evidence/architecture-v3/g1-kernel.json",
-        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+        "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
         "proofSha256": "de5ff2358d4a3b669c58aebec01136ec0ef84d3dd52c06470c48f39f1ce11737"
       }
@@ -123,13 +123,13 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G2 certified by independent reviewer on frozen commit 3c07b95c with zero model branches in core, zero unauthorized foreign writes, A1/A2, and full DTC regressions passing",
+        "gain": "Gate G2 certified by independent reviewer on frozen commit feedd15e with zero model branches in core, zero unauthorized foreign writes, A1/A2, and full DTC regressions passing",
         "implementation": "crates/kernel/src/algebra.rs",
         "caller": "scripts/testing/model_algebra.py",
         "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+        "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "29bb61c952a9399daec724062f781b296753a11f4535827899787b801a7351f4"
+        "proofSha256": "c0e706f136aa968100db6fb82354f25e6a173d8045e9bdd49a54dc43c2521ac1"
       }
     },
     "Phase3": {
@@ -162,13 +162,58 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G3 certified PASS by independent reviewer on frozen commit d8c15562: 14 EIS verbs, 5-channel equivalence, unknown Wasm auto-discovery, 4 compositions via EIS, and external agent completion",
+        "gain": "Gate G3 certified PASS by independent reviewer on frozen commit feedd15e: 14 EIS verbs, 5-channel equivalence, unknown Wasm auto-discovery, 4 compositions via EIS, and external agent completion",
         "implementation": "crates/kernel/src/eis.rs",
         "caller": "scripts/testing/eis_contract_suite.py",
         "proof": "docs/evidence/architecture-v3/g3-eis.json",
-        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+        "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "7622a3a8647fb9f2449924e54c9de8867c000c27ab97ea260925fd3199960d23"
+        "proofSha256": "4de38d6797fb0d89f124c67631bc57f5194a94820a4a29addb01e521bd6ce0a2"
+      }
+    },
+    "Phase4": {
+      "gate": "G4",
+      "delivered": {
+        "P4_HEADLESS_AND_CONTROLLED_UI": {
+          "gain": "Delivered thin @veyndo/headless bridge over 14 EIS verbs plus generic ControlledWorkspaceRenderer rendering live ActionSpace, DAG, Ledger, and approvals without LLM calls",
+          "implementation": "frontend/src/kit/api/headless.ts",
+          "caller": "frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx",
+          "proof": "docs/evidence/architecture-v3/g4-glass.json"
+        },
+        "P4_TRUSTED_HOST_SHELL": {
+          "gain": "Immutable TrustedHostShell enforcing auth, tenant boundary, opaque null-origin iframe isolation, role separation, CAS promote conflicts, and UI-only rollback",
+          "implementation": "frontend/src/shared/glass/TrustedHostShell.tsx",
+          "caller": "frontend/tests/browser/glass.spec.ts",
+          "proof": "docs/evidence/architecture-v3/g4-glass-protocol.txt"
+        },
+        "P4_GENERATIVE_GLASS_PIPELINE": {
+          "gain": "Crash-resumable Glass AgentRun pipeline with E2B/Firecracker/gVisor drivers, @veyndo:locked preservation, Playwright + axe-core two-worlds + reload receipts",
+          "implementation": "src/glass_ops.rs",
+          "caller": "scripts/testing/glass_browser_suite.py",
+          "proof": "docs/evidence/architecture-v3/g4-glass.json"
+        },
+        "P4_PORTABLE_HANDOVER": {
+          "gain": "Secret/PII-stripped portable CLI handover export/import operating end-to-end across independent instances and PG databases with zero runtime LLM access",
+          "implementation": "crates/host/src/glass.rs",
+          "caller": "scripts/testing/recovery_and_release.py",
+          "proof": "docs/evidence/architecture-v3/g4-recovery.json"
+        },
+        "P4_PRODUCTION_HARDENING": {
+          "gain": "Real PSP HTTP sandbox + HMAC webhook defense, phase-timed 5-span PII-scrubbed OTel traces, cold pg_dump/pg_restore idempotency, streaming PG standby lag routing, SIGINT drain, and veyndo-load benchmark",
+          "implementation": "scripts/testing/recovery_and_release.py",
+          "caller": "src/glass_ops.rs",
+          "proof": "docs/evidence/architecture-v3/g4-recovery-protocol.txt"
+        }
+      },
+      "remaining": [],
+      "integrated": {
+        "gain": "Gate G4 certified PASS by independent reviewer b24752c6 on frozen commit feedd15e with all 5 adversarial cases (A1-A5), real Chromium+axe proofs, streaming PG replica routing, and SIGABRT PG lease recovery",
+        "implementation": "src/glass_ops.rs",
+        "caller": "scripts/testing/recovery_and_release.py",
+        "proof": "docs/evidence/architecture-v3/g4-recovery.json",
+        "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+        "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+        "proofSha256": "55eb09d557477663d16008cd9886d24a005c458775f6fc4c8b73e41ee06511e4"
       }
     }
   },
@@ -179,21 +224,35 @@
       "implementation": "crates/kernel/tests/pg_invariants.rs",
       "caller": "scripts/testing/kernel_invariants.py",
       "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
-      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e"
     },
     "A1": {
       "gain": "Verified A1: twin instances of identical submodel with distinct parameters plus foreign third-party Wasm evaluator with zero host/kernel patches",
       "implementation": "crates/kernel/tests/pg_model_algebra.rs",
       "caller": "scripts/testing/model_algebra.py",
       "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e"
     },
     "A2": {
       "gain": "Verified A2: publishing v2 while v1 agreements have open obligations, open refund, and active billing period, deactivating optional provider, and process restart preserve pinned terms",
       "implementation": "crates/kernel/tests/pg_model_algebra.rs",
       "caller": "scripts/testing/model_algebra.py",
       "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e"
+    },
+    "A4": {
+      "gain": "Verified A4: 3 hostile UI vectors rejected, null-origin iframe parent storage & cookie SecurityError, cross-tenant 403, revoked mandate 403, and role separation",
+      "implementation": "frontend/tests/browser/glass.spec.ts",
+      "caller": "scripts/testing/glass_browser_suite.py",
+      "proof": "docs/evidence/architecture-v3/g4-glass.json",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e"
+    },
+    "A5": {
+      "gain": "Verified A5: @veyndo:locked sha256 preserved across SDK upgrade, CAS promote race [200,409], rollback preserving agreement, and real child SIGABRT PG lease fencing recovery",
+      "implementation": "components/studio/src/store/glass.rs",
+      "caller": "scripts/testing/recovery_and_release.py",
+      "proof": "docs/evidence/architecture-v3/g4-recovery.json",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e"
     }
   },
   "blocker": null

@@ -31,7 +31,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test registry::tests::registry_swaps_native_and_wasm_valuations_without_host_changes ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.03s
 
 
 running 0 tests
@@ -44,7 +44,7 @@ test full_external_resource_lifecycle_and_pg_triggers ... ok
 test crash_after_external_dispatch_reconcile_a3 ... ok
 test concurrent_last_allocation_and_workerless_ttl_pg ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
 
 PASS empty_dependency_tree: ['veyndo', 'veyndo-host', 'veyndo-kernel']
 PASS build: cargo build --offline --no-default-features --bin veyndo-kernel
@@ -90,20 +90,21 @@ PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, 
   }
 }
    Compiling veyndo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.68s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.09s
    Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
      Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-f678b8daa0a8ddfb)
    Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.18s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.40s
      Running unittests src/lib.rs (target/debug/deps/veyndo_kernel-f57690b1381628aa)
      Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-cacd041a82782109)
      Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-af2c065bfd97e496)
      Running tests/pg_model_algebra.rs (target/debug/deps/pg_model_algebra-20c77afc0ffc4840)
    Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
    Compiling veyndo-host v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/host)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.34s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.71s
      Running unittests src/lib.rs (target/debug/deps/veyndo_host-ee98e784039fa1d2)
      Running unittests src/main.rs (target/debug/deps/veyndo_host-4200da3676b4dd5a)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.79s
      Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-58130f6ef622e65f)
