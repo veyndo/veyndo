@@ -11442,8 +11442,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "9b3357b9583593d75faf35d067be70e2b1f21c99851f5bc0f795990a5f380780",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "39101438b4e26b948f6102beae1620e9ef80c53bd259394db91700cc33e0f5f6",
+      "review": "Phase 4 Glass platform, portable handover, production hardening, and ActionSpace defaults"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11662,8 +11662,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1b6be390f4f00be10a47790e4ebc014299f94dc58b6d903dea390937a751f7ff",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "85d240aa3b5634dd0c52b56077e40d681675dd10974966ecf2e706f71d2013ab",
+      "review": "Phase 4 Glass platform, portable handover, production hardening, and ActionSpace defaults"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
