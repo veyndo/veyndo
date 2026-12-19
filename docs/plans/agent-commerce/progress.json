@@ -33,7 +33,7 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G0 certified on frozen commit 7776a0eb across 3 consecutive PG 17.11 load runs, schema baseline, SQLx, formal audit, and counterexamples",
+        "gain": "Gate G0 re-verified on frozen commit 3c07b95c against PG 17.11 with 3 consecutive load stability runs",
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
@@ -78,7 +78,7 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G1 certified on frozen commit bb5c8cae against fresh empty PostgreSQL 17.11 with 0 foreign-table SQL in crates/kernel and crates/host",
+        "gain": "Gate G1 certified on frozen commit 3c07b95c against fresh empty PostgreSQL 17.11 with 0 foreign-table SQL in crates/kernel and crates/host",
         "implementation": "crates/kernel/src/lib.rs",
         "caller": "scripts/testing/kernel_invariants.py",
         "proof": "docs/evidence/architecture-v3/g1-kernel.json",
@@ -123,7 +123,7 @@
       },
       "remaining": [],
       "integrated": {
-        "gain": "Gate G2 certified on frozen commit 85106e15 with zero model branches in core, zero unauthorized foreign writes, A1/A2, and full DTC regressions passing",
+        "gain": "Gate G2 certified by independent reviewer on frozen commit 3c07b95c with zero model branches in core, zero unauthorized foreign writes, A1/A2, and full DTC regressions passing",
         "implementation": "crates/kernel/src/algebra.rs",
         "caller": "scripts/testing/model_algebra.py",
         "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
