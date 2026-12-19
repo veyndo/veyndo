@@ -42,6 +42,8 @@ pub(crate) struct OtelSpanEntry {
     pub status: String,
     pub pii_redacted: bool,
     pub attributes: Value,
+    pub started_at_epoch_ms: u128,
+    pub duration_us: u64,
     pub recorded_at_epoch_ms: u128,
 }
 
@@ -50,7 +52,34 @@ fn trace_buffer() -> &'static Mutex<VecDeque<OtelSpanEntry>> {
     BUF.get_or_init(|| Mutex::new(VecDeque::with_capacity(512)))
 }
 
-fn scrub_pii_value(v: Value) -> Value {
+fn looks_like_pii_scalar(s: &str) -> bool {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed == "[REDACTED]" {
+        return false;
+    }
+    if trimmed.contains("Bearer ") || trimmed.contains("sk_live_") {
+        return true;
+    }
+    if !trimmed.starts_with("acct:") && !trimmed.starts_with("urn:") {
+        if let Some((_, domain)) = trimmed.split_once('@')
+            && domain.contains('.')
+            && !domain.contains(' ')
+        {
+            return true;
+        }
+        if trimmed.starts_with('+')
+            && trimmed.len() >= 8
+            && trimmed[1..]
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b == b'-' || b == b' ')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn scrub_pii_value(v: Value) -> Value {
     const REDACT_KEYS: &[&str] = &[
         "email",
         "phone",
@@ -64,6 +93,7 @@ fn scrub_pii_value(v: Value) -> Value {
         "token",
         "apikey",
         "webhooksecret",
+        "bearer",
     ];
     match v {
         Value::Object(map) => {
@@ -79,51 +109,129 @@ fn scrub_pii_value(v: Value) -> Value {
             Value::Object(out)
         }
         Value::Array(arr) => Value::Array(arr.into_iter().map(scrub_pii_value).collect()),
+        Value::String(ref s) if looks_like_pii_scalar(s) => Value::String("[REDACTED]".into()),
         other => other,
     }
 }
 
+fn contains_unscrubbed_pii(v: &Value) -> bool {
+    match v {
+        Value::Object(map) => map.values().any(contains_unscrubbed_pii),
+        Value::Array(arr) => arr.iter().any(contains_unscrubbed_pii),
+        Value::String(s) => looks_like_pii_scalar(s),
+        _ => false,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn record_eis_trace(
     trace_id: &str,
     tenant_id: &str,
     verb: &str,
-    external_status: Option<&str>,
-    affected_ids: &[String],
-    events: &[String],
+    scrubbed_request_args: &Value,
+    receipt: &veyndo_kernel::traits::OperationReceipt,
+    exec_trace: &veyndo_kernel::eis::EisExecutionTrace,
+    api_started_epoch_ms: u128,
+    pre_exec_us: u64,
+    receipt_encode_us: u64,
 ) {
     if trace_id.trim().is_empty() {
         return;
     }
-    let now_ms = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0);
-    let clean_attrs = scrub_pii_value(json!({
-        "affectedIds": affected_ids,
-        "events": events,
-        "externalStatus": external_status,
-    }));
-    let span_names = [
-        "api.request",
-        "kernel.acid_tx",
-        "kernel.outbox",
-        "effect.adapter",
-        "operation.receipt",
+    let outbox_status = if exec_trace.outbox_recorded { "ok" } else { "skipped" };
+    let adapter_status = if let Some(ext) = receipt.external_status.as_deref() {
+        ext.to_string()
+    } else if exec_trace.effect_adapter_invoked {
+        "ok".to_string()
+    } else {
+        "skipped".to_string()
+    };
+
+    let t_api = api_started_epoch_ms;
+    let t_tx = t_api.saturating_add(u128::from(pre_exec_us / 1000));
+    let t_outbox = t_tx.saturating_add(u128::from(exec_trace.acid_tx_duration_us / 1000));
+    let t_adapter = t_outbox.saturating_add(u128::from(exec_trace.outbox_duration_us / 1000));
+    let t_receipt = t_adapter.saturating_add(u128::from(exec_trace.effect_adapter_duration_us / 1000));
+    let t_done = t_receipt.saturating_add(u128::from(receipt_encode_us / 1000));
+
+    let stages: [(&str, &str, u128, u64, u128, Value); 5] = [
+        (
+            "api.request",
+            "ok",
+            t_api,
+            pre_exec_us,
+            t_tx,
+            scrub_pii_value(json!({
+                "verb": verb,
+                "inputArgs": scrubbed_request_args,
+            })),
+        ),
+        (
+            "kernel.acid_tx",
+            "ok",
+            t_tx,
+            exec_trace.acid_tx_duration_us,
+            t_outbox,
+            scrub_pii_value(json!({
+                "revision": receipt.revision,
+                "affectedIds": receipt.affected_ids,
+                "events": receipt.events,
+            })),
+        ),
+        (
+            "kernel.outbox",
+            outbox_status,
+            t_outbox,
+            exec_trace.outbox_duration_us,
+            t_adapter,
+            scrub_pii_value(json!({
+                "outboxRecorded": exec_trace.outbox_recorded,
+                "outboxEffectId": exec_trace.outbox_effect_id,
+            })),
+        ),
+        (
+            "effect.adapter",
+            adapter_status.as_str(),
+            t_adapter,
+            exec_trace.effect_adapter_duration_us,
+            t_receipt,
+            scrub_pii_value(json!({
+                "adapterInvoked": exec_trace.effect_adapter_invoked,
+                "adapterId": exec_trace.effect_adapter_id,
+                "externalStatus": receipt.external_status,
+            })),
+        ),
+        (
+            "operation.receipt",
+            "ok",
+            t_receipt,
+            receipt_encode_us,
+            t_done,
+            scrub_pii_value(json!({
+                "operation": receipt.operation,
+                "nextActionsCount": receipt.next_actions.len(),
+                "externalStatus": receipt.external_status,
+            })),
+        ),
     ];
+
     if let Ok(mut buf) = trace_buffer().lock() {
-        for sname in span_names {
+        for (sname, status, started_ms, dur_us, ended_ms, attrs) in stages {
             if buf.len() >= 512 {
                 buf.pop_front();
             }
+            let pii_clean = !contains_unscrubbed_pii(&attrs);
             buf.push_back(OtelSpanEntry {
                 trace_id: trace_id.to_string(),
                 span_name: sname.to_string(),
                 tenant: tenant_id.to_string(),
                 operation: verb.to_string(),
-                status: "ok".to_string(),
-                pii_redacted: true,
-                attributes: clean_attrs.clone(),
-                recorded_at_epoch_ms: now_ms,
+                status: status.to_string(),
+                pii_redacted: pii_clean,
+                attributes: attrs,
+                started_at_epoch_ms: started_ms,
+                duration_us: dur_us,
+                recorded_at_epoch_ms: ended_ms,
             });
         }
     }
@@ -370,7 +478,7 @@ pub(crate) struct CreateGlassRunReq {
     locked_overrides: BTreeMap<String, String>,
     custom_files: Option<BTreeMap<String, String>>,
     sdk_version: Option<String>,
-    simulate_crash_before_complete: Option<bool>,
+    lease_ttl_secs: Option<i64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -429,12 +537,6 @@ pub(crate) struct PspWebhookReq {
     external_ref: Option<String>,
     amount_minor: Option<i64>,
     unit: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct ReplicaReadQuery {
-    lag_ms: Option<u64>,
 }
 
 fn glass_signing_secret(a: &App) -> String {
@@ -604,7 +706,7 @@ async fn glass_create_run_http(
         "syntheticTwinPrepared": true,
     });
     let mut tx = a.core.db.begin().await?;
-    let run = insert_build_run(
+    let _run = insert_build_run(
         &mut *tx,
         NewBuildRun {
             tenant: &t,
@@ -612,6 +714,7 @@ async fn glass_create_run_http(
             role: role.as_str(),
             step_cursor: "sandbox_prepared",
             lease_owner: &lease_owner,
+            lease_ttl_secs: req.lease_ttl_secs.unwrap_or(120).clamp(1, 300),
             model_lock_id: &model_lock.id,
             model_lock_digest: &model_lock.digest,
             project_lock_digest: &project_lock.lock_digest,
@@ -624,14 +727,6 @@ async fn glass_create_run_http(
     )
     .await?;
     tx.commit().await?;
-
-    if req.simulate_crash_before_complete == Some(true) {
-        return Ok(Json(json!({
-            "run": run,
-            "resumable": true,
-            "artifact": Value::Null,
-        })));
-    }
 
     finish_build_run_with_bundle(
         &a,
@@ -1138,6 +1233,7 @@ async fn glass_handover_import_http(
                 role: "builder",
                 step_cursor: "verified_signed_artifact",
                 lease_owner: "handover-import",
+                lease_ttl_secs: 120,
                 model_lock_id: "imported",
                 model_lock_digest: &row.model_lock_digest,
                 project_lock_digest: &row.project_lock_digest,
@@ -1209,10 +1305,11 @@ async fn ops_get_trace_http(
         .filter(|s| s.trace_id == trace_id && s.tenant == t)
         .cloned()
         .collect();
+    let all_redacted = !spans.is_empty() && spans.iter().all(|s| s.pii_redacted);
     Ok(Json(json!({
         "traceId": trace_id,
         "tenant": t,
-        "piiRedacted": true,
+        "piiRedacted": all_redacted,
         "spanCount": spans.len(),
         "spans": spans,
     })))
@@ -1270,23 +1367,66 @@ async fn merchant_psp_webhook_http(
 async fn ops_replica_read_http(
     State(a): State<App>,
     h: RequestContext,
-    Query(q): Query<ReplicaReadQuery>,
 ) -> Result<(HeaderMap, Json<Value>)> {
     let t = merchant(&a, &h)?;
-    let header_lag = req_header(&h, "x-veyndo-replica-lag-ms")
-        .and_then(|s| s.parse::<u64>().ok());
-    let replica_lag_ms = q.lag_ms.or(header_lag).unwrap_or(0);
-    let max_safe_lag_ms = 250u64;
-    let routed = if replica_lag_ms > max_safe_lag_ms {
-        "primary"
-    } else {
-        "replica"
-    };
+    let before = veyndo_runtime::read_replica::metrics().and_then(|m| m.replica);
     let store = crate::modular_commerce::kernel_store_for_app(&a);
     let agreements = store
-        .list_agreements(&t)
+        .list_agreements_replica_read(&t)
         .await
         .map_err(crate::modular_commerce::map_kernel_err)?;
+    let after = veyndo_runtime::read_replica::metrics().and_then(|m| m.replica);
+
+    let (routed, fallback_reason, replica_configured, in_recovery, admitting, replica_lag_ms, max_safe_lag_ms, replica_reads, fallbacks_json) =
+        match after {
+            Some(snap) => {
+                let prev_reads = before.as_ref().map_or(0, |b| b.replica_reads);
+                if snap.replica_reads > prev_reads {
+                    (
+                        "replica",
+                        None,
+                        snap.configured,
+                        snap.in_recovery,
+                        snap.admitting,
+                        snap.lag_ms,
+                        Some(snap.max_lag_ms),
+                        snap.replica_reads,
+                        serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
+                    )
+                } else {
+                    let prev_fb = before.as_ref().map(|b| &b.fallbacks);
+                    let inc_reason = snap
+                        .fallbacks
+                        .iter()
+                        .find(|(k, v)| prev_fb.and_then(|m| m.get(*k)).copied().unwrap_or(0) < **v)
+                        .map(|(k, _)| (*k).to_string())
+                        .or_else(|| Some("primary_fallback".into()));
+                    (
+                        "primary",
+                        inc_reason,
+                        snap.configured,
+                        snap.in_recovery,
+                        snap.admitting,
+                        snap.lag_ms,
+                        Some(snap.max_lag_ms),
+                        snap.replica_reads,
+                        serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
+                    )
+                }
+            }
+            None => (
+                "primary",
+                Some("unconfigured".into()),
+                false,
+                false,
+                false,
+                None,
+                None,
+                0,
+                json!({}),
+            ),
+        };
+
     let mut headers = HeaderMap::new();
     headers.insert(
         "x-veyndo-routed",
@@ -1296,9 +1436,15 @@ async fn ops_replica_read_http(
         headers,
         Json(json!({
             "routedTarget": routed,
+            "fallbackReason": fallback_reason,
+            "replicaConfigured": replica_configured,
+            "inRecovery": in_recovery,
+            "admitting": admitting,
             "replicaLagMs": replica_lag_ms,
             "maxSafeLagMs": max_safe_lag_ms,
-            "linearizable": true,
+            "replicaReads": replica_reads,
+            "fallbacks": fallbacks_json,
+            "linearizable": routed == "primary",
             "agreementsCount": agreements.len(),
         })),
     ))

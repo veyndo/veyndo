@@ -78,6 +78,14 @@ pub trait TenantTxProvider: Send + Sync + std::fmt::Debug {
         &'a self,
         tenant: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<Transaction<'static, Postgres>, KernelError>> + Send + 'a>>;
+
+    /// Open a read-only transaction routed via the read replica when admitted and safe.
+    fn begin_replica_read_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Transaction<'static, Postgres>, KernelError>> + Send + 'a>> {
+        self.begin_tenant_tx(tenant)
+    }
 }
 
 /// PostgreSQL-backed authoritative Ring-0 store for the 7 irreducible economic atoms.
@@ -195,6 +203,19 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("set RLS tenant failed: {e}")))?;
         Ok(tx)
+    }
+
+    async fn begin_replica_read_tx(
+        &self,
+        tenant: &str,
+    ) -> Result<Transaction<'_, Postgres>, KernelError> {
+        if tenant.trim().is_empty() {
+            return Err(KernelError::unauthorized("tenant scope must not be empty"));
+        }
+        if let Some(provider) = &self.tx_provider {
+            return provider.begin_replica_read_tx(tenant).await;
+        }
+        self.begin_tenant_tx(tenant).await
     }
 
     /// Atom 1: Upsert a tenant-scoped external/internal Principal inside an existing tenant connection.
@@ -3247,9 +3268,16 @@ impl PgKernelStore {
             .collect())
     }
 
-    /// Atom 4: List Agreements for a tenant.
-    pub async fn list_agreements(&self, tenant: &str) -> Result<Vec<Agreement>, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
+    async fn list_agreements_with_mode(
+        &self,
+        tenant: &str,
+        prefer_replica: bool,
+    ) -> Result<Vec<Agreement>, KernelError> {
+        let mut tx = if prefer_replica {
+            self.begin_replica_read_tx(tenant).await?
+        } else {
+            self.begin_tenant_tx(tenant).await?
+        };
         let rows = sqlx::query!(
             r#"
             SELECT id AS "id!", quote_id AS "quote_id!", offer_id AS "offer_id!",
@@ -3297,6 +3325,16 @@ impl PgKernelStore {
                 })
             })
             .collect()
+    }
+
+    /// Atom 4: List Agreements for a tenant on the primary transactional pool.
+    pub async fn list_agreements(&self, tenant: &str) -> Result<Vec<Agreement>, KernelError> {
+        self.list_agreements_with_mode(tenant, false).await
+    }
+
+    /// Atom 4: List Agreements for a tenant using replica-safe routing when permitted by lag bounds.
+    pub async fn list_agreements_replica_read(&self, tenant: &str) -> Result<Vec<Agreement>, KernelError> {
+        self.list_agreements_with_mode(tenant, true).await
     }
 
     /// Atom 2: List all ResourcePools for a tenant.

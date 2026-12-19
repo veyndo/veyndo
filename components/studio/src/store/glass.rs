@@ -66,6 +66,7 @@ pub struct NewBuildRun<'a> {
     pub role: &'a str,
     pub step_cursor: &'a str,
     pub lease_owner: &'a str,
+    pub lease_ttl_secs: i64,
     pub model_lock_id: &'a str,
     pub model_lock_digest: &'a str,
     pub project_lock_digest: &'a str,
@@ -77,6 +78,7 @@ pub struct NewBuildRun<'a> {
 }
 
 pub async fn insert_build_run(conn: &mut PgConnection, n: NewBuildRun<'_>) -> Result<GlassBuildRun> {
+    let ttl_secs = n.lease_ttl_secs.max(1) as f64;
     Ok(sqlx::query_as!(
         GlassBuildRun,
         r#"
@@ -86,7 +88,7 @@ pub async fn insert_build_run(conn: &mut PgConnection, n: NewBuildRun<'_>) -> Re
             direction_id, surface, sandbox_driver, checks
         )
         VALUES (
-            $1, $2, $3, 'running', $4, $5, now() + interval '120 seconds',
+            $1, $2, $3, 'running', $4, $5, now() + make_interval(secs => $14),
             $6, $7, $8, $9,
             $10, $11, $12, $13
         )
@@ -110,7 +112,8 @@ pub async fn insert_build_run(conn: &mut PgConnection, n: NewBuildRun<'_>) -> Re
         n.direction_id,
         n.surface,
         n.sandbox_driver,
-        n.checks
+        n.checks,
+        ttl_secs
     )
     .fetch_one(conn)
     .await?)
@@ -130,7 +133,11 @@ pub async fn acquire_resume_lease(
             lease_until = now() + interval '120 seconds',
             state = 'running',
             updated_at = now()
-        WHERE tenant = $1 AND id = $2 AND state IN ('queued', 'running', 'failed')
+        WHERE tenant = $1 AND id = $2
+          AND (
+            state IN ('queued', 'failed')
+            OR (state = 'running' AND (lease_until IS NULL OR lease_until <= now()))
+          )
         RETURNING
             tenant, id, role, state, step_cursor, lease_owner,
             lease_until::text AS lease_until,

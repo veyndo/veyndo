@@ -6262,8 +6262,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "ef2e6f2b6af0e72e1363974113c9a38c2dcb84bb4421738643a06a421b7e113c",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "f3d6c66039263f244f62c83e3a1245057d1bacd5510047e57292d6b9176f0be0",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6717,8 +6717,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "1206338e4e5c1628aa4dcf44c7454b6ba8d3a63443c2324d2ac0d1901078fac3",
-      "review": "Phase 4 Glass platform, portable handover, production hardening, and data-driven ActionSpace defaults"
+      "sha256": "77b1382108cb487a42658ce634eefc36663eec59e7125a93593b5d27e8770e83",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6747,8 +6747,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "46f22145e7af93fb26b67c4b979856ec17d08f5440d85cd3fa6912ebbf3a8510",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "e807f48861d17f60ab0d23034efd56ebe1bb9fa3ce0b37e6bd8a8909540bb7b8",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -9977,8 +9977,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "e867f7e09c297fb6a952e7b2f54b1ef362fa84d019e39d449c30bd5fbe18b0ba",
-      "review": "CLI release-check G4 Glass audit verification"
+      "sha256": "d1f9d77a257858f8105a911e170dcc5a7587b7f9411ed1ef9226db746f039793",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10232,8 +10232,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "c21f260df03c40b2648594429f61da3117fcd7a07a52fddd2643e2ee0a65ad1d",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "e3b27db5f0feb324aa71c2dd8bfe74dbc61d842668b136bad211714ffce2e99d",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11442,8 +11442,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "39101438b4e26b948f6102beae1620e9ef80c53bd259394db91700cc33e0f5f6",
-      "review": "Phase 4 Glass platform, portable handover, production hardening, and ActionSpace defaults"
+      "sha256": "894866003d1d78b29cadf39fab2731c14c917a21588a888dbb0e6a76d965d431",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11662,8 +11662,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f60cf0237df6b91c6e5d45f53bb5ef4c28c85ec5d128618735aba0968d03a4bb",
-      "review": "Sync proof/manifest.json after src/project/catalog.json inventory update"
+      "sha256": "bcf2f230f439583bde44353a21e37014456acd798aa68bb6b7896dfd03b5a06d",
+      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

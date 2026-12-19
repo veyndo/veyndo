@@ -34,8 +34,8 @@ use veyndo_kernel::binding::{
     OfferVersion as KernelOfferVersion,
 };
 use veyndo_kernel::eis::{
-    all_eis_verbs, build_action_space_report, execute_eis_verb, normalize_eis_verb_name,
-    register_wasm_evaluator_persistent, sync_and_collect_evaluators,
+    EisExecutionTrace, all_eis_verbs, build_action_space_report, execute_eis_verb_traced,
+    normalize_eis_verb_name, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
 };
 use veyndo_kernel::effects::DeterministicEffectAdapter;
 use veyndo_kernel::ledger::{
@@ -1583,6 +1583,30 @@ pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
 #[derive(Clone, Debug)]
 struct ScopedPoolTxProvider(veyndo_runtime::scoped_pool::ScopedPool);
 
+impl ScopedPoolTxProvider {
+    fn verify_active_scope(tenant: &str) -> std::result::Result<(), veyndo_kernel::traits::KernelError> {
+        use veyndo_kernel::traits::KernelError;
+        use veyndo_runtime::tenant_scope::{Scope, current};
+        match current() {
+            Scope::Tenant(ref active)
+            | Scope::Personal {
+                tenant: ref active, ..
+            }
+            | Scope::Actor {
+                tenant: ref active, ..
+            } => {
+                if active != tenant {
+                    return Err(KernelError::unauthorized("tenant scope mismatch"));
+                }
+                Ok(())
+            }
+            Scope::Denied | Scope::System => {
+                Err(KernelError::unauthorized("active tenant database scope required"))
+            }
+        }
+    }
+}
+
 impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
     fn begin_tenant_tx<'a>(
         &'a self,
@@ -1600,27 +1624,35 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
     > {
         Box::pin(async move {
             use veyndo_kernel::traits::KernelError;
-            use veyndo_runtime::tenant_scope::{Scope, current};
-            match current() {
-                Scope::Tenant(ref active)
-                | Scope::Personal {
-                    tenant: ref active, ..
-                }
-                | Scope::Actor {
-                    tenant: ref active, ..
-                } => {
-                    if active != tenant {
-                        return Err(KernelError::unauthorized("tenant scope mismatch"));
-                    }
-                    self.0
-                        .begin()
-                        .await
-                        .map_err(|e| KernelError::internal(format!("begin scoped tx failed: {e}")))
-                }
-                Scope::Denied | Scope::System => {
-                    Err(KernelError::unauthorized("active tenant database scope required"))
-                }
-            }
+            Self::verify_active_scope(tenant)?;
+            self.0
+                .begin()
+                .await
+                .map_err(|e| KernelError::internal(format!("begin scoped tx failed: {e}")))
+        })
+    }
+
+    fn begin_replica_read_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = std::result::Result<
+                        sqlx::Transaction<'static, sqlx::Postgres>,
+                        veyndo_kernel::traits::KernelError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        Box::pin(async move {
+            use veyndo_kernel::traits::KernelError;
+            Self::verify_active_scope(tenant)?;
+            self.0
+                .begin_replica_read()
+                .await
+                .map_err(|e| KernelError::internal(format!("begin replica read tx failed: {e}")))
         })
     }
 }
@@ -1912,6 +1944,12 @@ async fn eis_execute_core(
         principal_id,
         role,
     };
+    let req_started = std::time::Instant::now();
+    let api_started_epoch_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let scrubbed_args = crate::glass_ops::scrub_pii_value(args.clone());
     let trace_id = req_header(h, "x-trace-id")
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -1920,7 +1958,8 @@ async fn eis_execute_core(
             let cur = veyndo_runtime::trace::current();
             if cur.is_empty() { veyndo_runtime::trace::fresh() } else { cur }
         });
-    let receipt = execute_eis_verb(
+    let pre_exec_us = req_started.elapsed().as_micros() as u64;
+    let (receipt, exec_trace): (_, EisExecutionTrace) = execute_eis_verb_traced(
         &store,
         registry,
         &lock,
@@ -1931,15 +1970,21 @@ async fn eis_execute_core(
     )
     .await
     .map_err(map_kernel_err)?;
+    let receipt_started = std::time::Instant::now();
+    let serialized = serde_json::to_value(&receipt).map_err(|e| bad(e.to_string()))?;
+    let receipt_encode_us = receipt_started.elapsed().as_micros() as u64;
     crate::glass_ops::record_eis_trace(
         &trace_id,
         &trace_tenant,
         verb,
-        receipt.external_status.as_deref(),
-        &receipt.affected_ids,
-        &receipt.events,
+        &scrubbed_args,
+        &receipt,
+        &exec_trace,
+        api_started_epoch_ms,
+        pre_exec_us,
+        receipt_encode_us,
     );
-    serde_json::to_value(receipt).map_err(|e| bad(e.to_string()))
+    Ok(serialized)
 }
 
 async fn eis_execute_http(

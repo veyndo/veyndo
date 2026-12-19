@@ -272,34 +272,69 @@ def psql_query(psql_bin: str, db_url: str, sql: str) -> str:
     return res.stdout.strip()
 
 
-def run_a5_and_crash_resume(base: str, ctx: dict):
+def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
     hdrs = ctx["hdrs"]
     locked_marker = '<div className="custom-banner">LockedBrandHero-V99</div>'
 
-    # 1. Crash-resumable PG lease build run
-    _, crash_run = http_req(
+    # 1. Real child-process SIGABRT crash mid-build holding a 2s PostgreSQL lease!
+    _, proj = http_req(
         base,
-        "/api/merchant/commerce/glass/runs",
-        {
-            "role": "builder",
-            "modelLockId": ctx["model_lock_id"],
-            "brandName": "RecoveryCo",
-            "directionId": "editorial",
-            "surface": "storefront",
-            "sandboxDriver": "firecracker-portable",
-            "lockedOverrides": {"src/App.tsx::brandHero": locked_marker},
-            "simulateCrashBeforeComplete": True,
-        },
+        "/api/merchant/commerce/eis/query",
+        {"verb": "inspect_project_lock", "args": {}},
         headers=hdrs,
         expected=200,
     )
-    assert crash_run["resumable"] is True and crash_run["artifact"] is None
-    assert crash_run["run"]["state"] == "running" and crash_run["run"]["stepCursor"] == "sandbox_prepared"
-    run_id = crash_run["run"]["id"]
+    project_lock_digest = proj["result"]["projectLock"]["lockDigest"]
+    model_locks = proj["result"]["modelLocks"]
+    model_lock_digest = next(m["digest"] for m in model_locks if m["id"] == ctx["model_lock_id"])
+    crash_run_id = f"grun-{uuid.uuid4().hex}"
+    contract_digest = hashlib.sha256(f"{project_lock_digest}:{model_lock_digest}".encode("utf-8")).hexdigest()
 
+    crash_cfg = {
+        "databaseUrl": db_url,
+        "tenant": ctx["tenant"],
+        "runId": crash_run_id,
+        "modelLockId": ctx["model_lock_id"],
+        "modelLockDigest": model_lock_digest,
+        "projectLockDigest": project_lock_digest,
+        "contractDigest": contract_digest,
+        "brandName": "RecoveryCo",
+        "leaseTtlSecs": 2,
+    }
+    crash_env = {**os.environ, "VEYNDO_CRASH_GLASS_RUN_JSON": json.dumps(crash_cfg)}
+    crash_res = subprocess.run(
+        ["cargo", "test", "--offline", "--test", "glass_lease_crash", "--", "--nocapture"],
+        cwd=ROOT,
+        env=crash_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert crash_res.returncode != 0, f"Expected real SIGABRT child abort, got exit 0:\n{crash_res.stdout}"
+    assert f"CRASHED_RUN_ID={crash_run_id}" in crash_res.stdout, (crash_res.returncode, crash_res.stdout, crash_res.stderr)
+
+    _, pre_resume_run = http_req(base, f"/api/merchant/commerce/glass/runs/{crash_run_id}", headers=hdrs, expected=200)
+    assert pre_resume_run["run"]["state"] == "running" and pre_resume_run["run"]["stepCursor"] == "sandbox_prepared"
+    assert pre_resume_run["run"]["leaseOwner"] == "crashed-worker-pid"
+
+    # Active unexpired lease MUST block premature resume (409 Conflict)!
+    st_early, _ = http_req(
+        base,
+        f"/api/merchant/commerce/glass/runs/{crash_run_id}/resume",
+        {
+            "leaseOwner": "early-steal-attempt",
+            "brandName": "RecoveryCo",
+            "lockedOverrides": {"src/App.tsx::brandHero": locked_marker},
+        },
+        headers=hdrs,
+    )
+    assert st_early == 409, f"Unexpired PG lease must reject premature resume with 409, got {st_early}"
+
+    # Wait past the 2s lease expiry, then verify recovery worker acquires PG lease & completes artifact!
+    time.sleep(2.4)
     _, resumed = http_req(
         base,
-        f"/api/merchant/commerce/glass/runs/{run_id}/resume",
+        f"/api/merchant/commerce/glass/runs/{crash_run_id}/resume",
         {
             "leaseOwner": "recovery-worker-2",
             "brandName": "RecoveryCo",
@@ -309,9 +344,12 @@ def run_a5_and_crash_resume(base: str, ctx: dict):
         expected=200,
     )
     assert resumed["run"]["state"] == "verified"
+    assert resumed["run"]["leaseOwner"] is None and resumed["run"]["stepCursor"] == "verified_signed_artifact"
+    run_id = crash_run_id
     v1_digest = resumed["artifact"]["digest"]
     assert locked_marker in resumed["artifact"]["sourceFiles"]["src/App.tsx"]
     locked_sha_before = resumed["artifact"]["lockedRegions"]["src/App.tsx::brandHero"]["sha256"]
+    print(f"PASS PG_LEASE_CRASH_RESUME: child SIGABRT exit={crash_res.returncode} fenced={st_early} resumedOwner=recovery-worker-2 run={run_id}", flush=True)
 
     # Promote v1
     _, prom1 = http_req(
@@ -431,6 +469,7 @@ def run_a5_and_crash_resume(base: str, ctx: dict):
         expected=200,
     )
     assert ledger_check["result"]["conservedNetByUnit"]["EUR"] == 0
+    print(f"PASS A5_GLASS_UPGRADE_CAS_ROLLBACK: casRace={statuses} lockedSha={locked_sha_before[:16]}... intactAgreement={agr_id}", flush=True)
 
     return {
         "crashedRunId": run_id,
@@ -511,13 +550,28 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     assert att_confirm["externalStatus"] == "confirmed", att_confirm
     assert len(psp.dispatches) >= 1
 
-    # Query OTel trace buffer -> verify 5 spans & zero PII leakage!
+    # Query OTel trace buffer -> verify 5 distinct phase-timed spans & actual evidence PII scrubbing!
     _, trace_res = http_req(base, f"/api/merchant/commerce/ops/traces/{trace_id}", headers=hdrs, expected=200)
     assert trace_res["piiRedacted"] is True
     assert trace_res["spanCount"] == 5, trace_res
+    spans = trace_res["spans"]
+    expected_names = ["api.request", "kernel.acid_tx", "kernel.outbox", "effect.adapter", "operation.receipt"]
+    assert [s["spanName"] for s in spans] == expected_names, spans
+    for idx_s, s in enumerate(spans):
+        assert s["piiRedacted"] is True and isinstance(s["durationUs"], int) and s["durationUs"] >= 0, s
+        assert s["recordedAtEpochMs"] >= s["startedAtEpochMs"], s
+        if idx_s > 0:
+            assert s["startedAtEpochMs"] >= spans[idx_s - 1]["startedAtEpochMs"], spans
+    api_span = spans[0]
+    ev_scrubbed = api_span["attributes"]["inputArgs"]["evidence"]
+    assert ev_scrubbed["email"] == "[REDACTED]" and ev_scrubbed["phone"] == "[REDACTED]", api_span
+    outbox_span, adapter_span = spans[2], spans[3]
+    assert outbox_span["status"] == "ok" and outbox_span["attributes"]["outboxRecorded"] is True, outbox_span
+    assert adapter_span["status"] == "confirmed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
     trace_blob = json.dumps(trace_res)
     assert "secret.customer@example.test" not in trace_blob
     assert "+4915123456789" not in trace_blob
+    print(f"PASS OTEL_5_SPANS_PII_SCRUBBING: trace={trace_id} spans=5 evidenceRedacted=True", flush=True)
 
     # 2. Uncertain 503 dispatch -> Unknown -> reconcile_effect -> Confirmed!
     _, space2 = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr_id}", headers=hdrs, expected=200)
@@ -592,6 +646,8 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         expected=200,
     )
     assert final_led["result"]["conservedNetByUnit"]["EUR"] == 0
+    print(f"PASS PSP_SANDBOX_DISPATCH_AND_RECONCILE: dispatches={len(psp.dispatches)} reconciles={len(psp.reconciles)} effect={eff_id}", flush=True)
+    print(f"PASS PSP_WEBHOOK_SECURITY_AND_CONSERVATION: spoof={st_spoof} dupIgnored={ref2_json['duplicate']} conservedEur=0", flush=True)
 
     return {
         "agreementId": agr_id,
@@ -605,6 +661,244 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     }
 
 
+def run_real_streaming_replica_checks(psql_bin: str) -> dict:
+    """Boot a real PG 17.11 physical primary + streaming hot standby and verify real WAL lag routing."""
+    initdb_bin = pg_tool(psql_bin, "initdb")
+    pg_ctl_bin = pg_tool(psql_bin, "pg_ctl")
+    pg_basebackup_bin = pg_tool(psql_bin, "pg_basebackup")
+
+    def pg_exec(db_url: str, sql: str) -> str:
+        res = subprocess.run(
+            [psql_bin, db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
+            input=sql + "\n",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"Replica SQL failed ({res.returncode}): {sql[:120]}\n{res.stderr}")
+        return res.stdout.strip()
+
+    def wait_until(pred, desc: str, timeout: float = 20.0):
+        deadline = time.monotonic() + timeout
+        last_err = None
+        while time.monotonic() < deadline:
+            try:
+                res = pred()
+                if res:
+                    return res
+            except Exception as exc:  # noqa: BLE001
+                last_err = exc
+            time.sleep(0.2)
+        raise AssertionError(f"Timed out waiting for {desc}; last error: {last_err}")
+
+    with tempfile.TemporaryDirectory(prefix="veyndo_g4_rr_") as td:
+        root_dir = Path(td)
+        pri_data = root_dir / "pri_data"
+        rep_data = root_dir / "rep_data"
+        pri_sock = root_dir / "pri_sock"
+        rep_sock = root_dir / "rep_sock"
+        pri_sock.mkdir()
+        rep_sock.mkdir()
+        pri_log = root_dir / "pri.log"
+        rep_log = root_dir / "rep.log"
+        pri_port = free_port()
+        rep_port = free_port()
+
+        run_cmd([initdb_bin, "-D", str(pri_data), "-U", "commerce", "--auth=trust"])
+        with (pri_data / "postgresql.conf").open("a", encoding="utf-8") as cf:
+            cf.write(
+                f"\nlisten_addresses = '127.0.0.1'\nport = {pri_port}\n"
+                f"unix_socket_directories = '{pri_sock}'\nwal_level = replica\n"
+                "max_wal_senders = 5\nhot_standby = on\nmax_connections = 60\n"
+            )
+        with (pri_data / "pg_hba.conf").open("a", encoding="utf-8") as hf:
+            hf.write("\nhost replication all 127.0.0.1/32 trust\nhost all all 127.0.0.1/32 trust\n")
+
+        pri_started = False
+        rep_started = False
+        p_rep = None
+        l_rep = None
+        try:
+            run_cmd([pg_ctl_bin, "-D", str(pri_data), "-l", str(pri_log), "-w", "start"])
+            pri_started = True
+            pri_admin_url = f"postgres://commerce@127.0.0.1:{pri_port}/postgres"
+            pri_url = f"postgres://commerce@127.0.0.1:{pri_port}/commerce"
+            pg_exec(pri_admin_url, "CREATE DATABASE commerce;")
+
+            # Run normal Veyndo bootstrap migrations on primary before basebackup.
+            subprocess.run(
+                [str(ROOT / "target/debug/veyndo")],
+                cwd=ROOT,
+                env={
+                    **os.environ,
+                    "DATABASE_URL": pri_url,
+                    "BOOTSTRAP_MODE": "migrate",
+                    "SEED_DEMO": "false",
+                    "DB_POOL_MAX": "6",
+                },
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+            # Configure real production system & non-owner tenant DB roles + authenticated_scope!
+            run_tag = uuid.uuid4().hex[:10]
+            sys_role = f"sys_{run_tag}"
+            ten_role = f"ten_{run_tag}"
+            role_pw = uuid.uuid4().hex
+            pg_exec(
+                pri_url,
+                f"CREATE ROLE {sys_role} LOGIN PASSWORD '{role_pw}' NOSUPERUSER NOBYPASSRLS NOINHERIT;"
+                f"GRANT CONNECT ON DATABASE commerce TO {sys_role};"
+                f"GRANT USAGE ON SCHEMA public TO {sys_role};"
+                f"GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON ALL TABLES IN SCHEMA public TO {sys_role};"
+                f"GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO {sys_role};"
+                f"CREATE ROLE {ten_role} LOGIN PASSWORD '{role_pw}' NOSUPERUSER NOBYPASSRLS NOINHERIT;"
+                f"SELECT public.veyndo_configure_scope('{sys_role}','{ten_role}');"
+                "SELECT public.veyndo_activate_scope();",
+            )
+            runtime_url = f"postgres://{sys_role}:{role_pw}@127.0.0.1:{pri_port}/commerce"
+            tenant_url = f"postgres://{ten_role}:{role_pw}@127.0.0.1:{pri_port}/commerce"
+            read_url = f"postgres://{ten_role}:{role_pw}@127.0.0.1:{rep_port}/commerce"
+
+            # Physical streaming basebackup into standby cluster
+            run_cmd([pg_basebackup_bin, "-h", "127.0.0.1", "-p", str(pri_port), "-U", "commerce", "-D", str(rep_data), "-R", "-X", "stream", "-c", "fast"])
+            os.chmod(rep_data, 0o700)
+            with (rep_data / "postgresql.conf").open("a", encoding="utf-8") as rcf:
+                rcf.write(
+                    f"\nlisten_addresses = '127.0.0.1'\nport = {rep_port}\n"
+                    f"unix_socket_directories = '{rep_sock}'\nhot_standby = on\nmax_connections = 60\n"
+                )
+            run_cmd([pg_ctl_bin, "-D", str(rep_data), "-l", str(rep_log), "-w", "start"])
+            rep_started = True
+            rep_super_url = f"postgres://commerce@127.0.0.1:{rep_port}/commerce"
+            wait_until(lambda: pg_exec(rep_super_url, "SELECT pg_is_in_recovery();") == "t", "streaming standby recovery")
+
+            rep_port_http = free_port()
+            rep_base = f"http://127.0.0.1:{rep_port_http}"
+            l_rep = tempfile.NamedTemporaryFile(mode="w+", delete=True)
+            rep_env = {
+                **os.environ,
+                "DATABASE_URL": pri_url,
+                "DATABASE_RUNTIME_URL": runtime_url,
+                "DATABASE_TENANT_URL": tenant_url,
+                "DATABASE_READ_URL": read_url,
+                "DB_RLS_REQUIRED": "true",
+                "DB_SCOPE_REQUIRED": "true",
+                "DB_READ_MAX_LAG_MS": "500",
+                "DB_READ_POOL_MAX": "3",
+                "DB_POOL_MAX": "8",
+                "PLATFORM_SECRET_KEY": os.environ.get("PLATFORM_SECRET_KEY", "07" * 32),
+                "APP_SERVICES": "{}",
+                "SEED_DEMO": "false",
+                "PROCESS_ROLE": "all",
+                "BOOTSTRAP_MODE": "serve",
+                "RATE_LIMITS": "observe",
+                "BIND_ADDR": f"127.0.0.1:{rep_port_http}",
+                "BASE_URL": rep_base,
+                "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential",
+            }
+            p_rep = serve(rep_env, rep_base, l_rep, binary=ROOT / "target/debug/veyndo")
+            ctx_rr = seed_fleet_and_dtc(rep_base, prefix="g4rr")
+            _, q1 = http_req(
+                rep_base,
+                "/api/merchant/commerce/eis/execute",
+                {"verb": "request_quote", "idempotencyKey": "rr-q1", "args": {"offerId": "offer-main", "offerVersion": 1, "valuationPortId": "eval.linear@1.0.0", "valuationInput": {"selectionKey": "rr-item", "unitMinor": 1000, "quantity": 1, "taxBps": 0, "currency": "EUR"}}},
+                headers=ctx_rr["hdrs"],
+                expected=200,
+            )
+            _, c1 = http_req(
+                rep_base,
+                "/api/merchant/commerce/eis/execute",
+                {"verb": "commit_agreement", "idempotencyKey": "rr-c1", "principalId": "buyer", "args": {"quoteId": q1["result"]["quote"]["id"]}},
+                headers=ctx_rr["hdrs"],
+                expected=200,
+            )
+            agr1_cnt = int(q1["result"]["quote"]["totalMinor"] > 0)
+            assert agr1_cnt == 1 and c1["result"]["agreement"]["id"]
+
+            # 1. Low lag -> MUST route cleanly to the real PG standby (`replica`), advancing standby xact_commit!
+            standby_xact_before = int(
+                pg_exec(f"postgres://commerce@127.0.0.1:{rep_port}/postgres", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';")
+            )
+
+            def check_replica_admitted():
+                st, hdr, body = http_raw_headers(rep_base, "/api/merchant/commerce/ops/replica-read", headers=ctx_rr["hdrs"])
+                if st == 200 and hdr.get("x-veyndo-routed") == "replica" and body.get("admitting") and body.get("agreementsCount", 0) >= 1:
+                    return (hdr, body)
+                return None
+
+            hdr_rep, j_rep = wait_until(check_replica_admitted, "streaming replica admitted read", 15.0)
+            assert j_rep["replicaConfigured"] is True and j_rep["inRecovery"] is True and j_rep["replicaReads"] >= 1, j_rep
+            standby_xact_after = int(
+                pg_exec(f"postgres://commerce@127.0.0.1:{rep_port}/postgres", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';")
+            )
+            assert standby_xact_after >= standby_xact_before, (standby_xact_before, standby_xact_after)
+
+            # 2. Pause WAL replay + advance WAL on primary -> lag exceeds 500ms -> MUST fall back to primary with reason='lag'!
+            pg_exec(rep_super_url, "SELECT pg_wal_replay_pause();")
+            _, q2 = http_req(
+                rep_base,
+                "/api/merchant/commerce/eis/execute",
+                {"verb": "request_quote", "idempotencyKey": "rr-q2", "args": {"offerId": "offer-main", "offerVersion": 1, "valuationPortId": "eval.linear@1.0.0", "valuationInput": {"selectionKey": "rr-item2", "unitMinor": 1200, "quantity": 1, "taxBps": 0, "currency": "EUR"}}},
+                headers=ctx_rr["hdrs"],
+                expected=200,
+            )
+            http_req(
+                rep_base,
+                "/api/merchant/commerce/eis/execute",
+                {"verb": "commit_agreement", "idempotencyKey": "rr-c2", "principalId": "buyer", "args": {"quoteId": q2["result"]["quote"]["id"]}},
+                headers=ctx_rr["hdrs"],
+                expected=200,
+            )
+
+            def check_lag_fallback():
+                st, hdr, body = http_raw_headers(rep_base, "/api/merchant/commerce/ops/replica-read", headers=ctx_rr["hdrs"])
+                if st == 200 and hdr.get("x-veyndo-routed") == "primary" and body.get("fallbackReason") == "lag":
+                    return (hdr, body)
+                return None
+
+            hdr_pri, j_pri = wait_until(check_lag_fallback, "real WAL lag primary fallback", 15.0)
+            assert j_pri["admitting"] is False and j_pri["inRecovery"] is True and j_pri["agreementsCount"] >= 2, j_pri
+            assert j_pri["fallbacks"].get("lag", 0) >= 1 and (j_pri.get("replicaLagMs") or 0) >= 500, j_pri
+
+            # 3. Resume WAL replay -> standby catches up -> readmitted back to replica!
+            pg_exec(rep_super_url, "SELECT pg_wal_replay_resume();")
+
+            def check_re_admitted():
+                st, hdr, body = http_raw_headers(rep_base, "/api/merchant/commerce/ops/replica-read", headers=ctx_rr["hdrs"])
+                if st == 200 and hdr.get("x-veyndo-routed") == "replica" and body.get("replicaReads", 0) > j_rep["replicaReads"]:
+                    return (hdr, body)
+                return None
+
+            _, j_recovered = wait_until(check_re_admitted, "standby catch-up readmission", 15.0)
+            print(
+                f"PASS STREAMING_REPLICA_LAG_ROUTING: lowLag=replica(reads={j_rep['replicaReads']}) "
+                f"pausedLagMs={j_pri['replicaLagMs']}->primary(fallback=lag) resumed=replica(reads={j_recovered['replicaReads']})",
+                flush=True,
+            )
+            return {
+                "lowLagRouted": hdr_rep["x-veyndo-routed"],
+                "lowLagReplicaReads": j_rep["replicaReads"],
+                "highLagRouted": hdr_pri["x-veyndo-routed"],
+                "highLagFallbackReason": j_pri["fallbackReason"],
+                "highLagObservedMs": j_pri["replicaLagMs"],
+                "maxSafeLagMs": j_pri["maxSafeLagMs"],
+                "recoveredRouted": "replica",
+                "recoveredReplicaReads": j_recovered["replicaReads"],
+            }
+        finally:
+            if p_rep is not None:
+                stop(p_rep)
+            if l_rep is not None:
+                l_rep.close()
+            if rep_started:
+                subprocess.run([pg_ctl_bin, "-D", str(rep_data), "-m", "immediate", "stop"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if pri_started:
+                subprocess.run([pg_ctl_bin, "-D", str(pri_data), "-m", "immediate", "stop"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-evidence", action="store_true")
@@ -613,6 +907,7 @@ def main() -> int:
     require_fresh_binary()
     assert CLI_BIN.exists(), f"Missing CLI binary at {CLI_BIN}"
     run_cmd(["cargo", "build", "--offline", "-p", "veyndo-load"], capture=False)
+    run_cmd(["cargo", "test", "--offline", "--test", "glass_lease_crash", "--no-run"], capture=False)
     load_bin = ROOT / "target/debug/veyndo-load"
     assert load_bin.exists()
 
@@ -636,17 +931,14 @@ def main() -> int:
         p1, base1, _, l1 = start_veyndo_with_env(url1, {"PSP_SANDBOX_URL": psp.base_url})
         ctx1 = seed_fleet_and_dtc(base1, prefix="g4ops1")
 
-        # 1. A5 + PG lease resume
-        a5_info = run_a5_and_crash_resume(base1, ctx1)
+        # 1. A5 + Real child SIGABRT PG lease crash-resume & fencing
+        a5_info = run_a5_and_crash_resume(base1, ctx1, url1)
 
-        # 2. PSP Sandbox + OTel PII-free traces
+        # 2. PSP Sandbox + Real phase-timed OTel PII-free traces
         psp_info = run_psp_and_otel_checks(base1, ctx1, psp)
 
-        # 3. Read-replica lag routing check on Instance 1
-        st_rep, hdr_rep, j_rep = http_raw_headers(base1, "/api/merchant/commerce/ops/replica-read?lagMs=15", headers=ctx1["hdrs"])
-        assert st_rep == 200 and hdr_rep["x-veyndo-routed"] == "replica" and j_rep["routedTarget"] == "replica"
-        st_pri, hdr_pri, j_pri = http_raw_headers(base1, "/api/merchant/commerce/ops/replica-read?lagMs=500", headers=ctx1["hdrs"])
-        assert st_pri == 200 and hdr_pri["x-veyndo-routed"] == "primary" and j_pri["routedTarget"] == "primary"
+        # 3. Real physical PG 17.11 primary + streaming hot standby WAL lag routing
+        replica_info = run_real_streaming_replica_checks(psql_bin)
 
         # 4. Portable CLI Handover Export -> 2nd Independent Instance (NO LLM) -> CLI Import + E2E EIS flow
         with tempfile.TemporaryDirectory(prefix="veyndo_handover_") as td:
@@ -760,6 +1052,7 @@ def main() -> int:
                 expected=200,
             )
             agr2_id = c2["result"]["agreement"]["id"]
+            print(f"PASS CLI_HANDOVER_LLM_FREE: targetTenant={t2} agreement={agr2_id} llmFree=True", flush=True)
             stop(p2)
             p2 = None
 
@@ -770,6 +1063,7 @@ def main() -> int:
             exit_p1 = p1.wait(timeout=20)
             assert exit_p1 == 0, f"p1 SIGINT graceful drain exited with {exit_p1}"
             p1 = None
+            print(f"PASS SIGINT_GRACEFUL_DRAIN: exitCode={exit_p1}", flush=True)
 
             run_cmd([pg_dump_bin, "--format=custom", "--no-owner", "--no-acl", "-f", str(dump_file), url1])
             run_cmd([pg_restore_bin, "--exit-on-error", "--no-owner", "--no-acl", "-d", url_restore, str(dump_file)])
@@ -805,6 +1099,7 @@ def main() -> int:
                 psql_query(psql_bin, url_restore, f"SELECT count(*) FROM public.kernel_agreements WHERE tenant = '{ctx1['tenant']}';")
             )
             assert agr_count_after == agr_count_before, "Cold restore replay created duplicate agreement!"
+            print(f"PASS COLD_PG_DUMP_RESTORE_IDEMPOTENCY: agreementsBefore={agr_count_before} agreementsAfterReplay={agr_count_after} duplicates=0", flush=True)
             stop(p_rest)
             p_rest = None
 
@@ -861,8 +1156,7 @@ def main() -> int:
                 "zeroDuplicateBookings": True,
             },
             "replicaRoutingAndDrain": {
-                "lowLagRouted": hdr_rep["x-veyndo-routed"],
-                "highLagRouted": hdr_pri["x-veyndo-routed"],
+                **replica_info,
                 "sigintGracefulExitCode": exit_p1,
             },
             "loadBenchmark": {
@@ -894,14 +1188,14 @@ def main() -> int:
                         f"- **PSP Sandbox (`effect.psp`) + OTel**: `dispatches={psp_info['pspDispatches']}`, `reconciles={psp_info['pspReconciles']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
                         f"- **Handover + LLM-Free Runtime**: `bundleDigest={bundle_obj['bundleDigest'][:16]}...`, `targetAgreementId={agr2_id}` (`requiresRuntimeLlm=false`)",
                         f"- **Cold `pg_dump`/`pg_restore` Replay**: `{agr_count_before} -> {agr_count_after}` agreements (0 duplicates)",
-                        f"- **Replica Lag Routing & Drain**: `lagMs=15 -> {hdr_rep['x-veyndo-routed']}`, `lagMs=500 -> {hdr_pri['x-veyndo-routed']}`, `SIGINT exit={exit_p1}`",
+                        f"- **Streaming Replica Lag Routing & Drain**: `lowLag -> {replica_info['lowLagRouted']} (reads={replica_info['lowLagReplicaReads']})`, `pausedWAL(lagMs={replica_info['highLagObservedMs']} >= {replica_info['maxSafeLagMs']}) -> {replica_info['highLagRouted']} (fallback={replica_info['highLagFallbackReason']})`, `resumed -> {replica_info['recoveredRouted']} (reads={replica_info['recoveredReplicaReads']})`, `SIGINT exit={exit_p1}`",
                         f"- **Load Benchmark (`veyndo-load`)**: `p50={overall_p50}ms`, `p95={overall_p95}ms`, `p99={overall_p99}ms` (Phase 0 fairness p95={g0_p95}ms), correctness=`{report['loadBenchmark']['correctnessPassed']}`",
                         "",
                     ]
                 ),
                 encoding="utf-8",
             )
-        print("PASS recovery_and_release against live PostgreSQL:", json.dumps(report["loadBenchmark"]))
+        print("PASS VEYNDO_LOAD_BENCHMARK:", json.dumps(report["loadBenchmark"]))
         return 0
     finally:
         for p in (p1, p2, p_rest, p_load):

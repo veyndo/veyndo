@@ -1499,6 +1499,18 @@ fn parse_typed_args<T: for<'de> Deserialize<'de>>(verb: &str, args: Value) -> Re
         .map_err(|e| KernelError::validation(format!("invalid schema for EIS verb '{verb}': {e}")))
 }
 
+/// Real per-phase execution measurements captured during [`execute_eis_verb_traced`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EisExecutionTrace {
+    pub acid_tx_duration_us: u64,
+    pub outbox_recorded: bool,
+    pub outbox_duration_us: u64,
+    pub outbox_effect_id: Option<String>,
+    pub effect_adapter_invoked: bool,
+    pub effect_adapter_duration_us: u64,
+    pub effect_adapter_id: Option<String>,
+}
+
 /// Fail-closed Ring-0 PostgreSQL EIS dispatcher shared identically by HTTP, SDK, CLI, and MCP.
 #[cfg(feature = "postgres")]
 #[allow(clippy::too_many_arguments)]
@@ -1508,9 +1520,26 @@ pub async fn execute_eis_verb(
     project_lock: &ProjectLock,
     scope: RequestScope,
     raw_operation: &str,
-    mut args: Value,
+    args: Value,
     idempotency: IdempotencyKey,
 ) -> Result<OperationReceipt, KernelError> {
+    execute_eis_verb_traced(store, registry, project_lock, scope, raw_operation, args, idempotency)
+        .await
+        .map(|(receipt, _)| receipt)
+}
+
+/// Fail-closed Ring-0 PostgreSQL EIS dispatcher returning both the receipt and real phase durations.
+#[cfg(feature = "postgres")]
+#[allow(clippy::too_many_arguments)]
+pub async fn execute_eis_verb_traced(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    project_lock: &ProjectLock,
+    scope: RequestScope,
+    raw_operation: &str,
+    mut args: Value,
+    idempotency: IdempotencyKey,
+) -> Result<(OperationReceipt, EisExecutionTrace), KernelError> {
     if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
         return Err(KernelError::unauthorized("tenant and principalId required"));
     }
@@ -1553,6 +1582,8 @@ pub async fn execute_eis_verb(
     let mut events: Vec<String> = vec![format!("kernel.{canonical_verb}")];
     let mut external_status: Option<String> = None;
     let mut agreement_hint: Option<String> = None;
+    let mut exec_trace = EisExecutionTrace::default();
+    let verb_started = std::time::Instant::now();
     let result_json: Value;
 
     match canonical_verb {
@@ -1987,6 +2018,7 @@ pub async fn execute_eis_verb(
                 .await?;
             let mut dispatched_effect: Option<OutboxEffect> = None;
             if let Some(eff_spec) = parsed.outbox_effect {
+                let outbox_started = std::time::Instant::now();
                 let eff = store
                     .enqueue_outbox_effect(&NewOutboxEffect {
                         tenant: scope.tenant.clone(),
@@ -2003,15 +2035,23 @@ pub async fn execute_eis_verb(
                         idempotency_key: format!("eff:{idem_str}"),
                     })
                     .await?;
+                exec_trace.outbox_recorded = true;
+                exec_trace.outbox_duration_us = outbox_started.elapsed().as_micros() as u64;
+                exec_trace.outbox_effect_id = Some(eff.id.clone());
+                exec_trace.effect_adapter_id = Some(eff_spec.adapter_id.clone());
                 if eff_spec.dispatch_outside_tx {
                     let adapter_opt = registry
                         .read()
                         .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
                         .effect_adapter(&eff_spec.adapter_id);
                     if let Some(adapter) = adapter_opt {
+                        let adapter_started = std::time::Instant::now();
                         let updated = store
                             .dispatch_effect_outside_tx(&scope.tenant, &eff.id, adapter.as_ref())
                             .await?;
+                        exec_trace.effect_adapter_invoked = true;
+                        exec_trace.effect_adapter_duration_us =
+                            adapter_started.elapsed().as_micros() as u64;
                         external_status = Some(format!("{:?}", updated.state).to_lowercase());
                         dispatched_effect = Some(updated);
                     } else {
@@ -2196,9 +2236,15 @@ pub async fn execute_eis_verb(
                         effect.adapter_id
                     ))
                 })?;
+            let adapter_started = std::time::Instant::now();
             let updated = store
                 .reconcile_effect_outside_tx(&scope.tenant, &effect.id, adapter.as_ref())
                 .await?;
+            exec_trace.outbox_recorded = true;
+            exec_trace.outbox_effect_id = Some(updated.id.clone());
+            exec_trace.effect_adapter_invoked = true;
+            exec_trace.effect_adapter_duration_us = adapter_started.elapsed().as_micros() as u64;
+            exec_trace.effect_adapter_id = Some(updated.adapter_id.clone());
             agreement_hint = updated.agreement_id.clone();
             affected_ids.push(updated.id.clone());
             external_status = Some(format!("{:?}", updated.state).to_lowercase());
@@ -2209,6 +2255,11 @@ pub async fn execute_eis_verb(
             return Err(KernelError::validation(format!("unknown EIS verb '{other}'")));
         }
     }
+
+    let total_verb_us = verb_started.elapsed().as_micros() as u64;
+    exec_trace.acid_tx_duration_us = total_verb_us
+        .saturating_sub(exec_trace.outbox_duration_us)
+        .saturating_sub(exec_trace.effect_adapter_duration_us);
 
     let post_space = build_action_space_report(
         store,
@@ -2224,18 +2275,21 @@ pub async fn execute_eis_verb(
         .map(|a| a.action_id.clone())
         .collect();
 
-    Ok(OperationReceipt {
-        operation: canonical_verb.into(),
-        revision,
-        tenant: scope.tenant,
-        actor: scope.principal_id,
-        idempotency_key: idem_str,
-        affected_ids,
-        events,
-        external_status,
-        next_actions,
-        result: result_json,
-    })
+    Ok((
+        OperationReceipt {
+            operation: canonical_verb.into(),
+            revision,
+            tenant: scope.tenant,
+            actor: scope.principal_id,
+            idempotency_key: idem_str,
+            affected_ids,
+            events,
+            external_status,
+            next_actions,
+            result: result_json,
+        },
+        exec_trace,
+    ))
 }
 
 #[cfg(test)]
