@@ -248,4 +248,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0020-kernel-atoms",
         include_str!("../../components/core/migrations/0020-kernel-atoms.sql"),
     ),
+    (
+        "studio/0021-glass-artifacts",
+        include_str!("../../components/studio/migrations/0021-glass-artifacts.sql"),
+    ),
 ];
