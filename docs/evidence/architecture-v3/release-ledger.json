@@ -17,8 +17,8 @@
       "evidencePath": "docs/evidence/architecture-v3/g0-baseline.json",
       "evidenceSha256": "01a42186456605e195db9ebb093ce5738847fc68bd240f6ccc0750b904eb24c1",
       "foreignTablesRemaining": 0,
-      "independentReviewer": "pending-independent-review",
-      "verifiedAt": "2026-12-19T12:26:00Z",
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T12:29:26Z",
       "testProtocols": [
         {
           "name": "3x consecutive PostgreSQL load stability",
@@ -60,8 +60,8 @@
       "adversarialVerified": [
         "A3"
       ],
-      "independentReviewer": "pending-independent-review",
-      "verifiedAt": "2026-12-19T12:26:00Z",
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T12:29:26Z",
       "testProtocols": [
         {
           "name": "7-atom empty-host, 10k proptest, 32-way PG race, A3 crash recovery, Wasm/WIT",
@@ -99,8 +99,8 @@
         "A1",
         "A2"
       ],
-      "independentReviewer": "pending-independent-review",
-      "verifiedAt": "2026-12-19T12:26:00Z",
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T12:29:26Z",
       "testProtocols": [
         {
           "name": "pg_model_algebra + HTTP DTC strangler + P03 regressions",
@@ -126,8 +126,8 @@
         "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0"
       ],
       "projectLockDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "independentReviewer": "pending-independent-review",
-      "verifiedAt": "2026-12-19T12:26:00Z",
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T12:29:26Z",
       "testProtocols": [
         {
           "name": "eis_contract_suite (14 verbs, 5-channel equivalence, unknown Wasm auto-discovery, 4 compositions via EIS)",

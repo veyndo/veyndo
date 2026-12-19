@@ -131,6 +131,45 @@
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
         "proofSha256": "29bb61c952a9399daec724062f781b296753a11f4535827899787b801a7351f4"
       }
+    },
+    "Phase3": {
+      "gate": "G3",
+      "delivered": {
+        "P3_EIS_DISPATCHER": {
+          "gain": "All 14 EIS v1 verbs execute deterministically across veyndo and empty-host veyndo-kernel with TenantTxProvider, mandates, DAG preconditions, idempotency, and Wasm pinning",
+          "implementation": "crates/kernel/src/eis.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/architecture-v3/g3-eis.json"
+        },
+        "P3_ACTIONSPACE_COMPILER": {
+          "gain": "Deterministic ActionSpace replaces hardcoded task fallbacks, projects dynamic eis.port.* Wasm tools, and omits terminal Satisfied/Cancelled obligations",
+          "implementation": "crates/host/src/action_space.rs",
+          "caller": "crates/kernel/src/eis.rs",
+          "proof": "docs/evidence/architecture-v3/g3-eis.json"
+        },
+        "P3_SDK_CLI_MCP_PROJECTION": {
+          "gain": "Generated EIS clients across Python SDK, TypeScript SDK, Rust SDK, CLI, and dynamic MCP tools with schema-checked discover_and_execute",
+          "implementation": "scripts/sdks/typescript.py",
+          "caller": "sdks/cli/src/eis.rs",
+          "proof": "docs/evidence/architecture-v3/g3-eis-protocol.txt"
+        },
+        "P3_CROSS_CHANNEL_RECEIPTS": {
+          "gain": "Identical OperationReceipts across HTTP, TS SDK, CLI, MCP, and Python SDK plus context-limited external agent completion of unseen Wasm calibration service",
+          "implementation": "src/mcp/protocol.rs",
+          "caller": "scripts/testing/eis_contract_suite.py",
+          "proof": "docs/evidence/architecture-v3/g3-ext-agent-protocol.txt"
+        }
+      },
+      "remaining": [],
+      "integrated": {
+        "gain": "Gate G3 certified PASS by independent reviewer on frozen commit d8c15562: 14 EIS verbs, 5-channel equivalence, unknown Wasm auto-discovery, 4 compositions via EIS, and external agent completion",
+        "implementation": "crates/kernel/src/eis.rs",
+        "caller": "scripts/testing/eis_contract_suite.py",
+        "proof": "docs/evidence/architecture-v3/g3-eis.json",
+        "commit": "d8c15562b83485ceffcc84749b5969da07fd79c5",
+        "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+        "proofSha256": "7622a3a8647fb9f2449924e54c9de8867c000c27ab97ea260925fd3199960d23"
+      }
     }
   },
   "current": {},

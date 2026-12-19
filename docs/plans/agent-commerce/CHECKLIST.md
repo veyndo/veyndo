@@ -2,7 +2,7 @@
 
 [Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-**3 von 5 Phasen abgenommen** · **14 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+**4 von 5 Phasen abgenommen** · **18 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.
 
@@ -42,11 +42,11 @@ Alle 4 Referenzkompositionen (`profiles/dtc-retail`, Geräteflotte, B2B-RFQ, Hol
 
 Alle 4 Referenzkompositionen laufen vollständig über die 14 EIS-Verben (HTTP, SDK, CLI, MCP) ohne Legacy-Endpunkte; unbekanntes Wasm-Modul automatisch in ActionSpace, SDK und MCP sichtbar; externer Agent im Kontext-Limit schließt fremdes Modell fehlerfrei ab.
 
-- [ ] P3_EIS_DISPATCHER
-- [ ] P3_ACTIONSPACE_COMPILER
-- [ ] P3_SDK_CLI_MCP_PROJECTION
-- [ ] P3_CROSS_CHANNEL_RECEIPTS
-- [ ] Gate G3 Gesamtabnahme
+- [x] P3_EIS_DISPATCHER · [Nachweis](../../../docs/evidence/architecture-v3/g3-eis.json)
+- [x] P3_ACTIONSPACE_COMPILER · [Nachweis](../../../docs/evidence/architecture-v3/g3-eis.json)
+- [x] P3_SDK_CLI_MCP_PROJECTION · [Nachweis](../../../docs/evidence/architecture-v3/g3-eis-protocol.txt)
+- [x] P3_CROSS_CHANNEL_RECEIPTS · [Nachweis](../../../docs/evidence/architecture-v3/g3-ext-agent-protocol.txt)
+- [x] Gate G3 Gesamtabnahme · [Nachweis](../../../docs/evidence/architecture-v3/g3-eis.json)
 
 ## Phase4 · Entkoppelte Glass-Plattform, Handover & Produktionshärtung (Gate G4)
 
