@@ -254,6 +254,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/extensions.rs](../src/extensions.rs) | Merchant catalogue route and the business policy routes; the apps component owns policy activation and state. |
 | [src/feeds.rs](../src/feeds.rs) | Product feed routes: the Studio feed endpoints under the catalog rights and the signed public file that shopping surfaces pull. |
 | [src/foundation.rs](../src/foundation.rs) | Application dependencies, error responses and request context helpers. |
+| [src/glass_ops.rs](../src/glass_ops.rs) | Phase 4 Glass pipeline (PG lease-resumable builder runs, role separation, signed ExperienceArtifacts, |
 | [src/graphql/document.rs](../src/graphql/document.rs) | Typed GraphQL views of owner JSON documents: fields read their keys, the unchanged document stays available. |
 | [src/graphql/loaders.rs](../src/graphql/loaders.rs) | Per-request batch loaders: every relation a list can select is read with one owner call per batch, never per row. |
 | [src/graphql/merchant.rs](../src/graphql/merchant.rs) | Merchant GraphQL schema: products, prices, stock, categories, orders and customers through native operations. |
@@ -516,6 +517,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/design_system.rs](../crates/host/src/design_system.rs) | Verifiable brand tokens, site planning, three differentiated design directions, review loop and static-editable publishing on top of TaskSpec (G04, G05, I01, I02, I06, I07). |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/extensions.rs](../crates/host/src/extensions.rs) | Public extension contracts for app-contributed resources, decision hooks, external adapters and event continuations (E01–E04). |
+| [crates/host/src/glass.rs](../crates/host/src/glass.rs) | Generative Glass contract compiler, static AST/import security guard, @veyndo:locked preservation, SBOM signing, and secret-free portable handover (Phase 4). |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
@@ -2264,6 +2266,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/migrations/0007-compact-history.sql](../components/studio/migrations/0007-compact-history.sql) | Compact entity history (expand, R3 bulk writes and storage). |
 | [components/studio/migrations/0008-catalog-imports.sql](../components/studio/migrations/0008-catalog-imports.sql) | Staged catalogue imports (expand, R3 bulk writes). |
 | [components/studio/migrations/0013-bulk-exports.sql](../components/studio/migrations/0013-bulk-exports.sql) | Bulk exports (expand, R5 extensibility). An export is a durable job on the R3 catalogue import |
+| [components/studio/migrations/0021-glass-artifacts.sql](../components/studio/migrations/0021-glass-artifacts.sql) | Expand migration 0021 (studio): Durable crash-resumable Glass build runs (PG lease + role separation), |
 | [components/studio/src/domain/grid_criteria.rs](../components/studio/src/domain/grid_criteria.rs) | One allowlisted list-filter schema for model plans and MCP; no model-supplied SQL or tenant identity. |
 | [components/studio/src/domain/history_access.rs](../components/studio/src/domain/history_access.rs) | Which entities keep a history, the rights their versions need, and what a restoration request must state. |
 | [components/studio/src/domain/merchant_operations.rs](../components/studio/src/domain/merchant_operations.rs) | The merchant operation catalogue shared by HTTP and MCP: the native right of each operation, compound manual-order admission and the operations that touch personal data. |
@@ -2332,6 +2335,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/store/customer_directory.rs](../components/studio/src/store/customer_directory.rs) | SQL of the merchant CRM directory: one keyset page of customer contacts with optional filters and app extension predicates. |
 | [components/studio/src/store/customer_directory.sql](../components/studio/src/store/customer_directory.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
 | [components/studio/src/store/customer_directory_default.sql](../components/studio/src/store/customer_directory_default.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
+| [components/studio/src/store/glass.rs](../components/studio/src/store/glass.rs) | PostgreSQL store for crash-resumable Glass build runs, signed immutable ExperienceArtifacts, and CAS deployments. |
 | [components/studio/src/store/history.rs](../components/studio/src/store/history.rs) | Reads the recorded versions of one entity of a shop; compact versions are reconstructed by `entity_history_states`. |
 | [components/studio/src/store/imports.rs](../components/studio/src/store/imports.rs) | SQL of reviewed migration imports: idempotent replays of already imported records, the native state inspections compare against and historical order inserts. |
 | [components/studio/src/store/manual_orders.rs](../components/studio/src/store/manual_orders.rs) | SQL of merchant manual orders: the active customer a draft is for, its admin cart context and the selectable sales channels. |
@@ -2519,6 +2523,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/kit/api/generated/operations/inputs-9.ts](../frontend/src/kit/api/generated/operations/inputs-9.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/value.ts](../frontend/src/kit/api/generated/operations/value.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/routes.ts](../frontend/src/kit/api/generated/routes.ts) | Generated by scripts/api_catalogue.py from the Rust router declarations; do not edit. |
+| [frontend/src/kit/api/headless.ts](../frontend/src/kit/api/headless.ts) | Thin headless EIS v1 client for host/storefront/embed surfaces (wraps strictly the 14 EIS verbs, ActionSpace, OperationReceipts, auth headers, and minor-unit display formatting; zero pricing/availability math or secrets). |
 | [frontend/src/kit/api/index.ts](../frontend/src/kit/api/index.ts) | Public interface of kit/api: the generated route catalogue, operation contracts and the typed client over them. |
 | [frontend/src/kit/api/routes.ts](../frontend/src/kit/api/routes.ts) | The generated route catalogue as records, and safe path filling for a route template. |
 | [frontend/src/kit/catalog/CatalogView.tsx](../frontend/src/kit/catalog/CatalogView.tsx) | The one renderer of catalog documents: validates, renders admitted nodes with kit components and shows localized fallbacks for refusals. |
@@ -2700,6 +2705,9 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/geography/geography-types.ts](../frontend/src/shared/geography/geography-types.ts) | World catalogue and tenant destination tax contracts; no inferred tax law. |
 | [frontend/src/shared/geography/geography.css](../frontend/src/shared/geography/geography.css) | Shared country and region search: Studio and checkout use the same accessible controls. |
 | [frontend/src/shared/geography/useCountryCatalogue.ts](../frontend/src/shared/geography/useCountryCatalogue.ts) | Request-scoped geography loading; stale requests cannot move country definitions across shops or sandboxes. |
+| [frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx](../frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx) | Model-agnostic, LLM-free Controlled Workspace Renderer over EIS ActionSpace, Obligation DAG, Ledger, and Mandates. |
+| [frontend/src/shared/glass/TrustedHostShell.tsx](../frontend/src/shared/glass/TrustedHostShell.tsx) | Immutable Trusted Host Shell: keeps auth, tenant switching, mandate approvals, CAS artifact promotion/rollback, and scoped postMessage bridge outside untrusted generated Glass iframes. |
+| [frontend/src/shared/glass/index.ts](../frontend/src/shared/glass/index.ts) | Public interface of shared/glass: LLM-free ControlledWorkspaceRenderer and TrustedHostShell. |
 | [frontend/src/shared/grid/AgenticGrid.tsx](../frontend/src/shared/grid/AgenticGrid.tsx) | Shared domain-independent grid shell: server criteria, sortable/draggable columns, bounded pages and reviewed AI filters. |
 | [frontend/src/shared/grid/ExtensionFilter.tsx](../frontend/src/shared/grid/ExtensionFilter.tsx) | Manual exact-value app filters use the same native server predicate as MCP and reviewed agent plans. |
 | [frontend/src/shared/grid/GridAgent.tsx](../frontend/src/shared/grid/GridAgent.tsx) | Read-only model planning over domain-owned criteria; explicit review precedes any list query. |
@@ -2769,6 +2777,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/errors-i18n.ts](../frontend/src/shared/i18n/errors-i18n.ts) | Localized request guidance across all transports; original diagnostics remain available to developer tools. |
 | [frontend/src/shared/i18n/experience-ui-i18n.ts](../frontend/src/shared/i18n/experience-ui-i18n.ts) | Shared four-language interaction vocabulary for contextual Studio help and storefront discovery. |
 | [frontend/src/shared/i18n/experiment-i18n.ts](../frontend/src/shared/i18n/experiment-i18n.ts) | Controlled-experiment vocabulary distinguishes observed cash from causal and margin claims. |
+| [frontend/src/shared/i18n/glass-i18n.ts](../frontend/src/shared/i18n/glass-i18n.ts) | Localized UI labels for Controlled Workspace Renderer, Trusted Host Shell, and Glass experiences (EN/DE/ES/FR). |
 | [frontend/src/shared/i18n/graph-navigation-i18n.ts](../frontend/src/shared/i18n/graph-navigation-i18n.ts) | Saved fact navigation vocabulary; content terms use the editor's shared language inheritance. |
 | [frontend/src/shared/i18n/guardrail-i18n.ts](../frontend/src/shared/i18n/guardrail-i18n.ts) | Typed four-language merchant AI policy vocabulary. |
 | [frontend/src/shared/i18n/guardrail-workspace-i18n.ts](../frontend/src/shared/i18n/guardrail-workspace-i18n.ts) | Task-oriented vocabulary for native AI pricing boundaries and their connected Studio owners. |
@@ -3759,6 +3768,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
+| [scripts/testing/glass_browser_suite.py](../scripts/testing/glass_browser_suite.py) | Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
@@ -3803,6 +3813,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/project_workspace.py](../scripts/testing/project_workspace.py) | Assert package resolution through real merchant admission, tenant isolation and versioned consent. |
 | [scripts/testing/prompt_governance.py](../scripts/testing/prompt_governance.py) | Bind prompt versions and admission fixtures without claiming semantic model accuracy. |
 | [scripts/testing/provider_fleet.py](../scripts/testing/provider_fleet.py) | Configure one encrypted synthetic provider for all test workers, then restore the isolated control-plane row. |
+| [scripts/testing/recovery_and_release.py](../scripts/testing/recovery_and_release.py) | Real loopback PSP HTTP Sandbox supporting dispatch, 503 Unknown injection, reconcile, and signed webhooks. |
 | [scripts/testing/reference_connector.py](../scripts/testing/reference_connector.py) | Archived connector oracle imports for differential tests only; never a serving runtime. |
 | [scripts/testing/report_history.py](../scripts/testing/report_history.py) | Synthetic historical report fixtures use the same explicit local PostgreSQL test bridge as other native suites. |
 | [scripts/testing/risk_fixture.py](../scripts/testing/risk_fixture.py) | Neutral contract-fixture risk provider for the fraud and risk layer: a local private service that answers the |
@@ -3852,6 +3863,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/profile.rs](../sdks/cli/src/profile.rs) | The signed-in profile: server, selected shop and credential in one owner-only (0600) file; environment overrides for CI. |
 | [sdks/cli/src/sandbox.rs](../sdks/cli/src/sandbox.rs) | Private sandboxes over the existing staging API: create, list, review the diff and release selected changes with explicit approval. |
 | [sdks/cli/src/templates.rs](../sdks/cli/src/templates.rs) | App starter templates: the same app-owned pattern Manifests App Studio clones (components/apps/ui/admin/developer/app-recipes.ts). |
+| [sdks/headless/src/index.ts](../sdks/headless/src/index.ts) | @veyndo/headless — Ring-3 Browser/Experience Headless SDK over EIS v1. |
+| [sdks/headless/src/money.ts](../sdks/headless/src/money.ts) | Unit-exact formatting for minor units and quantities without performing client pricing math. |
 | [sdks/python/examples/catalog.py](../sdks/python/examples/catalog.py) | Example: list a shop's products page by page, then call a typed MCP tool. |
 | [sdks/python/tests/smoke.py](../sdks/python/tests/smoke.py) | Smoke test of the generated Python SDK against a running Veyndo server (BASE_URL); synthetic accounts only. |
 | [sdks/python/veyndo_sdk/__init__.py](../sdks/python/veyndo_sdk/__init__.py) | Veyndo client: one typed API object per component plus MCP and Ring-0 EIS. Generated by scripts/sdks/python.py from contracts/http; do not edit. |

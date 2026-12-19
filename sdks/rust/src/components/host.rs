@@ -74,6 +74,93 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/glass/active` · permission `orders.read`
+    pub async fn get_merchant_commerce_glass_active(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/active",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/artifacts` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_artifacts(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/artifacts",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/artifacts/{digest}` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_artifacts_by_digest(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/artifacts/{digest}",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/runs/{id}` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_runs_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/runs/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/ops/replica-read` · permission `orders.read`
+    pub async fn get_merchant_commerce_ops_replica_read(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/ops/replica-read",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/ops/traces/{traceId}` · permission `settings.read`
+    pub async fn get_merchant_commerce_ops_traces_by_trace_id(
+        &self,
+        trace_id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/ops/traces/{traceId}",
+                &[("traceId", trace_id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/release/status` · permission `settings.read`
     pub async fn get_merchant_commerce_release_status(
         &self,
@@ -220,6 +307,37 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/commerce/glass/active`
+    pub async fn get_store_commerce_glass_active(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/glass/active",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}`
+    pub async fn get_store_commerce_glass_frame_by_tenant_by_surface_by_digest(
+        &self,
+        tenant: &str,
+        surface: &str,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/glass/frame/{tenant}/{surface}/{digest}",
+                &[("tenant", tenant), ("surface", surface), ("digest", digest)],
+                options,
+            )
+            .await
+    }
     /// `GET /store-api/commerce/models`
     pub async fn get_store_commerce_models(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -340,6 +458,106 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_artifacts_by_digest_upgrade_sdk(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/handover/export` · permission `settings.read`
+    pub async fn post_merchant_commerce_glass_handover_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/handover/import` · permission `settings.write`
+    pub async fn post_merchant_commerce_glass_handover_import(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/import",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/promote` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_promote(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/promote",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/rollback` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_rollback(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/rollback",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/runs` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_runs(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/runs",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/runs/{id}/resume` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_runs_by_id_resume(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/runs/{id}/resume",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/handover/export` · permission `settings.read`
     pub async fn post_merchant_commerce_handover_export(
         &self,
@@ -377,6 +595,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/models/compile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/ops/psp/webhook` · permission `payments.manage`
+    pub async fn post_merchant_commerce_ops_psp_webhook(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/ops/psp/webhook",
                 &[],
                 options,
             )
@@ -428,6 +660,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/store-api/commerce/eis/execute",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/ops/psp/webhook`
+    pub async fn post_store_commerce_ops_psp_webhook(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/ops/psp/webhook",
                 &[],
                 options,
             )

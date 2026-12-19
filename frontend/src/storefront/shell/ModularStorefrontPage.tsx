@@ -9,6 +9,7 @@ import {
   usageMeter,
 } from "../../kit/storefront";
 import { Button, Notice } from "../../kit/ui";
+import { TrustedHostShell } from "../../shared/glass";
 import { shopApi, type Cart } from "../../shared/api/shop-api";
 import { useStorefront } from "./StorefrontContext";
 
@@ -62,7 +63,9 @@ export default function ModularStorefrontPage({
   const [models, setModels] = useState<ModelSummary[]>(
     FALLBACK_PROFILES.map((id) => ({ id, title: id, source: "builtin" })),
   );
-  const [profile, setProfile] = useState(initialProfile || "combined-messdienst");
+  const [profile, setProfile] = useState(
+    initialProfile || "combined-messdienst",
+  );
   const [selectedSlot, setSelectedSlot] = useState<string>("slot-0900");
   const [resourceKey, setResourceKey] = useState<string>("nordmess-montage");
   const [reservedAllocationId, setReservedAllocationId] = useState<string>("");
@@ -108,9 +111,12 @@ export default function ModularStorefrontPage({
   }, [shopTenant, loadCapacity]);
 
   useEffect(() => {
-    fetch(`/store-api/commerce/entitlements/${encodeURIComponent(cart?.id || "nordmess-holder")}`, {
-      headers: { "x-tenant": shopTenant },
-    })
+    fetch(
+      `/store-api/commerce/entitlements/${encodeURIComponent(cart?.id || "nordmess-holder")}`,
+      {
+        headers: { "x-tenant": shopTenant },
+      },
+    )
       .then((res) => (res.ok ? res.json() : { entitlements: [] }))
       .then((data: { entitlements?: EntitlementRow[] }) =>
         setEntitlements(data.entitlements ?? []),
@@ -120,7 +126,10 @@ export default function ModularStorefrontPage({
 
   const slotRemaining = (startsAt: number, endsAt: number) => {
     const used = allocations
-      .filter((a) => a.state !== "released" && a.startsAt < endsAt && a.endsAt > startsAt)
+      .filter(
+        (a) =>
+          a.state !== "released" && a.startsAt < endsAt && a.endsAt > startsAt,
+      )
       .reduce((acc, a) => acc + a.quantity, 0);
     return Math.max(0, poolTotal - used);
   };
@@ -157,7 +166,9 @@ export default function ModularStorefrontPage({
       const alloc = (await res.json()) as { id: string };
       setSelectedSlot(slot.id);
       setReservedAllocationId(alloc.id);
-      setStatusNote(t("slotReservedStatus", { slot: slot.label, id: alloc.id }));
+      setStatusNote(
+        t("slotReservedStatus", { slot: slot.label, id: alloc.id }),
+      );
       await loadCapacity();
     } catch {
       setStatusNote(t("slotReserveFailed", { slot: slot.label }));
@@ -175,7 +186,8 @@ export default function ModularStorefrontPage({
         (await shopApi<Cart>("/store-api/checkout/cart", {
           session: localStorage.getItem("rac-session") || "storefront",
         }));
-      const includeRental = profile === "rental" || profile === "combined-messdienst";
+      const includeRental =
+        profile === "rental" || profile === "combined-messdienst";
       const items = [
         {
           referencedId: primaryProduct.id,
@@ -196,7 +208,12 @@ export default function ModularStorefrontPage({
             },
             charge: { kind: "once" },
             ...(includeRental
-              ? { term: { startEpochSecs: activeSlot.startsAt, endEpochSecs: activeSlot.endsAt } }
+              ? {
+                  term: {
+                    startEpochSecs: activeSlot.startsAt,
+                    endEpochSecs: activeSlot.endsAt,
+                  },
+                }
               : {}),
           },
         },
@@ -211,12 +228,17 @@ export default function ModularStorefrontPage({
               tenant: shopTenant,
               source: "inventory",
               resourceType: "window",
-              id: reservedAllocationId ? `alloc:${reservedAllocationId}` : resourceKey,
+              id: reservedAllocationId
+                ? `alloc:${reservedAllocationId}`
+                : resourceKey,
               version: "1",
             },
             commitment: { kind: "reserve_window" },
             charge: { kind: "once" },
-            term: { startEpochSecs: activeSlot.startsAt, endEpochSecs: activeSlot.endsAt },
+            term: {
+              startEpochSecs: activeSlot.startsAt,
+              endEpochSecs: activeSlot.endsAt,
+            },
           },
         },
         {
@@ -377,12 +399,39 @@ export default function ModularStorefrontPage({
             await reserveWindow(selectedSlot);
             return;
           }
-          if (action.operation === "checkout.complete" || action.operation === "cart.offer") {
+          if (
+            action.operation === "checkout.complete" ||
+            action.operation === "cart.offer"
+          ) {
             await addHybridBundleToCart();
             return;
           }
-          setStatusNote(t("actionExecutedStatus", { op: action.operation, state: "ready" }));
+          setStatusNote(
+            t("actionExecutedStatus", { op: action.operation, state: "ready" }),
+          );
         }}
+      />
+
+      <TrustedHostShell
+        request={async (path, body, method) => {
+          const res = await fetch(path, {
+            method: method ?? (body === undefined ? "GET" : "POST"),
+            headers: {
+              "Content-Type": "application/json",
+              "x-tenant": shopTenant,
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          });
+          if (!res.ok) throw new Error(await res.text());
+          return res.json();
+        }}
+        tenant={shopTenant}
+        mode="storefront"
+        surface={
+          new URLSearchParams(location.search).get("glassSurface") === "embed"
+            ? "embed"
+            : "storefront"
+        }
       />
     </main>
   );

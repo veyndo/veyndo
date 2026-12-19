@@ -206,6 +206,18 @@ export const routeSources = {
   "POST /api/merchant/commerce/entitlements/cycle": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/entitlements/transition":
     "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/glass/active": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/glass/artifacts": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/glass/artifacts/{digest}": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk":
+    "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/handover/export": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/handover/import": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/promote": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/rollback": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/runs": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/glass/runs/{id}": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/runs/{id}/resume": "src/glass_ops.rs",
   "POST /api/merchant/commerce/handover/export": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/handover/import": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/metering/rate": "src/modular_commerce.rs",
@@ -213,6 +225,9 @@ export const routeSources = {
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":
     "src/routes.rs",
   "POST /api/merchant/commerce/models/compile": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/ops/psp/webhook": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/ops/replica-read": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
@@ -535,7 +550,11 @@ export const routeSources = {
   "GET /store-api/commerce/eis/action-space": "src/modular_commerce.rs",
   "POST /store-api/commerce/eis/execute": "src/modular_commerce.rs",
   "GET /store-api/commerce/entitlements/{holder}": "src/modular_commerce.rs",
+  "GET /store-api/commerce/glass/active": "src/glass_ops.rs",
+  "GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}":
+    "src/glass_ops.rs",
   "GET /store-api/commerce/models": "src/modular_commerce.rs",
+  "POST /store-api/commerce/ops/psp/webhook": "src/glass_ops.rs",
   "GET /store-api/commerce/tasks/{profile}": "src/modular_commerce.rs",
   "GET /store-api/company": "src/operations/routes.rs",
   "GET /store-api/company-logo/{id}": "src/operations/routes.rs",

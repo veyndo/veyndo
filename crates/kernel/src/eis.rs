@@ -438,6 +438,31 @@ fn evaluate_mandate_permission(mandates: &[Mandate], verb: &str, requires_approv
     (true, None)
 }
 
+fn default_valuation_input(offer: Option<&OfferVersion>) -> Value {
+    let selection = offer.map(|o| o.id.as_str()).unwrap_or("default-offer");
+    let unit_minor = offer
+        .and_then(|o| {
+            o.parameters
+                .get("priceMinor")
+                .or_else(|| o.parameters.get("unitMinor"))
+                .or_else(|| o.parameters.get("basePriceMinor"))
+                .and_then(Value::as_i64)
+        })
+        .filter(|v| *v > 0)
+        .unwrap_or(2500);
+    let currency = offer
+        .and_then(|o| o.parameters.get("currency").and_then(Value::as_str))
+        .unwrap_or("EUR");
+    json!({
+        "selectionKey": selection,
+        "unitMinor": unit_minor,
+        "quantity": 1,
+        "usageUnits": 0,
+        "taxBps": 1900,
+        "currency": currency,
+    })
+}
+
 /// Pure deterministic computation of HATEOAS ActionSpace & MCP tool descriptors from live Ring-0 state + Registry.
 #[allow(clippy::too_many_arguments)]
 pub fn compute_action_space(
@@ -594,6 +619,7 @@ pub fn compute_action_space(
                 "offerId": offer.id,
                 "offerVersion": offer.offer_version,
                 "valuationPortId": default_port,
+                "valuationInput": default_valuation_input(Some(offer)),
             }),
             expected_receipt_fields: receipt_fields_vec(),
         });
@@ -643,6 +669,7 @@ pub fn compute_action_space(
                 "offerId": offers.first().map(|o| o.id.clone()).unwrap_or_default(),
                 "offerVersion": offers.first().map(|o| o.offer_version).unwrap_or(1),
                 "valuationPortId": ev.id,
+                "valuationInput": default_valuation_input(offers.first()),
             }),
             expected_receipt_fields: receipt_fields_vec(),
         });
@@ -1560,10 +1587,24 @@ pub async fn execute_eis_verb(
             for a in &accounts {
                 affected_ids.push(a.id.clone());
             }
-            let net_by_unit: BTreeMap<String, i64> = accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
-                *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
+            let net_by_unit: BTreeMap<String, i64> = if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
+                let mut acc = BTreeMap::new();
+                for tx in &txs {
+                    for e in &tx.entries {
+                        let signed = match e.side {
+                            crate::ledger::EntrySide::Debit => e.amount_minor,
+                            crate::ledger::EntrySide::Credit => -e.amount_minor,
+                        };
+                        *acc.entry(e.unit.clone()).or_insert(0) += signed;
+                    }
+                }
                 acc
-            });
+            } else {
+                accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
+                    *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
+                    acc
+                })
+            };
             result_json = json!({
                 "accounts": accounts,
                 "transactions": txs,

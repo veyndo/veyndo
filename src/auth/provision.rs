@@ -29,14 +29,15 @@ pub(super) async fn provision(
     shop_name: &str,
     demo_password: String,
 ) -> Result<Sandbox> {
+    let seed_demo = env::var("SEED_DEMO").as_deref() != Ok("false");
     provision_shop(
         tx,
         user,
         slug,
         shop_name,
         demo_password,
-        true,
-        env::var("SEED_DEMO").as_deref() != Ok("false"),
+        seed_demo,
+        seed_demo,
     )
     .await
 }

@@ -28,7 +28,7 @@ from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from schema_baseline import REFERENCE, normalize_schema  # noqa: E402
+from schema_baseline import REFERENCE, _pg_dump_cmd, _psql_cmd, normalize_schema  # noqa: E402
 from testing.runtime import ROOT, artifact_path, stop  # noqa: E402
 
 FOLDERS = ['components/*/migrations', 'extensions/services/connectors/migrations']
@@ -136,7 +136,7 @@ class Server:
 
 
 def psql(container, user, database, statement):
-    return subprocess.run(['docker', 'exec', '-i', container, 'psql', '-U', user, '-d', database, '-XAtq', '-v', 'ON_ERROR_STOP=1'],
+    return subprocess.run(_psql_cmd(container, user, database, '-XAtq', '-v', 'ON_ERROR_STOP=1'),
                           input=statement, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -198,7 +198,7 @@ def settled(container, user, database, tenant, timeout=60):
 
 
 def schema_only(container, user, database, release_roles):
-    dump = subprocess.run(['docker', 'exec', container, 'pg_dump', '-U', user, '-d', database, '--no-owner', '--schema-only'],
+    dump = subprocess.run(_pg_dump_cmd(container, user, database, '--no-owner', '--schema-only'),
                           capture_output=True, text=True, check=True).stdout
     # Setup grants the current tables to this run's own runtime group and connector login (as in
     # schema_baseline); the fresh-install reference leaves those provisioning grants out, so this does too.

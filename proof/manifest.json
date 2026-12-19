@@ -6260,6 +6260,11 @@
       "sha256": "dcb374090b8c1cca19c7aecca29e570228a78b17203c0f64e2348b7eaa742d00",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/studio/src/store/glass.rs": {
+      "status": "unproved",
+      "sha256": "ef2e6f2b6af0e72e1363974113c9a38c2dcb84bb4421738643a06a421b7e113c",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+    },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
       "sha256": "967e56ba59f4c4a290b6e78c6a8628a711cfed2261b9fd68fbbeff7725b82015",
@@ -6367,8 +6372,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "6b64197cc6a7ac364f93d1567765c7e208f929de9914100df766d44901092e33",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "dfd2e1faa81771873bf44904703e4fe762387d16b14131681775e547a83e6aa4",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -6610,10 +6615,15 @@
       "sha256": "9a506b6f4d83da2b4888ad5423ef230ccbda898ccf83e3579d62c73e88d4d3b9",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "crates/host/src/glass.rs": {
+      "status": "unproved",
+      "sha256": "694dd0ee816b81bba87e0df2ef267bb9eee29a420dfa6b26329c030926afb031",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+    },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "a4709bb9596afe0c9b87711139e766d8ecfbcfc6d1a6db610a465d55660d3569",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "7118b78efcabf448306f27683d5b3d4b4b97af6057948711c754a052bfad471f",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6707,8 +6717,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "913c685cd808d624ecd94606d0019f5bc29b93d9d650c6cb3be7eb3a4ebb0faa",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "4c60caf7444eb6113b55804519f86580414b179ee852874e5b5393543ac1d45f",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6717,8 +6727,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "143908a33bd000ef388ca5a1054a40b4bb76c181986cc776f307969d0a9d8090",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "0e9b210a551eefc8d3d9843311828207e39cac63f52ccefc12a247e01d593a40",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -6737,8 +6747,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "2898a3bbf8ea722d0a10c9284d38ea18baf68a55554b55b1d606bde9fe696a5d",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "46f22145e7af93fb26b67c4b979856ec17d08f5440d85cd3fa6912ebbf3a8510",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -9282,8 +9292,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "c135a6855ed02e55961992361b833f4012d43fc2d420dfb53d626c53b78ba467",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "33500e5f36730dbfc25380cf3cbf768fdcb0299e5a8d2d2ff58eec4acffa6172",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -9297,8 +9307,8 @@
     },
     "src/auth/provision.rs": {
       "status": "unproved",
-      "sha256": "c1fc5d5cf31b118c4203217321151abc057d37d5a07edce4d8b5f6097ffe003e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "5411083a423bfe0ffb521995912dbdfd9fa1c5b1e653a3383a2fb92b754dee15",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/auth/recovery_entry.rs": {
       "status": "unproved",
@@ -9965,6 +9975,11 @@
       "sha256": "e9d844dd21db3f6fd1394488e1992462c731d7a551c913b217d4ec2a1fe552d8",
       "review": "F18: server state composed of component-owned state"
     },
+    "src/glass_ops.rs": {
+      "status": "unproved",
+      "sha256": "6c57cef6e97ab80d63bfd9a4f5df92d35344e6b6da1cc170ee52aabd31524db6",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+    },
     "src/graphql/document.rs": {
       "status": "unproved",
       "sha256": "f4c2199cf383a63cd1a2764bf61190c7f05b32ec78f535e63174ab5322d4bd06",
@@ -10047,8 +10062,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "a140e77115740bd357dda8f76b48d0bc15478a6ad0e2a58b74c25a5a3d02ae30",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "c1278b2c44a1a841e02f9dbcc8aca08742f179a0bde33f76ac1160f70616d685",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10202,8 +10217,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "7a936b525d8a95123f33a1b55a728d474622cbc3fa6e8793daed39bfee778f07",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "491950e2d2d94aea44382d53a5b58038af5a309aaa9412ac8f9332e0ce5f0fe3",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10217,8 +10232,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "145121325adc901fe0e76226afea2e6ee879f6e899130d1356fa791fdc74d65c",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "c21f260df03c40b2648594429f61da3117fcd7a07a52fddd2643e2ee0a65ad1d",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11270,9 +11285,13 @@
       "sha256": "74c48f2de830f324f9e426218c9f145b30a00c6deb1bd3bb6696b8bc4830803f",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/studio/migrations/0021-glass-artifacts.sql": {
+      "sha256": "b45009e5ce207052d7743bb43a6ac5c5a9c36ce3bd0918e9dddf654a9dd8ebdb",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+    },
     "components.json": {
-      "sha256": "ffb69519063963ecc11a9fd0dba8575b72055a87698fab07dddc00d05ddb4764",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "6c74ca5d375a0d8d79f58a6da81abc3a8cb021bf9e4733e02e9a70e4e8dff51c",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11423,8 +11442,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "28bd3b3d173c29155548dcdb7fa2f6ebaa96cc6f990372392cb599f3fee73a41",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "9b3357b9583593d75faf35d067be70e2b1f21c99851f5bc0f795990a5f380780",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11643,8 +11662,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "9d3a0c2bd18fb3ab4caf3e4e0213c9184d3336b37d77960944e980fe1845f3f3",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "1b6be390f4f00be10a47790e4ebc014299f94dc58b6d903dea390937a751f7ff",
+      "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

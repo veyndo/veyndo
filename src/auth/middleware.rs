@@ -40,6 +40,7 @@ fn asset_scope(request: &Request, h: &mut RequestContext, path: &str) -> Result<
     // Public image subrequests cannot carry frontend custom headers. Resolve only the scoped asset URL
     // before sandbox/session admission; private shops still require the same merchant credential.
     if (path.starts_with("/store-api/assets/")
+        || path.starts_with("/store-api/commerce/glass/frame/")
         || path.starts_with("/api/merchant/assets/")
         || path.starts_with("/store-api/company-logo/")
         || path.starts_with("/store-api/site-media/")

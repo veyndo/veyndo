@@ -3,6 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import {
+  ControlledWorkspaceRenderer,
+  TrustedHostShell,
+} from "../../../../../frontend/src/shared/glass";
+import {
   useModularText,
   type ChannelOptionId,
   type ProfileOptionId,
@@ -142,6 +146,7 @@ const DEFAULT_CUSTOM_MODEL = JSON.stringify(
 
 export default function ModularCommerceManager({
   request,
+  headers,
 }: {
   request: RequestFn;
   headers?: Record<string, string>;
@@ -962,6 +967,17 @@ export default function ModularCommerceManager({
           </ul>
         </section>
       )}
+
+      <ControlledWorkspaceRenderer
+        request={(path, body, method) => request(path as never, body, method)}
+      />
+
+      <TrustedHostShell
+        request={(path, body, method) => request(path as never, body, method)}
+        tenant={headers?.["x-tenant"] ?? ""}
+        surface="admin"
+        mode="merchant"
+      />
     </div>
   );
 }

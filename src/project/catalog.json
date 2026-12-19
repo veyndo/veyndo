@@ -1225,7 +1225,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "5b9a2c974befd4e3cf2daa328c4023c4e1f7546008f49c9b9241a61662851c27",
+    "sourceHash": "26c291e404ff9913c230541151c5658b3f6d88867d255ed68f2ec68b550244a8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1496,7 +1496,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "0a7c2d326cebe2f5e1ce64fe38fbfc3142951f130c1ca3a6fe5d3082b1a35ceb",
+    "contractHash": "efc8b19be1976d0cf59a4ee1095fc24c53064e36805c9815714a51d62732addf",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1704,9 +1704,23 @@
       "POST /api/merchant/commerce/eis/setup",
       "GET /api/merchant/commerce/eis/verbs",
       "POST /api/merchant/commerce/eis/verbs/{verb}",
+      "GET /api/merchant/commerce/glass/active",
+      "GET /api/merchant/commerce/glass/artifacts",
+      "GET /api/merchant/commerce/glass/artifacts/{digest}",
+      "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+      "POST /api/merchant/commerce/glass/handover/export",
+      "POST /api/merchant/commerce/glass/handover/import",
+      "POST /api/merchant/commerce/glass/promote",
+      "POST /api/merchant/commerce/glass/rollback",
+      "POST /api/merchant/commerce/glass/runs",
+      "GET /api/merchant/commerce/glass/runs/{id}",
+      "POST /api/merchant/commerce/glass/runs/{id}/resume",
       "POST /api/merchant/commerce/handover/export",
       "POST /api/merchant/commerce/handover/import",
       "POST /api/merchant/commerce/models/compile",
+      "POST /api/merchant/commerce/ops/psp/webhook",
+      "GET /api/merchant/commerce/ops/replica-read",
+      "GET /api/merchant/commerce/ops/traces/{traceId}",
       "GET /api/merchant/commerce/release/status",
       "POST /api/merchant/commerce/release/verify",
       "GET /api/merchant/commerce/tasks/{profile}/{channel}",
@@ -1726,10 +1740,13 @@
       "GET /store-api/commerce/eis/action-space",
       "POST /store-api/commerce/eis/execute",
       "GET /store-api/commerce/entitlements/{holder}",
+      "GET /store-api/commerce/glass/active",
+      "GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}",
       "GET /store-api/commerce/models",
+      "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "c53b700d72cdbbccc15329012d35af684b9f180a4bea5076b726a5260caf35d9",
+    "sourceHash": "1bbe644936b5a8e272db8dd4c3971d509b23a1fde2e762dac43cb9f315b00202",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3090,7 +3107,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "db4eab0d2851573961f15ab9ee98d943a0d1b4c51ac27bc8694cf8668e1e3090",
+    "sourceHash": "501bd7ebec08d6a27f74f52b6ea6adc1728fab6c7456b29b2dacc0510e3bc01a",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4031,7 +4048,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "3d87042a092db6f59d2e6546ad44083d1359aa9412133ae70242bb637d473a25",
+    "contractHash": "61a8f3be20f440645851d9241eadaf8acb43d434abf42e01f230781c7be2d55c",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4048,7 +4065,8 @@
       "components/studio/migrations/0001-baseline.sql",
       "components/studio/migrations/0007-compact-history.sql",
       "components/studio/migrations/0008-catalog-imports.sql",
-      "components/studio/migrations/0013-bulk-exports.sql"
+      "components/studio/migrations/0013-bulk-exports.sql",
+      "components/studio/migrations/0021-glass-artifacts.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -4262,7 +4280,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "de29510190091e42287e3384a1d78e7c532b28b39bd7ad52738fa6505766a0ce",
+    "sourceHash": "da8aa58256a83056013d9448b938e638f954dc5c2197878bb5b5acf9c17a2d43",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -4282,6 +4300,9 @@
       "catalog_import_rows",
       "catalog_imports",
       "entity_history",
+      "glass_build_runs",
+      "glass_deployments",
+      "glass_experience_artifacts",
       "shop_releases",
       "studio_workspace_versions",
       "studio_workspaces"

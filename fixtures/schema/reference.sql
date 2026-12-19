@@ -847,6 +847,36 @@ ALTER TABLE ONLY public.flow_steps
 ALTER TABLE ONLY public.flow_steps
     ADD CONSTRAINT flow_steps_pkey PRIMARY KEY (job, node);
 
+ALTER TABLE ONLY public.glass_build_runs
+    ADD CONSTRAINT glass_build_runs_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.glass_build_runs
+    ADD CONSTRAINT glass_build_runs_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_build_runs FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.glass_deployments
+    ADD CONSTRAINT glass_deployments_active_fkey FOREIGN KEY (tenant, active_digest) REFERENCES public.glass_experience_artifacts(tenant, digest) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.glass_deployments
+    ADD CONSTRAINT glass_deployments_pkey PRIMARY KEY (tenant, surface);
+
+ALTER TABLE ONLY public.glass_deployments
+    ADD CONSTRAINT glass_deployments_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_deployments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.glass_experience_artifacts
+    ADD CONSTRAINT glass_experience_artifacts_pkey PRIMARY KEY (tenant, digest);
+
+ALTER TABLE ONLY public.glass_experience_artifacts
+    ADD CONSTRAINT glass_experience_artifacts_run_fkey FOREIGN KEY (tenant, build_run_id) REFERENCES public.glass_build_runs(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_experience_artifacts
+    ADD CONSTRAINT glass_experience_artifacts_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_experience_artifacts FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.hosted_frontends
     ADD CONSTRAINT hosted_frontends_app_fk FOREIGN KEY (tenant, app_id) REFERENCES public.app_packages(tenant, id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
 
@@ -2382,6 +2412,12 @@ ALTER TABLE public.exposures ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.extensions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.flow_jobs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.glass_build_runs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.glass_deployments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.glass_experience_artifacts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.hosted_frontends ENABLE ROW LEVEL SECURITY;
 
@@ -4617,6 +4653,12 @@ CREATE POLICY authenticated_scope ON public.extensions AS RESTRICTIVE USING ((CO
 
 CREATE POLICY authenticated_scope ON public.flow_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.glass_build_runs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.glass_deployments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.glass_experience_artifacts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.hosted_frontends AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.integration_keys AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5042,6 +5084,12 @@ CREATE POLICY core_tenant_scope ON public.exposures USING (((current_setting('ra
 CREATE POLICY core_tenant_scope ON public.extensions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.flow_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.glass_build_runs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.glass_deployments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.glass_experience_artifacts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.hosted_frontends USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6568,6 +6616,61 @@ CREATE TABLE public.flow_steps (
     error text,
     started_at timestamp with time zone DEFAULT now() NOT NULL,
     finished_at timestamp with time zone
+);
+
+CREATE TABLE public.glass_build_runs (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    role text NOT NULL,
+    state text DEFAULT 'queued'::text NOT NULL,
+    step_cursor text DEFAULT 'planned'::text NOT NULL,
+    lease_owner text,
+    lease_until timestamp with time zone,
+    model_lock_id text NOT NULL,
+    model_lock_digest text NOT NULL,
+    project_lock_digest text NOT NULL,
+    contract_digest text NOT NULL,
+    direction_id text NOT NULL,
+    surface text NOT NULL,
+    sandbox_driver text DEFAULT 'e2b-compatible'::text NOT NULL,
+    checks jsonb DEFAULT '{}'::jsonb NOT NULL,
+    candidate_digest text,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT glass_build_runs_role_check CHECK ((role = ANY (ARRAY['builder'::text, 'operator'::text]))),
+    CONSTRAINT glass_build_runs_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'verified'::text, 'failed'::text, 'cancelled'::text]))),
+    CONSTRAINT glass_build_runs_surface_check CHECK ((surface = ANY (ARRAY['storefront'::text, 'admin'::text, 'embed'::text])))
+);
+
+CREATE TABLE public.glass_deployments (
+    tenant text NOT NULL,
+    surface text NOT NULL,
+    active_digest text NOT NULL,
+    previous_digest text,
+    promoted_by text NOT NULL,
+    promoted_at timestamp with time zone DEFAULT now() NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    CONSTRAINT glass_deployments_surface_check CHECK ((surface = ANY (ARRAY['storefront'::text, 'admin'::text, 'embed'::text])))
+);
+
+CREATE TABLE public.glass_experience_artifacts (
+    tenant text NOT NULL,
+    digest text NOT NULL,
+    build_run_id text NOT NULL,
+    project_lock_digest text NOT NULL,
+    model_lock_digest text NOT NULL,
+    contract_digest text NOT NULL,
+    sdk_version text NOT NULL,
+    surface text NOT NULL,
+    direction_id text NOT NULL,
+    locked_regions jsonb DEFAULT '{}'::jsonb NOT NULL,
+    source_files jsonb DEFAULT '{}'::jsonb NOT NULL,
+    sbom jsonb DEFAULT '{}'::jsonb NOT NULL,
+    audit_report jsonb DEFAULT '{}'::jsonb NOT NULL,
+    signature text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT glass_experience_artifacts_surface_check CHECK ((surface = ANY (ARRAY['storefront'::text, 'admin'::text, 'embed'::text])))
 );
 
 CREATE TABLE public.hosted_frontends (
@@ -8947,6 +9050,15 @@ COPY public.flow_jobs (id, tenant, flow, event_id, definition, state, lease_unti
 
 
 COPY public.flow_steps (job, node, state, result, error, started_at, finished_at) FROM stdin;
+
+
+COPY public.glass_build_runs (tenant, id, role, state, step_cursor, lease_owner, lease_until, model_lock_id, model_lock_digest, project_lock_digest, contract_digest, direction_id, surface, sandbox_driver, checks, candidate_digest, error, created_at, updated_at) FROM stdin;
+
+
+COPY public.glass_deployments (tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision) FROM stdin;
+
+
+COPY public.glass_experience_artifacts (tenant, digest, build_run_id, project_lock_digest, model_lock_digest, contract_digest, sdk_version, surface, direction_id, locked_regions, source_files, sbom, audit_report, signature, created_at) FROM stdin;
 
 
 COPY public.hosted_frontends (alias, tenant, channel, origin, created_at, experience_alias, revision, app_id) FROM stdin;

@@ -785,6 +785,28 @@ impl EisClient<'_> {
         };
         self.execute(dispatch, payload, opts).await
     }
+
+    pub async fn export_handover(&self) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/export",
+                &[],
+                RequestOptions::json(json!({})),
+            )
+            .await
+    }
+
+    pub async fn import_handover(&self, bundle: Value) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/import",
+                &[],
+                RequestOptions::json(bundle),
+            )
+            .await
+    }
 }
 '''
 

@@ -929,6 +929,9 @@
         "catalog_import_rows",
         "catalog_imports",
         "entity_history",
+        "glass_build_runs",
+        "glass_deployments",
+        "glass_experience_artifacts",
         "shop_releases",
         "studio_workspace_versions",
         "studio_workspaces"
@@ -1119,6 +1122,7 @@
         "src/extensions.rs",
         "src/feeds.rs",
         "src/foundation.rs",
+        "src/glass_ops.rs",
         "src/history",
         "src/legal",
         "src/lib.rs",

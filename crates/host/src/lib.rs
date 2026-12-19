@@ -7,6 +7,7 @@ pub mod composition;
 pub mod design_system;
 mod edit;
 pub mod extensions;
+pub mod glass;
 pub mod lifecycle;
 pub mod local;
 pub mod module;

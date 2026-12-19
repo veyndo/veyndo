@@ -23,6 +23,26 @@ pub enum EisCommand {
     Setup(SetupArgs),
 }
 
+#[derive(Subcommand, Debug)]
+pub enum HandoverCommand {
+    /// Export a signed, secret-free & PII-free portable handover archive
+    Export(HandoverExportArgs),
+    /// Import and promote a signed portable handover archive onto the target tenant
+    Import(HandoverImportArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct HandoverExportArgs {
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct HandoverImportArgs {
+    #[arg(long)]
+    file: PathBuf,
+}
+
 #[derive(Args, Debug)]
 pub struct ActionSpaceArgs {
     #[arg(long)]
@@ -166,6 +186,29 @@ pub async fn run_command(run: &Run, cmd: EisCommand) -> Outcome {
         EisCommand::Setup(args) => {
             let body = parse_json_arg(None, Some(&args.file))?;
             let res = eis.setup(body).await?;
+            output::json(&res);
+        }
+    }
+    Ok(())
+}
+
+pub async fn run_handover_command(run: &Run, cmd: HandoverCommand) -> Outcome {
+    let client = run.context.client()?;
+    let eis = client.eis();
+    match cmd {
+        HandoverCommand::Export(args) => {
+            let bundle = eis.export_handover().await?;
+            if let Some(out_path) = args.out {
+                let text = serde_json::to_string_pretty(&bundle)
+                    .map_err(|e| Failure::usage(format!("serialize handover failed: {e}")))?;
+                std::fs::write(&out_path, text)
+                    .map_err(|e| Failure::usage(format!("failed to write {}: {e}", out_path.display())))?;
+            }
+            output::json(&bundle);
+        }
+        HandoverCommand::Import(args) => {
+            let bundle = parse_json_arg(None, Some(&args.file))?;
+            let res = eis.import_handover(bundle).await?;
             output::json(&res);
         }
     }

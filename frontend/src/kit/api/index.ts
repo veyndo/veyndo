@@ -17,3 +17,16 @@ export type {
   OperationOutputs,
 } from "./generated/operations";
 export type { JsonValue } from "./generated/operations/value";
+export {
+  HEADLESS_SDK_VERSION,
+  EIS_VERBS,
+  formatMinorUnits,
+  createHeadlessEisBridge,
+} from "./headless";
+export type {
+  EisVerb,
+  HeadlessRequest,
+  HeadlessActionEntry,
+  HeadlessActionSpace,
+  HeadlessOperationReceipt,
+} from "./headless";

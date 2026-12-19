@@ -3505,6 +3505,171 @@ impl PgKernelStore {
             })
             .collect())
     }
+
+    /// Atom 6+7 (ex-P09): Deduplicated PSP webhook settlement / refund / dispute ingestion.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn apply_psp_webhook_event(
+        &self,
+        tenant: &str,
+        event_id: &str,
+        effect_id: Option<&str>,
+        agreement_id: Option<&str>,
+        event_type: &str,
+        external_ref: Option<&str>,
+        amount_minor: Option<i64>,
+        unit: Option<&str>,
+    ) -> Result<serde_json::Value, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let wh_idem = format!("psp:webhook:{event_id}");
+        let wh_id = format!("wh-{event_id}");
+        let wh_payload = serde_json::json!({
+            "eventId": event_id,
+            "eventType": event_type,
+            "effectId": effect_id,
+            "agreementId": agreement_id,
+            "externalRef": external_ref,
+            "amountMinor": amount_minor,
+            "unit": unit,
+        });
+        let inserted = sqlx::query_scalar!(
+            r#"
+            INSERT INTO public.kernel_outbox_effects (
+                tenant, id, agreement_id, obligation_id, adapter_id,
+                action, payload, idempotency_key, state, external_ref, attempts
+            )
+            VALUES ($1, $2, $3, NULL, 'effect.psp', $4, $5, $6, 'confirmed', $7, 1)
+            ON CONFLICT (tenant, idempotency_key) DO NOTHING
+            RETURNING id AS "id!"
+            "#,
+            tenant,
+            wh_id,
+            agreement_id,
+            event_type,
+            wh_payload,
+            wh_idem,
+            external_ref
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("insert psp webhook marker failed: {e}")))?;
+
+        if inserted.is_none() {
+            tx.commit()
+                .await
+                .map_err(|e| KernelError::internal(format!("commit dup psp webhook failed: {e}")))?;
+            return Ok(serde_json::json!({
+                "duplicate": true,
+                "applied": false,
+                "eventId": event_id,
+                "eventType": event_type,
+            }));
+        }
+
+        if let Some(eid) = effect_id {
+            let target_state = if event_type.contains("fail") { "failed" } else { "confirmed" };
+            sqlx::query!(
+                r#"
+                UPDATE public.kernel_outbox_effects
+                SET state = $3,
+                    external_ref = COALESCE($4, external_ref),
+                    updated_at = now()
+                WHERE tenant = $1 AND id = $2
+                "#,
+                tenant,
+                eid,
+                target_state,
+                external_ref
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("update psp outbox effect failed: {e}")))?;
+        }
+
+        let mut ledger_tx_id: Option<String> = None;
+        if let (Some(agr_id), Some(amt)) = (agreement_id, amount_minor)
+            && amt > 0
+            && (event_type == "payment.refunded"
+                || event_type == "charge.dispute.created"
+                || event_type == "payment.captured")
+        {
+            let cur_unit = unit.unwrap_or("EUR");
+            let rev_acct = format!("acct:rev:{agr_id}:{cur_unit}");
+            let ar_acct = format!("acct:ar:{agr_id}:{cur_unit}");
+            Self::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &LedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: rev_acct.clone(),
+                    agreement_id: Some(agr_id.to_string()),
+                    holder_ref: "counterparty".to_string(),
+                    account_kind: "revenue".to_string(),
+                    unit: cur_unit.to_string(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await?;
+            Self::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &LedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: ar_acct.clone(),
+                    agreement_id: Some(agr_id.to_string()),
+                    holder_ref: "counterparty".to_string(),
+                    account_kind: "receivable".to_string(),
+                    unit: cur_unit.to_string(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await?;
+
+            let is_reversal = event_type == "payment.refunded" || event_type == "charge.dispute.created";
+            let (debit_acct, credit_acct) = if is_reversal {
+                (rev_acct.clone(), ar_acct.clone())
+            } else {
+                (ar_acct.clone(), rev_acct.clone())
+            };
+            let ltx_id = format!("tx-psp-{event_id}");
+            let ltx = LedgerTransaction {
+                tenant: tenant.to_string(),
+                id: ltx_id.clone(),
+                agreement_id: Some(agr_id.to_string()),
+                idempotency_key: format!("ledger:psp:{event_id}"),
+                description: format!("PSP webhook event {event_type} ({event_id})"),
+                reversals_tx_id: None,
+                entries: vec![
+                    crate::ledger::LedgerEntry {
+                        id: format!("le-{event_id}-d"),
+                        account_id: debit_acct,
+                        unit: cur_unit.to_string(),
+                        side: crate::ledger::EntrySide::Debit,
+                        amount_minor: amt,
+                    },
+                    crate::ledger::LedgerEntry {
+                        id: format!("le-{event_id}-c"),
+                        account_id: credit_acct,
+                        unit: cur_unit.to_string(),
+                        side: crate::ledger::EntrySide::Credit,
+                        amount_minor: amt,
+                    },
+                ],
+            };
+            Self::post_ledger_in_conn(&mut *tx, &ltx).await?;
+            ledger_tx_id = Some(ltx_id);
+        }
+
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit psp webhook tx failed: {e}")))?;
+        Ok(serde_json::json!({
+            "duplicate": false,
+            "applied": true,
+            "eventId": event_id,
+            "eventType": event_type,
+            "ledgerTransactionId": ledger_tx_id,
+        }))
+    }
 }
 
 fn parse_allocation_state(raw: &str) -> Result<AllocationState, KernelError> {

@@ -283,4 +283,12 @@ export class EisClient {
     const dispatchName = entry.mcpToolName.startsWith("eis.port.") ? entry.mcpToolName : entry.verb;
     return this.execute(dispatchName, merged, opts);
   }
+
+  async exportHandover(): Promise<JsonValue> {
+    return this.transport.request("POST", "/api/merchant/commerce/glass/handover/export", { body: {} });
+  }
+
+  async importHandover(bundle: JsonValue): Promise<JsonValue> {
+    return this.transport.request("POST", "/api/merchant/commerce/glass/handover/import", { body: bundle });
+  }
 }

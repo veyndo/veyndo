@@ -92,6 +92,9 @@ enum Command {
     /// Ring-0 Economic Instruction Set (EIS v1) verbs, ActionSpace, and Wasm evaluator discovery
     #[command(subcommand)]
     Eis(eis::EisCommand),
+    /// Portable secret-free & PII-free handover bundle export and import across instances
+    #[command(subcommand)]
+    Handover(eis::HandoverCommand),
     /// Print the MCP endpoint and client configuration, or bridge MCP over stdio
     Mcp(agents::Mcp),
     /// Print a shell completion script
@@ -189,6 +192,7 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::Agent(command) => agents::agent(&run, command),
         Command::Model(command) => models::run_command(&run, command).await,
         Command::Eis(command) => eis::run_command(&run, command).await,
+        Command::Handover(command) => eis::run_handover_command(&run, command).await,
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,
         Command::Completions { .. } => Ok(()),
     }

@@ -38,6 +38,36 @@ class HostApi:
         """`GET /api/merchant/commerce/eis/verbs`. Permission `settings.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/eis/verbs", {}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_glass_active(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/active`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/active", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_glass_artifacts(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/artifacts`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_glass_artifacts_by_digest(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/artifacts/{digest}`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_glass_runs_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/runs/{id}`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_ops_replica_read(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/ops/replica-read`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/ops/replica-read", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_ops_traces_by_trace_id(self, trace_id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/ops/traces/{traceId}`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/ops/traces/{traceId}", {"traceId": trace_id}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_release_status(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/release/status`. Permission `settings.read`."""
@@ -93,6 +123,16 @@ class HostApi:
         """`GET /store-api/commerce/entitlements/{holder}`."""
         return self._transport.request("GET", "/store-api/commerce/entitlements/{holder}", {"holder": holder}, body=body, query=query, headers=headers)
 
+    def get_store_commerce_glass_active(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/glass/active`."""
+        return self._transport.request("GET", "/store-api/commerce/glass/active", {}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_glass_frame_by_tenant_by_surface_by_digest(self, tenant: str, surface: str, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}`."""
+        return self._transport.request("GET", "/store-api/commerce/glass/frame/{tenant}/{surface}/{digest}", {"tenant": tenant, "surface": surface, "digest": digest}, body=body, query=query, headers=headers)
+
     def get_store_commerce_models(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/models`."""
@@ -138,6 +178,41 @@ class HostApi:
         """`POST /api/merchant/commerce/eis/verbs/{verb}`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/eis/verbs/{verb}", {"verb": verb}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_glass_artifacts_by_digest_upgrade_sdk(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/handover/export`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/handover/export", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_handover_import(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/handover/import`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/handover/import", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_promote(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/promote`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/promote", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_rollback(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/rollback`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/rollback", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_runs(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/runs`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/runs", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_runs_by_id_resume(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/runs/{id}/resume`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/runs/{id}/resume", {"id": id}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/handover/export`. Permission `settings.read`."""
@@ -152,6 +227,11 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_ops_psp_webhook(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/ops/psp/webhook`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/ops/psp/webhook", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_release_verify(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -172,6 +252,11 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/commerce/eis/execute`."""
         return self._transport.request("POST", "/store-api/commerce/eis/execute", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_ops_psp_webhook(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/ops/psp/webhook`."""
+        return self._transport.request("POST", "/store-api/commerce/ops/psp/webhook", {}, body=body, query=query, headers=headers)
 
     def put_merchant_custom_fields_by_resource_by_id(self, resource: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

@@ -245,3 +245,9 @@ class EisClient:
             role=role,
             headers=headers,
         )
+
+    def export_handover(self, *, headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+        return self._transport.request("POST", "/api/merchant/commerce/glass/handover/export", {}, headers=headers)
+
+    def import_handover(self, bundle: Dict[str, Any], *, headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+        return self._transport.request("POST", "/api/merchant/commerce/glass/handover/import", bundle, headers=headers)

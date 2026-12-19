@@ -1313,7 +1313,7 @@ async fn evaluate_live_release(
             custom_models_stored,
             open_obligations,
             database_checked: true,
-            design_audits_passed: false,
+            design_audits_passed: crate::glass_ops::check_design_audits_passed(a, None).await,
             current_commit: crate::catalog_routes::build_commit().map(str::to_owned),
             postgres_version: Some(pg_version),
             strict_commit_match,
@@ -1571,7 +1571,7 @@ async fn resolve_checkout_model_lock(
     compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
 }
 
-fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
+pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
     match err.code.as_str() {
         "conflict" => conflict(&err.message),
         "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
@@ -1625,7 +1625,11 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
     }
 }
 
-fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {
+pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
+    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())))
+}
+
+pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {
     static REGISTRY: OnceLock<Arc<RwLock<KernelPortRegistry>>> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         let mut reg = KernelPortRegistry::new();
@@ -1637,12 +1641,13 @@ fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {
             "payout.webhook",
             "1.0.0",
         )));
-        let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
-            "effect.psp",
-            "1.0.0",
-        )));
+        crate::glass_ops::register_psp_effect_adapter(&mut reg);
         Arc::new(RwLock::new(reg))
     })
+}
+
+pub(crate) fn host_project_lock(registry: &Arc<RwLock<KernelPortRegistry>>) -> KernelProjectLock {
+    host_project_lock_from_registry(registry)
 }
 
 fn host_project_lock_from_registry(registry: &Arc<RwLock<KernelPortRegistry>>) -> KernelProjectLock {
@@ -1700,8 +1705,12 @@ fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
 fn resolve_eis_principal(h: &RequestContext, explicit: Option<&str>, fallback: &str) -> String {
     explicit
         .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .or_else(|| req_header(h, "x-principal-id").map(str::trim).filter(|s| !s.is_empty()))
+        .filter(|s| !s.is_empty() && *s != "@self")
+        .or_else(|| {
+            req_header(h, "x-principal-id")
+                .map(str::trim)
+                .filter(|s| !s.is_empty() && *s != "@self")
+        })
         .or_else(|| h.principal.user.as_deref().map(str::trim).filter(|s| !s.is_empty()))
         .unwrap_or(fallback)
         .to_string()
@@ -1897,11 +1906,20 @@ async fn eis_execute_core(
         crate::auth::permit(h, eis_verb_permission(canon))?;
     }
     let lock = host_project_lock_from_registry(registry);
+    let trace_tenant = tenant_id.clone();
     let scope = KernelRequestScope {
         tenant: tenant_id,
         principal_id,
         role,
     };
+    let trace_id = req_header(h, "x-trace-id")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let cur = veyndo_runtime::trace::current();
+            if cur.is_empty() { veyndo_runtime::trace::fresh() } else { cur }
+        });
     let receipt = execute_eis_verb(
         &store,
         registry,
@@ -1913,6 +1931,14 @@ async fn eis_execute_core(
     )
     .await
     .map_err(map_kernel_err)?;
+    crate::glass_ops::record_eis_trace(
+        &trace_id,
+        &trace_tenant,
+        verb,
+        receipt.external_status.as_deref(),
+        &receipt.affected_ids,
+        &receipt.events,
+    );
     serde_json::to_value(receipt).map_err(|e| bad(e.to_string()))
 }
 
@@ -3307,6 +3333,7 @@ pub(crate) fn router() -> Router<App> {
             "/store-api/commerce/eis/execute",
             post(storefront_eis_execute_http),
         )
+        .merge(crate::glass_ops::router())
 }
 
 #[cfg(test)]

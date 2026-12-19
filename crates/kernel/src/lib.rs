@@ -20,5 +20,8 @@ pub mod store;
 #[cfg(feature = "server")]
 pub mod server;
 
+#[cfg(feature = "async-runtime")]
+pub use async_trait;
+
 #[cfg(test)]
 mod contract_tests;
