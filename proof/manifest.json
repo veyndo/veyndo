@@ -6717,8 +6717,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "4c60caf7444eb6113b55804519f86580414b179ee852874e5b5393543ac1d45f",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "1206338e4e5c1628aa4dcf44c7454b6ba8d3a63443c2324d2ac0d1901078fac3",
+      "review": "Phase 4 Glass platform, portable handover, production hardening, and data-driven ActionSpace defaults"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",

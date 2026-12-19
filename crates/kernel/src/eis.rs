@@ -438,27 +438,68 @@ fn evaluate_mandate_permission(mandates: &[Mandate], verb: &str, requires_approv
     (true, None)
 }
 
-fn default_valuation_input(offer: Option<&OfferVersion>) -> Value {
+fn default_valuation_input(
+    offer: Option<&OfferVersion>,
+    model_locks: &[ModelLock],
+    mandates: &[Mandate],
+) -> Value {
     let selection = offer.map(|o| o.id.as_str()).unwrap_or("default-offer");
+    let model_lock = offer.and_then(|o| model_locks.iter().find(|m| m.id == o.model_lock_id));
+    let extract_minor = |params: &BTreeMap<String, Value>| -> Option<i64> {
+        params
+            .get("priceMinor")
+            .or_else(|| params.get("unitMinor"))
+            .or_else(|| params.get("basePriceMinor"))
+            .and_then(|v| {
+                v.as_i64()
+                    .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
+            })
+            .or_else(|| {
+                params
+                    .iter()
+                    .filter(|(k, _)| k.ends_with("Minor") && *k != "taxMinor")
+                    .find_map(|(_, v)| {
+                        v.as_i64()
+                            .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
+                    })
+            })
+            .filter(|v| *v > 0)
+    };
     let unit_minor = offer
-        .and_then(|o| {
-            o.parameters
-                .get("priceMinor")
-                .or_else(|| o.parameters.get("unitMinor"))
-                .or_else(|| o.parameters.get("basePriceMinor"))
-                .and_then(Value::as_i64)
-        })
-        .filter(|v| *v > 0)
+        .and_then(|o| extract_minor(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| extract_minor(&m.definition.parameters)))
         .unwrap_or(2500);
+    let extract_currency = |params: &BTreeMap<String, Value>| -> Option<String> {
+        params
+            .get("currency")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| {
+                params
+                    .values()
+                    .find_map(|v| v.get("currency").and_then(Value::as_str).map(str::to_string))
+            })
+    };
     let currency = offer
-        .and_then(|o| o.parameters.get("currency").and_then(Value::as_str))
-        .unwrap_or("EUR");
+        .and_then(|o| extract_currency(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| extract_currency(&m.definition.parameters)))
+        .or_else(|| {
+            mandates
+                .iter()
+                .find(|m| m.active)
+                .and_then(|m| m.budget_unit.clone())
+        })
+        .unwrap_or_else(|| "EUR".into());
+    let tax_bps = offer
+        .and_then(|o| o.parameters.get("taxBps").and_then(Value::as_i64))
+        .or_else(|| model_lock.and_then(|m| m.definition.parameters.get("taxBps").and_then(Value::as_i64)))
+        .unwrap_or(0);
     json!({
         "selectionKey": selection,
         "unitMinor": unit_minor,
         "quantity": 1,
         "usageUnits": 0,
-        "taxBps": 1900,
+        "taxBps": tax_bps,
         "currency": currency,
     })
 }
@@ -619,7 +660,7 @@ pub fn compute_action_space(
                 "offerId": offer.id,
                 "offerVersion": offer.offer_version,
                 "valuationPortId": default_port,
-                "valuationInput": default_valuation_input(Some(offer)),
+                "valuationInput": default_valuation_input(Some(offer), model_locks, mandates),
             }),
             expected_receipt_fields: receipt_fields_vec(),
         });
@@ -669,7 +710,7 @@ pub fn compute_action_space(
                 "offerId": offers.first().map(|o| o.id.clone()).unwrap_or_default(),
                 "offerVersion": offers.first().map(|o| o.offer_version).unwrap_or(1),
                 "valuationPortId": ev.id,
-                "valuationInput": default_valuation_input(offers.first()),
+                "valuationInput": default_valuation_input(offers.first(), model_locks, mandates),
             }),
             expected_receipt_fields: receipt_fields_vec(),
         });
