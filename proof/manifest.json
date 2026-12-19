@@ -6652,8 +6652,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "fe1f316010236f1f58b82f4ccc8338eee982eff3d3e9020c5d821851ff5f27d1",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "4bcf2d1540092955b5fb332d2a1d7f3ce086755d9af0a3174780dafed4a90ccf",
+      "review": "CLI release-check G4 Glass audit verification"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -9977,8 +9977,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "6c57cef6e97ab80d63bfd9a4f5df92d35344e6b6da1cc170ee52aabd31524db6",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "e867f7e09c297fb6a952e7b2f54b1ef362fa84d019e39d449c30bd5fbe18b0ba",
+      "review": "CLI release-check G4 Glass audit verification"
     },
     "src/graphql/document.rs": {
       "status": "unproved",

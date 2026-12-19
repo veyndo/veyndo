@@ -1304,11 +1304,11 @@ async fn ops_replica_read_http(
     ))
 }
 
-/// Returns true only when verified Glass design/accessibility audit artifacts exist or G4 evidence is recorded.
+/// Returns true only when verified Glass design/accessibility audit artifacts exist and pass invariants.
 pub(crate) async fn check_design_audits_passed(a: &App, tenant_id: Option<&str>) -> bool {
     let root = veyndo_host::operations::detect_workspace_root();
     if let Some(r) = root
-        && r.join("docs/evidence/architecture-v3/g4-glass.json").is_file()
+        && veyndo_host::operations::verified_glass_audit_file_present(&r)
     {
         return true;
     }

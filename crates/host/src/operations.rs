@@ -1019,7 +1019,47 @@ pub fn evaluate_release_status(inputs: ReleaseInputs) -> Check<serde_json::Value
     serde_json::to_value(report).map_err(|e| e.to_string())
 }
 
-/// CLI entrypoint for `--release-check` (accepts optional `--manifest PATH`, `--commit SHA`, `--pg-version VER`, `--strict`).
+/// Return true when verified Gate G4 Glass browser/accessibility audit evidence is present and valid.
+pub fn verified_glass_audit_file_present(root: &std::path::Path) -> bool {
+    let path = root.join("docs/evidence/architecture-v3/g4-glass.json");
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(doc) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    let pg_ok = doc
+        .get("pgCheck")
+        .and_then(|v| v.get("ledgerImbalancedRows"))
+        .and_then(|v| v.as_u64())
+        == Some(0);
+    let a4_ok = doc
+        .get("browserEvidence")
+        .and_then(|v| v.get("a4HostileAndIsolation"))
+        .and_then(|v| v.get("hostileVectorsRejected"))
+        .and_then(|v| v.as_u64())
+        .is_some_and(|n| n >= 3);
+    let axe_ok = ["adminControlledRenderer", "embedSurface"]
+        .into_iter()
+        .all(|k| {
+            doc.get("browserEvidence")
+                .and_then(|v| v.get(k))
+                .and_then(|v| v.get("axeViolations"))
+                .and_then(|v| v.as_u64())
+                == Some(0)
+        })
+        && ["fleet", "holdoutWasm"].into_iter().all(|k| {
+            doc.get("browserEvidence")
+                .and_then(|v| v.get("twoWorlds"))
+                .and_then(|v| v.get(k))
+                .and_then(|v| v.get("axeViolations"))
+                .and_then(|v| v.as_u64())
+                == Some(0)
+        });
+    pg_ok && a4_ok && axe_ok
+}
+
+/// CLI entrypoint for `--release-check` (accepts optional `--manifest PATH`, `--commit SHA`, `--pg-version VER`, `--strict`, `--design-audits`).
 pub fn run_with_args(args: Vec<String>) -> Check<String> {
     let mut inputs = ReleaseInputs::default();
     let mut iter = args.into_iter();
@@ -1041,8 +1081,16 @@ pub fn run_with_args(args: Vec<String>) -> Check<String> {
             "--strict" => {
                 inputs.strict_commit_match = true;
             }
+            "--design-audits" => {
+                inputs.design_audits_passed = true;
+            }
             other => return Err(format!("unknown --release-check option '{other}'")),
         }
+    }
+    if !inputs.design_audits_passed
+        && let Some(root) = detect_workspace_root()
+    {
+        inputs.design_audits_passed = verified_glass_audit_file_present(&root);
     }
     let report = evaluate_release_status_report(inputs)?;
     let blocked = report.status == ReleaseStatus::Blocked;
@@ -1267,6 +1315,27 @@ mod tests {
         });
         assert_eq!(ledger.status, ReleaseStatus::Unverified);
         assert_eq!(ledger.missing_gates, vec!["G0", "G1", "G2", "G3", "G4"]);
+        assert!(!verified_glass_audit_file_present(&dir));
+
+        std::fs::write(
+            dir.join("docs/evidence/architecture-v3/g4-glass.json"),
+            serde_json::json!({
+                "pgCheck": { "ledgerImbalancedRows": 0 },
+                "browserEvidence": {
+                    "a4HostileAndIsolation": { "hostileVectorsRejected": 3 },
+                    "adminControlledRenderer": { "axeViolations": 0 },
+                    "embedSurface": { "axeViolations": 0 },
+                    "twoWorlds": {
+                        "fleet": { "axeViolations": 0 },
+                        "holdoutWasm": { "axeViolations": 0 }
+                    }
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+        assert!(verified_glass_audit_file_present(&dir));
+
         let _ = std::fs::remove_dir_all(dir);
     }
 }
