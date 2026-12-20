@@ -68,8 +68,12 @@ pub(super) async fn once(a: &App) -> Result<()> {
     if !veyndo_core::store::outbox::retention::due() {
         return Ok(());
     }
-    veyndo_identity::store::attempts::retire(&a.core).await?;
-    crate::cognition::behavior::retire(a).await?;
+    if crate::project::process_includes("identity") {
+        veyndo_identity::store::attempts::retire(&a.core).await?;
+    }
+    if crate::project::process_includes("intelligence") {
+        crate::cognition::behavior::retire(a).await?;
+    }
     let config = crate::runtime_config::get();
     let mut guards: Vec<&dyn RetentionGuard> = Vec::new();
     if crate::project::process_includes("apps") {

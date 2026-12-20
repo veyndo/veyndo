@@ -3272,8 +3272,14 @@ END $$;
 
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public'
     AS $$
-BEGIN PERFORM seed_workspace_roles(NEW.id); RETURN NEW; END $$;
+BEGIN
+ IF to_regprocedure('public.seed_workspace_roles(text)') IS NOT NULL THEN
+  PERFORM public.seed_workspace_roles(NEW.id);
+ END IF;
+ RETURN NEW;
+END $$;
 
 CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
     LANGUAGE plpgsql
@@ -3957,8 +3963,16 @@ BEGIN
   EXECUTE format('GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I',r.relname,tenant_login);
  END LOOP;
  EXECUTE format('GRANT SELECT,UPDATE ON public.tenants TO %I',tenant_login);
- EXECUTE format('GRANT SELECT(id,name,email) ON public.merchant_users TO %I',tenant_login);
- EXECUTE format('GRANT SELECT ON public.membership_grants,public.languages,public.read_context_versions,public.commerce_migrations TO %I',tenant_login);
+ -- Identity and shop contribute independent, narrowly scoped grants. An expansion
+ -- refreshes these grants using this same function on the trusted setup connection.
+ IF to_regclass('public.merchant_users') IS NOT NULL THEN
+  EXECUTE format('GRANT SELECT(id,name,email) ON public.merchant_users TO %I',tenant_login);
+  EXECUTE format('GRANT SELECT ON public.membership_grants TO %I',tenant_login);
+ END IF;
+ IF to_regclass('public.languages') IS NOT NULL THEN
+  EXECUTE format('GRANT SELECT ON public.languages TO %I',tenant_login);
+ END IF;
+ EXECUTE format('GRANT SELECT ON public.read_context_versions,public.commerce_migrations TO %I',tenant_login);
  FOR r IN SELECT t.relname FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
   WHERE n.nspname='public' AND t.relkind='S' AND t.relname NOT LIKE 'connector_%' LOOP
   EXECUTE format('GRANT USAGE,SELECT ON public.%I TO %I',r.relname,tenant_login);
@@ -8414,7 +8428,8 @@ CREATE TABLE public.usage_period_ratings (
     overage_units bigint NOT NULL,
     overage_minor bigint NOT NULL,
     total_minor bigint NOT NULL,
-    rated_at timestamp with time zone DEFAULT now() NOT NULL
+    rated_at timestamp with time zone DEFAULT now() NOT NULL,
+    pricing_terms jsonb
 );
 
 CREATE TABLE public.user_invites (
@@ -9482,7 +9497,7 @@ COPY public.translation_jobs (tenant, id, source_locale, target_locale, choice, 
 COPY public.usage_measurements (tenant, subscription_id, external_event_id, source, meter_unit, quantity, period_key, recorded_at) FROM stdin;
 
 
-COPY public.usage_period_ratings (tenant, subscription_id, period_key, tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, rated_at) FROM stdin;
+COPY public.usage_period_ratings (tenant, subscription_id, period_key, tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, rated_at, pricing_terms) FROM stdin;
 
 
 COPY public.user_invites (id, digest, tenant, email, role, created_by, expires_at, redeemed_at) FROM stdin;

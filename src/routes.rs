@@ -121,7 +121,6 @@ fn workspace_routes() -> Router<App> {
             &[("POST", "settings.write")],
             post(veyndo_studio::http::outbox::retry),
         )
-        .route("/health", get(health))
         .route("/release/status", get(crate::modular_commerce::public_release_status_http))
         .secure_route(
             "/api/auth/register",
@@ -425,6 +424,8 @@ fn layered(a: App) -> Router {
             a.clone(),
             shop_domains::resolve,
         ))
+        // Process health has no shop or identity dependency, including on minimal builds.
+        .route("/health", get(health))
         .layer(performance::delivery::compression())
         .layer(axum::middleware::from_fn(security_headers::apply))
         .layer(axum::middleware::from_fn(brand_redirect::apply))

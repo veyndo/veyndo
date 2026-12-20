@@ -91,11 +91,19 @@ pub async fn reserve_window(
     .await?;
     let total = pool_cap.ok_or_else(|| bad("Unknown capacity resource pool"))?;
 
+    // Peak concurrent occupancy over [starts_at, ends_at), never summing disjoint bookings.
     let existing_overlap: i64 = sqlx::query_scalar!(
-        r#"SELECT COALESCE(SUM(quantity), 0)::bigint AS "used!"
+        r#"WITH active AS (
+           SELECT greatest(starts_at, $3::bigint) AS begins, ends_at, quantity
            FROM capacity_allocations
            WHERE tenant=$1 AND resource_key=$2 AND state <> 'released'
-             AND starts_at < $4 AND $3 < ends_at"#,
+             AND starts_at < $4 AND $3 < ends_at
+        ), changes AS (
+           SELECT begins AS point, quantity AS delta FROM active
+           UNION ALL SELECT ends_at, -quantity FROM active
+        ), usage AS (
+           SELECT sum(delta) OVER (ORDER BY point RANGE UNBOUNDED PRECEDING) AS used FROM changes
+        ) SELECT COALESCE(max(used), 0)::bigint AS "used!" FROM usage"#,
         tenant,
         resource_key,
         starts_at,

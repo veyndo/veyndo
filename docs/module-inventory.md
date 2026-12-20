@@ -1283,6 +1283,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0014-api-idempotency.sql](../components/core/migrations/0014-api-idempotency.sql) | API v1 idempotency keys (expand, R4). Every v1 POST carries an Idempotency-Key; for routes whose |
 | [components/core/migrations/0015-operations-telemetry.sql](../components/core/migrations/0015-operations-telemetry.sql) | Operations telemetry and expiring operator overrides (expand, R8a operator console). |
 | [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
+| [components/core/migrations/0023-conditional-scope-grants.sql](../components/core/migrations/0023-conditional-scope-grants.sql) | Preserve the signed authority and column grants when installing a subset of providers. |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -2099,6 +2100,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/examples/customer_contract.rs](../components/pricing/examples/customer_contract.rs) | Run contact normalization without a Core process, database, credentials or network. |
 | [components/pricing/migrations/0001-baseline.sql](../components/pricing/migrations/0001-baseline.sql) | Baseline schema of the pricing component (Money, price calculation, discounts, currencies, taxes and customer groups): its tables, sequences, functions, |
 | [components/pricing/migrations/0016-usage-metering.sql](../components/pricing/migrations/0016-usage-metering.sql) | Metered usage measurements and tariffed period ratings (C04, C05). |
+| [components/pricing/migrations/0022-immutable-ratings.sql](../components/pricing/migrations/0022-immutable-ratings.sql) | Capture the exact tariff used to close a period. Legacy rows remain sealed with unknown terms. |
 | [components/pricing/src/conversions.rs](../components/pricing/src/conversions.rs) | A rejected pricing input becomes a client error of the shared error contract. |
 | [components/pricing/src/domain/cart.rs](../components/pricing/src/domain/cart.rs) | Persisted cart data with explicit typed host contexts and no credential or storage authority. |
 | [components/pricing/src/domain/catalog.rs](../components/pricing/src/domain/catalog.rs) | Shared product snapshot and tier contracts, without database or transport authority. Prices and the tax |

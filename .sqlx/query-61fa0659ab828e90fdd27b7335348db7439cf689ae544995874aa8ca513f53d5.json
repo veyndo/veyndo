@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tariff_version,currency,total_units,pricing_terms,total_minor FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tariff_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "tariff_version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "total_units",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_units"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pricing_terms",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "pricing_terms"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "total_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "61fa0659ab828e90fdd27b7335348db7439cf689ae544995874aa8ca513f53d5"
+}

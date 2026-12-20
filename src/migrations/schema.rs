@@ -252,4 +252,12 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "studio/0021-glass-artifacts",
         include_str!("../../components/studio/migrations/0021-glass-artifacts.sql"),
     ),
+    (
+        "pricing/0022-immutable-ratings",
+        include_str!("../../components/pricing/migrations/0022-immutable-ratings.sql"),
+    ),
+    (
+        "core/0023-conditional-scope-grants",
+        include_str!("../../components/core/migrations/0023-conditional-scope-grants.sql"),
+    ),
 ];

@@ -40,34 +40,40 @@ impl CapacityPool {
 
     /// Available capacity during `window`, counting all active (non-released) overlapping bookings.
     pub fn available_for(&self, window: TermWindow) -> u64 {
-        let used: u64 = self
-            .allocations
-            .iter()
-            .filter(|a| {
-                a.state != AllocationState::Released
-                    && a.window.start_epoch_secs < window.end_epoch_secs
-                    && window.start_epoch_secs < a.window.end_epoch_secs
-            })
-            .map(|a| a.units)
-            .sum();
-        self.total_capacity.saturating_sub(used)
+        // [start, end) intervals release their units before another slot starts.
+        // Match the database sweep even if one request spans multiple disjoint bookings.
+        let mut changes = std::collections::BTreeMap::new();
+        for row in &self.allocations {
+            let from = row.window.start_epoch_secs.max(window.start_epoch_secs);
+            let until = row.window.end_epoch_secs.min(window.end_epoch_secs);
+            if row.state != AllocationState::Released && from < until {
+                *changes.entry(from).or_insert(0i128) += i128::from(row.units);
+                *changes.entry(until).or_insert(0i128) -= i128::from(row.units);
+            }
+        }
+        let (mut current, mut peak) = (0i128, 0i128);
+        for change in changes.into_values() {
+            current += change;
+            peak = peak.max(current);
+        }
+        self.total_capacity
+            .saturating_sub(u64::try_from(peak).unwrap_or(u64::MAX))
     }
 
-    pub fn reserve(
-        &mut self,
-        id: impl Into<String>,
-        window: TermWindow,
-        units: u64,
-    ) -> Result<()> {
+    pub fn reserve(&mut self, id: impl Into<String>, window: TermWindow, units: u64) -> Result<()> {
         window.validate().map_err(|e| bad(e.to_string()))?;
         if units == 0 {
             return Err(bad("Reservation units must be positive"));
+        }
+        let id = id.into();
+        if id.trim().is_empty() || self.allocations.iter().any(|a| a.id == id) {
+            return Err(conflict("Allocation requires a unique id"));
         }
         if units > self.available_for(window) {
             return Err(conflict("Insufficient capacity for requested time window"));
         }
         self.allocations.push(WindowAllocation {
-            id: id.into(),
+            id,
             window,
             units,
             state: AllocationState::Tentative,
@@ -83,8 +89,13 @@ impl CapacityPool {
             .ok_or_else(|| bad("Unknown allocation"))?;
         let ok = matches!(
             (alloc.state, target),
-            (AllocationState::Tentative, AllocationState::Committed | AllocationState::Released)
-                | (AllocationState::Committed, AllocationState::Consumed | AllocationState::Released)
+            (
+                AllocationState::Tentative,
+                AllocationState::Committed | AllocationState::Released
+            ) | (
+                AllocationState::Committed,
+                AllocationState::Consumed | AllocationState::Released
+            )
         );
         if !ok {
             return Err(conflict("Invalid allocation state transition"));
@@ -97,6 +108,21 @@ impl CapacityPool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disjoint_slots_count_once_for_a_longer_reservation() {
+        let mut pool = CapacityPool::new(2);
+        let range = |start, end| TermWindow {
+            start_epoch_secs: start,
+            end_epoch_secs: end,
+        };
+        pool.reserve("a", range(1, 2), 1).unwrap();
+        pool.reserve("b", range(2, 3), 1).unwrap();
+        assert_eq!(pool.available_for(range(1, 3)), 1);
+        assert!(pool.reserve("b", range(2, 3), 1).is_err());
+        pool.reserve("c", range(1, 3), 1).unwrap();
+        assert_eq!(pool.available_for(range(1, 3)), 0);
+    }
 
     #[test]
     fn overlapping_windows_prevent_double_booking_while_adjacent_slots_and_releases_succeed() {

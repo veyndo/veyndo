@@ -92,7 +92,7 @@ pub async fn update_order(
     host.captured(tx, &p.tenant, &mut o, state).await?;
     order_fields(&mut o);
     let cart = view::<LedgerOrder>(&o).cart.id;
-    let cart = cart.as_str().unwrap();
+    let cart = cart.as_str().ok_or(conflict("Payment order has no cart"))?;
     veyndo_orders::store::payment_ledger::save_order_document(&mut **tx, &p.tenant, &p.order, &o)
         .await?;
     host.mirror_cart_order(tx, &p.tenant, cart, &o).await?;

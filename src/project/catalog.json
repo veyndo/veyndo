@@ -970,7 +970,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "ad4e1e3d8fc3089397a52f4ec46ad308e868e35e58b22ee6308d1e1587d8a764",
+    "sourceHash": "82635d0963bf76610fc460727459400df55154f11b0bb244fb41c795626ac88c",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1209,7 +1209,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "4b9bef70c7ec11c00f66c8d4fba703d0f5b37d963e8c2af54f0916f932576afb",
+    "contractHash": "d1ae5ab976ed98178f36d40310744b10736ad96d2a88f9528b03b19a8c79d2fa",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1220,7 +1220,8 @@
       "components/core/migrations/0013-custom-types.sql",
       "components/core/migrations/0014-api-idempotency.sql",
       "components/core/migrations/0015-operations-telemetry.sql",
-      "components/core/migrations/0020-kernel-atoms.sql"
+      "components/core/migrations/0020-kernel-atoms.sql",
+      "components/core/migrations/0023-conditional-scope-grants.sql"
     ],
     "operations": {},
     "ports": [],
@@ -1746,7 +1747,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "e8455f133ba4a60034a0b285534897f58e26118f3918323f3439b68622efb591",
+    "sourceHash": "6fbabc7a2fa74799b9404c6254182ec35a9c5abe7d74cee0c4bba21de4cc6125",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2642,7 +2643,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "4f95678fe54ac9e618a12d5712fc9166c54312d23cb0924a20a23450faabe449",
+    "sourceHash": "8ff57291868d5cdaa1cf2284b685dc8160fc34e51b5cbaa50df453ade6c27fef",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3340,7 +3341,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "1dc96515822dfae58cc532f67ee2ef13f7cbb247493038bfc0a187aaf244e04c",
+    "sourceHash": "a1cd7fa46d3baa065f3610670f4aee99c7e9ce50a06f3ca3ed93da212fa3b301",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3624,12 +3625,13 @@
       "core": "required",
       "identity": "optional"
     },
-    "contractHash": "9323fc8608876c17c35d8080a65a327f650ca08464f0911bf51424e9f30cca0a",
+    "contractHash": "368bcf3370f00290e2d6b7aeba79b4d0a53ec3f23797a1cf100f3e79e42f04c6",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
       "components/pricing/migrations/0001-baseline.sql",
-      "components/pricing/migrations/0016-usage-metering.sql"
+      "components/pricing/migrations/0016-usage-metering.sql",
+      "components/pricing/migrations/0022-immutable-ratings.sql"
     ],
     "operations": {
       "commerce.metering.rate": {
@@ -3729,7 +3731,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "f779309d815ddc7288af2cc3f384b1c2883c8387611f715a3e3562a2ba042203",
+    "sourceHash": "9b80aae476e5390f6eba3657fa1e18305f09ef587b9087f535b2dd88f02ae07d",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3807,7 +3809,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "c6e069c9c9bed97ef90c9fe51f641c95137332f9d0c3fda07397c476232a08c5",
+    "sourceHash": "30355d16110fe8365fedda50a9eadaa73e527bba40e6c79d4b1752faf00c7625",
     "studio": [],
     "surfaces": [],
     "tables": [],

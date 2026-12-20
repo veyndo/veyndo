@@ -227,7 +227,7 @@ pub async fn apply_sales(
                SELECT * FROM unnest($1::text[],$2::text[],$3::bigint[]) AS s(tenant,product_id,units)
            ), counted AS (
                INSERT INTO storefront_listing_sales AS x(tenant,product_id,units)
-               SELECT tenant,product_id,units FROM sums
+               SELECT tenant,product_id,units FROM sums ORDER BY 1, 2
                ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units
                RETURNING x.tenant,x.product_id,x.units
            )

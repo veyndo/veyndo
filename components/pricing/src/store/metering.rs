@@ -2,7 +2,7 @@
 use crate::domain::metering::{RatedPeriod, UsageTariff};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad};
+use veyndo_core::{Result, bad, conflict};
 
 /// Result of recording a metered usage event with DB-enforced idempotency.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -26,6 +26,19 @@ pub struct StoredPeriodRating {
     pub rated: RatedPeriod,
 }
 
+/// Serialize ingestion with close, including when there are no measurements to lock yet.
+/// The subscription boundary also serializes retries that try to move an event to a new period.
+async fn lock_meter(tx: &mut PgConnection, tenant: &str, subscription: &str) -> Result<()> {
+    let key = serde_json::json!([tenant, subscription]).to_string();
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 7734))",
+        key
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Insert a verified usage reading once per `(tenant, subscription_id, external_event_id)`.
 #[allow(clippy::too_many_arguments)]
 pub async fn record_measurement(
@@ -46,6 +59,33 @@ pub async fn record_measurement(
         || quantity < 0
     {
         return Err(bad("Invalid metered usage measurement"));
+    }
+
+    lock_meter(tx, tenant, subscription_id).await?;
+    let prior=sqlx::query!(
+        "SELECT source, meter_unit, quantity, period_key FROM usage_measurements WHERE tenant=$1 AND subscription_id=$2 AND external_event_id=$3",
+        tenant,subscription_id,external_event_id
+    ).fetch_optional(&mut *tx).await?;
+    if let Some(row) = prior {
+        if row.source != source
+            || row.meter_unit != meter_unit
+            || row.quantity != quantity
+            || row.period_key != period_key
+        {
+            return Err(conflict(
+                "Usage event already recorded with different facts",
+            ));
+        }
+    } else {
+        let blocked=sqlx::query_scalar!(
+            r#"SELECT (EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3)
+                OR EXISTS(SELECT 1 FROM usage_measurements WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3
+                    AND (source<>$4 OR meter_unit<>$5))) AS "blocked!""#,
+            tenant,subscription_id,period_key,source,meter_unit
+        ).fetch_one(&mut *tx).await?;
+        if blocked {
+            return Err(conflict("Meter period is closed or source and unit differ"));
+        }
     }
 
     let inserted = sqlx::query!(
@@ -98,6 +138,13 @@ pub async fn rate_period(
     if meter_unit.trim().is_empty() || tariff_version.trim().is_empty() || currency.len() != 3 {
         return Err(bad("Invalid tariff metadata"));
     }
+    if subscription_id.trim().is_empty()
+        || period_key.trim().is_empty()
+        || !currency.bytes().all(|c| c.is_ascii_uppercase())
+    {
+        return Err(bad("Invalid billing period or currency"));
+    }
+    lock_meter(tx, tenant, subscription_id).await?;
     let mismatched_unit: bool = sqlx::query_scalar!(
         r#"SELECT EXISTS(
              SELECT 1 FROM usage_measurements
@@ -125,40 +172,46 @@ pub async fn rate_period(
     .fetch_one(&mut *tx)
     .await?;
     let total_units = u64::try_from(total_i64).map_err(|_| bad("Negative usage total"))?;
-    let rated = tariff
-        .rate(total_units)
-        .map_err(|e| bad(e.to_string()))?;
+    let rated = tariff.rate(total_units).map_err(|e| bad(e.to_string()))?;
 
     let inc_u = i64::try_from(tariff.included_units).map_err(|_| bad("Included overflow"))?;
     let over_u = i64::try_from(rated.billable_units).map_err(|_| bad("Billable units overflow"))?;
-    sqlx::query!(
-        r#"INSERT INTO usage_period_ratings(
-             tenant, subscription_id, period_key, tariff_version, currency,
-             base_minor, total_units, included_units, overage_units, overage_minor, total_minor
-           ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-           ON CONFLICT (tenant, subscription_id, period_key) DO UPDATE SET
-             tariff_version = EXCLUDED.tariff_version,
-             base_minor = EXCLUDED.base_minor,
-             total_units = EXCLUDED.total_units,
-             included_units = EXCLUDED.included_units,
-             overage_units = EXCLUDED.overage_units,
-             overage_minor = EXCLUDED.overage_minor,
-             total_minor = EXCLUDED.total_minor,
-             rated_at = now()"#,
-        tenant,
-        subscription_id,
-        period_key,
-        tariff_version,
-        currency,
-        rated.base_minor,
-        total_i64,
-        inc_u,
-        over_u,
-        rated.overage_minor,
-        rated.total_minor
-    )
-    .execute(&mut *tx)
-    .await?;
+    let terms = serde_json::json!({"unit":meter_unit,"tariff":tariff});
+    // A replay must match all input terms, even if a changed cap or a different
+    // per-unit price would have produced the same total at today's volume.
+    let sealed=sqlx::query!(
+        "SELECT tariff_version,currency,total_units,pricing_terms,total_minor FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
+        tenant,subscription_id,period_key
+    ).fetch_optional(&mut *tx).await?;
+    if let Some(row) = sealed {
+        if row.tariff_version != tariff_version
+            || row.currency != currency
+            || row.total_units != total_i64
+            || row.pricing_terms.as_ref() != Some(&terms)
+            || row.total_minor != rated.total_minor
+        {
+            return Err(conflict(
+                "Period already closed with different or legacy terms",
+            ));
+        }
+    } else {
+        let changed=sqlx::query_scalar!(
+            r#"SELECT EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2
+               AND tariff_version=$3 AND pricing_terms IS NOT NULL AND (currency<>$4 OR pricing_terms<>$5)) AS "changed!""#,
+            tenant,subscription_id,tariff_version,currency,terms
+        ).fetch_one(&mut *tx).await?;
+        if changed {
+            return Err(conflict("Tariff changes require a new version"));
+        }
+        sqlx::query!(
+            r#"INSERT INTO usage_period_ratings(
+                tenant, subscription_id, period_key, tariff_version, currency, base_minor,
+                total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms
+            ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)"#,
+            tenant, subscription_id, period_key, tariff_version, currency, rated.base_minor, total_i64,
+            inc_u, over_u, rated.overage_minor, rated.total_minor, terms
+        ).execute(&mut *tx).await?;
+    }
 
     Ok(StoredPeriodRating {
         subscription_id: subscription_id.into(),
