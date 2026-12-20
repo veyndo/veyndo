@@ -27,7 +27,7 @@ fn namespace(path: &str, prefix: &str) -> bool {
 fn protocol_path(path: &str) -> bool {
     matches!(
         path,
-        "/health" | "/mcp" | "/onx/mcp" | "/.well-known/ucp" | "/.well-known/commerce-facts.json"
+        "/health" | "/release/status" | "/mcp" | "/onx/mcp" | "/.well-known/ucp" | "/.well-known/commerce-facts.json"
     ) || ["/api", "/store-api", "/ucp"]
         .iter()
         .any(|prefix| namespace(path, prefix))
@@ -115,6 +115,7 @@ mod tests {
         }
         for path in [
             "/health",
+            "/release/status",
             "/store-api/product",
             "/api/workspaces",
             "/mcp",

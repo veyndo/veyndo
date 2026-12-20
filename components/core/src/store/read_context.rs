@@ -11,3 +11,13 @@ pub async fn version(conn: &mut PgConnection, namespace: &str) -> Result<String>
     .fetch_one(conn)
     .await?)
 }
+
+/// The optional current version of a read-context namespace, as text.
+pub async fn version_opt(conn: &mut PgConnection, namespace: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT version::text AS "version!" FROM read_context_versions WHERE namespace=$1"#,
+        namespace
+    )
+    .fetch_optional(conn)
+    .await?)
+}

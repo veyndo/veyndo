@@ -3873,11 +3873,13 @@ dependencies = [
  "veyndo-core",
  "veyndo-customers",
  "veyndo-flow-graph",
+ "veyndo-host",
  "veyndo-identity",
  "veyndo-intelligence",
  "veyndo-inventory",
  "veyndo-kernel",
  "veyndo-marketing",
+ "veyndo-modules",
  "veyndo-orders",
  "veyndo-payments",
  "veyndo-paypal",
@@ -3950,7 +3952,6 @@ dependencies = [
  "veyndo-app-model",
  "veyndo-app-storage",
  "veyndo-apps",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-checkout",
  "veyndo-cognition",
@@ -3963,7 +3964,6 @@ dependencies = [
  "veyndo-orders",
  "veyndo-pricing",
  "veyndo-runtime",
- "veyndo-shipping",
  "veyndo-shop",
  "veyndo-ui-catalog",
 ]
@@ -4075,18 +4075,12 @@ dependencies = [
  "sha2 0.10.9",
  "sqlx",
  "uuid",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-core",
- "veyndo-customers",
  "veyndo-identity",
- "veyndo-inventory",
- "veyndo-marketing",
  "veyndo-orders",
- "veyndo-payments",
  "veyndo-pricing",
  "veyndo-runtime",
- "veyndo-shipping",
  "veyndo-shop",
 ]
 
@@ -4193,7 +4187,6 @@ dependencies = [
  "veyndo-marketing",
  "veyndo-pricing",
  "veyndo-runtime",
- "veyndo-shipping",
  "veyndo-shop",
 ]
 
@@ -4211,6 +4204,28 @@ dependencies = [
 [[package]]
 name = "veyndo-flow-graph"
 version = "0.5.0"
+
+[[package]]
+name = "veyndo-geography"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "veyndo-core",
+]
+
+[[package]]
+name = "veyndo-host"
+version = "0.5.0"
+dependencies = [
+ "axum",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "veyndo-kernel",
+]
 
 [[package]]
 name = "veyndo-identity"
@@ -4269,7 +4284,6 @@ dependencies = [
  "veyndo-marketing",
  "veyndo-pricing",
  "veyndo-runtime",
- "veyndo-shipping",
  "veyndo-shop",
 ]
 
@@ -4289,6 +4303,20 @@ dependencies = [
 [[package]]
 name = "veyndo-kernel"
 version = "0.5.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "proptest",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "tokio",
+ "uuid",
+ "wasmtime",
+ "wat",
+]
 
 [[package]]
 name = "veyndo-load"
@@ -4314,7 +4342,6 @@ dependencies = [
  "sqlx",
  "veyndo-app-model",
  "veyndo-automation",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-cognition",
  "veyndo-core",
@@ -4362,6 +4389,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "veyndo-modules"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "veyndo-geography",
+ "veyndo-host",
+ "veyndo-pricing",
+]
+
+[[package]]
 name = "veyndo-orders"
 version = "0.5.0"
 dependencies = [
@@ -4379,16 +4417,12 @@ dependencies = [
  "tokio",
  "uuid",
  "veyndo-app-model",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-core",
- "veyndo-customers",
  "veyndo-identity",
- "veyndo-inventory",
  "veyndo-kernel",
  "veyndo-pricing",
  "veyndo-runtime",
- "veyndo-shipping",
  "veyndo-shop",
 ]
 
@@ -4411,7 +4445,6 @@ dependencies = [
  "veyndo-automation",
  "veyndo-core",
  "veyndo-identity",
- "veyndo-inventory",
  "veyndo-kernel",
  "veyndo-orders",
  "veyndo-pricing",
@@ -4445,7 +4478,6 @@ dependencies = [
  "veyndo-intelligence",
  "veyndo-payments",
  "veyndo-pricing",
- "veyndo-shipping",
  "veyndo-shop",
 ]
 
@@ -4675,6 +4707,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "veyndo-core",
+ "veyndo-geography",
  "veyndo-identity",
  "veyndo-pricing",
 ]
@@ -4694,11 +4727,11 @@ dependencies = [
  "veyndo-app-model",
  "veyndo-catalog",
  "veyndo-core",
+ "veyndo-geography",
  "veyndo-identity",
  "veyndo-inventory",
  "veyndo-kernel",
  "veyndo-pricing",
- "veyndo-shipping",
 ]
 
 [[package]]
@@ -4749,7 +4782,6 @@ dependencies = [
  "uuid",
  "veyndo-app-model",
  "veyndo-app-platform",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-checkout",
  "veyndo-cognition",
@@ -4759,7 +4791,6 @@ dependencies = [
  "veyndo-intelligence",
  "veyndo-marketing",
  "veyndo-orders",
- "veyndo-pos",
  "veyndo-pricing",
  "veyndo-runtime",
  "veyndo-shop",

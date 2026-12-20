@@ -24,7 +24,7 @@ export interface Inputs9 {
     approve?: boolean;
     data?: {
       active: boolean;
-      name: JsonValue;
+      name: Record<string, string>;
       permissions: Array<
         | "overview.read"
         | "assistant.use"
@@ -67,7 +67,7 @@ export interface Inputs9 {
     approve?: boolean;
     data?: {
       active: boolean;
-      name: JsonValue;
+      name: Record<string, string>;
       permissions: Array<
         | "overview.read"
         | "assistant.use"
@@ -110,7 +110,7 @@ export interface Inputs9 {
     approve?: boolean;
     data?: {
       active: boolean;
-      name: JsonValue;
+      name: Record<string, string>;
       permissions: Array<
         | "overview.read"
         | "assistant.use"
@@ -153,7 +153,7 @@ export interface Inputs9 {
     approve?: boolean;
     data?: {
       active: boolean;
-      name: JsonValue;
+      name: Record<string, string>;
       permissions: Array<
         | "overview.read"
         | "assistant.use"

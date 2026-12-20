@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "capabilities": [
+    {
+      "id": "customers.accounts",
+      "version": "^1"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1"
+    }
+  ]
+}

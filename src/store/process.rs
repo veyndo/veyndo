@@ -8,6 +8,14 @@ pub(crate) async fn ping<'e>(db: impl sqlx::PgExecutor<'e>) -> Result<()> {
     Ok(())
 }
 
+/// Reported PostgreSQL server version for release-gate verification.
+pub(crate) async fn postgres_version<'e>(db: impl sqlx::PgExecutor<'e>) -> Result<String> {
+    Ok(sqlx::query_scalar!("SELECT version()")
+        .fetch_one(db)
+        .await?
+        .unwrap_or_default())
+}
+
 /// Lets a background read give up after 250 ms instead of queueing behind writers.
 pub(crate) async fn short_lock_timeout(conn: &mut PgConnection) -> Result<()> {
     sqlx::query!("SET LOCAL lock_timeout='250ms'")
@@ -20,7 +28,15 @@ pub(crate) async fn short_lock_timeout(conn: &mut PgConnection) -> Result<()> {
 pub(crate) async fn oldest_due<'e, E: sqlx::PgExecutor<'e> + Copy>(
     db: E,
 ) -> Result<(Option<i64>, Option<i64>)> {
-    let flow = veyndo_marketing::store::queue_health::oldest_due_flow(db).await?;
-    let delivery = veyndo_app_platform::store::queue_health::oldest_due_delivery(db).await?;
+    let flow = if crate::project::process_includes("marketing") {
+        veyndo_marketing::store::queue_health::oldest_due_flow(db).await?
+    } else {
+        None
+    };
+    let delivery = if crate::project::process_includes("apps") {
+        veyndo_app_platform::store::queue_health::oldest_due_delivery(db).await?
+    } else {
+        None
+    };
     Ok((flow, delivery))
 }

@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "templates": [
+    {
+      "id": "empty",
+      "title": "Leerer Kernel",
+      "summary": "Minimaler Veyndo-Host ohne Geschäftsmodule",
+      "startCommand": "veyndo init empty",
+      "profileId": null,
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "full",
+      "title": "Vollständiger Shop",
+      "summary": "Alle kompilierten Shop-Module aus demselben öffentlichen Katalog",
+      "startCommand": "veyndo init full",
+      "profileId": null,
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "physical-goods",
+      "title": "Warenverkauf",
+      "summary": "Physische Produkte mit Katalog, Bestand, Checkout, Zahlung und Versand",
+      "startCommand": "veyndo init physical-goods",
+      "profileId": "physical-goods",
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "digital-access",
+      "title": "Digitale Leistung",
+      "summary": "Nutzungsrechte, Lizenzen und Downloads ohne Bestand oder Versand",
+      "startCommand": "veyndo init digital-access",
+      "profileId": "digital-access",
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "rental",
+      "title": "Miete und Überlassung",
+      "summary": "Zeitraum-Kapazität, Übergabe, Rückgabe und Kaution",
+      "startCommand": "veyndo init rental",
+      "profileId": "rental",
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "subscription",
+      "title": "Abonnement",
+      "summary": "Periodische Fälligkeit mit Zahlungs- und Nutzungsrechtsbindung",
+      "startCommand": "veyndo init subscription",
+      "profileId": "subscription",
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "usage-billing",
+      "title": "Abrechnung nach Verbrauch",
+      "summary": "Nachweisbare Messwerte, Tarife und Kontingente je Periode",
+      "startCommand": "veyndo init usage-billing",
+      "profileId": "usage-billing",
+      "minHostVersion": "^0.5.0"
+    },
+    {
+      "id": "combined-messdienst",
+      "title": "Kombinierte Geschäftsmodelle",
+      "summary": "Gerätemiete, Grundgebühr, Verbrauchstarif und Kaution in einem Vertrag",
+      "startCommand": "veyndo init combined-messdienst",
+      "profileId": "combined-messdienst",
+      "minHostVersion": "^0.5.0"
+    }
+  ]
+}

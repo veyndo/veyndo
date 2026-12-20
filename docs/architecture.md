@@ -1,6 +1,9 @@
 # Component architecture
 
-Veyndo is one Rust commerce server built from 22 components. Each component owns
+The [platform plan](plans/agent-commerce/README.md) tracks the transition to executable business models.
+The [standalone host](evidence/modular-commerce-p01.md) can start an empty project without any business modules.
+
+The Rust commerce server is built from 22 components. Each component owns
 its data, its rules, its schema and its screens; the server binary composes them,
 and the frontend, the HTTP API, MCP and UCP are clients of the same component
 operations. This page describes the layout as it exists in the component-architecture

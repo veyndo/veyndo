@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT f.node_key AS \"from_node!\", t.node_key AS \"to_node!\", e.edge_kind AS \"edge_kind!\"\n            FROM public.kernel_obligation_edges e\n            JOIN public.kernel_obligations f ON f.tenant = e.tenant AND f.id = e.from_node_id\n            JOIN public.kernel_obligations t ON t.tenant = e.tenant AND t.id = e.to_node_id\n            WHERE e.tenant = $1 AND e.agreement_id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "from_node!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "node_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "to_node!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "node_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "edge_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligation_edges",
+            "name": "edge_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "984a58b6b041fd7f4ccef8c8a03665b806d78d8066d2f42aa3bacdb65844b07b"
+}

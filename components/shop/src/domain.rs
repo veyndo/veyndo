@@ -6,6 +6,7 @@ pub mod checkout_selection;
 pub mod configuration_selection;
 pub mod customer_groups;
 pub mod defaults;
+pub use veyndo_geography::service as geography;
 pub mod language_selection;
 pub mod legal_product;
 pub mod method_text;

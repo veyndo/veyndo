@@ -1736,6 +1736,216 @@ interface inputs {
     %id: string,
     %revision: s64,
   }
+  record commerce-models-compile-input {
+    %definitions: list<string>,
+    %root-id: string,
+    %version-req: option<string>,
+  }
+  record commerce-agreements-bind-input {
+    %agreement-id: option<string>,
+    %compiled-digest: string,
+    %model-id: string,
+    %model-version: string,
+    %open-obligations: s64,
+  }
+  record commerce-agreements-settle-input {
+    %agreement-id: string,
+    %revision: s64,
+  }
+  record commerce-capacity-pool-save-input {
+    %resource-key: string,
+    %total-capacity: s64,
+    %unit: option<string>,
+  }
+  record commerce-capacity-reserve-input {
+    %ends-at: s64,
+    %id: option<string>,
+    %order-id: option<string>,
+    %quantity: s64,
+    %resource-key: string,
+    %starts-at: s64,
+  }
+  record commerce-capacity-release-input {
+    %id: string,
+  }
+  record commerce-entitlements-grant-input {
+    %holder-id: string,
+    %max-uses: option<s64>,
+    %order-id: string,
+    %paid: bool,
+    %subject-id: string,
+  }
+  record commerce-entitlements-transition-input {
+    %action: string,
+    %id: string,
+    %revision: s64,
+  }
+  record commerce-rentals-create-input {
+    %allocation-id: option<string>,
+    %deposit-minor: s64,
+    %order-id: string,
+    %resource-key: string,
+  }
+  record commerce-rentals-transition-input {
+    %action: string,
+    %id: string,
+    %revision: s64,
+  }
+  record commerce-metering-record-input {
+    %external-event-id: string,
+    %meter-unit: string,
+    %period-key: string,
+    %quantity: s64,
+    %source: string,
+    %subscription-id: string,
+  }
+  record commerce-metering-rate-input {
+    %currency: string,
+    %meter-unit: string,
+    %period-key: string,
+    %subscription-id: string,
+    %tariff: string,
+    %tariff-version: string,
+  }
+  record commerce-splits-record-input {
+    %order-id: string,
+    %split: string,
+  }
+  record commerce-splits-release-input {
+    %order-id: string,
+    %party-id: string,
+    %revision: s64,
+  }
+  record commerce-splits-refund-input {
+    %order-id: string,
+    %refund-minor: s64,
+    %revision: s64,
+  }
+  record commerce-reconcile-input {
+    %open-balance-minor: option<s64>,
+    %order-id: string,
+  }
+  record commerce-tasks-plan-input {
+    %channel: string,
+    %profile-id: string,
+  }
+  record commerce-tools-discover-input {
+    %q: option<string>,
+  }
+  record commerce-eis-discover-offers-input {
+    %model-id: option<option<string>>,
+  }
+  record commerce-eis-inspect-action-space-input {
+    %agreement-id: option<option<string>>,
+  }
+  record commerce-eis-read-ledger-statement-input {
+    %account-id: option<option<string>>,
+    %agreement-id: option<option<string>>,
+  }
+  record commerce-eis-reserve-allocation-input {
+    %pool-id: string,
+    %quantity: s64,
+    %slot-end-secs: option<option<s64>>,
+    %slot-start-secs: option<option<s64>>,
+    %ttl-seconds: s64,
+  }
+  record commerce-eis-request-quote-input-valuation-input {
+    %context: option<string>,
+    %currency: string,
+    %quantity: s64,
+    %selection-key: string,
+    %tax-bps: s64,
+    %time-epoch-secs: s64,
+    %unit-minor: s64,
+    %usage-units: s64,
+  }
+  record commerce-eis-request-quote-input {
+    %offer-id: string,
+    %offer-version: s64,
+    %ttl-seconds: option<option<s64>>,
+    %valuation-input: commerce-eis-request-quote-input-valuation-input,
+    %valuation-port-id: option<option<string>>,
+  }
+  record commerce-eis-commit-agreement-input {
+    %allocation-ids: option<list<string>>,
+    %approval-digest: option<option<string>>,
+    %buyer-account-id: option<option<string>>,
+    %ledger-transaction: option<option<string>>,
+    %party-ids: option<list<string>>,
+    %quote-id: string,
+    %seller-account-id: option<option<string>>,
+    %skip-initial-ledger: option<option<bool>>,
+  }
+  record commerce-eis-propose-amendment-input {
+    %agreement-id: string,
+    %amendment-id: option<option<string>>,
+    %delta-dag: option<option<string>>,
+    %delta-ledger: option<option<string>>,
+    %reason: string,
+  }
+  record commerce-eis-accept-amendment-input {
+    %agreement-id: string,
+    %amendment-id: string,
+    %approval-digest: option<option<string>>,
+  }
+  record commerce-eis-submit-attestation-input {
+    %agreement-id: string,
+    %approval-digest: option<option<string>>,
+    %attestation-type: string,
+    %evidence: option<string>,
+    %obligation-id: string,
+    %outbox-effect: option<option<string>>,
+    %proof-digest: string,
+  }
+  record commerce-eis-record-meter-reading-input {
+    %agreement-id: string,
+    %meter-key: string,
+    %period-key: string,
+    %quantity: s64,
+    %unit: string,
+  }
+  record commerce-eis-close-billing-period-input {
+    %agreement-id: string,
+    %approval-digest: option<option<string>>,
+    %buyer-account-id: option<option<string>>,
+    %currency: option<option<string>>,
+    %period-key: string,
+    %seller-account-id: option<option<string>>,
+    %tax-bps: option<option<s64>>,
+    %unit-minor-per-unit: option<option<s64>>,
+    %valuation-port-id: option<option<string>>,
+  }
+  record commerce-eis-approve-mandate-action-input {
+    %approval-digest: string,
+    %mandate-id: string,
+  }
+  record commerce-eis-reconcile-effect-input {
+    %approval-digest: option<option<string>>,
+    %effect-id: string,
+  }
+  record merchant-project-resolve-input-desired-capabilities-item {
+    %id: string,
+    %provider: option<string>,
+    %version: string,
+  }
+  record merchant-project-resolve-input-desired {
+    %capabilities: list<merchant-project-resolve-input-desired-capabilities-item>,
+    %format: s64,
+  }
+  record merchant-project-resolve-input-previous-capabilities-item {
+    %id: string,
+    %provider: option<string>,
+    %version: string,
+  }
+  record merchant-project-resolve-input-previous {
+    %capabilities: list<merchant-project-resolve-input-previous-capabilities-item>,
+    %format: s64,
+  }
+  record merchant-project-resolve-input {
+    %desired: merchant-project-resolve-input-desired,
+    %expected-lock-sha256: option<string>,
+    %previous: option<merchant-project-resolve-input-previous>,
+  }
   record merchant-operations-list-input {
     %include-unavailable: option<bool>,
     %names: option<list<string>>,
@@ -1972,16 +2182,2459 @@ interface inputs {
   b2b-approval-decide: func(input: b2b-approval-decide-input) -> result<string, string>;
   automation-compare-history: func(input: automation-compare-history-input) -> result<string, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<string, string>;
+  commerce-models-compile: func(input: commerce-models-compile-input) -> result<string, string>;
+  commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<string, string>;
+  commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<string, string>;
+  commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<string, string>;
+  commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<string, string>;
+  commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<string, string>;
+  commerce-entitlements-grant: func(input: commerce-entitlements-grant-input) -> result<string, string>;
+  commerce-entitlements-transition: func(input: commerce-entitlements-transition-input) -> result<string, string>;
+  commerce-rentals-create: func(input: commerce-rentals-create-input) -> result<string, string>;
+  commerce-rentals-transition: func(input: commerce-rentals-transition-input) -> result<string, string>;
+  commerce-metering-record: func(input: commerce-metering-record-input) -> result<string, string>;
+  commerce-metering-rate: func(input: commerce-metering-rate-input) -> result<string, string>;
+  commerce-splits-record: func(input: commerce-splits-record-input) -> result<string, string>;
+  commerce-splits-release: func(input: commerce-splits-release-input) -> result<string, string>;
+  commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<string, string>;
+  commerce-reconcile: func(input: commerce-reconcile-input) -> result<string, string>;
+  commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<string, string>;
+  commerce-tools-discover: func(input: commerce-tools-discover-input) -> result<string, string>;
+  commerce-eis-inspect-project-lock: func(input: string) -> result<string, string>;
+  commerce-eis-discover-offers: func(input: commerce-eis-discover-offers-input) -> result<string, string>;
+  commerce-eis-inspect-action-space: func(input: commerce-eis-inspect-action-space-input) -> result<string, string>;
+  commerce-eis-read-ledger-statement: func(input: commerce-eis-read-ledger-statement-input) -> result<string, string>;
+  commerce-eis-reserve-allocation: func(input: commerce-eis-reserve-allocation-input) -> result<string, string>;
+  commerce-eis-request-quote: func(input: commerce-eis-request-quote-input) -> result<string, string>;
+  commerce-eis-commit-agreement: func(input: commerce-eis-commit-agreement-input) -> result<string, string>;
+  commerce-eis-propose-amendment: func(input: commerce-eis-propose-amendment-input) -> result<string, string>;
+  commerce-eis-accept-amendment: func(input: commerce-eis-accept-amendment-input) -> result<string, string>;
+  commerce-eis-submit-attestation: func(input: commerce-eis-submit-attestation-input) -> result<string, string>;
+  commerce-eis-record-meter-reading: func(input: commerce-eis-record-meter-reading-input) -> result<string, string>;
+  commerce-eis-close-billing-period: func(input: commerce-eis-close-billing-period-input) -> result<string, string>;
+  commerce-eis-approve-mandate-action: func(input: commerce-eis-approve-mandate-action-input) -> result<string, string>;
+  commerce-eis-reconcile-effect: func(input: commerce-eis-reconcile-effect-input) -> result<string, string>;
+  merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<string, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<string, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<string, string>;
 }
 
 interface typed-results {
-  use inputs.{automation-validate-flow-input};
+  use inputs.{currency-list-input, currency-select-input, merchant-currencies-refresh-input, merchant-currencies-generate-input, merchant-currencies-jobs-input, merchant-currencies-job-input, privacy-policy-input, privacy-consent-input, legal-accept-input, legal-request-input, merchant-legal-requests-input, merchant-legal-review-input, merchant-history-input, merchant-history-version-input, merchant-history-restore-input, merchant-customer-groups-input, merchant-media-list-input, merchant-commerce-dependencies-input, merchant-media-provider-input, merchant-media-create-input, merchant-media-detail-input, merchant-media-apply-input, merchant-company-input, merchant-company-save-input, merchant-commerce-read-input, merchant-commerce-save-input, merchant-translations-list-input, merchant-translations-create-input, merchant-translations-detail-input, merchant-translations-control-input, merchant-translations-apply-input, merchant-products-input, merchant-product-create-input, merchant-categories-input, merchant-category-create-input, merchant-category-save-input, automation-catalog-input, automation-list-input, automation-save-input, automation-dependencies-input, automation-delete-input, automation-preview-input, automation-import-input, merchant-workflow-input, merchant-workflow-save-input, merchant-product-content-input, merchant-product-save-input, merchant-product-assets-input, merchant-asset-publish-input, merchant-customer-addresses-input, merchant-customer-address-save-input, merchant-customer-address-delete-input, merchant-customers-input, merchant-customer-input, merchant-customer-save-input, merchant-order-input, merchant-order-transition-input, merchant-order-note-input, merchant-delivery-split-input, merchant-receipts-input, merchant-receipt-create-input, merchant-custom-types-input, merchant-custom-type-save-input, merchant-custom-values-input, merchant-custom-values-set-input, merchant-custom-search-input, developer-archive-input, developer-builds-input, developer-import-input, developer-stage-input, developer-task-input, catalog-search-input, catalog-detail-input, checkout-options-input, checkout-select-input, knowledge-graph-input, knowledge-search-input, knowledge-external-input, knowledge-product-input, knowledge-workspace-input, knowledge-preview-input, knowledge-source-detail-input, knowledge-source-create-input, knowledge-source-edit-input, knowledge-source-visibility-input, knowledge-source-archive-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, checkout-complete-input, merchant-plan-input, merchant-apply-input, merchant-orders-input, merchant-media-caption-input, merchant-run-create-input, merchant-run-status-input, merchant-run-explain-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-scenario-create-input, merchant-scenario-status-input, merchant-scenario-list-input, merchant-scenario-readiness-input, merchant-scenario-stock-input, merchant-scenario-attacks-input, merchant-scenario-probe-input, merchant-apps-search-input, merchant-apps-read-input, merchant-agents-status-input, merchant-agents-control-input, merchant-grid-plan-input, merchant-customer-lookup-input, team-roles-input, team-role-save-input, team-role-dependencies-input, team-role-delete-input, knowledge-behavior-input, knowledge-behavior-journey-input, knowledge-experiments-input, knowledge-experiment-create-input, knowledge-experiment-start-input, knowledge-experiment-stop-input, knowledge-experiment-finish-input, knowledge-experiment-suggest-input, knowledge-experiment-report-input, catalog-facts-input, knowledge-autonomy-apply-input, knowledge-autonomy-revert-input, knowledge-autonomy-status-input, knowledge-claims-input, knowledge-claim-propose-input, knowledge-claim-review-input, knowledge-extract-input, knowledge-compile-input, checkout-payment-methods-input, checkout-payment-method-revoke-input, checkout-payment-instructions-input, merchant-payment-instructions-input, merchant-payment-input, merchant-payment-details-input, merchant-payment-providers-input, merchant-payment-onboarding-input, catalog-lookup-input, checkout-continue-input, account-orders-input, account-reorder-input, account-profile-input, merchant-app-history-input, merchant-app-restore-input, merchant-site-task-input, merchant-site-propose-input, merchant-site-plan-input, merchant-site-apply-input, merchant-site-edit-input, merchant-site-commands-input, merchant-reports-read-input, studio-workspace-work-read-input, studio-workspace-read-input, studio-workspace-save-input, merchant-import-inspect-input, merchant-import-record-input, merchant-customer-creation-input, merchant-customer-create-input, merchant-order-context-input, merchant-order-review-input, merchant-order-complete-input, merchant-catalog-context-input, merchant-catalog-prepare-input, merchant-catalog-save-input, pos-customers-input, pos-customer-input, pos-discount-input, pos-receipt-input, pos-channels-input, pos-payment-input, pos-reconcile-input, pos-catalog-input, pos-context-input, pos-detail-input, pos-currency-input, pos-coupons-input, pos-create-input, pos-cart-input, pos-replace-input, pos-select-input, pos-accept-input, pos-complete-input, pos-held-input, pos-sales-input, b2b-company-create-input, b2b-settings-save-input, b2b-configuration-input, b2b-requisition-import-input, b2b-unit-orders-input, b2b-catalog-save-input, b2b-quotes-input, b2b-quote-get-input, b2b-quote-current-input, b2b-quotes-merchant-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-lists-input, b2b-list-save-input, b2b-list-delete-input, b2b-list-apply-input, b2b-quick-order-input, b2b-companies-input, b2b-company-input, b2b-company-save-input, b2b-unit-save-input, b2b-member-save-input, b2b-contexts-input, b2b-select-input, b2b-approval-request-input, b2b-approvals-input, b2b-approval-decide-input, automation-compare-history-input, automation-validate-flow-input, commerce-models-compile-input, commerce-agreements-bind-input, commerce-agreements-settle-input, commerce-capacity-pool-save-input, commerce-capacity-reserve-input, commerce-capacity-release-input, commerce-entitlements-grant-input, commerce-entitlements-transition-input, commerce-rentals-create-input, commerce-rentals-transition-input, commerce-metering-record-input, commerce-metering-rate-input, commerce-splits-record-input, commerce-splits-release-input, commerce-splits-refund-input, commerce-reconcile-input, commerce-tasks-plan-input, commerce-tools-discover-input, commerce-eis-inspect-project-lock-input, commerce-eis-discover-offers-input, commerce-eis-inspect-action-space-input, commerce-eis-read-ledger-statement-input, commerce-eis-reserve-allocation-input, commerce-eis-request-quote-input, commerce-eis-commit-agreement-input, commerce-eis-propose-amendment-input, commerce-eis-accept-amendment-input, commerce-eis-submit-attestation-input, commerce-eis-record-meter-reading-input, commerce-eis-close-billing-period-input, commerce-eis-approve-mandate-action-input, commerce-eis-reconcile-effect-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input};
+  record currency-list-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record currency-select-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record merchant-currencies-refresh-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record merchant-currencies-generate-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record merchant-currencies-jobs-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record merchant-currencies-job-output {
+    %base: option<string>,
+    %currencies: option<list<string>>,
+    %job-id: option<string>,
+    %jobs: option<list<string>>,
+    %selected: option<string>,
+    %status: option<string>,
+  }
+  record privacy-policy-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record privacy-consent-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record legal-accept-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record legal-request-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record merchant-legal-requests-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record merchant-legal-review-output {
+    %accepted: option<bool>,
+    %id: option<string>,
+    %requests: option<list<string>>,
+    %status: option<string>,
+    %version: option<string>,
+  }
+  record merchant-history-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-history-version-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-history-restore-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-customer-groups-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-media-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-commerce-dependencies-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-media-provider-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-media-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-media-detail-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-media-apply-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-company-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-company-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-commerce-read-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-commerce-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-translations-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-translations-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-translations-detail-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-translations-control-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-translations-apply-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-products-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-product-create-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-categories-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-category-create-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-category-save-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record automation-catalog-output {
+    %action-facts: option<list<string>>,
+    %actions: list<string>,
+    %apps: option<list<string>>,
+    %complete-upstream-condition-catalog: option<bool>,
+    %conditions: list<string>,
+    %events: list<string>,
+    %fields: option<list<string>>,
+    %flow-catalog-version: option<s64>,
+    %pipeline-contract: option<string>,
+    %rules: option<list<string>>,
+    %source-actions: list<string>,
+    %source-conditions: list<string>,
+    %upstream: option<string>,
+  }
+  record automation-list-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record automation-save-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record automation-dependencies-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record automation-delete-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record automation-preview-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record automation-import-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
+  record merchant-workflow-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-workflow-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-product-content-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-product-save-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-product-assets-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record merchant-asset-publish-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-customer-addresses-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customer-address-save-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customer-address-delete-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customers-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customer-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customer-save-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-order-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-order-transition-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-order-note-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-delivery-split-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-receipts-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-receipt-create-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-custom-types-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-custom-type-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-custom-values-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-custom-values-set-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-custom-search-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record developer-archive-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record developer-builds-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record developer-import-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record developer-stage-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record developer-task-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record catalog-search-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record catalog-detail-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record checkout-options-output {
+    %countries: option<list<string>>,
+    %currencies: option<list<string>>,
+    %payment-methods: option<list<string>>,
+    %shipping-methods: option<list<string>>,
+  }
+  record checkout-select-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record checkout-select-output-line-items-item {
+    %id: string,
+    %price: checkout-select-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record checkout-select-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record checkout-select-output {
+    %id: string,
+    %line-items: list<checkout-select-output-line-items-item>,
+    %price: checkout-select-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record knowledge-graph-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-search-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-external-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-product-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-workspace-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-preview-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-source-detail-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-source-create-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-source-edit-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-source-visibility-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-source-archive-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record cart-create-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-create-output-line-items-item {
+    %id: string,
+    %price: cart-create-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-create-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-create-output {
+    %id: string,
+    %line-items: list<cart-create-output-line-items-item>,
+    %price: cart-create-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-replace-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-replace-output-line-items-item {
+    %id: string,
+    %price: cart-replace-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-replace-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-replace-output {
+    %id: string,
+    %line-items: list<cart-replace-output-line-items-item>,
+    %price: cart-replace-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-quote-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-quote-output-line-items-item {
+    %id: string,
+    %price: cart-quote-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-quote-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-quote-output {
+    %id: string,
+    %line-items: list<cart-quote-output-line-items-item>,
+    %price: cart-quote-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-offer-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record offer-verify-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record checkout-complete-output {
+    %approval-id: option<string>,
+    %approval-required: option<bool>,
+    %cart: option<string>,
+    %id: option<string>,
+    %obligations: option<list<string>>,
+    %order-number: option<string>,
+    %payment: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-plan-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-apply-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-orders-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-media-caption-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-run-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-run-status-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-run-explain-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-run-cancel-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-run-resume-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-status-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-readiness-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-stock-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-attacks-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-probe-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-apps-search-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-apps-read-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-agents-status-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-agents-control-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-grid-plan-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-customer-lookup-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record team-roles-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record team-role-save-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record team-role-dependencies-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record team-role-delete-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record knowledge-behavior-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-behavior-journey-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiments-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-create-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-start-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-stop-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-finish-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-suggest-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-report-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record catalog-facts-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record knowledge-autonomy-apply-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-autonomy-revert-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-autonomy-status-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-claims-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-claim-propose-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-claim-review-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-extract-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-compile-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record checkout-payment-methods-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record checkout-payment-method-revoke-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record checkout-payment-instructions-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-payment-instructions-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-payment-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-payment-details-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-payment-providers-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-payment-onboarding-output {
+    %id: option<string>,
+    %methods: option<list<string>>,
+    %providers: option<list<string>>,
+    %settlement: option<string>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record catalog-lookup-output {
+    %categories: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %products: option<list<string>>,
+    %revision: option<s64>,
+  }
+  record checkout-continue-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record account-orders-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record account-reorder-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record account-profile-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-app-history-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-app-restore-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-task-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-propose-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-plan-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-apply-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-edit-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-site-commands-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-reports-read-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-work-read-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-read-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-save-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-import-inspect-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-import-record-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-customer-creation-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-customer-create-output {
+    %addresses: option<string>,
+    %customers: option<list<string>>,
+    %email: option<string>,
+    %id: option<string>,
+    %roles: option<list<string>>,
+  }
+  record merchant-order-context-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-order-review-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-order-complete-output {
+    %id: option<string>,
+    %order-number: option<string>,
+    %orders: option<list<string>>,
+    %receipts: option<list<string>>,
+    %revision: option<s64>,
+    %state: option<string>,
+  }
+  record merchant-catalog-context-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-catalog-prepare-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-catalog-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record pos-customers-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-customer-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-discount-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-receipt-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-channels-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-payment-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-reconcile-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-catalog-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-context-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-detail-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-currency-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-coupons-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-cart-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-replace-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-select-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-accept-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-complete-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-held-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record pos-sales-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %register-id: option<string>,
+    %session-id: option<string>,
+    %status: option<string>,
+    %total-minor: option<s64>,
+  }
+  record b2b-company-create-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-settings-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-configuration-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-requisition-import-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-unit-orders-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-catalog-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quotes-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-get-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-current-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quotes-merchant-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-request-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-offer-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-transition-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-message-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-reject-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-accept-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quote-release-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-lists-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-list-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-list-delete-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-list-apply-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-quick-order-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-companies-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-company-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-company-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-unit-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-member-save-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-contexts-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-select-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-approval-request-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-approvals-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record b2b-approval-decide-output {
+    %company-id: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+    %unit-id: option<string>,
+  }
+  record automation-compare-history-output {
+    %flows: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %rules: option<list<string>>,
+    %valid: option<bool>,
+  }
   record automation-validate-flow-output {
     %revision: s64,
     %saved: bool,
     %valid: bool,
   }
+  record commerce-models-compile-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-agreements-bind-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-agreements-settle-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-capacity-pool-save-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-capacity-reserve-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-capacity-release-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-entitlements-grant-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-entitlements-transition-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-rentals-create-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-rentals-transition-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-metering-record-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-metering-rate-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-splits-record-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-splits-release-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-splits-refund-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-reconcile-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-tasks-plan-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-tools-discover-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-inspect-project-lock-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-discover-offers-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-inspect-action-space-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-read-ledger-statement-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-reserve-allocation-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-request-quote-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-commit-agreement-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-propose-amendment-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-accept-amendment-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-submit-attestation-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-record-meter-reading-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-close-billing-period-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-approve-mandate-action-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-eis-reconcile-effect-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-project-resolve-output-current-admission {
+    %admitted: list<string>,
+    %denied: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-added {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-lock-selected {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-lock {
+    %format: s64,
+    %order: list<string>,
+    %providers: string,
+    %roots: list<string>,
+    %selected: merchant-project-resolve-output-resolution-lock-selected,
+    %source: string,
+  }
+  record merchant-project-resolve-output-resolution-removed {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution {
+    %added: merchant-project-resolve-output-resolution-added,
+    %changed-providers: list<string>,
+    %lock: merchant-project-resolve-output-resolution-lock,
+    %lock-sha256: string,
+    %missing-output-schemas: list<string>,
+    %missing-prerequisites: string,
+    %mode: string,
+    %removed: merchant-project-resolve-output-resolution-removed,
+  }
+  record merchant-project-resolve-output-runtime-readiness {
+    %active-packages: list<string>,
+    %external-checks-required: list<string>,
+    %provider-health: string,
+    %registered-native: list<string>,
+  }
+  record merchant-project-resolve-output {
+    %current-admission: merchant-project-resolve-output-current-admission,
+    %installation-performed: bool,
+    %resolution: merchant-project-resolve-output-resolution,
+    %runtime-readiness: merchant-project-resolve-output-runtime-readiness,
+  }
+  record merchant-operations-list-output-flow-actions-item-facts {
+    %audience: string,
+    %conditions: list<string>,
+    %effects: list<string>,
+    %permissions: list<string>,
+    %requires: list<string>,
+    %risk: string,
+    %writes: bool,
+  }
+  record merchant-operations-list-output-flow-actions-item {
+    %admitted: bool,
+    %cost: string,
+    %facts: merchant-operations-list-output-flow-actions-item-facts,
+    %name: string,
+    %requires-approval: bool,
+  }
+  record merchant-operations-list-output-operations-item-facts {
+    %audience: string,
+    %conditions: list<string>,
+    %effects: list<string>,
+    %permissions: list<string>,
+    %requires: list<string>,
+    %risk: string,
+    %writes: bool,
+  }
+  record merchant-operations-list-output-operations-item {
+    %admitted: bool,
+    %cost: string,
+    %facts: merchant-operations-list-output-operations-item-facts,
+    %name: string,
+    %read-only: bool,
+    %requires-approval: bool,
+    %ucp: list<string>,
+  }
+  record merchant-operations-list-output-ucp-capabilities-item {
+    %id: string,
+    %operations: list<string>,
+    %requires-approval: bool,
+    %version: string,
+  }
+  record merchant-operations-list-output {
+    %flow-actions: list<merchant-operations-list-output-flow-actions-item>,
+    %operations: list<merchant-operations-list-output-operations-item>,
+    %ucp-capabilities: list<merchant-operations-list-output-ucp-capabilities-item>,
+    %version: s64,
+  }
+  record merchant-operations-check-output-steps-item {
+    %argument-error: option<string>,
+    %compensation: option<string>,
+    %index: s64,
+    %name: string,
+    %reasons: list<string>,
+    %unmet-requires: list<string>,
+    %verdict: string,
+  }
+  record merchant-operations-check-output {
+    %approval-required: bool,
+    %executable: bool,
+    %steps: list<merchant-operations-check-output-steps-item>,
+  }
+  currency-list: func(input: currency-list-input) -> result<currency-list-output, string>;
+  currency-select: func(input: currency-select-input) -> result<currency-select-output, string>;
+  merchant-currencies-refresh: func(input: merchant-currencies-refresh-input) -> result<merchant-currencies-refresh-output, string>;
+  merchant-currencies-generate: func(input: merchant-currencies-generate-input) -> result<merchant-currencies-generate-output, string>;
+  merchant-currencies-jobs: func(input: merchant-currencies-jobs-input) -> result<merchant-currencies-jobs-output, string>;
+  merchant-currencies-job: func(input: merchant-currencies-job-input) -> result<merchant-currencies-job-output, string>;
+  privacy-policy: func(input: privacy-policy-input) -> result<privacy-policy-output, string>;
+  privacy-consent: func(input: privacy-consent-input) -> result<privacy-consent-output, string>;
+  legal-accept: func(input: legal-accept-input) -> result<legal-accept-output, string>;
+  legal-request: func(input: legal-request-input) -> result<legal-request-output, string>;
+  merchant-legal-requests: func(input: merchant-legal-requests-input) -> result<merchant-legal-requests-output, string>;
+  merchant-legal-review: func(input: merchant-legal-review-input) -> result<merchant-legal-review-output, string>;
+  merchant-history: func(input: merchant-history-input) -> result<merchant-history-output, string>;
+  merchant-history-version: func(input: merchant-history-version-input) -> result<merchant-history-version-output, string>;
+  merchant-history-restore: func(input: merchant-history-restore-input) -> result<merchant-history-restore-output, string>;
+  merchant-customer-groups: func(input: merchant-customer-groups-input) -> result<merchant-customer-groups-output, string>;
+  merchant-media-list: func(input: merchant-media-list-input) -> result<merchant-media-list-output, string>;
+  merchant-commerce-dependencies: func(input: merchant-commerce-dependencies-input) -> result<merchant-commerce-dependencies-output, string>;
+  merchant-media-provider: func(input: merchant-media-provider-input) -> result<merchant-media-provider-output, string>;
+  merchant-media-create: func(input: merchant-media-create-input) -> result<merchant-media-create-output, string>;
+  merchant-media-detail: func(input: merchant-media-detail-input) -> result<merchant-media-detail-output, string>;
+  merchant-media-apply: func(input: merchant-media-apply-input) -> result<merchant-media-apply-output, string>;
+  merchant-company: func(input: merchant-company-input) -> result<merchant-company-output, string>;
+  merchant-company-save: func(input: merchant-company-save-input) -> result<merchant-company-save-output, string>;
+  merchant-commerce-read: func(input: merchant-commerce-read-input) -> result<merchant-commerce-read-output, string>;
+  merchant-commerce-save: func(input: merchant-commerce-save-input) -> result<merchant-commerce-save-output, string>;
+  merchant-translations-list: func(input: merchant-translations-list-input) -> result<merchant-translations-list-output, string>;
+  merchant-translations-create: func(input: merchant-translations-create-input) -> result<merchant-translations-create-output, string>;
+  merchant-translations-detail: func(input: merchant-translations-detail-input) -> result<merchant-translations-detail-output, string>;
+  merchant-translations-control: func(input: merchant-translations-control-input) -> result<merchant-translations-control-output, string>;
+  merchant-translations-apply: func(input: merchant-translations-apply-input) -> result<merchant-translations-apply-output, string>;
+  merchant-products: func(input: merchant-products-input) -> result<merchant-products-output, string>;
+  merchant-product-create: func(input: merchant-product-create-input) -> result<merchant-product-create-output, string>;
+  merchant-categories: func(input: merchant-categories-input) -> result<merchant-categories-output, string>;
+  merchant-category-create: func(input: merchant-category-create-input) -> result<merchant-category-create-output, string>;
+  merchant-category-save: func(input: merchant-category-save-input) -> result<merchant-category-save-output, string>;
+  automation-catalog: func(input: automation-catalog-input) -> result<automation-catalog-output, string>;
+  automation-list: func(input: automation-list-input) -> result<automation-list-output, string>;
+  automation-save: func(input: automation-save-input) -> result<automation-save-output, string>;
+  automation-dependencies: func(input: automation-dependencies-input) -> result<automation-dependencies-output, string>;
+  automation-delete: func(input: automation-delete-input) -> result<automation-delete-output, string>;
+  automation-preview: func(input: automation-preview-input) -> result<automation-preview-output, string>;
+  automation-import: func(input: automation-import-input) -> result<automation-import-output, string>;
+  merchant-workflow: func(input: merchant-workflow-input) -> result<merchant-workflow-output, string>;
+  merchant-workflow-save: func(input: merchant-workflow-save-input) -> result<merchant-workflow-save-output, string>;
+  merchant-product-content: func(input: merchant-product-content-input) -> result<merchant-product-content-output, string>;
+  merchant-product-save: func(input: merchant-product-save-input) -> result<merchant-product-save-output, string>;
+  merchant-product-assets: func(input: merchant-product-assets-input) -> result<merchant-product-assets-output, string>;
+  merchant-asset-publish: func(input: merchant-asset-publish-input) -> result<merchant-asset-publish-output, string>;
+  merchant-customer-addresses: func(input: merchant-customer-addresses-input) -> result<merchant-customer-addresses-output, string>;
+  merchant-customer-address-save: func(input: merchant-customer-address-save-input) -> result<merchant-customer-address-save-output, string>;
+  merchant-customer-address-delete: func(input: merchant-customer-address-delete-input) -> result<merchant-customer-address-delete-output, string>;
+  merchant-customers: func(input: merchant-customers-input) -> result<merchant-customers-output, string>;
+  merchant-customer: func(input: merchant-customer-input) -> result<merchant-customer-output, string>;
+  merchant-customer-save: func(input: merchant-customer-save-input) -> result<merchant-customer-save-output, string>;
+  merchant-order: func(input: merchant-order-input) -> result<merchant-order-output, string>;
+  merchant-order-transition: func(input: merchant-order-transition-input) -> result<merchant-order-transition-output, string>;
+  merchant-order-note: func(input: merchant-order-note-input) -> result<merchant-order-note-output, string>;
+  merchant-delivery-split: func(input: merchant-delivery-split-input) -> result<merchant-delivery-split-output, string>;
+  merchant-receipts: func(input: merchant-receipts-input) -> result<merchant-receipts-output, string>;
+  merchant-receipt-create: func(input: merchant-receipt-create-input) -> result<merchant-receipt-create-output, string>;
+  merchant-custom-types: func(input: merchant-custom-types-input) -> result<merchant-custom-types-output, string>;
+  merchant-custom-type-save: func(input: merchant-custom-type-save-input) -> result<merchant-custom-type-save-output, string>;
+  merchant-custom-values: func(input: merchant-custom-values-input) -> result<merchant-custom-values-output, string>;
+  merchant-custom-values-set: func(input: merchant-custom-values-set-input) -> result<merchant-custom-values-set-output, string>;
+  merchant-custom-search: func(input: merchant-custom-search-input) -> result<merchant-custom-search-output, string>;
+  developer-archive: func(input: developer-archive-input) -> result<developer-archive-output, string>;
+  developer-builds: func(input: developer-builds-input) -> result<developer-builds-output, string>;
+  developer-import: func(input: developer-import-input) -> result<developer-import-output, string>;
+  developer-stage: func(input: developer-stage-input) -> result<developer-stage-output, string>;
+  developer-task: func(input: developer-task-input) -> result<developer-task-output, string>;
+  catalog-search: func(input: catalog-search-input) -> result<catalog-search-output, string>;
+  catalog-detail: func(input: catalog-detail-input) -> result<catalog-detail-output, string>;
+  checkout-options: func(input: checkout-options-input) -> result<checkout-options-output, string>;
+  checkout-select: func(input: checkout-select-input) -> result<checkout-select-output, string>;
+  knowledge-graph: func(input: knowledge-graph-input) -> result<knowledge-graph-output, string>;
+  knowledge-search: func(input: knowledge-search-input) -> result<knowledge-search-output, string>;
+  knowledge-external: func(input: knowledge-external-input) -> result<knowledge-external-output, string>;
+  knowledge-product: func(input: knowledge-product-input) -> result<knowledge-product-output, string>;
+  knowledge-workspace: func(input: knowledge-workspace-input) -> result<knowledge-workspace-output, string>;
+  knowledge-preview: func(input: knowledge-preview-input) -> result<knowledge-preview-output, string>;
+  knowledge-source-detail: func(input: knowledge-source-detail-input) -> result<knowledge-source-detail-output, string>;
+  knowledge-source-create: func(input: knowledge-source-create-input) -> result<knowledge-source-create-output, string>;
+  knowledge-source-edit: func(input: knowledge-source-edit-input) -> result<knowledge-source-edit-output, string>;
+  knowledge-source-visibility: func(input: knowledge-source-visibility-input) -> result<knowledge-source-visibility-output, string>;
+  knowledge-source-archive: func(input: knowledge-source-archive-input) -> result<knowledge-source-archive-output, string>;
+  cart-create: func(input: cart-create-input) -> result<cart-create-output, string>;
+  cart-replace: func(input: cart-replace-input) -> result<cart-replace-output, string>;
+  cart-quote: func(input: cart-quote-input) -> result<cart-quote-output, string>;
+  cart-offer: func(input: cart-offer-input) -> result<cart-offer-output, string>;
+  offer-verify: func(input: offer-verify-input) -> result<offer-verify-output, string>;
+  checkout-complete: func(input: checkout-complete-input) -> result<checkout-complete-output, string>;
+  merchant-plan: func(input: merchant-plan-input) -> result<merchant-plan-output, string>;
+  merchant-apply: func(input: merchant-apply-input) -> result<merchant-apply-output, string>;
+  merchant-orders: func(input: merchant-orders-input) -> result<merchant-orders-output, string>;
+  merchant-media-caption: func(input: merchant-media-caption-input) -> result<merchant-media-caption-output, string>;
+  merchant-run-create: func(input: merchant-run-create-input) -> result<merchant-run-create-output, string>;
+  merchant-run-status: func(input: merchant-run-status-input) -> result<merchant-run-status-output, string>;
+  merchant-run-explain: func(input: merchant-run-explain-input) -> result<merchant-run-explain-output, string>;
+  merchant-run-cancel: func(input: merchant-run-cancel-input) -> result<merchant-run-cancel-output, string>;
+  merchant-run-resume: func(input: merchant-run-resume-input) -> result<merchant-run-resume-output, string>;
+  merchant-scenario-create: func(input: merchant-scenario-create-input) -> result<merchant-scenario-create-output, string>;
+  merchant-scenario-status: func(input: merchant-scenario-status-input) -> result<merchant-scenario-status-output, string>;
+  merchant-scenario-list: func(input: merchant-scenario-list-input) -> result<merchant-scenario-list-output, string>;
+  merchant-scenario-readiness: func(input: merchant-scenario-readiness-input) -> result<merchant-scenario-readiness-output, string>;
+  merchant-scenario-stock: func(input: merchant-scenario-stock-input) -> result<merchant-scenario-stock-output, string>;
+  merchant-scenario-attacks: func(input: merchant-scenario-attacks-input) -> result<merchant-scenario-attacks-output, string>;
+  merchant-scenario-probe: func(input: merchant-scenario-probe-input) -> result<merchant-scenario-probe-output, string>;
+  merchant-apps-search: func(input: merchant-apps-search-input) -> result<merchant-apps-search-output, string>;
+  merchant-apps-read: func(input: merchant-apps-read-input) -> result<merchant-apps-read-output, string>;
+  merchant-agents-status: func(input: merchant-agents-status-input) -> result<merchant-agents-status-output, string>;
+  merchant-agents-control: func(input: merchant-agents-control-input) -> result<merchant-agents-control-output, string>;
+  merchant-grid-plan: func(input: merchant-grid-plan-input) -> result<merchant-grid-plan-output, string>;
+  merchant-customer-lookup: func(input: merchant-customer-lookup-input) -> result<merchant-customer-lookup-output, string>;
+  team-roles: func(input: team-roles-input) -> result<team-roles-output, string>;
+  team-role-save: func(input: team-role-save-input) -> result<team-role-save-output, string>;
+  team-role-dependencies: func(input: team-role-dependencies-input) -> result<team-role-dependencies-output, string>;
+  team-role-delete: func(input: team-role-delete-input) -> result<team-role-delete-output, string>;
+  knowledge-behavior: func(input: knowledge-behavior-input) -> result<knowledge-behavior-output, string>;
+  knowledge-behavior-journey: func(input: knowledge-behavior-journey-input) -> result<knowledge-behavior-journey-output, string>;
+  knowledge-experiments: func(input: knowledge-experiments-input) -> result<knowledge-experiments-output, string>;
+  knowledge-experiment-create: func(input: knowledge-experiment-create-input) -> result<knowledge-experiment-create-output, string>;
+  knowledge-experiment-start: func(input: knowledge-experiment-start-input) -> result<knowledge-experiment-start-output, string>;
+  knowledge-experiment-stop: func(input: knowledge-experiment-stop-input) -> result<knowledge-experiment-stop-output, string>;
+  knowledge-experiment-finish: func(input: knowledge-experiment-finish-input) -> result<knowledge-experiment-finish-output, string>;
+  knowledge-experiment-suggest: func(input: knowledge-experiment-suggest-input) -> result<knowledge-experiment-suggest-output, string>;
+  knowledge-experiment-report: func(input: knowledge-experiment-report-input) -> result<knowledge-experiment-report-output, string>;
+  catalog-facts: func(input: catalog-facts-input) -> result<catalog-facts-output, string>;
+  knowledge-autonomy-apply: func(input: knowledge-autonomy-apply-input) -> result<knowledge-autonomy-apply-output, string>;
+  knowledge-autonomy-revert: func(input: knowledge-autonomy-revert-input) -> result<knowledge-autonomy-revert-output, string>;
+  knowledge-autonomy-status: func(input: knowledge-autonomy-status-input) -> result<knowledge-autonomy-status-output, string>;
+  knowledge-claims: func(input: knowledge-claims-input) -> result<knowledge-claims-output, string>;
+  knowledge-claim-propose: func(input: knowledge-claim-propose-input) -> result<knowledge-claim-propose-output, string>;
+  knowledge-claim-review: func(input: knowledge-claim-review-input) -> result<knowledge-claim-review-output, string>;
+  knowledge-extract: func(input: knowledge-extract-input) -> result<knowledge-extract-output, string>;
+  knowledge-compile: func(input: knowledge-compile-input) -> result<knowledge-compile-output, string>;
+  checkout-payment-methods: func(input: checkout-payment-methods-input) -> result<checkout-payment-methods-output, string>;
+  checkout-payment-method-revoke: func(input: checkout-payment-method-revoke-input) -> result<checkout-payment-method-revoke-output, string>;
+  checkout-payment-instructions: func(input: checkout-payment-instructions-input) -> result<checkout-payment-instructions-output, string>;
+  merchant-payment-instructions: func(input: merchant-payment-instructions-input) -> result<merchant-payment-instructions-output, string>;
+  merchant-payment: func(input: merchant-payment-input) -> result<merchant-payment-output, string>;
+  merchant-payment-details: func(input: merchant-payment-details-input) -> result<merchant-payment-details-output, string>;
+  merchant-payment-providers: func(input: merchant-payment-providers-input) -> result<merchant-payment-providers-output, string>;
+  merchant-payment-onboarding: func(input: merchant-payment-onboarding-input) -> result<merchant-payment-onboarding-output, string>;
+  catalog-lookup: func(input: catalog-lookup-input) -> result<catalog-lookup-output, string>;
+  checkout-continue: func(input: checkout-continue-input) -> result<checkout-continue-output, string>;
+  account-orders: func(input: account-orders-input) -> result<account-orders-output, string>;
+  account-reorder: func(input: account-reorder-input) -> result<account-reorder-output, string>;
+  account-profile: func(input: account-profile-input) -> result<account-profile-output, string>;
+  merchant-app-history: func(input: merchant-app-history-input) -> result<merchant-app-history-output, string>;
+  merchant-app-restore: func(input: merchant-app-restore-input) -> result<merchant-app-restore-output, string>;
+  merchant-site-task: func(input: merchant-site-task-input) -> result<merchant-site-task-output, string>;
+  merchant-site-propose: func(input: merchant-site-propose-input) -> result<merchant-site-propose-output, string>;
+  merchant-site-plan: func(input: merchant-site-plan-input) -> result<merchant-site-plan-output, string>;
+  merchant-site-apply: func(input: merchant-site-apply-input) -> result<merchant-site-apply-output, string>;
+  merchant-site-edit: func(input: merchant-site-edit-input) -> result<merchant-site-edit-output, string>;
+  merchant-site-commands: func(input: merchant-site-commands-input) -> result<merchant-site-commands-output, string>;
+  merchant-reports-read: func(input: merchant-reports-read-input) -> result<merchant-reports-read-output, string>;
+  studio-workspace-work-read: func(input: studio-workspace-work-read-input) -> result<studio-workspace-work-read-output, string>;
+  studio-workspace-read: func(input: studio-workspace-read-input) -> result<studio-workspace-read-output, string>;
+  studio-workspace-save: func(input: studio-workspace-save-input) -> result<studio-workspace-save-output, string>;
+  merchant-import-inspect: func(input: merchant-import-inspect-input) -> result<merchant-import-inspect-output, string>;
+  merchant-import-record: func(input: merchant-import-record-input) -> result<merchant-import-record-output, string>;
+  merchant-customer-creation: func(input: merchant-customer-creation-input) -> result<merchant-customer-creation-output, string>;
+  merchant-customer-create: func(input: merchant-customer-create-input) -> result<merchant-customer-create-output, string>;
+  merchant-order-context: func(input: merchant-order-context-input) -> result<merchant-order-context-output, string>;
+  merchant-order-review: func(input: merchant-order-review-input) -> result<merchant-order-review-output, string>;
+  merchant-order-complete: func(input: merchant-order-complete-input) -> result<merchant-order-complete-output, string>;
+  merchant-catalog-context: func(input: merchant-catalog-context-input) -> result<merchant-catalog-context-output, string>;
+  merchant-catalog-prepare: func(input: merchant-catalog-prepare-input) -> result<merchant-catalog-prepare-output, string>;
+  merchant-catalog-save: func(input: merchant-catalog-save-input) -> result<merchant-catalog-save-output, string>;
+  pos-customers: func(input: pos-customers-input) -> result<pos-customers-output, string>;
+  pos-customer: func(input: pos-customer-input) -> result<pos-customer-output, string>;
+  pos-discount: func(input: pos-discount-input) -> result<pos-discount-output, string>;
+  pos-receipt: func(input: pos-receipt-input) -> result<pos-receipt-output, string>;
+  pos-channels: func(input: pos-channels-input) -> result<pos-channels-output, string>;
+  pos-payment: func(input: pos-payment-input) -> result<pos-payment-output, string>;
+  pos-reconcile: func(input: pos-reconcile-input) -> result<pos-reconcile-output, string>;
+  pos-catalog: func(input: pos-catalog-input) -> result<pos-catalog-output, string>;
+  pos-context: func(input: pos-context-input) -> result<pos-context-output, string>;
+  pos-detail: func(input: pos-detail-input) -> result<pos-detail-output, string>;
+  pos-currency: func(input: pos-currency-input) -> result<pos-currency-output, string>;
+  pos-coupons: func(input: pos-coupons-input) -> result<pos-coupons-output, string>;
+  pos-create: func(input: pos-create-input) -> result<pos-create-output, string>;
+  pos-cart: func(input: pos-cart-input) -> result<pos-cart-output, string>;
+  pos-replace: func(input: pos-replace-input) -> result<pos-replace-output, string>;
+  pos-select: func(input: pos-select-input) -> result<pos-select-output, string>;
+  pos-accept: func(input: pos-accept-input) -> result<pos-accept-output, string>;
+  pos-complete: func(input: pos-complete-input) -> result<pos-complete-output, string>;
+  pos-held: func(input: pos-held-input) -> result<pos-held-output, string>;
+  pos-sales: func(input: pos-sales-input) -> result<pos-sales-output, string>;
+  b2b-company-create: func(input: b2b-company-create-input) -> result<b2b-company-create-output, string>;
+  b2b-settings-save: func(input: b2b-settings-save-input) -> result<b2b-settings-save-output, string>;
+  b2b-configuration: func(input: b2b-configuration-input) -> result<b2b-configuration-output, string>;
+  b2b-requisition-import: func(input: b2b-requisition-import-input) -> result<b2b-requisition-import-output, string>;
+  b2b-unit-orders: func(input: b2b-unit-orders-input) -> result<b2b-unit-orders-output, string>;
+  b2b-catalog-save: func(input: b2b-catalog-save-input) -> result<b2b-catalog-save-output, string>;
+  b2b-quotes: func(input: b2b-quotes-input) -> result<b2b-quotes-output, string>;
+  b2b-quote-get: func(input: b2b-quote-get-input) -> result<b2b-quote-get-output, string>;
+  b2b-quote-current: func(input: b2b-quote-current-input) -> result<b2b-quote-current-output, string>;
+  b2b-quotes-merchant: func(input: b2b-quotes-merchant-input) -> result<b2b-quotes-merchant-output, string>;
+  b2b-quote-request: func(input: b2b-quote-request-input) -> result<b2b-quote-request-output, string>;
+  b2b-quote-offer: func(input: b2b-quote-offer-input) -> result<b2b-quote-offer-output, string>;
+  b2b-quote-transition: func(input: b2b-quote-transition-input) -> result<b2b-quote-transition-output, string>;
+  b2b-quote-message: func(input: b2b-quote-message-input) -> result<b2b-quote-message-output, string>;
+  b2b-quote-reject: func(input: b2b-quote-reject-input) -> result<b2b-quote-reject-output, string>;
+  b2b-quote-accept: func(input: b2b-quote-accept-input) -> result<b2b-quote-accept-output, string>;
+  b2b-quote-release: func(input: b2b-quote-release-input) -> result<b2b-quote-release-output, string>;
+  b2b-lists: func(input: b2b-lists-input) -> result<b2b-lists-output, string>;
+  b2b-list-save: func(input: b2b-list-save-input) -> result<b2b-list-save-output, string>;
+  b2b-list-delete: func(input: b2b-list-delete-input) -> result<b2b-list-delete-output, string>;
+  b2b-list-apply: func(input: b2b-list-apply-input) -> result<b2b-list-apply-output, string>;
+  b2b-quick-order: func(input: b2b-quick-order-input) -> result<b2b-quick-order-output, string>;
+  b2b-companies: func(input: b2b-companies-input) -> result<b2b-companies-output, string>;
+  b2b-company: func(input: b2b-company-input) -> result<b2b-company-output, string>;
+  b2b-company-save: func(input: b2b-company-save-input) -> result<b2b-company-save-output, string>;
+  b2b-unit-save: func(input: b2b-unit-save-input) -> result<b2b-unit-save-output, string>;
+  b2b-member-save: func(input: b2b-member-save-input) -> result<b2b-member-save-output, string>;
+  b2b-contexts: func(input: b2b-contexts-input) -> result<b2b-contexts-output, string>;
+  b2b-select: func(input: b2b-select-input) -> result<b2b-select-output, string>;
+  b2b-approval-request: func(input: b2b-approval-request-input) -> result<b2b-approval-request-output, string>;
+  b2b-approvals: func(input: b2b-approvals-input) -> result<b2b-approvals-output, string>;
+  b2b-approval-decide: func(input: b2b-approval-decide-input) -> result<b2b-approval-decide-output, string>;
+  automation-compare-history: func(input: automation-compare-history-input) -> result<automation-compare-history-output, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<automation-validate-flow-output, string>;
+  commerce-models-compile: func(input: commerce-models-compile-input) -> result<commerce-models-compile-output, string>;
+  commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<commerce-agreements-bind-output, string>;
+  commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<commerce-agreements-settle-output, string>;
+  commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<commerce-capacity-pool-save-output, string>;
+  commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<commerce-capacity-reserve-output, string>;
+  commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<commerce-capacity-release-output, string>;
+  commerce-entitlements-grant: func(input: commerce-entitlements-grant-input) -> result<commerce-entitlements-grant-output, string>;
+  commerce-entitlements-transition: func(input: commerce-entitlements-transition-input) -> result<commerce-entitlements-transition-output, string>;
+  commerce-rentals-create: func(input: commerce-rentals-create-input) -> result<commerce-rentals-create-output, string>;
+  commerce-rentals-transition: func(input: commerce-rentals-transition-input) -> result<commerce-rentals-transition-output, string>;
+  commerce-metering-record: func(input: commerce-metering-record-input) -> result<commerce-metering-record-output, string>;
+  commerce-metering-rate: func(input: commerce-metering-rate-input) -> result<commerce-metering-rate-output, string>;
+  commerce-splits-record: func(input: commerce-splits-record-input) -> result<commerce-splits-record-output, string>;
+  commerce-splits-release: func(input: commerce-splits-release-input) -> result<commerce-splits-release-output, string>;
+  commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<commerce-splits-refund-output, string>;
+  commerce-reconcile: func(input: commerce-reconcile-input) -> result<commerce-reconcile-output, string>;
+  commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<commerce-tasks-plan-output, string>;
+  commerce-tools-discover: func(input: commerce-tools-discover-input) -> result<commerce-tools-discover-output, string>;
+  commerce-eis-inspect-project-lock: func(input: commerce-eis-inspect-project-lock-input) -> result<commerce-eis-inspect-project-lock-output, string>;
+  commerce-eis-discover-offers: func(input: commerce-eis-discover-offers-input) -> result<commerce-eis-discover-offers-output, string>;
+  commerce-eis-inspect-action-space: func(input: commerce-eis-inspect-action-space-input) -> result<commerce-eis-inspect-action-space-output, string>;
+  commerce-eis-read-ledger-statement: func(input: commerce-eis-read-ledger-statement-input) -> result<commerce-eis-read-ledger-statement-output, string>;
+  commerce-eis-reserve-allocation: func(input: commerce-eis-reserve-allocation-input) -> result<commerce-eis-reserve-allocation-output, string>;
+  commerce-eis-request-quote: func(input: commerce-eis-request-quote-input) -> result<commerce-eis-request-quote-output, string>;
+  commerce-eis-commit-agreement: func(input: commerce-eis-commit-agreement-input) -> result<commerce-eis-commit-agreement-output, string>;
+  commerce-eis-propose-amendment: func(input: commerce-eis-propose-amendment-input) -> result<commerce-eis-propose-amendment-output, string>;
+  commerce-eis-accept-amendment: func(input: commerce-eis-accept-amendment-input) -> result<commerce-eis-accept-amendment-output, string>;
+  commerce-eis-submit-attestation: func(input: commerce-eis-submit-attestation-input) -> result<commerce-eis-submit-attestation-output, string>;
+  commerce-eis-record-meter-reading: func(input: commerce-eis-record-meter-reading-input) -> result<commerce-eis-record-meter-reading-output, string>;
+  commerce-eis-close-billing-period: func(input: commerce-eis-close-billing-period-input) -> result<commerce-eis-close-billing-period-output, string>;
+  commerce-eis-approve-mandate-action: func(input: commerce-eis-approve-mandate-action-input) -> result<commerce-eis-approve-mandate-action-output, string>;
+  commerce-eis-reconcile-effect: func(input: commerce-eis-reconcile-effect-input) -> result<commerce-eis-reconcile-effect-output, string>;
+  merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<merchant-project-resolve-output, string>;
+  merchant-operations-list: func(input: merchant-operations-list-input) -> result<merchant-operations-list-output, string>;
+  merchant-operations-check: func(input: merchant-operations-check-input) -> result<merchant-operations-check-output, string>;
 }

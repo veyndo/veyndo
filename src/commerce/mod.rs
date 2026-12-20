@@ -29,7 +29,9 @@ pub(crate) use selection::*;
 
 pub(crate) mod catalog_intake;
 
+#[cfg(feature = "b2b")]
 mod order_machine;
+#[cfg(feature = "b2b")]
 pub(crate) use order_machine::*;
 
 mod product_admin;

@@ -1,5 +1,6 @@
 //! One immutable native operation record for dispatch, schemas, typed planner facts, MCP discovery and bounded agent reads.
 use super::{admission, catalog, dispatch, facts, schema};
+#[cfg(test)]
 use crate::apps;
 use crate::foundation::App;
 use dispatch::Owner;
@@ -7,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
 use std::sync::LazyLock;
-use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
@@ -119,9 +119,17 @@ fn assemble(
                     | "knowledge.source.detail"
                     | "merchant.operations.list"
                     | "merchant.operations.check"
+                    | "commerce.reconcile"
+                    | "commerce.tasks.plan"
+                    | "commerce.tools.discover"
+                    | "commerce.eis.inspect_project_lock"
+                    | "commerce.eis.discover_offers"
+                    | "commerce.eis.inspect_action_space"
+                    | "commerce.eis.read_ledger_statement"
             );
             // Unclassified operations deliberately retain conservative mutating hints.
             let read = agent_read
+                || name == crate::project::RESOLVE
                 || name == "automation.validate_flow"
                 || name == "merchant.import.inspect"
                 || name == "merchant.run.status"
@@ -215,17 +223,50 @@ impl Operation {
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
     }
+    /// Bind the offline module contract to the schemas actually served by this build.
+    pub(crate) fn matches_contract(
+        &self,
+        permissions: &[String],
+        requires: &[String],
+        has_output: bool,
+        requires_approval: bool,
+        schema_hash: &str,
+    ) -> bool {
+        use sha2::{Digest, Sha256};
+        if permissions != self.facts.permissions
+            || requires != self.facts.requires
+            || requires_approval != self.facts.requires_approval()
+            || has_output != self.output.is_some()
+        {
+            return false;
+        }
+        let mut schemas = match &self.output {
+            Some(output) => json!({"inputSchema": &self.input, "outputSchema": output}),
+            None => json!({"inputSchema": &self.input}),
+        };
+        schemas.sort_all_objects();
+        let bytes = serde_json::to_vec(&schemas).expect("native schemas");
+        format!("{:x}", Sha256::digest(bytes)) == schema_hash
+    }
+
     pub(super) fn check_output(&self, value: Value) -> Result<Value> {
         if let Some(schema) = &self.output {
-            apps::validate_native_input(schema, &value).map_err(|_| Error::output_contract())?;
+            super::outputs::validate(schema, &value)?;
         }
         Ok(value)
+    }
+    /// External work is checked by its provider at execution, independently of selection or grants.
+    pub(crate) fn needs_provider(&self) -> bool {
+        matches!(self.facts.cost(), Cost::Provider | Cost::Model)
     }
     pub(crate) fn admitted(&self, _a: &App, h: &RequestContext) -> bool {
         self.admitted_now(h)
     }
-    /// Current admission from the request principal alone; agent credentials stay limited to reads.
+    /// Current installation and principal admission; agent credentials stay limited to reads.
     pub(super) fn admitted_now(&self, h: &RequestContext) -> bool {
+        if !crate::project::operation_available(h, self.name) {
+            return false;
+        }
         if h.principal.agent_key.is_some()
             && self.effect != Effect::Read
             && !self.name.starts_with("merchant.run.")

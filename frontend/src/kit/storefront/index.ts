@@ -6,11 +6,17 @@ import { productSummary } from "./ProductSummary";
 import { cartSummary } from "./CartSummary";
 import { checkoutSteps } from "./CheckoutSteps";
 import { accountOverview, orderList } from "./AccountOverview";
+import { offerBundle } from "./OfferBundle";
+import { capacitySlot } from "./CapacitySlot";
+import { entitlementList } from "./EntitlementList";
+import { usageMeter } from "./UsageMeter";
+export { CommerceFlow } from "./CommerceFlow";
 export { definePart } from "./contract";
 export type { AnyPart, Part, PartDefinition, PartEvents } from "./contract";
 export { storefrontText, money, day } from "./storefront-i18n";
 export {
   registerPartElements,
+  registerFlowElement,
   addToCartEvent,
   checkoutEvent,
   quantityEvent,
@@ -28,6 +34,10 @@ export {
   checkoutSteps,
   accountOverview,
   orderList,
+  offerBundle,
+  capacitySlot,
+  entitlementList,
+  usageMeter,
 };
 export { parts, partById } from "./parts";
 export type { PartId } from "./parts";

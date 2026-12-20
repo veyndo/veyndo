@@ -1,0 +1,134 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", pool_id AS \"pool_id!\",\n                   holder_principal_id AS \"holder_principal_id!\",\n                   agreement_id, state AS \"state!\", quantity AS \"quantity!\",\n                   EXTRACT(EPOCH FROM slot_start)::bigint AS slot_start_secs,\n                   EXTRACT(EPOCH FROM slot_end)::bigint AS slot_end_secs,\n                   EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,\n                   idempotency_key AS \"idempotency_key!\", revision AS \"revision!\"\n            FROM public.kernel_allocations\n            WHERE tenant = $1 AND ($2::text IS NULL OR pool_id = $2)\n            ORDER BY created_at DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pool_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "pool_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "holder_principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "holder_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "slot_start_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "slot_end_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "expires_at_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "idempotency_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "6be9dc51492d0d18c16d141570f641c439d8994d24eff3c31e4eb1b84f82eeb0"
+}

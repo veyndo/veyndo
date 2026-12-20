@@ -55,8 +55,7 @@ export interface Inputs2 {
         translations: JsonValue;
         type: "page" | "folder" | "structuring" | "link";
         visible: boolean;
-        [key: string]: JsonValue | undefined;
-      };
+      } & Record<string, JsonValue>;
       id?: string;
       parentId?: string | null;
       position: number;
@@ -70,8 +69,7 @@ export interface Inputs2 {
         translations: JsonValue;
         type: "page" | "folder" | "structuring" | "link";
         visible: boolean;
-        [key: string]: JsonValue | undefined;
-      };
+      } & Record<string, JsonValue>;
       parentId?: string | null;
       position: number;
       revision: number;

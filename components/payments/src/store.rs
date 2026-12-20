@@ -18,6 +18,7 @@ pub mod refund_allocation;
 pub mod refund_receipts;
 pub mod risk;
 pub mod saved_instruments;
+pub mod settlement_splits;
 pub mod settlements;
 pub mod subscriptions;
 pub mod terminal_readers;

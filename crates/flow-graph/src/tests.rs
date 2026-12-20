@@ -1,5 +1,5 @@
 //! Exercise graph validation independently of the commerce host.
-use super::*;
+use super::{Graph, Invalid, Node};
 
 struct Step(&'static str, [Option<&'static str>; 2]);
 

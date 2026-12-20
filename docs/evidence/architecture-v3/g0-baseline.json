@@ -1,0 +1,78 @@
+{
+  "gate": "G0",
+  "phase": "Phase0",
+  "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+  "sourceTreeSha": "6ad588c48f6259dad0c48f876fccc43eef41ca097333a2be58d0ee35c1b9393f",
+  "baselineCommit": "f78ede2ebb684327d9949e573c3cb7772628d2ba",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "v2HistoricalWithdrawn": true,
+  "baselineTriageAtF78ede2e": {
+    "totalEntries": 58,
+    "reads": 47,
+    "writes": 11,
+    "unclassifiedCount": 0,
+    "categories": {
+      "A_kernel_absorption": 20,
+      "B_userland_projection": 32,
+      "C_legacy_remove": 6
+    }
+  },
+  "currentForeignAccess": {
+    "path": "docs/evidence/architecture-v2/foreign-table-triage.json",
+    "totalEntries": 32,
+    "reads": 32,
+    "writes": 0,
+    "categoryBKeptReads": 32,
+    "categoryARemaining": 0,
+    "categoryCRemaining": 0
+  },
+  "loadStability": {
+    "consecutiveRuns": 3,
+    "allPassed": true,
+    "connectionDrops": 0,
+    "protocolPath": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt",
+    "protocolSha256": "9e084d13070973c3af89171067bc8befdbea302529bc444b90929d94f1661d4c",
+    "runs": [
+      {
+        "run": 1,
+        "totalSeconds": 230.69,
+        "scalabilitySeconds": 3.07,
+        "capacityLimitsSeconds": 57.62,
+        "productionFoundationsSeconds": 75.28,
+        "fairnessP95Ms": 11,
+        "shutdownRequests": 11533,
+        "shutdownFailed": 0
+      },
+      {
+        "run": 2,
+        "totalSeconds": 234.48,
+        "scalabilitySeconds": 3.12,
+        "capacityLimitsSeconds": 57.61,
+        "productionFoundationsSeconds": 76.91,
+        "fairnessP95Ms": 11,
+        "shutdownRequests": 10099,
+        "shutdownFailed": 0
+      },
+      {
+        "run": 3,
+        "totalSeconds": 232.41,
+        "scalabilitySeconds": 3.19,
+        "capacityLimitsSeconds": 57.52,
+        "productionFoundationsSeconds": 75.4,
+        "fairnessP95Ms": 10,
+        "shutdownRequests": 11098,
+        "shutdownFailed": 0
+      }
+    ]
+  },
+  "additionalProtocols": {
+    "schemaBaseline": {
+      "path": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
+      "sha256": "8bd128a0cfaba1a26ffa3fa7e488a332f2f331d01d4558080667555988d48657"
+    },
+    "counterexamplesAndHostProcess": {
+      "path": "docs/evidence/architecture-v3/g0-counterexamples-protocol.txt",
+      "sha256": "239d30f28cc8d90fa4c7a9c8fc1c3f81c91dbae563459483cc4162e462a7332a"
+    }
+  }
+}

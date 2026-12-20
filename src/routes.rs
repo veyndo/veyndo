@@ -22,10 +22,10 @@ use crate::proposal_routes::agent_apply;
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
-    accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, b2b, brand_redirect,
-    categories, checkout, checkout_handoff, cognition, commerce, currencies, developer, documents,
-    feeds, graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
-    pos, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, brand_redirect, categories,
+    checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
+    graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
+    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -75,6 +75,7 @@ fn modules() -> Router<App> {
         .merge(accounts::router())
         .merge(legal::router())
         .merge(operations::router())
+        .merge(crate::modular_commerce::router())
         .merge(history::router())
         .merge(assets::router())
         .merge(categories::router())
@@ -82,8 +83,7 @@ fn modules() -> Router<App> {
         .merge(crate::extensibility::router())
         .merge(commerce::product_admin_router())
         .merge(marketing::router())
-        .merge(pos::router())
-        .merge(b2b::router())
+        .merge(crate::project::optional_routers())
         .merge(payments::payment_router())
         .merge(cognition::cognition_router())
         .merge(agent_runs::router())
@@ -121,7 +121,7 @@ fn workspace_routes() -> Router<App> {
             &[("POST", "settings.write")],
             post(veyndo_studio::http::outbox::retry),
         )
-        .route("/health", get(health))
+        .route("/release/status", get(crate::modular_commerce::public_release_status_http))
         .secure_route(
             "/api/auth/register",
             &[("POST", "public")],
@@ -387,6 +387,7 @@ fn layered(a: App) -> Router {
         .merge(commerce_routes())
         .merge(assistant_routes())
         .fallback_service(performance::delivery::assets())
+        .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
         // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.
         .layer(axum::middleware::from_fn_with_state(
@@ -423,6 +424,8 @@ fn layered(a: App) -> Router {
             a.clone(),
             shop_domains::resolve,
         ))
+        // Process health has no shop or identity dependency, including on minimal builds.
+        .route("/health", get(health))
         .layer(performance::delivery::compression())
         .layer(axum::middleware::from_fn(security_headers::apply))
         .layer(axum::middleware::from_fn(brand_redirect::apply))

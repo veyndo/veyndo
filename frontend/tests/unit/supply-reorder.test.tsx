@@ -88,9 +88,11 @@ const show = (request: unknown, rights: string[]) => (
 it("shows signed offers, blocks approval above the ceiling and links to the supplier checkout after approval", async () => {
   const request = transport();
   render(show(request, ["settings.read", "settings.write"]));
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Get reorder proposal" }),
-  );
+  const propose = await screen.findByRole("button", {
+    name: "Get reorder proposal",
+  });
+  await waitFor(() => expect(propose).toBeEnabled());
+  fireEvent.click(propose);
   await screen.findByText("Soft Wool Scarf");
   const approve = screen.getAllByRole("button", {
     name: "Approve and open supplier checkout",

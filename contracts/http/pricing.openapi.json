@@ -11,6 +11,112 @@
     }
   ],
   "paths": {
+    "/api/merchant/commerce/metering/rate": {
+      "post": {
+        "operationId": "postMerchantCommerceMeteringRate",
+        "tags": [
+          "pricing"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/metering/record": {
+      "post": {
+        "operationId": "postMerchantCommerceMeteringRecord",
+        "tags": [
+          "pricing"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/currencies/price-jobs": {
       "get": {
         "operationId": "getMerchantCurrenciesPriceJobs",
@@ -414,6 +520,29 @@
         "required": [],
         "type": "object"
       },
+      "CurrencyListOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CurrencySelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -430,6 +559,29 @@
         ],
         "type": "object"
       },
+      "CurrencySelectOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesRefreshInput": {
         "additionalProperties": false,
         "properties": {
@@ -440,6 +592,29 @@
         "required": [
           "revision"
         ],
+        "type": "object"
+      },
+      "MerchantCurrenciesRefreshOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesGenerateInput": {
@@ -461,10 +636,56 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesGenerateOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesJobsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCurrenciesJobsOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesJobInput": {
@@ -479,9 +700,170 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesJobOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerGroupsInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantCustomerGroupsOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceMeteringRecordInput": {
+        "properties": {
+          "externalEventId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "meterUnit": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "subscriptionId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscriptionId",
+          "externalEventId",
+          "source",
+          "meterUnit",
+          "quantity",
+          "periodKey"
+        ],
+        "type": "object"
+      },
+      "CommerceMeteringRecordOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceMeteringRateInput": {
+        "properties": {
+          "currency": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "meterUnit": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "subscriptionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "tariff": {
+            "type": "object"
+          },
+          "tariffVersion": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscriptionId",
+          "periodKey",
+          "tariffVersion",
+          "currency",
+          "meterUnit",
+          "tariff"
+        ],
+        "type": "object"
+      },
+      "CommerceMeteringRateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -538,6 +920,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencyListOutput"
       }
     },
     {
@@ -569,6 +954,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencySelectOutput"
       }
     },
     {
@@ -603,6 +991,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesRefreshOutput"
       }
     },
     {
@@ -638,6 +1029,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesGenerateOutput"
       }
     },
     {
@@ -670,6 +1064,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobsOutput"
       }
     },
     {
@@ -704,6 +1101,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobOutput"
       }
     },
     {
@@ -737,6 +1137,79 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerGroupsOutput"
+      }
+    },
+    {
+      "name": "commerce.metering.record",
+      "description": "Ingest an idempotent metered usage event with deduplication on externalEventId",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceMeteringRecordInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceMeteringRecordOutput"
+      }
+    },
+    {
+      "name": "commerce.metering.rate",
+      "description": "Rate unrated metered events in a period idempotently using a declared UsageTariff",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceMeteringRateInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceMeteringRateOutput"
       }
     }
   ],

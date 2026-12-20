@@ -44,8 +44,12 @@ pub async fn sync(
 /// Emits one event for every due schedule of an active package in a live shop.
 pub async fn schedule_once(a: &State) -> Result<()> {
     let mut tx = a.db.begin().await?;
+    let live = veyndo_core::store::tenants::active_live_ids(&mut *tx).await?;
+    if live.is_empty() {
+        return Ok(());
+    }
     // Lock the package as well: deactivation/release cannot race an old schedule into the live outbox.
-    let rows = sqlx::query!(r#"SELECT s.tenant,s.app,s.id,s.definition,s.next_run::text AS "due!" FROM app_schedules s JOIN app_packages p ON p.tenant=s.tenant AND p.id=s.app WHERE p.active AND EXISTS(SELECT 1 FROM tenants t WHERE t.id=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=s.tenant),s.tenant) AND t.status='active') AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=s.tenant) AND s.next_run<=now() AND s.definition->>'enabled'='true' ORDER BY s.next_run LIMIT 32 FOR UPDATE OF s,p SKIP LOCKED"#)
+    let rows = sqlx::query!(r#"SELECT s.tenant,s.app,s.id,s.definition,s.next_run::text AS "due!" FROM app_schedules s JOIN app_packages p ON p.tenant=s.tenant AND p.id=s.app WHERE p.active AND s.tenant=ANY($1) AND s.next_run<=now() AND s.definition->>'enabled'='true' ORDER BY s.next_run LIMIT 32 FOR UPDATE OF s,p SKIP LOCKED"#, &live)
         .fetch_all(&mut *tx)
         .await?;
     for r in rows {

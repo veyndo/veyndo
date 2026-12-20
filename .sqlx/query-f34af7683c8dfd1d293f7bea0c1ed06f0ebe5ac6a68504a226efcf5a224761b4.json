@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f34af7683c8dfd1d293f7bea0c1ed06f0ebe5ac6a68504a226efcf5a224761b4"
+}

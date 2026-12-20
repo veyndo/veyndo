@@ -48,6 +48,7 @@ pub(super) async fn customer(
     Ok(Json(invoke(&a, &h, &name, &v).await?))
 }
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
+    crate::project::require(h, "b2b")?;
     veyndo_b2b::service::commands::invoke(&Procurement::new(a), a, h, name, v).await
 }
 

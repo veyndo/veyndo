@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import SalesChannelsWorkspace from "../../../components/marketing/ui/admin/channels/SalesChannelsWorkspace";
+import ChannelType from "../../../components/marketing/ui/admin/channels/ChannelType";
 import ChannelEditor from "../../../components/marketing/ui/admin/channels/ChannelEditor";
 import {
   freshChannel,
@@ -247,3 +248,38 @@ it("marks the actual missing channel name instead of showing an unrelated generi
     ),
   ).toBe(false);
 });
+
+it.each([true, false])(
+  "shows the POS channel type only with its project module (%s)",
+  async (installed) => {
+    const request = vi.fn(async (path: string) =>
+      path === "/api/auth/access"
+        ? { disabledModules: installed ? ["b2b"] : ["pos"] }
+        : { countries: [] },
+    );
+    render(
+      <LocaleProvider>
+        <ChannelType
+          request={request}
+          draft={freshChannel("en-GB")}
+          patch={vi.fn()}
+          countries={["DE"]}
+        />
+      </LocaleProvider>,
+    );
+    await waitFor(() =>
+      expect(request.mock.calls.some(([p]) => p === "/api/auth/access")).toBe(
+        true,
+      ),
+    );
+    if (installed)
+      expect(
+        await screen.findByRole("button", { name: /Point of sale/ }),
+      ).toBeVisible();
+    else
+      expect(
+        screen.queryByRole("button", { name: /Point of sale/ }),
+      ).toBeNull();
+    expect(screen.getByRole("button", { name: /Headless/ })).toBeVisible();
+  },
+);

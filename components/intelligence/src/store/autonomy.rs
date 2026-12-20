@@ -70,12 +70,38 @@ pub struct Changed {
 
 /// Today's changed products (or one), with their products row-locked.
 pub async fn changed_locked(
-    e: impl PgExecutor<'_>,
+    tx: &mut PgConnection,
     tenant: &str,
     only: Option<&str>,
 ) -> Result<Vec<Changed>> {
-    Ok(sqlx::query_as!(Changed, "SELECT b.product_id,b.baseline_minor,b.currency,p.price_decimal AS \"price!: Exact\",p.revision,k.proposal->'proposal'->'changes' AS changes FROM ai_price_budget b JOIN products p ON p.tenant=b.tenant AND p.id=b.product_id JOIN tasks k ON k.tenant=b.tenant AND k.id=b.task_id WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2) ORDER BY b.product_id FOR UPDATE OF p",
-        tenant, only).fetch_all(e).await?)
+    let rows = sqlx::query!(
+        "SELECT b.product_id,b.baseline_minor,b.currency,k.proposal->'proposal'->'changes' AS changes
+         FROM ai_price_budget b
+         JOIN tasks k ON k.tenant=b.tenant AND k.id=b.task_id
+         WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2)
+         ORDER BY b.product_id",
+        tenant,
+        only
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for r in rows {
+        if let Some((price, revision)) =
+            veyndo_catalog::store::products::price_and_revision_locked(tx, tenant, &r.product_id)
+                .await?
+        {
+            out.push(Changed {
+                product_id: r.product_id,
+                baseline_minor: r.baseline_minor,
+                currency: r.currency,
+                price: Exact(price),
+                revision,
+                changes: r.changes,
+            });
+        }
+    }
+    Ok(out)
 }
 
 /// Restores a product price at the expected revision; None when the product changed since.
@@ -86,10 +112,7 @@ pub async fn restore_price(
     price: Decimal,
     revision: i64,
 ) -> Result<Option<Product>> {
-    // runtime SQL: the returned row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-    let row = sqlx::query("UPDATE products SET price_decimal=$1,revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 RETURNING *")
-        .bind(Exact(price)).bind(tenant).bind(id).bind(revision).fetch_optional(tx).await?;
-    Ok(row.as_ref().map(veyndo_catalog::store::products::product))
+    veyndo_catalog::store::products::restore_price(tx, tenant, id, price, revision).await
 }
 
 /// Shops with autonomous price changes today (at most 500).

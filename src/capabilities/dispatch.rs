@@ -45,6 +45,7 @@ pub(super) enum Owner {
     Developer,
     CustomFields,
     Knowledge,
+    ModularCommerce,
     Planner,
     Gateway,
     Native,
@@ -106,6 +107,8 @@ impl Owner {
             Self::CustomFields
         } else if documents::knowledge_schema(name).is_some() {
             Self::Knowledge
+        } else if crate::modular_commerce::permission(name).is_some() {
+            Self::ModularCommerce
         } else {
             Self::Native
         }
@@ -165,6 +168,9 @@ impl Owner {
                 Box::pin(crate::extensibility::custom_fields::invoke(a, h, name, v))
             }
             Self::Knowledge => Box::pin(documents::knowledge_invoke(a, h, name, v)),
+            Self::ModularCommerce => {
+                Box::pin(crate::modular_commerce::invoke_capability(a, h, name, v))
+            }
             Self::Planner => Box::pin(super::planner::invoke(a, h, name, v)),
             Self::Gateway => Box::pin(crate::agent_gateway::invoke(a, h, name, v)),
             Self::Native => Box::pin(invoke_native(a, h, name, v)),

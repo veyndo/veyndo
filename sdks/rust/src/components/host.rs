@@ -32,6 +32,179 @@ impl HostApi<'_> {
             .request(Method::GET, "/health", &[], options)
             .await
     }
+    /// `GET /api/merchant/commerce/eis/action-space` · permission `orders.read`
+    pub async fn get_merchant_commerce_eis_action_space(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/action-space",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/eis/evaluators` · permission `settings.read`
+    pub async fn get_merchant_commerce_eis_evaluators(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/evaluators",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/eis/verbs` · permission `settings.read`
+    pub async fn get_merchant_commerce_eis_verbs(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/eis/verbs",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/active` · permission `orders.read`
+    pub async fn get_merchant_commerce_glass_active(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/active",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/artifacts` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_artifacts(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/artifacts",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/artifacts/{digest}` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_artifacts_by_digest(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/artifacts/{digest}",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/runs/{id}` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_runs_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/runs/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/ops/replica-read` · permission `orders.read`
+    pub async fn get_merchant_commerce_ops_replica_read(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/ops/replica-read",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/ops/traces/{traceId}` · permission `settings.read`
+    pub async fn get_merchant_commerce_ops_traces_by_trace_id(
+        &self,
+        trace_id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/ops/traces/{traceId}",
+                &[("traceId", trace_id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/release/status` · permission `settings.read`
+    pub async fn get_merchant_commerce_release_status(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/release/status",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read`
+    pub async fn get_merchant_commerce_tasks_by_profile_by_channel(
+        &self,
+        profile: &str,
+        channel: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tasks/{profile}/{channel}",
+                &[("profile", profile), ("channel", channel)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tools/discover` · permission `apps.read`
+    pub async fn get_merchant_commerce_tools_discover(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tools/discover",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/custom-fields/{resource}` · permission `read`
     pub async fn get_merchant_custom_fields_by_resource(
         &self,
@@ -84,6 +257,377 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /release/status`
+    pub async fn get_release_status(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/release/status", &[], options)
+            .await
+    }
+    /// `GET /store-api/commerce/capacity/{resourceKey}`
+    pub async fn get_store_commerce_capacity_by_resource_key(
+        &self,
+        resource_key: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/capacity/{resourceKey}",
+                &[("resourceKey", resource_key)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/eis/action-space`
+    pub async fn get_store_commerce_eis_action_space(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/eis/action-space",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/entitlements/{holder}`
+    pub async fn get_store_commerce_entitlements_by_holder(
+        &self,
+        holder: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/entitlements/{holder}",
+                &[("holder", holder)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/glass/active`
+    pub async fn get_store_commerce_glass_active(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/glass/active",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}`
+    pub async fn get_store_commerce_glass_frame_by_tenant_by_surface_by_digest(
+        &self,
+        tenant: &str,
+        surface: &str,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/glass/frame/{tenant}/{surface}/{digest}",
+                &[("tenant", tenant), ("surface", surface), ("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/models`
+    pub async fn get_store_commerce_models(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/commerce/models", &[], options)
+            .await
+    }
+    /// `GET /store-api/commerce/tasks/{profile}`
+    pub async fn get_store_commerce_tasks_by_profile(
+        &self,
+        profile: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/tasks/{profile}",
+                &[("profile", profile)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/plan` · permission `settings.read`
+    pub async fn post_merchant_commerce_design_plan(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/plan",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/publish` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_publish(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/publish",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/evaluators` · permission `settings.write`
+    pub async fn post_merchant_commerce_eis_evaluators(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/evaluators",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/execute` · permission `orders.write`
+    pub async fn post_merchant_commerce_eis_execute(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/execute",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/query` · permission `orders.read`
+    pub async fn post_merchant_commerce_eis_query(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/query",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/setup` · permission `settings.write`
+    pub async fn post_merchant_commerce_eis_setup(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/setup",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/eis/verbs/{verb}` · permission `orders.write`
+    pub async fn post_merchant_commerce_eis_verbs_by_verb(
+        &self,
+        verb: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/eis/verbs/{verb}",
+                &[("verb", verb)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_artifacts_by_digest_upgrade_sdk(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/handover/export` · permission `settings.read`
+    pub async fn post_merchant_commerce_glass_handover_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/handover/import` · permission `settings.write`
+    pub async fn post_merchant_commerce_glass_handover_import(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/handover/import",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/promote` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_promote(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/promote",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/rollback` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_rollback(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/rollback",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/runs` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_runs(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/runs",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/runs/{id}/resume` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_runs_by_id_resume(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/runs/{id}/resume",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/handover/export` · permission `settings.read`
+    pub async fn post_merchant_commerce_handover_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/handover/import` · permission `settings.write`
+    pub async fn post_merchant_commerce_handover_import(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/import",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/models/compile` · permission `settings.write`
+    pub async fn post_merchant_commerce_models_compile(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/models/compile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/ops/psp/webhook` · permission `payments.manage`
+    pub async fn post_merchant_commerce_ops_psp_webhook(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/ops/psp/webhook",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/release/verify` · permission `settings.read`
+    pub async fn post_merchant_commerce_release_verify(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/release/verify",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/custom-types` · permission `developer.manage`
     pub async fn post_merchant_custom_types(
         &self,
@@ -91,6 +635,48 @@ impl HostApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/custom-types", &[], options)
+            .await
+    }
+    /// `POST /store-api/commerce/capacity/reserve`
+    pub async fn post_store_commerce_capacity_reserve(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/capacity/reserve",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/eis/execute`
+    pub async fn post_store_commerce_eis_execute(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/eis/execute",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/commerce/ops/psp/webhook`
+    pub async fn post_store_commerce_ops_psp_webhook(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/ops/psp/webhook",
+                &[],
+                options,
+            )
             .await
     }
     /// `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read`

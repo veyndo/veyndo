@@ -1,16 +1,19 @@
 //! Native operation input contracts; transports consume this owner instead of maintaining their own schemas.
 use crate::categories;
 use crate::{
-    agent_runs, apps, assets, auth, b2b, cognition, commerce, currencies, documents, history,
-    legal, marketing, operations, pos, studio,
+    agent_runs, apps, assets, auth, cognition, commerce, currencies, documents, history, legal,
+    marketing, operations, studio,
 };
 use serde_json::Value;
 use serde_json::json;
 use veyndo_core::document::merge;
 /// Start with operations whose domain owners guarantee a stable result shape.
 pub(super) fn output(name: &str) -> Option<Value> {
+    if name == crate::project::RESOLVE {
+        return Some(crate::project::output_schema());
+    }
     if name != marketing::DRAFT_CAPABILITY.0 {
-        return None;
+        return super::outputs::schema(name);
     }
     Some(json!({
         "type":"object",
@@ -59,7 +62,8 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = auth::roles::schema(name) {
         return Some(schema);
     }
-    if let Some(schema) = b2b::schema(name) {
+    #[cfg(feature = "b2b")]
+    if let Some(schema) = crate::b2b::schema(name) {
         return Some(schema);
     }
     if let Some(schema) = cognition::contracts::schema(name) {
@@ -77,13 +81,17 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = documents::knowledge_schema(name) {
         return Some(schema);
     }
-    if let Some(schema) = pos::schema(name) {
+    #[cfg(feature = "pos")]
+    if let Some(schema) = crate::pos::schema(name) {
         return Some(schema);
     }
     if let Some(schema) = operations::creation_schema(name) {
         return Some(schema);
     }
     if let Some(schema) = commerce::catalog_intake::schema(name) {
+        return Some(schema);
+    }
+    if let Some(schema) = crate::modular_commerce::schema(name) {
         return Some(schema);
     }
     None

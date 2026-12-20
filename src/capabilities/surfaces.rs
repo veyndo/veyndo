@@ -1,8 +1,7 @@
 //! Protocol surfaces of the operations graph: the native operations each UCP capability exposes; discovery and the buyer negotiation allowlist are generated from it.
-use crate::ucp::{
-    UCP_AP2, UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION, UCP_CART, UCP_CHECKOUT, UCP_CONSENT,
-    UCP_VERSION,
-};
+use crate::ucp::{UCP_AP2, UCP_CART, UCP_CHECKOUT, UCP_CONSENT, UCP_VERSION};
+#[cfg(feature = "b2b")]
+use crate::ucp::{UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION};
 
 /// One advertised UCP capability and the native operations that implement it.
 pub(crate) struct UcpDeclaration {
@@ -13,6 +12,14 @@ pub(crate) struct UcpDeclaration {
     pub(crate) extends: &'static [&'static str],
     /// Native operations whose facts are the facts of this capability; all are shopper operations.
     pub(crate) operations: &'static [&'static str],
+}
+
+impl UcpDeclaration {
+    pub(crate) fn installed(&self, h: &veyndo_core::RequestContext) -> bool {
+        self.operations
+            .iter()
+            .all(|op| crate::project::operation_available(h, op))
+    }
 }
 
 pub(crate) const UCP: &[UcpDeclaration] = &[
@@ -37,6 +44,7 @@ pub(crate) const UCP: &[UcpDeclaration] = &[
             "checkout.complete",
         ],
     },
+    #[cfg(feature = "b2b")]
     UcpDeclaration {
         id: UCP_B2B,
         version: UCP_B2B_VERSION,

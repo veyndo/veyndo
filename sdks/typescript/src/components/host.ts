@@ -16,6 +16,54 @@ export class HostApi {
   getHealth(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/health", {}, options);
   }
+  /** `GET /api/merchant/commerce/eis/action-space` · permission `orders.read` */
+  getMerchantCommerceEisActionSpace(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/action-space", {}, options);
+  }
+  /** `GET /api/merchant/commerce/eis/evaluators` · permission `settings.read` */
+  getMerchantCommerceEisEvaluators(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/evaluators", {}, options);
+  }
+  /** `GET /api/merchant/commerce/eis/verbs` · permission `settings.read` */
+  getMerchantCommerceEisVerbs(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/eis/verbs", {}, options);
+  }
+  /** `GET /api/merchant/commerce/glass/active` · permission `orders.read` */
+  getMerchantCommerceGlassActive(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/active", {}, options);
+  }
+  /** `GET /api/merchant/commerce/glass/artifacts` · permission `channels.read` */
+  getMerchantCommerceGlassArtifacts(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/artifacts", {}, options);
+  }
+  /** `GET /api/merchant/commerce/glass/artifacts/{digest}` · permission `channels.read` */
+  getMerchantCommerceGlassArtifactsByDigest(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}", params, options);
+  }
+  /** `GET /api/merchant/commerce/glass/runs/{id}` · permission `channels.read` */
+  getMerchantCommerceGlassRunsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", params, options);
+  }
+  /** `GET /api/merchant/commerce/ops/replica-read` · permission `orders.read` */
+  getMerchantCommerceOpsReplicaRead(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/ops/replica-read", {}, options);
+  }
+  /** `GET /api/merchant/commerce/ops/traces/{traceId}` · permission `settings.read` */
+  getMerchantCommerceOpsTracesByTraceId(params: { "traceId": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/ops/traces/{traceId}", params, options);
+  }
+  /** `GET /api/merchant/commerce/release/status` · permission `settings.read` */
+  getMerchantCommerceReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/release/status", {}, options);
+  }
+  /** `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read` */
+  getMerchantCommerceTasksByProfileByChannel(params: { "profile": string; "channel": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", params, options);
+  }
+  /** `GET /api/merchant/commerce/tools/discover` · permission `apps.read` */
+  getMerchantCommerceToolsDiscover(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tools/discover", {}, options);
+  }
   /** `GET /api/merchant/custom-fields/{resource}` · permission `read` */
   getMerchantCustomFieldsByResource(params: { "resource": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-fields/{resource}", params, options);
@@ -32,9 +80,129 @@ export class HostApi {
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
   }
+  /** `GET /release/status` */
+  getReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/release/status", {}, options);
+  }
+  /** `GET /store-api/commerce/capacity/{resourceKey}` */
+  getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/capacity/{resourceKey}", params, options);
+  }
+  /** `GET /store-api/commerce/eis/action-space` */
+  getStoreCommerceEisActionSpace(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/eis/action-space", {}, options);
+  }
+  /** `GET /store-api/commerce/entitlements/{holder}` */
+  getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
+  }
+  /** `GET /store-api/commerce/glass/active` */
+  getStoreCommerceGlassActive(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/glass/active", {}, options);
+  }
+  /** `GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}` */
+  getStoreCommerceGlassFrameByTenantBySurfaceByDigest(params: { "tenant": string; "surface": string; "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/glass/frame/{tenant}/{surface}/{digest}", params, options);
+  }
+  /** `GET /store-api/commerce/models` */
+  getStoreCommerceModels(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/models", {}, options);
+  }
+  /** `GET /store-api/commerce/tasks/{profile}` */
+  getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/tasks/{profile}", params, options);
+  }
+  /** `POST /api/merchant/commerce/design/plan` · permission `settings.read` */
+  postMerchantCommerceDesignPlan(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/plan", {}, options);
+  }
+  /** `POST /api/merchant/commerce/design/publish` · permission `channels.manage` */
+  postMerchantCommerceDesignPublish(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/publish", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/evaluators` · permission `settings.write` */
+  postMerchantCommerceEisEvaluators(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/evaluators", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/execute` · permission `orders.write` */
+  postMerchantCommerceEisExecute(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/execute", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/query` · permission `orders.read` */
+  postMerchantCommerceEisQuery(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/query", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/setup` · permission `settings.write` */
+  postMerchantCommerceEisSetup(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/setup", {}, options);
+  }
+  /** `POST /api/merchant/commerce/eis/verbs/{verb}` · permission `orders.write` */
+  postMerchantCommerceEisVerbsByVerb(params: { "verb": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/eis/verbs/{verb}", params, options);
+  }
+  /** `POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk` · permission `channels.manage` */
+  postMerchantCommerceGlassArtifactsByDigestUpgradeSdk(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk", params, options);
+  }
+  /** `POST /api/merchant/commerce/glass/handover/export` · permission `settings.read` */
+  postMerchantCommerceGlassHandoverExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/handover/export", {}, options);
+  }
+  /** `POST /api/merchant/commerce/glass/handover/import` · permission `settings.write` */
+  postMerchantCommerceGlassHandoverImport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/handover/import", {}, options);
+  }
+  /** `POST /api/merchant/commerce/glass/promote` · permission `channels.manage` */
+  postMerchantCommerceGlassPromote(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/promote", {}, options);
+  }
+  /** `POST /api/merchant/commerce/glass/rollback` · permission `channels.manage` */
+  postMerchantCommerceGlassRollback(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/rollback", {}, options);
+  }
+  /** `POST /api/merchant/commerce/glass/runs` · permission `channels.manage` */
+  postMerchantCommerceGlassRuns(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/runs", {}, options);
+  }
+  /** `POST /api/merchant/commerce/glass/runs/{id}/resume` · permission `channels.manage` */
+  postMerchantCommerceGlassRunsByIdResume(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/runs/{id}/resume", params, options);
+  }
+  /** `POST /api/merchant/commerce/handover/export` · permission `settings.read` */
+  postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/export", {}, options);
+  }
+  /** `POST /api/merchant/commerce/handover/import` · permission `settings.write` */
+  postMerchantCommerceHandoverImport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/import", {}, options);
+  }
+  /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
+  postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
+  }
+  /** `POST /api/merchant/commerce/ops/psp/webhook` · permission `payments.manage` */
+  postMerchantCommerceOpsPspWebhook(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/ops/psp/webhook", {}, options);
+  }
+  /** `POST /api/merchant/commerce/release/verify` · permission `settings.read` */
+  postMerchantCommerceReleaseVerify(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/release/verify", {}, options);
+  }
   /** `POST /api/merchant/custom-types` · permission `developer.manage` */
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
+  }
+  /** `POST /store-api/commerce/capacity/reserve` */
+  postStoreCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/capacity/reserve", {}, options);
+  }
+  /** `POST /store-api/commerce/eis/execute` */
+  postStoreCommerceEisExecute(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/eis/execute", {}, options);
+  }
+  /** `POST /store-api/commerce/ops/psp/webhook` */
+  postStoreCommerceOpsPspWebhook(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/ops/psp/webhook", {}, options);
   }
   /** `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
   putMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {

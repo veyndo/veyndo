@@ -9,7 +9,7 @@ use tower_http::compression::{
 struct Uncompressed;
 
 pub(crate) fn assets() -> tower_http::services::ServeDir {
-    tower_http::services::ServeDir::new("frontend/dist")
+    tower_http::services::ServeDir::new(crate::project::web_root())
         .append_index_html_on_directories(true)
         .precompressed_br()
         .precompressed_gzip()

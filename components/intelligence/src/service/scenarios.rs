@@ -9,7 +9,7 @@ use veyndo_core::model_contract::validate_native;
 use veyndo_core::shop_scope::{channel as channel_id, header};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash};
 use veyndo_identity::{allowed, assistant_access, merchant, permit};
-use veyndo_shipping::domain::geography::catalogue;
+use veyndo_shop::domain::geography::catalogue;
 mod attack_store;
 mod catalogue;
 mod evidence;

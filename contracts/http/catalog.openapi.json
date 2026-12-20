@@ -3042,10 +3042,52 @@
         ],
         "type": "object"
       },
+      "MerchantMediaListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantMediaProviderInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantMediaProviderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaCreateInput": {
@@ -3085,6 +3127,27 @@
         ],
         "type": "object"
       },
+      "MerchantMediaCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantMediaDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -3095,6 +3158,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantMediaDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaApplyInput": {
@@ -3114,10 +3198,52 @@
         ],
         "type": "object"
       },
+      "MerchantMediaApplyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsListInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantTranslationsListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantTranslationsCreateInput": {
@@ -3167,6 +3293,27 @@
         ],
         "type": "object"
       },
+      "MerchantTranslationsCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -3180,6 +3327,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantTranslationsDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantTranslationsControlInput": {
@@ -3202,6 +3370,27 @@
         ],
         "type": "object"
       },
+      "MerchantTranslationsControlOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsApplyInput": {
         "additionalProperties": false,
         "properties": {
@@ -3215,6 +3404,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantTranslationsApplyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantProductsInput": {
@@ -3274,6 +3484,27 @@
         "required": [],
         "type": "object"
       },
+      "MerchantProductsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -3284,6 +3515,27 @@
         "required": [
           "product"
         ],
+        "type": "object"
+      },
+      "MerchantProductCreateOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategoriesInput": {
@@ -3318,6 +3570,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCategoriesOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategoryCreateInput": {
@@ -3383,6 +3656,27 @@
         "required": [
           "category"
         ],
+        "type": "object"
+      },
+      "MerchantCategoryCreateOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategorySaveInput": {
@@ -3452,6 +3746,27 @@
         ],
         "type": "object"
       },
+      "MerchantCategorySaveOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductContentInput": {
         "additionalProperties": false,
         "properties": {
@@ -3462,6 +3777,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantProductContentOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantProductSaveInput": {
@@ -3480,6 +3816,27 @@
         ],
         "type": "object"
       },
+      "MerchantProductSaveOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductAssetsInput": {
         "additionalProperties": false,
         "properties": {
@@ -3490,6 +3847,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantProductAssetsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantAssetPublishInput": {
@@ -3510,6 +3888,27 @@
           "digest",
           "public"
         ],
+        "type": "object"
+      },
+      "MerchantAssetPublishOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CatalogSearchInput": {
@@ -3553,6 +3952,27 @@
         "required": [],
         "type": "object"
       },
+      "CatalogSearchOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CatalogDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -3572,6 +3992,27 @@
         "required": [
           "productId"
         ],
+        "type": "object"
+      },
+      "CatalogDetailOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaCaptionInput": {
@@ -3606,11 +4047,53 @@
         ],
         "type": "object"
       },
+      "MerchantMediaCaptionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CatalogFactsInput": {
         "additionalProperties": false,
         "properties": {
           "productId": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CatalogFactsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -3643,10 +4126,52 @@
         ],
         "type": "object"
       },
+      "CatalogLookupOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCatalogContextInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCatalogContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCatalogPrepareInput": {
@@ -3706,6 +4231,27 @@
           "source",
           "count"
         ],
+        "type": "object"
+      },
+      "MerchantCatalogPrepareOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCatalogSaveInput": {
@@ -3805,6 +4351,27 @@
           "draft"
         ],
         "type": "object"
+      },
+      "MerchantCatalogSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "parameters": {
@@ -3862,6 +4429,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaListOutput"
       }
     },
     {
@@ -3894,6 +4464,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaProviderOutput"
       }
     },
     {
@@ -3930,6 +4503,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaCreateOutput"
       }
     },
     {
@@ -3964,6 +4540,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaDetailOutput"
       }
     },
     {
@@ -4001,6 +4580,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaApplyOutput"
       }
     },
     {
@@ -4034,6 +4616,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsListOutput"
       }
     },
     {
@@ -4070,6 +4655,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsCreateOutput"
       }
     },
     {
@@ -4105,6 +4693,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsDetailOutput"
       }
     },
     {
@@ -4141,6 +4732,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsControlOutput"
       }
     },
     {
@@ -4180,6 +4774,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsApplyOutput"
       }
     },
     {
@@ -4212,6 +4809,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductsOutput"
       }
     },
     {
@@ -4249,6 +4849,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductCreateOutput"
       }
     },
     {
@@ -4281,6 +4884,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategoriesOutput"
       }
     },
     {
@@ -4316,6 +4922,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategoryCreateOutput"
       }
     },
     {
@@ -4350,6 +4959,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategorySaveOutput"
       }
     },
     {
@@ -4382,6 +4994,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductContentOutput"
       }
     },
     {
@@ -4420,6 +5035,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductSaveOutput"
       }
     },
     {
@@ -4453,6 +5071,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductAssetsOutput"
       }
     },
     {
@@ -4488,6 +5109,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAssetPublishOutput"
       }
     },
     {
@@ -4518,6 +5142,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogSearchOutput"
       }
     },
     {
@@ -4549,6 +5176,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogDetailOutput"
       }
     },
     {
@@ -4583,6 +5213,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaCaptionOutput"
       }
     },
     {
@@ -4613,6 +5246,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogFactsOutput"
       }
     },
     {
@@ -4644,6 +5280,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogLookupOutput"
       }
     },
     {
@@ -4677,6 +5316,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogContextOutput"
       }
     },
     {
@@ -4714,6 +5356,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogPrepareOutput"
       }
     },
     {
@@ -4751,6 +5396,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogSaveOutput"
       }
     }
   ],

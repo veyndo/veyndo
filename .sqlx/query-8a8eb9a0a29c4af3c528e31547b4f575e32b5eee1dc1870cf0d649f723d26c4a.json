@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT set_config('rac.system', 'off', true) AS \"system_mode!\", set_config('rac.tenant', $1, true) AS \"tenant_mode!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "system_mode!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "tenant_mode!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "8a8eb9a0a29c4af3c528e31547b4f575e32b5eee1dc1870cf0d649f723d26c4a"
+}

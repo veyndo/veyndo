@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", agreement_id, idempotency_key AS \"idempotency_key!\",\n                   description AS \"description!\", reversals_tx_id\n            FROM public.kernel_ledger_transactions\n            WHERE tenant = $1 AND ($2::text IS NULL OR agreement_id = $2)\n            ORDER BY created_at, id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_transactions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_transactions",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "idempotency_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_transactions",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "description!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_transactions",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "reversals_tx_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_transactions",
+            "name": "reversals_tx_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "944f8da4618b134c48010047251a035c4d1b4febe04d6b03446e8d1ac566b62f"
+}

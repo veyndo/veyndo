@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use veyndo_app_platform::domain::app_facts::AppFacts;
 use veyndo_core::Result;
 use veyndo_core::bad;
+use veyndo_core::decision::{ApprovalRequirement, DecisionRecord, DecisionStatus, GateCheck};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
@@ -27,6 +28,10 @@ const MAX_STEPS: usize = 50;
 
 pub(super) const CAPABILITIES: &[(&str, &str)] = &[
     (
+        crate::project::RESOLVE,
+        "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything.",
+    ),
+    (
         LIST,
         "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions",
     ),
@@ -38,6 +43,7 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
 
 pub(super) fn schema(name: &str) -> Option<Value> {
     match name {
+        crate::project::RESOLVE => Some(crate::project::input_schema()),
         LIST => Some(json!({"type":"object","properties":{
             "names":{"type":"array","items":{"type":"string","maxLength":120},"maxItems":300},
             "includeUnavailable":{"type":"boolean"}
@@ -159,6 +165,7 @@ type AppStepFacts = HashMap<String, Option<(AppFacts, bool)>>;
 
 pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     match name {
+        crate::project::RESOLVE => Box::pin(crate::project::inspect(a, h, v)).await,
         LIST => Ok(list(h, view(v))),
         CHECK => {
             let request: CheckRequest = view(v);
@@ -188,6 +195,7 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
     let include = request.include_unavailable.unwrap_or(false);
     let operations = registry::OPERATIONS
         .iter()
+        .filter(|op| crate::project::operation_available(h, op.name))
         .filter(|operation| {
             request
                 .names
@@ -199,7 +207,9 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
             admitted: admitted(operation, h),
             ucp: surfaces::UCP
                 .iter()
-                .filter(|declaration| declaration.operations.contains(&operation.name))
+                .filter(|declaration| {
+                    declaration.installed(h) && declaration.operations.contains(&operation.name)
+                })
                 .map(|declaration| declaration.id)
                 .collect(),
         })
@@ -222,6 +232,7 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
         .collect::<Vec<_>>();
     let ucp = surfaces::UCP
         .iter()
+        .filter(|declaration| declaration.installed(h))
         .map(|declaration| UcpCapability {
             id: declaration.id,
             version: declaration.version,
@@ -306,16 +317,37 @@ fn check<'a>(h: &RequestContext, steps: &'a [Step], apps: &'a AppStepFacts) -> P
             .filter(|required| !earlier.iter().any(|step| step.name == *required))
             .map(Cow::Borrowed)
             .collect();
+        let decision = DecisionRecord::evaluate(
+            &step.name,
+            0,
+            GateCheck {
+                passed: admitted(operation, h),
+                owner: "identity".into(),
+                reason: "operation admission".into(),
+            },
+            GateCheck {
+                passed: !blocked,
+                owner: "planner".into(),
+                reason: "argument and policy validation".into(),
+            },
+            facts.requires_approval().then(|| ApprovalRequirement {
+                approver_role: "merchant.approver".into(),
+                reason: "operation requires approval".into(),
+                expires_epoch_secs: None,
+            }),
+            None,
+        );
+        let verdict = match decision.status {
+            DecisionStatus::Denied => Verdict::Blocked,
+            DecisionStatus::ApprovalRequired => Verdict::Approval,
+            DecisionStatus::Allowed
+            | DecisionStatus::InputRequired
+            | DecisionStatus::PendingExternal => Verdict::Allowed,
+        };
         checked.push(Checked {
             index,
             name: &step.name,
-            verdict: if blocked {
-                Verdict::Blocked
-            } else if facts.requires_approval() {
-                Verdict::Approval
-            } else {
-                Verdict::Allowed
-            },
+            verdict,
             reasons,
             unmet_requires,
             compensation: facts.compensation().map(Cow::Borrowed),
@@ -438,6 +470,28 @@ mod tests {
                 arguments: arguments.clone(),
             })
             .collect()
+    }
+
+    #[test]
+    fn complete_catalog_is_a_valid_read_result() {
+        let h = merchant(&["catalog.read", "catalog.write"]);
+        let mut value = list(
+            &h,
+            ListRequest {
+                names: None,
+                include_unavailable: Some(true),
+            },
+        );
+        let schema = super::super::outputs::schema(LIST).unwrap();
+        assert!(apps::validate_native_input(&schema, &value).is_err());
+        let op = registry::find(LIST).unwrap();
+        assert_eq!(op.check_output(value.clone()).unwrap(), value);
+        value["operations"]
+            .as_array_mut()
+            .unwrap()
+            .last_mut()
+            .unwrap()["admitted"] = json!("true");
+        assert!(op.check_output(value).is_err());
     }
 
     #[test]

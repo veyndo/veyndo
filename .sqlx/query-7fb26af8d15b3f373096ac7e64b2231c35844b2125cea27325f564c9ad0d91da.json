@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO public.glass_experience_artifacts (\n            tenant, digest, build_run_id, project_lock_digest, model_lock_digest,\n            contract_digest, sdk_version, surface, direction_id,\n            locked_regions, source_files, sbom, audit_report, signature\n        )\n        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)\n        ON CONFLICT (tenant, digest) DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Jsonb",
+        "Jsonb",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7fb26af8d15b3f373096ac7e64b2231c35844b2125cea27325f564c9ad0d91da"
+}

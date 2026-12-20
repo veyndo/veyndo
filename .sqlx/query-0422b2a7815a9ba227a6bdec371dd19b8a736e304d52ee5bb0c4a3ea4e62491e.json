@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", node_key AS \"node_key!\", debtor_party AS \"debtor_party!\",\n                   creditor_party AS \"creditor_party!\", type_uri AS \"type_uri!\",\n                   payload AS \"payload!\", state AS \"state!\", trigger_kind AS \"trigger_kind!\"\n            FROM public.kernel_obligations\n            WHERE tenant = $1 AND agreement_id = $2\n            ORDER BY node_key\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "node_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "node_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "debtor_party!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "debtor_party"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "creditor_party!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "creditor_party"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type_uri!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "type_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "payload!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "payload"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "trigger_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "trigger_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0422b2a7815a9ba227a6bdec371dd19b8a736e304d52ee5bb0c4a3ea4e62491e"
+}

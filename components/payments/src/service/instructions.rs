@@ -121,7 +121,7 @@ pub async fn for_document(
 /// Flow actions recheck current compound rights and fetch the original order's cached evidence at execution time.
 pub async fn for_flow(a: &State, h: &RequestContext, order: &str) -> Result<Value> {
     let t = compound(h)?;
-    let p = attempts::current_of_order(&a.db, &t, order).await?;
+    let p = attempts::current_of_order(a, &t, order).await?;
     snapshot(
         &p,
         p.context

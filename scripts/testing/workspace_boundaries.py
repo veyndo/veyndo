@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OWNERS = {name: ROOT / 'crates' / name.removeprefix('veyndo-') for name in (
-    'veyndo-kernel', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
+    'veyndo-modules', 'veyndo-geography', 'veyndo-host', 'veyndo-kernel', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
     'veyndo-automation', 'veyndo-ui-catalog')}
 # Complete components live under components/<name>; the plan in docs/plans moves the root crate there.
 OWNERS.update({'veyndo-core': ROOT / 'components/core', 'veyndo-pricing': ROOT / 'components/pricing',
@@ -57,7 +57,7 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                # Dataset seeding: an operator tool over Core's HTTP API and the owner connection, never linked into the server.
                'veyndo-dataset': ROOT / 'tools/dataset'})
 ALLOWED = {
-    'veyndo-port-contracts': {'veyndo-core', 'veyndo-shop', 'veyndo-pricing', 'veyndo-shipping', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-app-platform', 'veyndo-app-model'},
+    'veyndo-port-contracts': {'veyndo-core', 'veyndo-shop', 'veyndo-pricing', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-app-platform', 'veyndo-app-model'},
     'veyndo-app-model': set(),
     # The component catalog contract: pure data and validation, shared by apps, Studio and MCP.
     'veyndo-ui-catalog': set(),
@@ -67,6 +67,9 @@ ALLOWED = {
     'veyndo-app-runtime': {'veyndo-app-model'},
     'veyndo-app-storage': {'veyndo-app-model'},
     'veyndo-marketplaces': set(),
+    'veyndo-modules': {'veyndo-host', 'veyndo-pricing', 'veyndo-geography'},
+    'veyndo-geography': {'veyndo-core'},
+    'veyndo-host': {'veyndo-kernel'},
     'veyndo-kernel': set(),
     'veyndo-flow-graph': set(),
     'veyndo-automation': {'veyndo-kernel'},
@@ -101,28 +104,31 @@ ALLOWED = {
     # The optional `service` feature adds the shared error contract; the domain alone needs only the kernel.
     'veyndo-pricing': {'veyndo-kernel', 'veyndo-core', 'veyndo-identity'},
     'veyndo-apps': {'veyndo-kernel', 'veyndo-app-runtime'},
-    'veyndo-app-platform': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-app-storage', 'veyndo-apps', 'veyndo-runtime', 'veyndo-identity', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-orders', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-shipping', 'veyndo-shop', 'veyndo-cognition', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
+    'veyndo-app-platform': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-app-storage', 'veyndo-apps', 'veyndo-runtime', 'veyndo-identity', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-orders', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-shop', 'veyndo-cognition', 'veyndo-marketing', 'veyndo-intelligence'},
     'veyndo-cognition': {'veyndo-runtime', 'veyndo-kernel', 'veyndo-app-authority', 'veyndo-core'},
     'veyndo-core': {'veyndo-kernel', 'veyndo-runtime', 'veyndo-app-model'},
     'veyndo-identity': {'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-cognition', 'veyndo-runtime'},
     'veyndo-catalog': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing', 'veyndo-runtime'},
     'veyndo-inventory': {'veyndo-core', 'veyndo-catalog', 'veyndo-pricing'},
-    'veyndo-shipping': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing'},
-    'veyndo-customers': {'veyndo-core', 'veyndo-pricing', 'veyndo-identity', 'veyndo-shipping', 'veyndo-shop', 'veyndo-runtime', 'veyndo-marketing'},
-    'veyndo-marketing': {'veyndo-core', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-shop', 'veyndo-app-model', 'veyndo-automation', 'veyndo-cognition', 'veyndo-flow-graph', 'veyndo-identity', 'veyndo-b2b', 'veyndo-kernel', 'veyndo-runtime'},
-    'veyndo-orders': {'veyndo-core', 'veyndo-kernel', 'veyndo-b2b', 'veyndo-inventory', 'veyndo-catalog', 'veyndo-identity', 'veyndo-pricing', 'veyndo-shop', 'veyndo-app-model', 'veyndo-runtime', 'veyndo-shipping', 'veyndo-customers'},
-    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-inventory', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity', 'veyndo-automation'},
+    'veyndo-shipping': {'veyndo-geography', 'veyndo-core', 'veyndo-identity', 'veyndo-pricing'},
+    'veyndo-customers': {'veyndo-core', 'veyndo-pricing', 'veyndo-identity', 'veyndo-shop', 'veyndo-runtime', 'veyndo-marketing'},
+    'veyndo-marketing': {'veyndo-core', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-shop', 'veyndo-app-model', 'veyndo-automation', 'veyndo-cognition', 'veyndo-flow-graph', 'veyndo-identity', 'veyndo-kernel', 'veyndo-runtime'},
+    'veyndo-orders': {'veyndo-core', 'veyndo-kernel', 'veyndo-catalog', 'veyndo-identity', 'veyndo-pricing', 'veyndo-shop', 'veyndo-app-model', 'veyndo-runtime'},
+    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity', 'veyndo-automation'},
     'veyndo-b2b': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-identity', 'veyndo-kernel', 'veyndo-app-model'},
     'veyndo-pos': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-checkout', 'veyndo-customers', 'veyndo-identity', 'veyndo-marketing', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-orders', 'veyndo-catalog', 'veyndo-app-model'},
-    'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-shipping', 'veyndo-catalog', 'veyndo-b2b', 'veyndo-identity', 'veyndo-runtime', 'veyndo-marketing', 'veyndo-customers', 'veyndo-inventory', 'veyndo-orders', 'veyndo-payments'},
-    'veyndo-intelligence': {'veyndo-core', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-catalog', 'veyndo-kernel', 'veyndo-shipping', 'veyndo-identity', 'veyndo-shop', 'veyndo-marketing', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-customers', 'veyndo-catalog-import'},
-    'veyndo-studio': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-customers', 'veyndo-cognition', 'veyndo-b2b', 'veyndo-pos', 'veyndo-app-model', 'veyndo-identity', 'veyndo-app-platform', 'veyndo-orders', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-intelligence', 'veyndo-marketing', 'veyndo-runtime', 'veyndo-checkout'},
-    'veyndo-shop': {'veyndo-core', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-shipping', 'veyndo-app-model', 'veyndo-catalog', 'veyndo-identity', 'veyndo-kernel'},
+    'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-identity', 'veyndo-runtime', 'veyndo-orders'},
+    'veyndo-intelligence': {'veyndo-core', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-catalog', 'veyndo-kernel', 'veyndo-identity', 'veyndo-shop', 'veyndo-marketing', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-customers', 'veyndo-catalog-import'},
+    'veyndo-studio': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-customers', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-identity', 'veyndo-app-platform', 'veyndo-orders', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-intelligence', 'veyndo-marketing', 'veyndo-runtime', 'veyndo-checkout'},
+    'veyndo-shop': {'veyndo-geography', 'veyndo-core', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-app-model', 'veyndo-catalog', 'veyndo-identity', 'veyndo-kernel'},
 }
 # Reviewed direct external capabilities. Cargo reports actual package names even
 # when a manifest renames sqlx as something innocuous. New dependencies need an
 # explicit architecture decision, including build/dev/optional/target variants.
 EXTERNAL = {
+    'veyndo-modules': {'serde', 'serde_json'},
+    'veyndo-geography': {'serde', 'serde_json'},
+    'veyndo-host': {'serde', 'serde_json', 'semver', 'sha2', 'tokio', 'axum'},
     'veyndo-port-contracts': {'serde_json', 'reqwest', 'sqlx', 'tokio'},
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},
@@ -156,12 +162,12 @@ EXTERNAL = {
     'veyndo-provider-stripe': {'axum', 'base64', 'chrono', 'hmac', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-app-authority': {'zeroize', 'hmac', 'sha2', 'uuid', 'sqlx', 'reqwest', 'serde', 'serde_json', 'aes-gcm', 'base64'},
     'veyndo-marketplaces': {'axum', 'tokio', 'serde', 'serde_json', 'sha2', 'hmac', 'ring', 'chrono', 'reqwest'},
-    'veyndo-kernel': set(),
+    'veyndo-kernel': {'serde', 'serde_json', 'semver', 'sha2', 'uuid', 'tokio', 'async-trait', 'sqlx', 'wasmtime', 'wat', 'axum'},
     'veyndo-flow-graph': set(),
     'veyndo-automation': {'serde_json', 'chrono', 'chrono-tz'},
     'veyndo-pricing': {'serde', 'serde_json', 'chrono', 'regex', 'reqwest', 'tokio', 'axum', 'sqlx'},
     'veyndo-apps': set(),
-    'veyndo-app-platform': {'semver', 'json-patch', 'regex', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
+    'veyndo-app-platform': {'semver', 'json-patch', 'regex', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-marketing', 'veyndo-intelligence'},
     'veyndo-identity': {'serde', 'serde_json', 'axum', 'argon2', 'hmac', 'ring', 'sha2', 'tokio', 'uuid', 'sqlx', 'reqwest', 'base64', 'chrono'},
     'veyndo-catalog': {'hmac', 'serde', 'serde_json', 'sqlx', 'reqwest', 'axum', 'chrono', 'sha2', 'base64'},
     'veyndo-inventory': {'serde', 'serde_json', 'sqlx'},
@@ -206,11 +212,21 @@ def check(packages):
             if dependency.get('kind') == 'dev' and dep in TEST_ONLY:
                 continue
             assert dep in allowed, (name, 'Unreviewed dependency capability', dep)
+            if name == 'veyndo-shop' and dep == 'veyndo-inventory':
+                assert not dependency['uses_default_features'] and not dependency['features'], 'Shop imports supply settings only'
+            if name == 'veyndo-modules' and dep in ('veyndo-pricing', 'veyndo-geography'):
+                assert not dependency['uses_default_features'] and not dependency['features'], 'Calculations import the domain only'
             if dep == 'veyndo-app-authority':
                 if name == 'veyndo-cognition':
                     assert not dependency.get('uses_default_features', True) and set(dependency.get('features', [])) == {'vault'}, 'Cognition imports vault only, without database/OAuth features'
                 elif name == 'veyndo-runtime':
                     assert not set(dependency.get('features', [])) - {'database'}, 'Runtime imports the existing signed database protocol only'
+            if name == 'veyndo-host' and dep == 'veyndo-kernel':
+                assert dependency.get('optional', False) and not dependency.get('uses_default_features', True), (name, 'Host kernel link must stay optional and default-features-free', dep)
+            if dependency.get('kind') != 'dev' and dep in {'tokio', 'async-trait', 'sqlx', 'wasmtime', 'wat', 'axum'} and name == 'veyndo-kernel':
+                assert dependency.get('optional', False), (name, 'Runtime/DB/Wasm capability must stay optional on veyndo-kernel', dep)
+            if dep == 'veyndo-kernel' and name not in ('veyndo', 'veyndo-host'):
+                assert not dependency.get('features'), (name, 'Only kernel binary/host may enable kernel runtime features', dep)
             if dependency.get('path'):
                 assert dep in ALLOWED[name] and Path(dependency['path']).resolve() == OWNERS[dep].resolve(), (name, 'Path dependency escapes its owner', dep)
             elif dep in ALLOWED[name]:
@@ -256,18 +272,84 @@ def cli_negative_controls(packages):
     return count
 
 
+def build_graph(package, *flags):
+    """Combine features for every occurrence of a crate, including renamed dependencies."""
+    tree = subprocess.check_output(['cargo', 'tree', '--locked', '--edges', 'normal', '--prefix', 'none',
+                                    '--format', '{p}|{f}', '-p', package, *flags], cwd=ROOT, text=True)
+    enabled = {}
+    for line in tree.splitlines():
+        if line.strip():
+            owner, features = line.removesuffix(' (*)').rsplit('|', 1)
+            enabled.setdefault(owner.split()[0], set()).update(filter(None, features.split(',')))
+    return enabled
+
+
+def check_ports(owner, graph, providers):
+    for provider in providers:
+        if provider not in graph:
+            continue
+        # The inventory package explicitly supports a settings-only build.
+        if provider == 'veyndo-inventory' and not graph[provider]:
+            continue
+        raise AssertionError(f'{owner} links optional provider {provider} through its build graph')
+
+
+def port_boundaries():
+    """Each declared port excludes the implementation from the consumer's isolated build."""
+    components = json.loads((ROOT / 'components.json').read_text())['components']
+    packages = {path.resolve(): name for name, path in OWNERS.items()}
+    names = {name: packages.get((ROOT / 'components' / name).resolve()) for name in components}
+    pairs = 0
+    for name, component in components.items():
+        bindings = component['contract'].get('portBindings', {})
+        if not bindings:
+            continue
+        owner = names[name]
+        assert owner and all(names[p] for p in bindings), ('Unmapped port owner or provider', name, bindings)
+        providers = {names[p] for p in bindings}
+        graph = build_graph(owner)
+        check_ports(owner, graph, providers)
+        if name == 'checkout':
+            assert 'veyndo-pos' not in graph, 'Register linked transitively to checkout'
+        if name == 'payments':
+            assert 'veyndo-customers' not in graph, 'Payments links the customer directory'
+        for provider in providers:
+            try:
+                check_ports(owner, {**graph, provider: {'service'}}, providers)
+            except AssertionError:
+                pairs += 1
+            else:
+                raise AssertionError(('Accepted transitive provider', owner, provider))
+    return pairs
+
+
 def main():
     data = json.loads(subprocess.check_output(
         ['cargo', 'metadata', '--locked', '--no-deps', '--format-version', '1'], cwd=ROOT))
     check(data['packages'])
+    assert 'veyndo-pos' in build_graph('veyndo'), 'Default server lost its register'
+    empty = build_graph('veyndo', '--no-default-features')
+    assert 'veyndo-pos' not in empty, 'Reduced server still links register'
+    assert {'veyndo-kernel', 'veyndo-host'} <= set(empty), 'Empty kernel host missing kernel/host crates'
+    forbidden_domain = {'veyndo-catalog', 'veyndo-checkout', 'veyndo-orders', 'veyndo-customers', 'veyndo-marketing', 'veyndo-shop', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-payments', 'veyndo-shipping', 'veyndo-b2b', 'veyndo-pos'}
+    assert forbidden_domain.isdisjoint(empty), sorted(forbidden_domain & set(empty))
+    for enabled in (set(), {'pos'}, {'b2b'}, {'pos', 'b2b'}):
+        flags = ['--no-default-features', '--features', ','.join(sorted(enabled | {'commerce'}))]
+        graph = build_graph('veyndo', *flags)
+        assert {m for m in ('pos', 'b2b') if 'veyndo-'+m in graph} == enabled, enabled
+    pairs = port_boundaries()
+    small = build_graph('veyndo-modules')
+    assert {name for name in small if name.startswith('veyndo')} == {
+        'veyndo-modules', 'veyndo-host', 'veyndo-pricing', 'veyndo-kernel', 'veyndo-geography'}
+    assert not any(name.startswith('sqlx') for name in small), 'Database driver in standalone provider'
     from workspace_boundary_tests import negative_controls
-    count = negative_controls(data['packages'])
+    count = negative_controls(data['packages']) + pairs
     cli = json.loads(subprocess.check_output(
         ['cargo', 'metadata', '--locked', '--no-deps', '--format-version', '1', '--manifest-path',
          str(CLI / 'Cargo.toml')], cwd=ROOT))
     check_cli(cli['packages'])
     count += cli_negative_controls(cli['packages'])
-    print(f'PASS Cargo owner/dependency boundaries and the CLI client boundary; {count} bypass negative controls')
+    print(f'PASS Cargo owner/dependency boundaries and the CLI client boundary; {pairs} port bindings; {count} bypass negative controls')
 
 
 if __name__ == '__main__':

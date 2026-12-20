@@ -7,6 +7,7 @@ use veyndo_core::{Result, bad};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::domain::context;
+use veyndo_pricing::domain::provenance::{ContributionKind, PriceContribution, PriceExplanation};
 use veyndo_pricing::money::Minor;
 use veyndo_pricing::pricing::{PriceInput, calculate};
 use veyndo_pricing::service::conversion::{
@@ -179,6 +180,71 @@ pub fn quote(c: &StoredCart, ps: &[Product], settings: &Settings) -> Result<Valu
     Ok(
         json!({"token":c.token,"id":c.id,"revision":c.revision,"status":c.status,"lineItems":lines,"customerGroup":c.data.group,"customerId":c.data.customer_id,"customerEmail":c.data.email,"company":c.data.company,"price":{"positionPrice":total,"totalPrice":payable,"netPrice":net,"tax":taxes,"taxStatus":if b2b{"net"}else{"gross"},"currency":currency.code,"currencyScale":currency.scale},"currencyContext":currency_context(cfg,currency),"availableCurrencies":cfg.enabled,"order":c.data.order}),
     )
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ExplainedQuote {
+    line_items: Vec<ExplainedLine>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ExplainedLine {
+    id: String,
+    price: ExplainedPrice,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ExplainedPrice {
+    total_price: f64,
+}
+
+/// Explainable price breakdown matching `quote(...)` with per-line provenance and verified total invariant (B04).
+pub fn explain_quote(
+    c: &StoredCart,
+    ps: &[Product],
+    settings: &Settings,
+) -> Result<PriceExplanation> {
+    let quoted = quote(c, ps, settings)?;
+    let snapshot: ExplainedQuote = view(&quoted);
+    let currency = settings.currencies.selected(&c.data.currency)?;
+    let scale = currency.scale;
+    let factor = 10_f64.powi(i32::from(scale));
+    let mut contributions = Vec::new();
+    let mut total_minor = 0_i64;
+    for (idx, line) in snapshot.line_items.into_iter().enumerate() {
+        let line_id = if line.id.is_empty() {
+            format!("line-{}", idx + 1)
+        } else {
+            line.id
+        };
+        let offer_version = c
+            .data
+            .items
+            .get(idx)
+            .and_then(|i| i.offer.as_ref())
+            .map_or(1, |o| o.offer_version);
+        let minor = (line.price.total_price * factor).round() as i64;
+        total_minor += minor;
+        contributions.push(PriceContribution {
+            line_id,
+            offer_version,
+            source_module: "pricing".into(),
+            rule_id: "line-quote".into(),
+            kind: ContributionKind::Base,
+            minor,
+        });
+    }
+    let explanation = PriceExplanation {
+        currency: currency.code.clone(),
+        scale,
+        total_minor,
+        contributions,
+    };
+    explanation.validate().map_err(|e| bad(e.to_string()))?;
+    Ok(explanation)
 }
 /// The fee of an app configuration in the cart currency.
 /// A cart line's label: the product name and its option values in the cart's language ("Coat · Camel / L").

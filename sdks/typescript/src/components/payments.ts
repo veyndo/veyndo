@@ -104,6 +104,18 @@ export class PaymentsApi {
   postAgentPaymentsApprovalsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent-payments/approvals/{id}", params, options);
   }
+  /** `POST /api/merchant/commerce/splits` · permission `payments.manage` */
+  postMerchantCommerceSplits(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/splits", {}, options);
+  }
+  /** `POST /api/merchant/commerce/splits/refund` · permission `payments.manage` */
+  postMerchantCommerceSplitsRefund(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/splits/refund", {}, options);
+  }
+  /** `POST /api/merchant/commerce/splits/release` · permission `payments.manage` */
+  postMerchantCommerceSplitsRelease(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/splits/release", {}, options);
+  }
   /** `POST /api/payment-providers/{id}/onboarding` · permission `payments.manage` */
   postPaymentProvidersByIdOnboarding(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payment-providers/{id}/onboarding", params, options);

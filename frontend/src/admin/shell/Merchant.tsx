@@ -25,6 +25,7 @@ import WorkspaceCopilot from "../../../../components/intelligence/ui/admin/assis
 import "../styles/workspace-copilot.css";
 import StudioHeader from "./StudioHeader";
 import StudioSignIn from "./StudioSignIn";
+import { canOpenStudio } from "./permissions";
 import { useB2BNavigation } from "./useB2BNavigation";
 import StudioRoutes from "./StudioRoutes";
 import StudioSidebar from "./StudioSidebar";
@@ -74,7 +75,7 @@ export default function Merchant(props: {
   } = controller;
   const b2bFeatures = useB2BNavigation(
     request,
-    connected && controller.access.includes("b2b.read"),
+    connected && canOpenStudio("b2b", controller.access),
   );
   if (!controller.auth.identity)
     return <StudioSignIn auth={controller.auth} onExit={props.onExit} />;

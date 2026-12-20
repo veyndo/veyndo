@@ -12,6 +12,7 @@ pub(super) async fn receipt(
     h: RequestContext,
     Path((unit, id, receipt)): Path<(String, String, String)>,
 ) -> Result<Response> {
+    crate::project::require(&h, "b2b")?;
     veyndo_b2b::service::commands::unit_orders(
         &super::gateway::Procurement::new(&a),
         &a,

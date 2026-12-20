@@ -14,6 +14,7 @@ use veyndo_core::events::{Source, Spec, matches};
 pub(crate) fn specs() -> Vec<&'static Spec> {
     [
         veyndo_app_platform::types::events::EVENTS,
+        #[cfg(feature = "b2b")]
         veyndo_b2b::types::events::EVENTS,
         veyndo_catalog::types::events::EVENTS,
         veyndo_checkout::types::events::EVENTS,
@@ -24,6 +25,7 @@ pub(crate) fn specs() -> Vec<&'static Spec> {
         veyndo_inventory::types::events::EVENTS,
         veyndo_orders::types::events::EVENTS,
         veyndo_payments::types::events::EVENTS,
+        #[cfg(feature = "pos")]
         veyndo_pos::types::events::EVENTS,
         veyndo_shop::types::events::EVENTS,
         veyndo_studio::types::events::EVENTS,

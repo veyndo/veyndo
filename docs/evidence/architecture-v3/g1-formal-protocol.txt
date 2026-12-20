@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "scope": "Extracted production policies; NOT full Rust/server correctness",
+  "sourceCommit": "feedd15e3969133949f70ff38d321b00d32a043e",
+  "workingTreeChanged": true,
+  "leanToolchain": "leanprover/lean4:v4.29.1",
+  "policies": 74,
+  "axiomAudit": {
+    "theorems": 217,
+    "sorry": 0,
+    "customAxioms": 0,
+    "nativeDecisionAxioms": 0,
+    "allowedFoundations": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "compiledEnvironmentRechecked": true,
+  "conformance": {
+    "cases": 229207,
+    "mismatches": 0,
+    "allBooleanAssignments": true,
+    "numericBoundaryIncludesU64Max": true,
+    "seed": 20261002
+  },
+  "inventory": {
+    "rustModules": 2054,
+    "extractedPolicyModules": 8,
+    "reviewedBindingModules": 84,
+    "unprovedModules": 1953,
+    "reviewedSchemaBuildProofInputs": 158,
+    "entireCoreProved": false
+  },
+  "domainInventory": {
+    "domainFunctions": 352,
+    "bindsProvedRule": 20,
+    "unprovedWithReason": 332,
+    "components": [
+      "core",
+      "pricing",
+      "inventory",
+      "checkout",
+      "payments",
+      "orders"
+    ],
+    "thirdState": 0
+  },
+  "proofLayout": {
+    "domainModules": 7,
+    "maximumClaimModuleLines": 645,
+    "allDeclarationsRegistered": true
+  },
+  "trustedBoundary": [
+    "Rust-to-Lean subset translator",
+    "Rust/Lean compilation and u64-to-Nat correspondence",
+    "Reviewed Rust adapters and input facts",
+    "PostgreSQL transactions/constraints",
+    "Operating system and provider protocols"
+  ]
+}

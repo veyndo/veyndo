@@ -1,5 +1,29 @@
-//! Bounded retirement of duplicate delivered payloads; provenance IDs and unsettled app/flow work survive.
-use crate::{Result, State};
+//! Bounded retirement of duplicate delivered payloads and unreferenced metadata through owner retention guards.
+use crate::{PortFuture, Result, State};
+use sqlx::PgConnection;
+use std::collections::HashSet;
+
+const PAYLOAD_BATCH: i64 = 100;
+const PAYLOAD_PASSES: usize = 5;
+const METADATA_BATCH: i64 = 1000;
+const METADATA_PASSES: usize = 3;
+
+/// Component-owned retention checks run inside core's row-locked transaction so core stays free of foreign tables.
+pub trait RetentionGuard: Send + Sync {
+    /// Event IDs among `candidates` that still have unsettled work and must keep their payload.
+    fn unsettled_payloads<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        candidates: &'a [i64],
+    ) -> PortFuture<'a, Vec<i64>>;
+
+    /// Event IDs among `candidates` still referenced by foreign keys or audit evidence.
+    fn referenced_metadata<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        candidates: &'a [i64],
+    ) -> PortFuture<'a, Vec<i64>>;
+}
 
 /// True at most once a minute per process; the caller runs its retirement work only then.
 pub fn due() -> bool {
@@ -20,12 +44,182 @@ pub fn due() -> bool {
             .is_ok()
 }
 
-pub async fn retire(a: &State, payload_days: i32, metadata_days: i32) -> Result<()> {
-    sqlx::query!("WITH old AS (SELECT id FROM outbox e WHERE delivered_at < now()-$1*interval '1 day' AND payload_retired_at IS NULL AND NOT EXISTS(SELECT 1 FROM app_deliveries d WHERE d.event_id=e.id AND d.state NOT IN ('delivered','failed','cancelled')) AND NOT EXISTS(SELECT 1 FROM flow_jobs f WHERE f.event_id=e.id AND f.state NOT IN ('completed','failed','cancelled')) ORDER BY delivered_at,id LIMIT 100 FOR UPDATE SKIP LOCKED), retired AS (UPDATE outbox SET data=jsonb_build_object('retired',true),payload_retired_at=now() WHERE id IN(SELECT id FROM old) RETURNING id) DELETE FROM projections WHERE event_id IN(SELECT id FROM retired)", payload_days as _).execute(&a.db).await?;
-    // Metadata can expire only when no commerce/knowledge/idempotency record still references it.
-    // PostgreSQL foreign keys remain the final guard; never cascade away evidence or uncertain work.
-    sqlx::query_file!("src/store/outbox/retention.sql", metadata_days as _)
-        .execute(&a.db)
+/// Retire aged payloads and delete unreferenced metadata while holding `FOR UPDATE` locks on candidate outbox rows.
+/// Holding `FOR UPDATE` blocks concurrent `FOR KEY SHARE` foreign-key inserts until the transaction commits.
+pub async fn retire(
+    a: &State,
+    payload_days: i32,
+    metadata_days: i32,
+    guards: &[&dyn RetentionGuard],
+) -> Result<()> {
+    retire_payloads(a, payload_days, guards).await?;
+    expire_metadata(a, metadata_days, guards).await?;
+    Ok(())
+}
+
+async fn retire_payloads(
+    a: &State,
+    payload_days: i32,
+    guards: &[&dyn RetentionGuard],
+) -> Result<()> {
+    let mut tx = a.db.begin().await?;
+    let mut cursor: Option<(String, i64)> = None;
+    let mut eligible = Vec::new();
+
+    for _ in 0..PAYLOAD_PASSES {
+        let rows: Vec<(i64, String)> = match &cursor {
+            None => sqlx::query!(
+                r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
+                   WHERE delivered_at < now() - $1 * interval '1 day'
+                     AND payload_retired_at IS NULL
+                   ORDER BY delivered_at, id LIMIT $2 FOR UPDATE SKIP LOCKED"#,
+                payload_days as f64,
+                PAYLOAD_BATCH
+            )
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.delivered_at))
+            .collect(),
+            Some((delivered_at, id)) => sqlx::query!(
+                r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
+                   WHERE delivered_at < now() - $1 * interval '1 day'
+                     AND payload_retired_at IS NULL
+                     AND (delivered_at, id) > ($2::text::timestamptz, $3)
+                   ORDER BY delivered_at, id LIMIT $4 FOR UPDATE SKIP LOCKED"#,
+                payload_days as f64,
+                delivered_at,
+                id,
+                PAYLOAD_BATCH
+            )
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.delivered_at))
+            .collect(),
+        };
+        if rows.is_empty() {
+            break;
+        }
+        let batch_len = rows.len() as i64;
+        let ids: Vec<i64> = rows.iter().map(|(id, _)| *id).collect();
+        let (last_id, last_delivered_at) = rows.last().unwrap().clone();
+        cursor = Some((last_delivered_at, last_id));
+
+        let mut held = HashSet::new();
+        for guard in guards {
+            for id in guard.unsettled_payloads(&mut tx, &ids).await? {
+                held.insert(id);
+            }
+        }
+        for id in ids {
+            if !held.contains(&id) {
+                eligible.push(id);
+                if eligible.len() >= PAYLOAD_BATCH as usize {
+                    break;
+                }
+            }
+        }
+        if eligible.len() >= PAYLOAD_BATCH as usize || batch_len < PAYLOAD_BATCH {
+            break;
+        }
+    }
+
+    if !eligible.is_empty() {
+        sqlx::query!(
+            "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
+            &eligible
+        )
+        .execute(&mut *tx)
         .await?;
+        sqlx::query!(
+            "DELETE FROM projections WHERE event_id = ANY($1)",
+            &eligible
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn expire_metadata(
+    a: &State,
+    metadata_days: i32,
+    guards: &[&dyn RetentionGuard],
+) -> Result<()> {
+    // Metadata can expire only when no projection or module record still references it.
+    // PostgreSQL foreign keys remain the final guard; never cascade away evidence or uncertain work.
+    let mut tx = a.db.begin().await?;
+    let mut cursor: Option<(String, i64)> = None;
+    let mut eligible = Vec::new();
+
+    for _ in 0..METADATA_PASSES {
+        let rows: Vec<(i64, String)> = match &cursor {
+            None => sqlx::query!(
+                r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
+                   WHERE e.delivered_at < now() - $1 * interval '1 day'
+                     AND e.payload_retired_at IS NOT NULL
+                     AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
+                   ORDER BY e.delivered_at, e.id LIMIT $2 FOR UPDATE OF e SKIP LOCKED"#,
+                metadata_days as f64,
+                METADATA_BATCH
+            )
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.delivered_at))
+            .collect(),
+            Some((delivered_at, id)) => sqlx::query!(
+                r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
+                   WHERE e.delivered_at < now() - $1 * interval '1 day'
+                     AND e.payload_retired_at IS NOT NULL
+                     AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
+                     AND (e.delivered_at, e.id) > ($2::text::timestamptz, $3)
+                   ORDER BY e.delivered_at, e.id LIMIT $4 FOR UPDATE OF e SKIP LOCKED"#,
+                metadata_days as f64,
+                delivered_at,
+                id,
+                METADATA_BATCH
+            )
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.delivered_at))
+            .collect(),
+        };
+        if rows.is_empty() {
+            break;
+        }
+        let batch_len = rows.len() as i64;
+        let ids: Vec<i64> = rows.iter().map(|(id, _)| *id).collect();
+        let (last_id, last_delivered_at) = rows.last().unwrap().clone();
+        cursor = Some((last_delivered_at, last_id));
+
+        let mut held = HashSet::new();
+        for guard in guards {
+            for id in guard.referenced_metadata(&mut tx, &ids).await? {
+                held.insert(id);
+            }
+        }
+        for id in ids {
+            if !held.contains(&id) {
+                eligible.push(id);
+                if eligible.len() >= METADATA_BATCH as usize {
+                    break;
+                }
+            }
+        }
+        if eligible.len() >= METADATA_BATCH as usize || batch_len < METADATA_BATCH {
+            break;
+        }
+    }
+
+    if !eligible.is_empty() {
+        sqlx::query!("DELETE FROM outbox WHERE id = ANY($1)", &eligible)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }

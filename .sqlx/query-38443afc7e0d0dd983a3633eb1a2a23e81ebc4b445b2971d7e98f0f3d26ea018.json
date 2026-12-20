@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT proposal,run_scopes FROM tasks WHERE tenant=$1 AND id=$2 AND run_actor=$3 AND applied AND run_state='ready' AND run_request ? 'execution'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "proposal",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "proposal"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "run_scopes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_scopes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "38443afc7e0d0dd983a3633eb1a2a23e81ebc4b445b2971d7e98f0f3d26ea018"
+}

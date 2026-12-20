@@ -22,6 +22,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         captured.append((self.path,{k.lower():v for k,v in self.headers.items()},body))
+        if behavior['mode']=='hold-run':
+            started, release = behavior['barrier']
+            started.set()
+            if not release.wait(20):
+                self.send_response(504); self.end_headers(); return
+            # The caller cancelled this request. Do not consume the next test's response.
+            self.close_connection = True
+            return
         if behavior['mode']=='slow':
             inference_started.set();time.sleep(1.5)
         if behavior['mode']=='reject':

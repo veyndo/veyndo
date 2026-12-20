@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_offers (\n                tenant, id, model_lock_id, offer_version, digest, parameters, active\n            )\n            VALUES ($1, $2, $3, $4, $5, $6, $7)\n            ON CONFLICT (tenant, id, offer_version) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "65fd1687d3b64187cf48858b1b0d2f279cbcbd4f55bc45e20e3eccd7db47fdcc"
+}

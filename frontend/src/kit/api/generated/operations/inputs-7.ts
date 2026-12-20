@@ -17,11 +17,7 @@ export interface Inputs7 {
   "cart.create": { session?: string };
   "cart.replace": {
     cartToken?: string;
-    items: Array<{
-      id: string;
-      quantity: number;
-      [key: string]: JsonValue | undefined;
-    }>;
+    items: Array<{ id: string; quantity: number } & Record<string, JsonValue>>;
     revision: number;
   };
   "cart.quote": { cartToken?: string };

@@ -1,0 +1,37 @@
+{
+  "gate": "G1",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "emptyHostCrates": [
+    "veyndo",
+    "veyndo-host",
+    "veyndo-kernel"
+  ],
+  "kernelTables": [
+    "kernel_agreements",
+    "kernel_allocations",
+    "kernel_amendments",
+    "kernel_attestations",
+    "kernel_evaluator_registry",
+    "kernel_ledger_accounts",
+    "kernel_ledger_entries",
+    "kernel_ledger_transactions",
+    "kernel_mandates",
+    "kernel_meter_readings",
+    "kernel_migrations",
+    "kernel_model_locks",
+    "kernel_obligation_edges",
+    "kernel_obligations",
+    "kernel_offers",
+    "kernel_outbox_effects",
+    "kernel_principals",
+    "kernel_quotes",
+    "kernel_resource_pools"
+  ],
+  "checks": {
+    "empty_host_zero_commerce_tables": "passed",
+    "ledger_conservation_proptest": "passed (10000 cases)",
+    "concurrent_last_allocation_pg": "passed (32 clients: 1 ok, 31 conflict + workerless TTL)",
+    "crash_after_external_dispatch_reconcile": "passed (A3 SIGABRT recovery + duplicate webhook)",
+    "wasm_and_rust_port_equivalence": "passed (WIT bit-identical + fuel abort)"
+  }
+}

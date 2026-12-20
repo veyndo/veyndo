@@ -36,15 +36,14 @@ pub async fn receipt(
     cart: &str,
     channel: &str,
 ) -> Result<Option<Receipt>> {
-    Ok(sqlx::query_as!(
-        Receipt,
-        r#"SELECT root.cart_id,root.policy_version,root.data,root.expires_at>now() AS "fresh!" FROM privacy_consents own JOIN privacy_consents root ON root.tenant=own.tenant AND root.channel_id=own.channel_id AND root.cart_id=coalesce(own.source_cart_id,own.cart_id) AND root.source_cart_id IS NULL WHERE own.tenant=$1 AND own.cart_id=$2 AND own.channel_id=$3 FOR SHARE OF root"#,
-        tenant,
-        cart,
-        channel
-    )
-    .fetch_optional(e)
-    .await?)
+    Ok(veyndo_shop::store::consent_log::receipt(e, tenant, cart, channel)
+        .await?
+        .map(|r| Receipt {
+            cart_id: r.cart_id,
+            policy_version: r.policy_version,
+            data: r.data,
+            fresh: r.fresh,
+        }))
 }
 
 /// Locks the cart row so consent changes of one cart serialize.
@@ -65,15 +64,7 @@ pub async fn current_locked(
     channel: &str,
     policy: &str,
 ) -> Result<Option<Value>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT data FROM privacy_consents WHERE tenant=$1 AND cart_id=$2 AND channel_id=$3 AND policy_version=$4 AND expires_at>now() FOR UPDATE",
-        tenant,
-        owner,
-        channel,
-        policy
-    )
-    .fetch_optional(e)
-    .await?)
+    veyndo_shop::store::consent_log::current_locked(e, tenant, owner, channel, policy).await
 }
 
 /// Saves the owner's receipt, valid for `days` days.
@@ -86,18 +77,7 @@ pub async fn save(
     receipt: &Value,
     days: i32,
 ) -> Result<()> {
-    sqlx::query!(
-        "INSERT INTO privacy_consents(tenant,cart_id,channel_id,policy_version,data,expires_at) VALUES($1,$2,$3,$4,$5,now()+make_interval(days=>$6)) ON CONFLICT(tenant,cart_id,channel_id) DO UPDATE SET policy_version=EXCLUDED.policy_version,data=EXCLUDED.data,expires_at=EXCLUDED.expires_at",
-        tenant,
-        owner,
-        channel,
-        policy,
-        receipt,
-        days
-    )
-    .execute(e)
-    .await?;
-    Ok(())
+    veyndo_shop::store::consent_log::save(e, tenant, owner, channel, policy, receipt, days).await
 }
 
 /// Appends an entry to the consent log.
@@ -162,14 +142,7 @@ pub async fn owner(
     cart: &str,
     channel: &str,
 ) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT coalesce(source_cart_id,cart_id) AS "owner!" FROM privacy_consents WHERE tenant=$1 AND cart_id=$2 AND channel_id=$3"#,
-        tenant,
-        cart,
-        channel
-    )
-    .fetch_optional(e)
-    .await?)
+    veyndo_shop::store::consent_log::owner(e, tenant, cart, channel).await
 }
 
 /// The carts that share the owner's receipt.
@@ -179,14 +152,7 @@ pub async fn sharing_carts(
     channel: &str,
     owner: &str,
 ) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT cart_id FROM privacy_consents WHERE tenant=$1 AND channel_id=$2 AND (cart_id=$3 OR source_cart_id=$3) ORDER BY cart_id",
-        tenant,
-        channel,
-        owner
-    )
-    .fetch_all(e)
-    .await?)
+    veyndo_shop::store::consent_log::sharing_carts(e, tenant, channel, owner).await
 }
 
 /// Points a successor cart at the source receipt; false when the cart already has one.
@@ -197,15 +163,5 @@ pub async fn alias(
     channel: &str,
     source: &str,
 ) -> Result<bool> {
-    Ok(sqlx::query!(
-        r#"INSERT INTO privacy_consents(tenant,cart_id,channel_id,policy_version,data,expires_at,source_cart_id) VALUES($1,$2,$3,'','{"choices":{},"decided":false}',now(),$4) ON CONFLICT(tenant,cart_id,channel_id) DO NOTHING"#,
-        tenant,
-        cart,
-        channel,
-        source
-    )
-    .execute(e)
-    .await?
-    .rows_affected()
-        == 1)
+    veyndo_shop::store::consent_log::alias(e, tenant, cart, channel, source).await
 }

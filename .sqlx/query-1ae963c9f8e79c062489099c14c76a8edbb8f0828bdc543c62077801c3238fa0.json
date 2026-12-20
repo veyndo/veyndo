@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT COALESCE(MAX(amendment_seq), 0)::integer AS \"max_seq!\"\n            FROM public.kernel_amendments\n            WHERE tenant = $1 AND agreement_id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max_seq!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1ae963c9f8e79c062489099c14c76a8edbb8f0828bdc543c62077801c3238fa0"
+}

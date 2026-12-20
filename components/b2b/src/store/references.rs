@@ -20,3 +20,8 @@ pub async fn currency_units(tx: &mut PgConnection, tenant: &str, codes: &[String
         .fetch_one(tx)
         .await?)
 }
+
+/// One existing company suffices to prevent an unsafe change of installation.
+pub async fn unused(a: &veyndo_core::State, t: &str) -> Result<bool> {
+    Ok(sqlx::query!("SELECT id,data,revision,created_at::text AS created FROM b2b_companies WHERE tenant=$1 ORDER BY id LIMIT 100", t).fetch_optional(&a.db).await?.is_none())
+}

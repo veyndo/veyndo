@@ -11,6 +11,36 @@ pub struct OrdersApi<'a> {
 }
 
 impl OrdersApi<'_> {
+    /// `GET /api/merchant/commerce/agreements/{id}` · permission `orders.read`
+    pub async fn get_merchant_commerce_agreements_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/agreements/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/orders/{id}/projection` · permission `orders.read`
+    pub async fn get_merchant_commerce_orders_by_id_projection(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/orders/{id}/projection",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/order-state-machine` · permission `orders.read`
     pub async fn get_merchant_order_state_machine(
         &self,
@@ -41,6 +71,21 @@ impl OrdersApi<'_> {
             .request(
                 Method::GET,
                 "/api/merchant/orders/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/orders/{id}/projection` · permission `orders.read`
+    pub async fn get_merchant_orders_by_id_projection(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/orders/{id}/projection",
                 &[("id", id)],
                 options,
             )
@@ -200,6 +245,127 @@ impl OrdersApi<'_> {
                 Method::GET,
                 "/store-api/orders/{order}/downloads/{asset}",
                 &[("order", order), ("asset", asset)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/agreements` · permission `orders.write`
+    pub async fn post_merchant_commerce_agreements(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/agreements",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/agreements/retire-check` · permission `settings.read`
+    pub async fn post_merchant_commerce_agreements_retire_check(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/agreements/retire-check",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/agreements/settle` · permission `orders.write`
+    pub async fn post_merchant_commerce_agreements_settle(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/agreements/settle",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/entitlements` · permission `orders.write`
+    pub async fn post_merchant_commerce_entitlements(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/entitlements",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/entitlements/cycle` · permission `orders.write`
+    pub async fn post_merchant_commerce_entitlements_cycle(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/entitlements/cycle",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/entitlements/transition` · permission `orders.write`
+    pub async fn post_merchant_commerce_entitlements_transition(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/entitlements/transition",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/reconcile` · permission `orders.read`
+    pub async fn post_merchant_commerce_reconcile(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/reconcile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/rentals` · permission `orders.write`
+    pub async fn post_merchant_commerce_rentals(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/commerce/rentals", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/commerce/rentals/transition` · permission `orders.write`
+    pub async fn post_merchant_commerce_rentals_transition(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/rentals/transition",
+                &[],
                 options,
             )
             .await

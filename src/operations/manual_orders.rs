@@ -1,4 +1,4 @@
-//! Manual order route; the studio component owns the draft, review and approved completion behind the register port.
+//! Manual order route; the studio component owns the draft, review and approved completion through assisted checkout.
 use crate::foundation::App;
 use axum::Json;
 use axum::extract::Path;
@@ -21,7 +21,7 @@ pub(crate) async fn invoke(
     v: &Value,
 ) -> Result<Value> {
     Box::pin(veyndo_studio::service::manual_orders::invoke(
-        &crate::pos::Register::new(a),
+        &crate::checkout::Assisted::new(a),
         a,
         h,
         operation,

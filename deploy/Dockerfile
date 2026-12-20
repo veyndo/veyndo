@@ -18,6 +18,8 @@ COPY .cargo/ .cargo/
 COPY .sqlx/ .sqlx/
 COPY src/ src/
 COPY crates/ crates/
+COPY migrations/ migrations/
+COPY profiles/ profiles/
 COPY tools/ tools/
 COPY sdks/rust/ sdks/rust/
 COPY frontend/src/kit/catalog/catalog.json frontend/src/kit/catalog/catalog.json

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT id AS \"id!\" FROM (\n               SELECT $1::text AS id\n               UNION ALL\n               SELECT live_tenant AS id FROM shop_environments WHERE tenant=$1\n               UNION ALL\n               SELECT tenant AS id FROM shop_environments WHERE live_tenant=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=$1),$1)\n           ) s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4cb03fa08ac7e94d86932e65ed7832c420e7a9958bcf2c1e7855471392cbd96e"
+}

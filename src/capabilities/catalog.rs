@@ -73,10 +73,13 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
             .iter()
             .copied(),
     );
+    #[cfg(feature = "pos")]
     all.extend(crate::pos::CAPABILITIES.iter().copied());
+    #[cfg(feature = "b2b")]
     all.extend(crate::b2b::CAPABILITIES.iter().copied());
     all.extend(crate::marketing::HISTORY_CAPABILITIES.iter().copied());
     all.push(crate::marketing::DRAFT_CAPABILITY);
+    all.extend(crate::modular_commerce::CAPABILITIES.iter().copied());
     all.extend(super::planner::CAPABILITIES.iter().copied());
     all
 }

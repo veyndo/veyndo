@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use veyndo_sdk::RequestOptions;
 use veyndo_sdk::tools::{
     MerchantOperationsCheckInput, MerchantOperationsCheckInputStepsItem,
-    MerchantOperationsListInput,
+    MerchantOperationsCheckOutput, MerchantOperationsListInput,
 };
 
 /// `veyndo ops …`
@@ -93,12 +93,11 @@ pub async fn ops(run: &Run, command: OpsCommand) -> Outcome {
                 include_unavailable: all.then_some(true),
                 names: (!names.is_empty()).then_some(names),
             };
-            let listed = client.mcp().call(&input).await?;
-            let rows = listed["operations"].as_array().cloned().unwrap_or_default();
+            let listed = json!(client.mcp().call(&input).await?);
             output::rows(
                 run.format,
                 &listed,
-                &rows,
+                listed["operations"].as_array().map_or(&[], Vec::as_slice),
                 &[
                     column("OPERATION", &["/name"]),
                     column("WRITES", &["/facts/writes"]),
@@ -151,12 +150,12 @@ fn read_plan(path: &Path) -> Outcome<Vec<MerchantOperationsCheckInputStepsItem>>
     Ok(steps)
 }
 
-fn report_check(run: &Run, checked: &Value) -> Outcome {
-    let rows = checked["steps"].as_array().cloned().unwrap_or_default();
+fn report_check(run: &Run, checked: &MerchantOperationsCheckOutput) -> Outcome {
+    let rendered = json!(checked);
     output::rows(
         run.format,
-        checked,
-        &rows,
+        &rendered,
+        rendered["steps"].as_array().map_or(&[], Vec::as_slice),
         &[
             column("#", &["/index"]),
             column("OPERATION", &["/name"]),
@@ -166,9 +165,9 @@ fn report_check(run: &Run, checked: &Value) -> Outcome {
             column("ARGUMENTS", &["/argumentError"]),
         ],
     );
-    let executable = checked["executable"] == json!(true);
+    let executable = checked.executable;
     if !run.json() {
-        let approval = if checked["approvalRequired"] == json!(true) {
+        let approval = if checked.approval_required {
             "; some steps need a person's approval"
         } else {
             ""
@@ -397,12 +396,20 @@ mod tests {
             },
             format: output::Format::Json,
         };
-        let blocked = json!({"steps":[{"index":0,"name":"x","verdict":"unknown","reasons":[]}],"executable":false});
+        let blocked = serde_json::from_value(json!({
+            "steps":[{"index":0,"name":"x","verdict":"unknown","reasons":[],"unmetRequires":[]}],
+            "executable":false,"approvalRequired":false
+        }))
+        .unwrap();
         assert_eq!(
             report_check(&run, &blocked).unwrap_err().exit,
             Exit::Findings
         );
-        assert!(report_check(&run, &json!({"steps":[],"executable":true})).is_ok());
+        let allowed = MerchantOperationsCheckOutput {
+            executable: true,
+            ..Default::default()
+        };
+        assert!(report_check(&run, &allowed).is_ok());
     }
 
     #[test]

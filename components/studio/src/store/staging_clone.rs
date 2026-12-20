@@ -26,12 +26,7 @@ pub async fn lock_environments(tx: &mut Tx<'_>, t: &str) -> Result<()> {
 
 /// How many private environments the live shop has.
 pub async fn environment_count(tx: &mut Tx<'_>, t: &str) -> Result<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM shop_environments WHERE live_tenant=$1"#,
-        t
-    )
-    .fetch_one(&mut **tx)
-    .await?)
+    veyndo_core::store::environments::count_for_live(tx, t).await
 }
 
 /// Creates the sandbox shop and its environment row with the given baseline.
@@ -71,7 +66,8 @@ pub async fn insert_defaults(tx: &mut Tx<'_>, id: &str, wat: &str, digest: &str)
 pub async fn copy_channel_configuration(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_marketing::store::staging::copy_rules(tx, t, id).await?;
     veyndo_catalog::store::staging::copy_channel_visibility(tx, t, id).await?;
-    veyndo_shop::store::staging::copy_company_and_overrides(tx, t, id).await
+    veyndo_orders::store::staging::copy_company_logos_and_overrides(tx, t, id).await?;
+    veyndo_shop::store::staging::copy_channel_overrides(tx, t, id).await
 }
 
 /// Replaces the environment's baseline.

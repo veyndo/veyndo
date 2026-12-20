@@ -122,8 +122,14 @@ pub async fn transition_order(
                 if let Some(reason) = cancellation_blocker(&o) {
                     return Err(conflict(reason));
                 }
-                veyndo_b2b::store::purchase::release_budget(&mut tx, &t, &id).await?;
-                veyndo_inventory::store::reservations::release(&mut tx, &t, &id).await?;
+                if before.b2b.is_some() {
+                    crate::ports::budgets()?
+                        .release(&mut tx, &h, &t, &id)
+                        .await?;
+                }
+                crate::ports::reservations()?
+                    .release(&mut tx, &t, &id)
+                    .await?;
                 merge(field(&mut o, "payment")?, Stated { state: "cancelled" })?;
             }
             merge(&mut o, Stated { state: target })?;

@@ -1,5 +1,6 @@
 //! Single-use checkout transfer for independent storefronts; no app-specific catalog or checkout rules.
 use crate::domain::quote_view::OrderRef;
+use crate::ports::procurement::guard_conn;
 use crate::store::cart_load;
 use crate::store::carts::{lock_by_token, rotate_token, rotate_token_returning};
 use crate::store::handoffs::{self, RecoveryKey, Ticket};
@@ -10,7 +11,6 @@ use axum::http::header::CACHE_CONTROL;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_b2b::store::access::guard_conn;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::{channel, tenant, token};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash, uid};

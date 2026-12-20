@@ -1,0 +1,99 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.glass_deployments\n                SET previous_digest = active_digest,\n                    active_digest = $3,\n                    promoted_by = $4,\n                    promoted_at = now(),\n                    revision = revision + 1\n                WHERE tenant = $1 AND surface = $2 AND revision = $5\n                RETURNING\n                    tenant, surface, active_digest, previous_digest, promoted_by,\n                    promoted_at::text AS \"promoted_at!\", revision\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "surface",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "active_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "active_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "previous_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "previous_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "promoted_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "promoted_by"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "promoted_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "ba2ad3bd6fa247d56a5a052388799865bd797cb4c66e8ca193bb972a7dee3d5b"
+}

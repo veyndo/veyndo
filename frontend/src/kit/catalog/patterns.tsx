@@ -2,11 +2,15 @@
 import { z } from "zod";
 import {
   accountOverview,
+  capacitySlot,
   cartSummary,
   checkoutSteps,
+  entitlementList,
+  offerBundle,
   orderList,
   productCard,
   productSummary,
+  usageMeter,
   type AnyPart,
 } from "../storefront";
 import { defineEntry, type CatalogEntry, type Surface } from "./define";
@@ -267,6 +271,208 @@ export const patternEntries: CatalogEntry[] = [
       role: "list",
       name: "content",
       notes: "Personal data; only the storefront account host admits it.",
+    },
+  }),
+  pattern({
+    name: "OfferBundle",
+    part: offerBundle,
+    description:
+      "Combined offer bundle uniting physical, digital, rental, subscription or metered lines.",
+    hostData: ["bundleId", "title", "lines", "totalPrice", "currency"],
+    examples: [
+      {
+        id: "combined",
+        state: "combined offer",
+        actions: ["cart"],
+        data: (t) => ({
+          offer: {
+            bundleId: "messdienst-1",
+            title: t("sensorStarter"),
+            currency: "EUR",
+            totalPrice: 129,
+            lines: [
+              {
+                id: "hw-1",
+                label: t("sensorStarter"),
+                commitment: "deliver",
+                charge: "once",
+                price: 99,
+                currency: "EUR",
+              },
+              {
+                id: "sw-1",
+                label: t("smartPass"),
+                commitment: "grant_access",
+                charge: "recurring",
+                price: 30,
+                currency: "EUR",
+              },
+            ],
+          },
+        }),
+        node: () => ({
+          component: "OfferBundle",
+          props: {
+            bundleId: { path: "/offer/bundleId" },
+            title: { path: "/offer/title" },
+            currency: { path: "/offer/currency" },
+            totalPrice: { path: "/offer/totalPrice" },
+            lines: { path: "/offer/lines" },
+          },
+          action: "cart",
+        }),
+      },
+    ],
+    events: {
+      addToCart: {
+        description: "The buyer added the combined offer bundle.",
+        payload: z.object({
+          productId: identifier,
+          quantity: z.number().int().min(1),
+        }),
+      },
+      open: { description: "The buyer inspected a component line.", payload: opened },
+    },
+    surfaces: ["storefront", "mcp-app"],
+    a11y: {
+      role: "region",
+      name: "content",
+      notes: "Each bundle line states its fulfilment commitment and pricing cadence.",
+    },
+  }),
+  pattern({
+    name: "CapacitySlot",
+    part: capacitySlot,
+    description:
+      "Bookable time-window capacity slots backed by PostgreSQL FOR UPDATE pools.",
+    hostData: ["resourceKey", "title", "slots"],
+    examples: [
+      {
+        id: "slots",
+        state: "available slots",
+        actions: ["select"],
+        data: (t) => ({
+          capacity: {
+            resourceKey: "studio-desk-a",
+            title: t("coworkingDesk"),
+            slots: [
+              {
+                id: "slot-0900",
+                label: "09:00 - 11:00",
+                remaining: 3,
+                total: 5,
+                selected: true,
+              },
+            ],
+          },
+        }),
+        node: () => ({
+          component: "CapacitySlot",
+          props: {
+            resourceKey: { path: "/capacity/resourceKey" },
+            title: { path: "/capacity/title" },
+            slots: { path: "/capacity/slots" },
+          },
+        }),
+      },
+    ],
+    events: {
+      select: {
+        description: "The buyer chose an available time slot.",
+        payload: z.object({ group: z.string(), value: z.string() }),
+      },
+    },
+    surfaces: ["storefront", "mcp-app"],
+    a11y: {
+      role: "list",
+      name: "content",
+      notes: "Exhausted slots are explicitly disabled.",
+    },
+  }),
+  pattern({
+    name: "EntitlementList",
+    part: entitlementList,
+    description:
+      "Customer access passes, quota counters and current entitlement lifecycle states.",
+    hostData: ["holderLabel", "entitlements"],
+    examples: [
+      {
+        id: "active-pass",
+        state: "active entitlement",
+        data: (t) => ({
+          access: {
+            holderLabel: "ACME GmbH",
+            entitlements: [
+              {
+                id: "ent-1",
+                subjectLabel: t("smartPass"),
+                state: "active",
+                usedCount: 2,
+                maxUses: 10,
+              },
+            ],
+          },
+        }),
+        node: () => ({
+          component: "EntitlementList",
+          props: {
+            holderLabel: { path: "/access/holderLabel" },
+            entitlements: { path: "/access/entitlements" },
+          },
+        }),
+      },
+    ],
+    events: {
+      open: { description: "The holder activated or redeemed an entitlement.", payload: opened },
+    },
+    surfaces: ["storefront", "mcp-app"],
+    a11y: {
+      role: "region",
+      name: "content",
+      notes: "Inactive or suspended passes disable redemption controls.",
+    },
+  }),
+  pattern({
+    name: "UsageMeter",
+    part: usageMeter,
+    description:
+      "Verified metered consumption readout with free quota allowance and rated charge.",
+    hostData: ["title", "periodKey", "unit", "consumed", "included", "ratedCharge", "currency"],
+    examples: [
+      {
+        id: "metered-month",
+        state: "rated period",
+        data: (t) => ({
+          meter: {
+            title: t("energyMeter"),
+            periodKey: "2026-12",
+            unit: "kWh",
+            consumed: 140,
+            included: 100,
+            ratedCharge: 24.5,
+            currency: "EUR",
+          },
+        }),
+        node: () => ({
+          component: "UsageMeter",
+          props: {
+            title: { path: "/meter/title" },
+            periodKey: { path: "/meter/periodKey" },
+            unit: { path: "/meter/unit" },
+            consumed: { path: "/meter/consumed" },
+            included: { path: "/meter/included" },
+            ratedCharge: { path: "/meter/ratedCharge" },
+            currency: { path: "/meter/currency" },
+          },
+        }),
+      },
+    ],
+    events: {},
+    surfaces: ["storefront", "mcp-app"],
+    a11y: {
+      role: "region",
+      name: "content",
+      notes: "Meter totals are read-only server projections.",
     },
   }),
 ];

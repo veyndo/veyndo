@@ -67,17 +67,18 @@ pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Va
 }
 /// The readable changes of a sandbox against its baseline, with live conflicts.
 pub async fn diff(
-    Shared(a): Shared<State>,
+    host: &impl crate::ports::ReleaseHost,
     h: RequestContext,
     Path(id): Path<String>,
 ) -> Result<Json<Value>> {
-    let t = live(&a, &h).await?;
-    let base: Baseline = view(&owned(&a, &t, &id).await?);
+    let a = host.core();
+    let t = live(a, &h).await?;
+    let base: Baseline = view(&owned(a, &t, &id).await?);
     let mut tx = a.db.begin().await?;
     lock_company(&mut tx, &t).await?;
     lock_company(&mut tx, &id).await?;
-    let current = snapshot(&mut tx, &id).await?;
-    let actual = snapshot(&mut tx, &t).await?;
+    let current = snapshot(host, &mut tx, &id).await?;
+    let actual = snapshot(host, &mut tx, &t).await?;
     let mut changes = vec![];
     for (key, value) in current.as_object().unwrap() {
         if !access::can_read_unit(&h, key, &current)? {

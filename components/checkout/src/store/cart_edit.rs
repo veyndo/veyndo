@@ -1,14 +1,14 @@
 //! Optimistic cart edits: normalized quantities, the expected revision, an optional review fingerprint and the locked write.
 use crate::domain::cart_quote::normalized_quantity;
+use crate::ports::policy;
+use crate::ports::procurement::guard_conn;
 use crate::ports::{CartEdits, Quotes};
 use crate::store::cart_load;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use veyndo_b2b::store::access::guard_conn;
 use veyndo_core::document::view;
 use veyndo_core::{RequestContext, Result, State, bad, conflict};
-use veyndo_marketing::service::channels::admit_product;
 use veyndo_shop::domain::cart_lines::validate as validate_items;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings;
@@ -65,7 +65,7 @@ pub async fn candidate(
 ) -> Result<StoredCart> {
     validate_items(&items)?;
     for i in &items {
-        admit_product(a, h, &i.id).await?;
+        policy()?.admit_product(a, h, &i.id).await?;
     }
     // Validate the candidate before taking a cart lock. These helpers use the
     // pool: holding one connection per edit while requesting another can exhaust

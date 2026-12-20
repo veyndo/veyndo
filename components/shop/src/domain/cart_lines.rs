@@ -9,7 +9,8 @@ pub fn validate(items: &[Item]) -> Result<()> {
     }
     let mut seen = HashSet::new();
     for i in items {
-        if i.quantity == 0 || i.quantity > 10000 || !seen.insert(&i.id) {
+        let key = (i.id.as_str(), i.offer.as_ref().map(|o| o.line_id.as_str()));
+        if i.quantity == 0 || i.quantity > 10000 || !seen.insert(key) {
             return Err(bad(
                 "Items must have unique IDs and quantities from 1 to 10000",
             ));
@@ -27,6 +28,7 @@ mod tests {
         Item {
             id: id.into(),
             quantity,
+            offer: None,
         }
     }
 

@@ -7,7 +7,7 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::{context, customer_context};
 use veyndo_core::{RequestContext, Result, State, bad};
 use veyndo_pricing::customer::Address;
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::service::read_cache::settings;
 
 /// The customer's address book.

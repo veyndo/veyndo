@@ -69,3 +69,19 @@ impl veyndo_payments::ports::MerchantRecords for crate::payments::host::Gateway<
         ))
     }
 }
+
+pub(crate) struct PaymentCartAdapter;
+
+impl veyndo_payments::ports::PaymentCarts for PaymentCartAdapter {
+    fn has_token<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        cart: &'a str,
+        token: &'a str,
+    ) -> PortFuture<'a, bool> {
+        Box::pin(veyndo_checkout::store::order_snapshot::has_token(
+            a, tenant, cart, token,
+        ))
+    }
+}

@@ -15,6 +15,63 @@ use veyndo_studio::ports::ReleaseHost;
 /// The server lends release work its app and flow owners.
 pub(crate) struct Releases<'a>(pub(crate) &'a App);
 impl ReleaseHost for Releases<'_> {
+    fn clone_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        stage: &'a str,
+    ) -> PortFuture<'a, ()> {
+        #[cfg(feature = "b2b")]
+        if self.module_installed(tenant, "b2b") {
+            return Box::pin(veyndo_b2b::store::staging::clone_configuration(
+                conn, tenant, stage,
+            ));
+        }
+        let _ = (conn, tenant, stage);
+        Box::pin(async { Ok(()) })
+    }
+    fn publish_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        keys: &'a [String],
+        current: &'a Value,
+    ) -> PortFuture<'a, ()> {
+        #[cfg(feature = "b2b")]
+        if self.module_installed(tenant, "b2b") {
+            return Box::pin(veyndo_b2b::store::staging::publish_configuration(
+                conn, tenant, keys, current,
+            ));
+        }
+        let _ = (conn, tenant, keys, current);
+        Box::pin(async {
+            if keys.iter().any(|key| key.starts_with("b2b-")) {
+                return Err(bad("Company purchasing is unavailable"));
+            }
+            Ok(())
+        })
+    }
+    fn snapshot_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        result: &'a mut serde_json::Map<String, Value>,
+    ) -> PortFuture<'a, ()> {
+        #[cfg(feature = "b2b")]
+        if self.module_installed(tenant, "b2b") {
+            return Box::pin(veyndo_b2b::store::staging::snapshot_configuration(
+                conn, tenant, result,
+            ));
+        }
+        let _ = (conn, tenant, result);
+        Box::pin(async { Ok(()) })
+    }
+    fn channel_host(&self) -> impl veyndo_marketing::ports::ConfigurationHost + '_ {
+        marketing::Configuration(self.0)
+    }
+    fn module_installed(&self, tenant: &str, module: &str) -> bool {
+        crate::project::module_for_shop(tenant, module)
+    }
     fn core(&self) -> &veyndo_core::State {
         &self.0.core
     }

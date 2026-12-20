@@ -1,0 +1,19 @@
+[package]
+name = "veyndo-modules"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Independently installable business calculations"
+
+[features]
+default = ["pricing.quantity", "pricing.allocate", "geography.validate_region"]
+"geography.validate_region" = ["dep:veyndo-geography"]
+"pricing.quantity" = ["dep:veyndo-pricing"]
+"pricing.allocate" = ["dep:veyndo-pricing"]
+
+[dependencies]
+veyndo-geography = { path = "../geography", optional = true, default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+veyndo-host = { path = "../host" }
+veyndo-pricing = { path = "../../components/pricing", optional = true, default-features = false }

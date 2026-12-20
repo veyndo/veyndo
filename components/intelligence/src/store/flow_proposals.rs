@@ -1,6 +1,6 @@
 //! Flow-started proposals in storage: the flow worker's lease fence, the daily review limits and the ready proposal task. Columns checked at compile time.
 use serde_json::Value;
-use sqlx::PgExecutor;
+use sqlx::{PgConnection, PgExecutor};
 use veyndo_core::Result;
 
 /// Whether the flow job is still running under an unexpired lease, row-locked; None when the job is gone.
@@ -9,8 +9,19 @@ pub async fn lease_held(e: impl PgExecutor<'_>, tenant: &str, job: &str) -> Resu
 }
 
 /// Proposals the job's flow created today (UTC).
-pub async fn flow_proposals_today(e: impl PgExecutor<'_>, tenant: &str, job: &str) -> Result<i64> {
-    veyndo_marketing::store::flow_proposal_reads::flow_proposals_today(e, tenant, job).await
+pub async fn flow_proposals_today(conn: &mut PgConnection, tenant: &str, job: &str) -> Result<i64> {
+    let jobs =
+        veyndo_marketing::store::flow_proposal_reads::flow_job_ids(conn, tenant, job).await?;
+    if jobs.is_empty() {
+        return Ok(0);
+    }
+    Ok(sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM tasks WHERE tenant=$1 AND run_request->>'sourceJobId'=ANY($2) AND created_at>=date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
+        tenant,
+        &jobs
+    )
+    .fetch_one(conn)
+    .await?)
 }
 
 /// Template proposals of the shop created today (UTC).

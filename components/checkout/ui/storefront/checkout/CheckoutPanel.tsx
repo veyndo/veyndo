@@ -193,31 +193,33 @@ export default function CheckoutPanel({
                   if (accept) acceptLegal.current = accept;
                 }}
               />
-              <CheckoutApproval
-                cart={cart}
-                reviewed={reviewed}
-                busy={locked || preview}
-                onBusy={setSaving}
-                onCart={(next) => {
-                  if (
-                    next.revision !== cart.revision ||
-                    JSON.stringify([
-                      next.checkout,
-                      next.price,
-                      next.lineItems,
-                      next.currencyContext,
-                    ]) !==
+              {!import.meta.env.VEYNDO_WITHOUT_B2B && (
+                <CheckoutApproval
+                  cart={cart}
+                  reviewed={reviewed}
+                  busy={locked || preview}
+                  onBusy={setSaving}
+                  onCart={(next) => {
+                    if (
+                      next.revision !== cart.revision ||
                       JSON.stringify([
-                        cart.checkout,
-                        cart.price,
-                        cart.lineItems,
-                        cart.currencyContext,
-                      ])
-                  )
-                    setReviewedRevision(undefined);
-                  onCart(next);
-                }}
-              />
+                        next.checkout,
+                        next.price,
+                        next.lineItems,
+                        next.currencyContext,
+                      ]) !==
+                        JSON.stringify([
+                          cart.checkout,
+                          cart.price,
+                          cart.lineItems,
+                          cart.currencyContext,
+                        ])
+                    )
+                      setReviewedRevision(undefined);
+                    onCart(next);
+                  }}
+                />
+              )}
               {(error || requestError) && (
                 <p className="shop-error" role="alert">
                   {error || requestError}

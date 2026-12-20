@@ -1,6 +1,6 @@
 //! The server side of the purchase transaction: app sandboxes and hooks, the cashier, the built-in payment provider and the agent run fence.
 use crate::foundation::App;
-use crate::{agent_runs, apps, commerce, payments, pos, sandbox_cache};
+use crate::{agent_runs, apps, commerce, pos, sandbox_cache};
 use serde_json::Value;
 use std::{collections::HashMap, sync::Arc};
 use veyndo_apps::sandbox::Sandbox;
@@ -41,21 +41,6 @@ impl Purchase for Server<'_> {
                 policy,
             })
         })
-    }
-    fn methods_locked<'a, 'c: 'a>(
-        &'a self,
-        tx: &'a mut Tx<'c>,
-        cart: &'a StoredCart,
-        currency: &'a str,
-        settings: commerce::Settings,
-    ) -> PortFuture<'a, commerce::Settings> {
-        Box::pin(payments::currency_methods_conn(
-            tx,
-            &cart.tenant,
-            &cart.data.sales_channel,
-            currency,
-            settings,
-        ))
     }
     fn register_locked<'a, 'c: 'a>(
         &'a self,
@@ -127,14 +112,6 @@ impl Purchase for Server<'_> {
     ) -> Result<()> {
         pos::validate_settlement(h, cart, quote, settings, minor)
     }
-    fn provider_ready(&self, tenant: &str, payment_method: &str) -> Result<()> {
-        payments::account(tenant)?;
-        payments::base()?;
-        if (payment_method == "paypal-live") != (payments::environment() == "live") {
-            return Err(bad("Payment method environment mismatch"));
-        }
-        Ok(())
-    }
     fn bind_order<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut Tx<'c>,
@@ -150,17 +127,18 @@ impl Purchase for Server<'_> {
         cart: &'a StoredCart,
         order: &'a mut Value,
     ) -> PortFuture<'a, ()> {
-        Box::pin(pos::settle(tx, h, cart, order))
-    }
-    fn prepare_payment<'a, 'c: 'a>(
-        &'a self,
-        tx: &'a mut Tx<'c>,
-        cart: &'a StoredCart,
-        order: &'a mut Value,
-        minor: i64,
-        return_origin: Option<&'a str>,
-    ) -> PortFuture<'a, ()> {
-        Box::pin(payments::prepare(tx, cart, order, minor, return_origin))
+        Box::pin(async move {
+            pos::settle(tx, h, cart, order).await?;
+            let draft =
+                veyndo_checkout::domain::draft_selection::DraftSelection::from_cart_and_order(
+                    &cart.tenant,
+                    cart,
+                    order,
+                    "dtc-retail",
+                );
+            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, &draft, order)
+                .await
+        })
     }
     fn fence<'a, 'c: 'a>(&'a self, tx: &'a mut Tx<'c>) -> PortFuture<'a, ()> {
         Box::pin(agent_runs::checkpoint::fence_commit(self.0, tx))

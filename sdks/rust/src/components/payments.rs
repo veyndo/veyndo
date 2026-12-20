@@ -293,6 +293,43 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/splits` · permission `payments.manage`
+    pub async fn post_merchant_commerce_splits(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/commerce/splits", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/commerce/splits/refund` · permission `payments.manage`
+    pub async fn post_merchant_commerce_splits_refund(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/splits/refund",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/splits/release` · permission `payments.manage`
+    pub async fn post_merchant_commerce_splits_release(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/splits/release",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/payment-providers/{id}/onboarding` · permission `payments.manage`
     pub async fn post_payment_providers_by_id_onboarding(
         &self,

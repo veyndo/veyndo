@@ -67,3 +67,31 @@ pub async fn is_personal(conn: &mut PgConnection, t: &str) -> Result<bool> {
     .fetch_one(conn)
     .await?)
 }
+
+/// Whether the shop is a personal preview environment (pooled executor variant).
+pub async fn is_personal_pool(a: &crate::State, t: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM shop_environments WHERE tenant=$1 AND preview_owner IS NOT NULL) AS "private!""#,
+        t
+    )
+    .fetch_one(&a.db)
+    .await?)
+}
+
+/// Whether the shop is a private sandbox without a personal preview owner.
+pub async fn is_private_sandbox(conn: &mut PgConnection, t: &str) -> Result<bool> {
+    private_sandbox_exec(conn, t).await
+}
+
+/// Whether the shop is a private sandbox (generic executor variant).
+pub async fn private_sandbox_exec<'e>(
+    e: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    t: &str,
+) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM shop_environments WHERE tenant=$1 AND preview_owner IS NULL) AS "private!""#,
+        t
+    )
+    .fetch_one(e)
+    .await?)
+}

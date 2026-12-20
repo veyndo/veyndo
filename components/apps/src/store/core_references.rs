@@ -14,8 +14,11 @@ pub async fn owned(conn: &mut sqlx::PgConnection, kind: &str, t: &str, id: &str)
         }
         "salesChannel" => veyndo_marketing::store::app_channels::exists(conn, t, id).await,
         "order" => veyndo_orders::store::app_orders::exists(conn, t, id).await,
-        "b2bCompany" => veyndo_b2b::store::app_references::company_exists(conn, t, id).await,
-        "b2bUnit" => veyndo_b2b::store::app_references::unit_exists(conn, t, id).await,
+        "b2bCompany" | "b2bUnit" => {
+            crate::ports::directory()?
+                .purchasing_exists(conn, t, kind, id)
+                .await
+        }
         _ => Err(bad("Unknown core reference")),
     }
 }

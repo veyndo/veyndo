@@ -32,7 +32,7 @@ async fn main() -> Result<(), Error> {
         ..CatalogSearchInput::default()
     };
     match client.mcp().call(&search).await {
-        Ok(found) => println!("{found:#}"),
+        Ok(found) => println!("{found:#?}"),
         Err(Error::Api(error)) => {
             eprintln!("{} {:?} {:?}", error.status, error.kind(), error.problems)
         }

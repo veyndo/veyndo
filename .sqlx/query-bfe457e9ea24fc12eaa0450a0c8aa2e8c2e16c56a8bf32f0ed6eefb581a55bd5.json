@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant AS \"tenant!\" FROM membership_grants WHERE user_id=$1 AND active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "membership_grants",
+            "name": "tenant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "bfe457e9ea24fc12eaa0450a0c8aa2e8c2e16c56a8bf32f0ed6eefb581a55bd5"
+}

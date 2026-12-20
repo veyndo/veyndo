@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT status AS \"status!\"\n            FROM public.kernel_evaluator_registry\n            WHERE tenant = $1 AND port_id = $2 AND version = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dc11e0511196415f05e96777374c1ab142d88f05ce7869e06e2f784d41d31c06"
+}

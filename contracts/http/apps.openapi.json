@@ -4560,10 +4560,56 @@
         ],
         "type": "object"
       },
+      "DeveloperArchiveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeveloperBuildsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "DeveloperBuildsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeveloperImportInput": {
@@ -4590,6 +4636,29 @@
         ],
         "type": "object"
       },
+      "DeveloperImportOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeveloperStageInput": {
         "additionalProperties": false,
         "properties": {
@@ -4608,6 +4677,29 @@
           "digest",
           "approve"
         ],
+        "type": "object"
+      },
+      "DeveloperStageOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeveloperTaskInput": {
@@ -4683,6 +4775,29 @@
         ],
         "type": "object"
       },
+      "DeveloperTaskOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantAppsSearchInput": {
         "additionalProperties": false,
         "properties": {
@@ -4701,6 +4816,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantAppsSearchOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppsReadInput": {
@@ -4723,6 +4859,27 @@
           "action",
           "arguments"
         ],
+        "type": "object"
+      },
+      "MerchantAppsReadOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppHistoryInput": {
@@ -4752,6 +4909,27 @@
           "entity",
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantAppHistoryOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppRestoreInput": {
@@ -4784,6 +4962,27 @@
           "revision",
           "approve"
         ],
+        "type": "object"
+      },
+      "MerchantAppRestoreOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -4842,6 +5041,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperArchiveOutput"
       }
     },
     {
@@ -4874,6 +5076,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperBuildsOutput"
       }
     },
     {
@@ -4906,6 +5111,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperImportOutput"
       }
     },
     {
@@ -4942,6 +5150,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperStageOutput"
       }
     },
     {
@@ -4974,6 +5185,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperTaskOutput"
       }
     },
     {
@@ -5006,6 +5220,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppsSearchOutput"
       }
     },
     {
@@ -5042,6 +5259,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppsReadOutput"
       }
     },
     {
@@ -5076,6 +5296,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppHistoryOutput"
       }
     },
     {
@@ -5113,6 +5336,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppRestoreOutput"
       }
     }
   ],

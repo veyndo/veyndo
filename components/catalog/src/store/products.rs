@@ -182,3 +182,70 @@ pub async fn in_channel(
     let visible:bool=sqlx::query_scalar!(r#"SELECT p.active AND (p.parent_id IS NULL OR EXISTS(SELECT 1 FROM products parent WHERE parent.tenant=p.tenant AND parent.id=p.parent_id AND parent.active)) AND NOT EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.channel_id=$3 AND NOT v.visible AND (v.product_id=p.id OR v.product_id=p.parent_id)) AS "visible!" FROM products p WHERE p.tenant=$1 AND p.id=$2"#, t, id, channel).fetch_one(&a.db).await?;
     Ok(Some((row.into(), visible)))
 }
+
+/// Row-locks a product `FOR UPDATE`.
+pub async fn lock_for_update(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: Option<&str>,
+) -> std::result::Result<(), sqlx::Error> {
+    sqlx::query_scalar!(
+        "SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        tenant,
+        id
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(())
+}
+
+/// Share-locks a product `FOR SHARE` to preserve source-before-queue lock order.
+pub async fn share_lock_product(conn: &mut PgConnection, tenant: &str, id: &str) -> Result<()> {
+    sqlx::query_scalar!(
+        "SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR SHARE",
+        tenant,
+        id
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(())
+}
+
+/// Current price and revision of a product row, locked `FOR UPDATE`.
+pub async fn price_and_revision_locked(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<(Decimal, i64)>> {
+    Ok(sqlx::query!(
+        r#"SELECT price_decimal AS "price!: Exact", revision FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        tenant,
+        id
+    )
+    .fetch_optional(conn)
+    .await?
+    .map(|r| (r.price.0, r.revision)))
+}
+
+/// Restores a product price at `revision`; returns `None` when the revision no longer matches.
+pub async fn restore_price(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    price: Decimal,
+    revision: i64,
+) -> Result<Option<Product>> {
+    Ok(sqlx::query_as!(
+        ProductRow,
+        r#"UPDATE products SET price_decimal=$1::text::numeric,revision=revision+1
+           WHERE tenant=$2 AND id=$3 AND revision=$4
+           RETURNING id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number"#,
+        price.to_string(),
+        tenant,
+        id,
+        revision
+    )
+    .fetch_optional(tx)
+    .await?
+    .map(Product::from))
+}

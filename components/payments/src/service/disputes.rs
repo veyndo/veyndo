@@ -113,7 +113,7 @@ pub async fn list(a: &State, h: &RequestContext, input: &Value) -> Result<Value>
     let t = merchant(h)?;
     permit(h, "payments.read")?;
     let args: ListInput = view(input);
-    let rows = store::list(&a.db, &t, args.attempt_id.as_deref()).await?;
+    let rows = store::list(a, &t, args.attempt_id.as_deref()).await?;
     let mut totals = std::collections::BTreeMap::<String, (i64, i64, usize)>::new();
     for d in rows
         .iter()
@@ -135,7 +135,7 @@ pub async fn list(a: &State, h: &RequestContext, input: &Value) -> Result<Value>
 }
 
 async fn owned(a: &State, t: &str, id: &str) -> Result<Dispute> {
-    store::get(&a.db, t, id)
+    store::get(a, t, id)
         .await?
         .ok_or(Error(StatusCode::NOT_FOUND, "Dispute not found".into()))
 }

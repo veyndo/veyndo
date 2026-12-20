@@ -1578,6 +1578,29 @@
         ],
         "type": "object"
       },
+      "MerchantCustomerAddressesOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerAddressSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -1606,6 +1629,29 @@
         ],
         "type": "object"
       },
+      "MerchantCustomerAddressSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerAddressDeleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -1624,6 +1670,29 @@
           "addressId",
           "revision"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerAddressDeleteOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomersInput": {
@@ -1675,6 +1744,29 @@
         "required": [],
         "type": "object"
       },
+      "MerchantCustomersOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerInput": {
         "additionalProperties": false,
         "properties": {
@@ -1685,6 +1777,29 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerSaveInput": {
@@ -1701,6 +1816,29 @@
           "id",
           "customer"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerLookupInput": {
@@ -1722,6 +1860,29 @@
         "required": [],
         "type": "object"
       },
+      "MerchantCustomerLookupOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AccountOrdersInput": {
         "additionalProperties": false,
         "properties": {
@@ -1732,6 +1893,30 @@
           "query": {
             "description": "Only orders with an item whose name contains this text",
             "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountOrdersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
             "type": "string"
           }
         },
@@ -1765,15 +1950,85 @@
         ],
         "type": "object"
       },
+      "AccountReorderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AccountProfileInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "AccountProfileOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerCreationInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCustomerCreationOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerCreateInput": {
@@ -1817,6 +2072,29 @@
           "billingAddress",
           "requestKey"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerCreateOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       }
     },
@@ -1876,6 +2154,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressesOutput"
       }
     },
     {
@@ -1909,6 +2190,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressSaveOutput"
       }
     },
     {
@@ -1944,6 +2228,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressDeleteOutput"
       }
     },
     {
@@ -1977,6 +2264,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomersOutput"
       }
     },
     {
@@ -2011,6 +2301,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerOutput"
       }
     },
     {
@@ -2048,6 +2341,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerSaveOutput"
       }
     },
     {
@@ -2081,6 +2377,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerLookupOutput"
       }
     },
     {
@@ -2112,6 +2411,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountOrdersOutput"
       }
     },
     {
@@ -2146,6 +2448,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountReorderOutput"
       }
     },
     {
@@ -2176,6 +2481,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountProfileOutput"
       }
     },
     {
@@ -2210,6 +2518,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerCreationOutput"
       }
     },
     {
@@ -2247,6 +2558,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerCreateOutput"
       }
     }
   ],

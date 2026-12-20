@@ -1,0 +1,3398 @@
+//! Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks).
+use crate::auth::SecureRoutes;
+use crate::foundation::{App, merchant};
+use axum::extract::{Path, Query, State};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, OnceLock, RwLock};
+use veyndo_checkout::domain::draft_selection::DraftSelection;
+use veyndo_core::document::lenient;
+use veyndo_core::request_context::RequestContext;
+use veyndo_core::shop_scope::{header as req_header, tenant};
+use veyndo_core::{Error, Result, StatusCode, bad, conflict, uid};
+use veyndo_host::autonomous::{
+    DeveloperRolePolicy, handover_to_production_with_definitions,
+};
+use veyndo_host::composition::{ModelDefinition, ModelRegistry};
+use veyndo_host::design_system::{
+    apply_scoped_region_patch, audit_direction, plan_site_from_tasks, propose_three_directions,
+    publish_site,
+};
+use veyndo_host::profile::BusinessModelProfile;
+use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
+use veyndo_host::templates::TemplateCatalog;
+use veyndo_inventory::store::allocations as cap_store;
+use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
+use veyndo_kernel::allocation::{
+    ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
+};
+use veyndo_kernel::binding::{
+    ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
+    OfferVersion as KernelOfferVersion,
+};
+use veyndo_kernel::eis::{
+    EisExecutionTrace, all_eis_verbs, build_action_space_report, execute_eis_verb_traced,
+    normalize_eis_verb_name, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
+};
+use veyndo_kernel::effects::DeterministicEffectAdapter;
+use veyndo_kernel::ledger::{
+    LedgerAccount as KernelLedgerAccount, LedgerEntry as KernelLedgerEntry,
+    LedgerTransaction as KernelLedgerTransaction,
+};
+use veyndo_kernel::obligation_dag::{
+    ObligationNode as KernelObligationNode, ObligationState as KernelObligationState,
+};
+use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
+use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::traits::{
+    IdempotencyKey as KernelIdempotencyKey, KernelRegistry as KernelPortRegistry,
+    ProjectLock as KernelProjectLock, RequestScope as KernelRequestScope, ValuationPort,
+    canonical_sha256,
+};
+use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
+use veyndo_orders::domain::reconciliation::ReconciliationPlan;
+use veyndo_orders::store::commerce_models as order_store;
+use veyndo_payments::domain::payouts::SettlementSplit;
+use veyndo_payments::domain::subscriptions::{Outcome as CycleOutcome, entitlement_directive};
+use veyndo_payments::store::settlement_splits as split_store;
+use veyndo_pricing::domain::metering::UsageTariff;
+use veyndo_pricing::domain::offer::SubjectRef;
+use veyndo_pricing::store::metering as meter_store;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CompileModelReq {
+    root_id: String,
+    #[serde(default = "star")]
+    version_req: String,
+    definitions: Vec<ModelDefinition>,
+}
+fn star() -> String {
+    "*".into()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BindAgreementReq {
+    agreement_id: Option<String>,
+    model_id: String,
+    model_version: String,
+    compiled_digest: String,
+    #[serde(default)]
+    providers: Value,
+    #[serde(default)]
+    obligations: Value,
+    open_obligations: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SettleAgreementReq {
+    agreement_id: String,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RetireCheckReq {
+    provider: String,
+    version: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PoolReq {
+    resource_key: String,
+    total_capacity: i32,
+    #[serde(default = "unit_default")]
+    unit: String,
+}
+fn unit_default() -> String {
+    "unit".into()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReserveCapReq {
+    id: Option<String>,
+    resource_key: String,
+    order_id: Option<String>,
+    starts_at: i64,
+    ends_at: i64,
+    quantity: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleaseCapReq {
+    id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GrantEntitlementReq {
+    id: Option<String>,
+    order_id: String,
+    subject_id: String,
+    holder_id: String,
+    #[serde(default)]
+    paid: bool,
+    valid_from: Option<i64>,
+    valid_until: Option<i64>,
+    max_uses: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TransitionEntitlementReq {
+    id: String,
+    action: String,
+    revision: i64,
+    new_valid_until: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CycleDriveReq {
+    entitlement_id: String,
+    revision: i64,
+    subscription_status: String,
+    cycle_outcome: String,
+    new_valid_until: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CreateRentalReq {
+    id: Option<String>,
+    order_id: String,
+    resource_key: String,
+    allocation_id: Option<String>,
+    #[serde(default)]
+    deposit_minor: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TransitionRentalReq {
+    id: String,
+    action: String,
+    revision: i64,
+    #[serde(default)]
+    damage_minor: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordMeterReq {
+    subscription_id: String,
+    external_event_id: String,
+    source: String,
+    meter_unit: String,
+    quantity: i64,
+    period_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RateMeterReq {
+    subscription_id: String,
+    period_key: String,
+    tariff_version: String,
+    currency: String,
+    meter_unit: String,
+    tariff: UsageTariff,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordSplitReq {
+    order_id: String,
+    split: SettlementSplit,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleasePayoutReq {
+    order_id: String,
+    party_id: String,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RefundSplitReq {
+    order_id: String,
+    refund_minor: i64,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReconcileReq {
+    order_id: String,
+    #[serde(default)]
+    open_balance_minor: i64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct DiscoverQuery {
+    #[serde(deserialize_with = "lenient")]
+    q: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesignPlanReq {
+    profile_id: String,
+    brand_name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HandoverExportReq {
+    profile: Option<BusinessModelProfile>,
+    profile_id: Option<String>,
+    #[serde(default)]
+    operator_approved: bool,
+}
+
+async fn exec_compile_models(a: &App, t: &str, req: CompileModelReq) -> Result<Value> {
+    let mut reg = ModelRegistry::default();
+    for def in &req.definitions {
+        reg.register(def.clone()).map_err(bad)?;
+    }
+    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    let kernel_nodes: Vec<KernelObligationNode> = compiled
+        .entries
+        .iter()
+        .map(|(full_key, entry)| KernelObligationNode {
+            node_key: full_key.clone(),
+            debtor_party: "merchant".into(),
+            creditor_party: "buyer".into(),
+            type_uri: format!("veyndo:capability:{}", entry.capability),
+            payload: serde_json::to_value(entry).unwrap_or_default(),
+            state: KernelObligationState::Ready,
+            trigger_kind: "manual".into(),
+        })
+        .collect();
+    let mut kernel_params: BTreeMap<String, Value> = BTreeMap::new();
+    for (ns, map) in &compiled.parameter_bindings {
+        for (k, v) in map {
+            let scoped = if ns.is_empty() {
+                k.clone()
+            } else {
+                format!("{ns}::{k}")
+            };
+            kernel_params.insert(scoped, v.clone());
+        }
+    }
+    let required_capabilities: Vec<String> = compiled
+        .entries
+        .values()
+        .map(|e| e.capability.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let lock_digest = canonical_sha256(&required_capabilities).map_err(bad)?;
+    let kernel_lock = KernelModelLock {
+        id: format!("{}@{}", compiled.root_id, compiled.root_version),
+        model_id: compiled.root_id.clone(),
+        version: compiled.root_version.clone(),
+        project_lock_digest: lock_digest,
+        digest: compiled.digest.clone(),
+        definition: KernelModelDef {
+            model_id: compiled.root_id.clone(),
+            version: compiled.root_version.clone(),
+            required_capabilities,
+            parameters: kernel_params,
+            obligations: kernel_nodes,
+            edges: Vec::new(),
+        },
+    };
+    let mut tx = a.core.db.begin().await?;
+    veyndo_orders::ports::kernel_projection()?
+        .store_model_lock(&mut tx, t, &kernel_lock)
+        .await?;
+    let default_offer = KernelOfferVersion {
+        tenant: t.to_string(),
+        id: format!("offer:{}", kernel_lock.model_id),
+        model_lock_id: kernel_lock.id.clone(),
+        offer_version: 1,
+        digest: kernel_lock.digest.clone(),
+        parameters: kernel_lock.definition.parameters.clone(),
+        active: true,
+    };
+    PgKernelStore::publish_offer_in_conn(&mut *tx, &default_offer)
+        .await
+        .map_err(map_kernel_err)?;
+    for def in &req.definitions {
+        let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
+        order_store::save_model_definition(
+            &mut tx,
+            t,
+            &def.id,
+            &def.version,
+            &compiled.digest,
+            &def_val,
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    serde_json::to_value(compiled).map_err(|e| bad(e.to_string()))
+}
+
+async fn compile_models(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CompileModelReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_compile_models(&a, &t, req).await?))
+}
+
+async fn exec_bind_agreement(a: &App, t: &str, req: BindAgreementReq) -> Result<Value> {
+    let id = req.agreement_id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    // Verify that the bound agreement version & compiled digest correspond to an actual compiled definition or builtin snapshot.
+    let defs = order_store::list_model_definitions(&mut tx, t).await?;
+    let defs_for_model: Vec<_> = defs
+        .iter()
+        .filter(|d| d.model_id == req.model_id)
+        .collect();
+    if !defs_for_model.is_empty() {
+        let matched = defs_for_model
+            .iter()
+            .find(|d| d.version == req.model_version)
+            .ok_or_else(|| {
+                Error(
+                    StatusCode::CONFLICT,
+                    format!(
+                        "Model version {}@{} is not compiled for this tenant",
+                        req.model_id, req.model_version
+                    ),
+                )
+            })?;
+        if matched.compiled_digest != req.compiled_digest {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Agreement digest mismatch for {}@{}: expected {}",
+                    req.model_id, req.model_version, matched.compiled_digest
+                ),
+            ));
+        }
+    } else {
+        let builtin = load_builtin_profile(&req.model_id).map_err(|_| {
+            Error(
+                StatusCode::BAD_REQUEST,
+                format!("Model {}@{} has not been compiled", req.model_id, req.model_version),
+            )
+        })?;
+        if builtin.version != req.model_version {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Model version {}@{} does not exist (active builtin version is {})",
+                    req.model_id, req.model_version, builtin.version
+                ),
+            ));
+        }
+        let expected_digest = veyndo_host::plan::digest(&builtin);
+        if req.compiled_digest != expected_digest {
+            return Err(Error(
+                StatusCode::CONFLICT,
+                format!(
+                    "Agreement digest mismatch for builtin {}@{}",
+                    req.model_id, req.model_version
+                ),
+            ));
+        }
+    }
+    let stored = order_store::bind_agreement(
+        &mut tx,
+        t,
+        &id,
+        &req.model_id,
+        &req.model_version,
+        &req.compiled_digest,
+        &req.providers,
+        &req.obligations,
+        req.open_obligations,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn bind_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<BindAgreementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_bind_agreement(&a, &t, req).await?))
+}
+
+async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored =
+        order_store::settle_agreement_obligation(&mut tx, t, &req.agreement_id, req.revision)
+            .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn settle_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<SettleAgreementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_settle_agreement(&a, &t, req).await?))
+}
+
+async fn get_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let legacy = order_store::get_agreement(&mut tx, &t, &id).await?;
+    let kernel_lookup = id
+        .strip_prefix("agr_")
+        .map(|order_id| format!("checkout:order:{order_id}"))
+        .unwrap_or_else(|| id.clone());
+    let kernel_proj = veyndo_orders::ports::kernel_projection()?
+        .rebuild_order_projection(&mut tx, &t, &kernel_lookup)
+        .await?;
+    tx.commit().await?;
+    match (legacy, kernel_proj) {
+        (Some(agr), Some(proj)) => {
+            let mut val = serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?;
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert(
+                    "kernelProjection".into(),
+                    serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
+                );
+            }
+            Ok(Json(val))
+        }
+        (Some(agr), None) => Ok(Json(serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?)),
+        (None, Some(proj)) => Ok(Json(serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?)),
+        (None, None) => Err(Error(StatusCode::NOT_FOUND, "Agreement not found".into())),
+    }
+}
+
+async fn order_kernel_projection(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let key = format!("checkout:order:{id}");
+    let proj = veyndo_orders::ports::kernel_projection()?
+        .rebuild_order_projection(&mut tx, &t, &key)
+        .await?
+        .ok_or_else(|| Error(StatusCode::NOT_FOUND, "Order kernel projection not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn retire_check(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RetireCheckReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let blocking =
+        order_store::open_agreements_for_provider(&mut tx, &t, &req.provider, &req.version).await?;
+    tx.commit().await?;
+    if !blocking.is_empty() {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            format!(
+                "Cannot retire {}@{}: pinned by open agreements {}",
+                req.provider,
+                req.version,
+                blocking.join(", ")
+            ),
+        ));
+    }
+    Ok(Json(json!({"retirable": true, "provider": req.provider, "version": req.version})))
+}
+
+async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
+    tx.commit().await?;
+    Ok(json!({"resourceKey": req.resource_key, "totalCapacity": req.total_capacity, "unit": req.unit}))
+}
+
+async fn upsert_pool(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<PoolReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_upsert_pool(&a, &t, req).await?))
+}
+
+async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let alloc = cap_store::reserve_window(
+        &mut tx,
+        t,
+        &id,
+        &req.resource_key,
+        req.order_id.as_deref(),
+        req.starts_at,
+        req.ends_at,
+        req.quantity,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(alloc).map_err(|e| bad(e.to_string()))
+}
+
+async fn reserve_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReserveCapReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
+}
+
+async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let released = cap_store::release_window(&mut tx, t, &req.id).await?;
+    tx.commit().await?;
+    Ok(json!({"id": req.id, "released": released}))
+}
+
+async fn release_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReleaseCapReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_release_capacity(&a, &t, req).await?))
+}
+
+async fn list_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(resource_key): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let rows = cap_store::list_for_resource(&mut tx, &t, &resource_key).await?;
+    tx.commit().await?;
+    Ok(Json(json!({"resourceKey": resource_key, "allocations": rows})))
+}
+
+async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::grant_entitlement(
+        &mut tx,
+        t,
+        &id,
+        &req.order_id,
+        &req.subject_id,
+        &req.holder_id,
+        req.paid,
+        req.valid_from,
+        req.valid_until,
+        req.max_uses,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn grant_entitlement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<GrantEntitlementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_grant_entitlement(&a, &t, req).await?))
+}
+
+async fn exec_transition_entitlement(
+    a: &App,
+    t: &str,
+    req: TransitionEntitlementReq,
+) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::transition_entitlement(
+        &mut tx,
+        t,
+        &req.id,
+        &req.action,
+        req.revision,
+        req.new_valid_until,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn transition_entitlement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<TransitionEntitlementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_transition_entitlement(&a, &t, req).await?))
+}
+
+async fn drive_entitlement_from_cycle(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CycleDriveReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let outcome = match req.cycle_outcome.as_str() {
+        "paid" => CycleOutcome::Paid,
+        "declined" => CycleOutcome::Declined,
+        "action_required" => CycleOutcome::ActionRequired,
+        "pending" => CycleOutcome::Pending,
+        _ => return Err(bad("Unknown subscription cycle outcome")),
+    };
+    let directive = entitlement_directive(&req.subscription_status, outcome);
+    let mut tx = a.core.db.begin().await?;
+    let updated = match directive {
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Renew => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "renew",
+                req.revision,
+                req.new_valid_until,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Suspend => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "suspend",
+                req.revision,
+                None,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Revoke => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "revoke",
+                req.revision,
+                None,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::NoChange => None,
+    };
+    tx.commit().await?;
+    Ok(Json(json!({"directive": directive, "entitlement": updated})))
+}
+
+async fn list_holder_entitlements(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(holder): Path<String>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let rows = order_store::list_entitlements_for_holder(&mut tx, &t, &holder).await?;
+    tx.commit().await?;
+    Ok(Json(json!({"holderId": holder, "entitlements": rows})))
+}
+
+async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let rental = order_store::create_rental(
+        &mut tx,
+        t,
+        &id,
+        &req.order_id,
+        &req.resource_key,
+        req.allocation_id.as_deref(),
+        req.deposit_minor,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(rental).map_err(|e| bad(e.to_string()))
+}
+
+async fn create_rental(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CreateRentalReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_create_rental(&a, &t, req).await?))
+}
+
+async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rental = order_store::transition_rental(
+        &mut tx,
+        t,
+        &req.id,
+        &req.action,
+        req.revision,
+        req.damage_minor,
+    )
+    .await?;
+    let mut capacity_released = false;
+    if matches!(req.action.as_str(), "return_clean" | "close")
+        && let Some(alloc_id) = rental.allocation_id.as_deref()
+    {
+        capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
+    }
+    tx.commit().await?;
+    Ok(json!({
+        "rental": rental,
+        "capacityReleased": capacity_released,
+    }))
+}
+
+async fn transition_rental(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<TransitionRentalReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_transition_rental(&a, &t, req).await?))
+}
+
+async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let res = meter_store::record_measurement(
+        &mut tx,
+        t,
+        &req.subscription_id,
+        &req.external_event_id,
+        &req.source,
+        &req.meter_unit,
+        req.quantity,
+        &req.period_key,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(res).map_err(|e| bad(e.to_string()))
+}
+
+async fn record_metering(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RecordMeterReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_record_metering(&a, &t, req).await?))
+}
+
+async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rated = meter_store::rate_period(
+        &mut tx,
+        t,
+        &req.subscription_id,
+        &req.period_key,
+        &req.tariff_version,
+        &req.currency,
+        &req.meter_unit,
+        &req.tariff,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(rated).map_err(|e| bad(e.to_string()))
+}
+
+async fn rate_metering(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RateMeterReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_rate_metering(&a, &t, req).await?))
+}
+
+async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored = split_store::record_split(&mut tx, t, &req.order_id, &req.split).await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn record_split(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RecordSplitReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_record_split(&a, &t, req).await?))
+}
+
+async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let released_minor =
+        split_store::release_party_payout(&mut tx, t, &req.order_id, &req.party_id, req.revision)
+            .await?;
+    tx.commit().await?;
+    Ok(json!({"orderId": req.order_id, "partyId": req.party_id, "releasedMinor": released_minor}))
+}
+
+async fn release_payout(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReleasePayoutReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_release_payout(&a, &t, req).await?))
+}
+
+async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let parts =
+        split_store::record_refund_split(&mut tx, t, &req.order_id, req.refund_minor, req.revision)
+            .await?;
+    tx.commit().await?;
+    Ok(json!({"orderId": req.order_id, "refundMinor": req.refund_minor, "parts": parts}))
+}
+
+async fn refund_split(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RefundSplitReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_refund_split(&a, &t, req).await?))
+}
+
+async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rentals = order_store::list_rentals_for_order(&mut tx, t, &req.order_id).await?;
+    let mut entitlements =
+        order_store::list_entitlements_for_order(&mut tx, t, &req.order_id).await?;
+    if entitlements.is_empty() {
+        entitlements = order_store::list_entitlements_for_holder(&mut tx, t, &req.order_id).await?;
+    }
+    tx.commit().await?;
+
+    let mut obligations = Vec::new();
+    for r in rentals {
+        let state = if matches!(r.state.as_str(), "closed" | "returned") {
+            ObligationState::Fulfilled
+        } else if r.state == "handed_over" {
+            ObligationState::Active
+        } else {
+            ObligationState::Pending
+        };
+        obligations.push(Obligation {
+            id: r.id,
+            order_id: r.order_id,
+            line_id: r.resource_key.clone(),
+            subject: SubjectRef {
+                tenant: t.into(),
+                source: "inventory".into(),
+                resource_type: "rental".into(),
+                id: r.resource_key,
+                version: "1".into(),
+            },
+            fulfilment: FulfilmentKind::RentalHandover,
+            quantity: 1,
+            fulfilled_quantity: u32::from(state == ObligationState::Fulfilled),
+            state,
+            term: None,
+        });
+    }
+    for e in entitlements {
+        let state = match e.state.as_str() {
+            "active" => ObligationState::Active,
+            "revoked" => ObligationState::Cancelled,
+            "expired" => ObligationState::Fulfilled,
+            _ => ObligationState::Pending,
+        };
+        obligations.push(Obligation {
+            id: e.id,
+            order_id: e.order_id,
+            line_id: e.subject_id.clone(),
+            subject: SubjectRef {
+                tenant: t.into(),
+                source: "orders".into(),
+                resource_type: "entitlement".into(),
+                id: e.subject_id,
+                version: "1".into(),
+            },
+            fulfilment: FulfilmentKind::Entitlement,
+            quantity: 1,
+            fulfilled_quantity: 0,
+            state,
+            term: None,
+        });
+    }
+    let plan = ReconciliationPlan::evaluate(&obligations, req.open_balance_minor);
+    serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+}
+
+async fn reconcile_order(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReconcileReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_reconcile_order(&a, &t, req).await?))
+}
+
+fn exec_discover_tools(a: &App, h: &RequestContext, q: Option<&str>) -> Value {
+    let kw = q.unwrap_or_default().to_lowercase();
+    let matches: Vec<Value> = crate::capabilities::OPERATIONS
+        .iter()
+        .filter(|op| {
+            crate::project::operation_available(h, op.name)
+                && op.admitted(a, h)
+                && (kw.is_empty()
+                    || op.name.to_lowercase().contains(&kw)
+                    || op.description().to_string().to_lowercase().contains(&kw))
+        })
+        .take(50)
+        .map(|op| op.description())
+        .collect();
+    json!({"query": kw, "tools": matches})
+}
+
+async fn plan_tasks_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path((profile_id, channel)): Path<(String, String)>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
+    let ch = parse_channel(&channel)?;
+    let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
+    Ok(Json(serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_tasks_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(profile_id): Path<String>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
+    let bundle = veyndo_host::surface_channels::build_storefront_bundle(&profile, &[]).map_err(bad)?;
+    Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let mut list = Vec::new();
+    let mut seen = BTreeSet::new();
+    for m in stored {
+        if seen.insert(m.model_id.clone()) {
+            list.push(json!({
+                "id": m.model_id,
+                "title": m.model_id,
+                "version": m.version,
+                "source": "custom",
+                "digest": m.compiled_digest,
+            }));
+        }
+    }
+    for id in [
+        "dtc-retail",
+        "combined-messdienst",
+        "physical-goods",
+        "digital-access",
+        "rental",
+        "subscription",
+        "usage-billing",
+        "booking-capacity",
+        "services",
+        "membership-access",
+        "b2b-contract",
+        "negotiated-deal",
+        "marketplace",
+    ] {
+        if seen.insert(id.to_string())
+            && let Ok(p) = load_builtin_profile(id)
+        {
+            list.push(json!({
+                "id": p.id,
+                "title": p.title,
+                "version": p.version,
+                "source": "builtin",
+            }));
+        }
+    }
+    Ok(Json(json!({ "models": list })))
+}
+
+async fn storefront_capacity_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(resource_key): Path<String>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let pools = cap_store::list_pools(&mut tx, &t).await?;
+    let pool = pools
+        .iter()
+        .find(|p| p.resource_key == resource_key)
+        .or_else(|| pools.first())
+        .cloned();
+    let effective_key = pool
+        .as_ref()
+        .map(|p| p.resource_key.clone())
+        .unwrap_or(resource_key);
+    let allocations = cap_store::list_for_resource(&mut tx, &t, &effective_key).await?;
+    tx.commit().await?;
+    Ok(Json(json!({
+        "resourceKey": effective_key,
+        "pool": pool,
+        "pools": pools,
+        "allocations": allocations,
+    })))
+}
+
+async fn storefront_reserve_capacity_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReserveCapReq>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
+}
+
+async fn discover_tools_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<DiscoverQuery>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    Ok(Json(exec_discover_tools(&a, &h, q.q.as_deref())))
+}
+
+async fn design_plan_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<DesignPlanReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
+    let surface =
+        compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let directions = propose_three_directions(&req.brand_name).map_err(bad)?;
+    let audits: Vec<_> = directions
+        .iter()
+        .map(|d| audit_direction(&site_map, d))
+        .collect();
+    Ok(Json(json!({
+        "siteMap": site_map,
+        "directions": directions,
+        "audits": audits,
+    })))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesignPublishReq {
+    profile_id: String,
+    brand_name: String,
+    direction_id: String,
+    #[serde(default)]
+    region_patches: std::collections::BTreeMap<String, String>,
+}
+
+async fn design_publish_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<DesignPublishReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    crate::auth::permit(&h, "channels.manage")?;
+    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
+    let mut directions = propose_three_directions(&req.brand_name).map_err(bad)?;
+    let mut selected = directions
+        .drain(..)
+        .find(|d| d.id == req.direction_id)
+        .ok_or_else(|| bad("Unknown design direction"))?;
+    for (region, patch) in &req.region_patches {
+        apply_scoped_region_patch(&mut selected, region, patch).map_err(bad)?;
+    }
+    let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let audit = audit_direction(&site_map, &selected);
+    let perms = BTreeSet::from(["storefront.publish".to_string()]);
+    let published = publish_site(&profile, &selected, &perms).map_err(bad)?;
+    Ok(Json(json!({
+        "published": published,
+        "audit": audit,
+        "direction": selected,
+    })))
+}
+
+async fn handover_export_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<HandoverExportReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let profile = match (req.profile, req.profile_id.as_deref()) {
+        (Some(p), _) => p,
+        (None, Some(id)) => resolve_profile_for_tenant(&a.core.db, &t, id).await?,
+        (None, None) => return Err(bad("Either profile or profileId is required")),
+    };
+    let mut tx = a.core.db.begin().await?;
+    let stored_defs = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let mut definitions = Vec::with_capacity(stored_defs.len());
+    for row in stored_defs {
+        let def: ModelDefinition =
+            serde_json::from_value(row.definition).map_err(|e| bad(e.to_string()))?;
+        definitions.push(def);
+    }
+    let policy = DeveloperRolePolicy {
+        agent_id: h.principal.user.clone().unwrap_or_else(|| "operator".into()),
+        project_id: t,
+        allowed_sandbox_permissions: BTreeSet::new(),
+        requires_operator_approval_for_publish: true,
+    };
+    let catalog = crate::project::host_catalog();
+    let bundle = handover_to_production_with_definitions(
+        catalog,
+        &profile,
+        &policy,
+        req.operator_approved,
+        definitions,
+    )
+    .map_err(bad)?;
+    Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HandoverImportReq {
+    profile: BusinessModelProfile,
+    #[serde(default)]
+    definitions: Vec<ModelDefinition>,
+    #[serde(default)]
+    contains_secrets: bool,
+}
+
+async fn handover_import_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<HandoverImportReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    crate::auth::permit(&h, "settings.write")?;
+    if req.contains_secrets {
+        return Err(bad("Portable handover bundle must strip all tenant secrets"));
+    }
+    let _frozen = req.profile.freeze(crate::project::host_catalog()).map_err(bad)?;
+    let mut imported_definitions = 0usize;
+    if !req.definitions.is_empty() {
+        let mut reg = ModelRegistry::default();
+        for def in &req.definitions {
+            reg.register(def.clone()).map_err(bad)?;
+        }
+        let mut tx = a.core.db.begin().await?;
+        for def in &req.definitions {
+            let compiled = reg
+                .compile(&def.id, &format!("={}", def.version))
+                .map_err(bad)?;
+            let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
+            order_store::save_model_definition(
+                &mut tx,
+                &t,
+                &def.id,
+                &def.version,
+                &compiled.digest,
+                &def_val,
+            )
+            .await?;
+            imported_definitions += 1;
+        }
+        tx.commit().await?;
+    }
+    let resolved = resolve_profile_for_tenant(&a.core.db, &t, &req.profile.id)
+        .await
+        .unwrap_or_else(|_| req.profile.clone());
+    let tasks = compile_surface_plan(&resolved, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    Ok(Json(json!({
+        "importedTenant": t,
+        "profileId": resolved.id,
+        "importedDefinitions": imported_definitions,
+        "tasksCount": tasks.tasks.len(),
+        "containsSecrets": false,
+    })))
+}
+
+fn collect_unmapped_task_actions() -> Vec<String> {
+    let registered_ops: BTreeSet<&str> = crate::capabilities::OPERATIONS
+        .iter()
+        .map(|op| op.name)
+        .collect();
+    let mut unmapped = BTreeSet::new();
+    for id in [
+        "dtc-retail",
+        "physical-goods",
+        "digital-access",
+        "rental",
+        "subscription",
+        "usage-billing",
+        "combined-messdienst",
+        "booking-capacity",
+        "services",
+        "membership-access",
+        "b2b-contract",
+        "negotiated-deal",
+        "marketplace",
+    ] {
+        if let Ok(profile) = load_builtin_profile(id) {
+            for ch in [
+                SurfaceChannel::Agent,
+                SurfaceChannel::Storefront,
+                SurfaceChannel::Admin,
+                SurfaceChannel::Embed,
+            ] {
+                if let Ok(plan) = compile_surface_plan(&profile, ch, &[]) {
+                    for task in plan.tasks {
+                        for act in task.actions {
+                            if !registered_ops.contains(act.operation.as_str()) {
+                                unmapped.insert(act.operation);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    unmapped.into_iter().collect()
+}
+
+async fn evaluate_live_release(
+    a: &App,
+    custom_models_stored: usize,
+    open_obligations: u64,
+    inline_manifest: Option<Value>,
+    strict_commit_match: bool,
+) -> Result<veyndo_host::operations::ReleaseStatusReport> {
+    let pg_version = crate::store::process::postgres_version(&a.core.db)
+        .await
+        .map_err(|e| Error(StatusCode::SERVICE_UNAVAILABLE, e.1))?;
+
+    veyndo_host::operations::evaluate_release_status_report(
+        veyndo_host::operations::ReleaseInputs {
+            registered_operations: crate::capabilities::OPERATIONS.len(),
+            unmapped_task_actions: collect_unmapped_task_actions(),
+            custom_models_stored,
+            open_obligations,
+            database_checked: true,
+            design_audits_passed: crate::glass_ops::check_design_audits_passed(a, None).await,
+            current_commit: crate::catalog_routes::build_commit().map(str::to_owned),
+            postgres_version: Some(pg_version),
+            strict_commit_match,
+            inline_manifest,
+            ..Default::default()
+        },
+    )
+    .map_err(bad)
+}
+
+/// Host release readiness gate status (`/release/status`): returns `Unverified` with missing gates or 409 `Blocked` on tampered/stale evidence.
+pub(crate) async fn public_release_status_http(
+    State(a): State<App>,
+) -> Result<(StatusCode, Json<Value>)> {
+    let report = evaluate_live_release(&a, 0, 0, None, false).await?;
+    let code = if report.status == veyndo_host::operations::ReleaseStatus::Blocked {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::OK
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+    Ok((code, Json(value)))
+}
+
+async fn release_status_http(
+    State(a): State<App>,
+    h: RequestContext,
+) -> Result<(StatusCode, Json<Value>)> {
+    let t = merchant(&a, &h)?;
+    let templates = TemplateCatalog::load_embedded().map_err(bad)?;
+    let mut tx = a.core.db.begin().await?;
+    let models = order_store::list_model_definitions(&mut tx, &t).await?;
+    let agreements = order_store::list_agreements(&mut tx, &t).await?;
+    tx.commit().await?;
+
+    let open_obligations: u64 = agreements
+        .iter()
+        .filter(|ag| ag.status == "open")
+        .map(|ag| ag.open_obligations.max(0) as u64)
+        .sum();
+
+    let report = evaluate_live_release(&a, models.len(), open_obligations, None, false).await?;
+    let code = if report.status == veyndo_host::operations::ReleaseStatus::Blocked {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::OK
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+
+    Ok((
+        code,
+        Json(json!({
+            "templatesCount": templates.templates.len(),
+            "operationsCount": crate::capabilities::OPERATIONS.len(),
+            "modulesCount": crate::project::host_catalog().len(),
+            "release": value,
+        })),
+    ))
+}
+
+async fn release_verify_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(manifest): Json<Value>,
+) -> Result<(StatusCode, Json<Value>)> {
+    let _t = merchant(&a, &h)?;
+    let report = evaluate_live_release(&a, 0, 0, Some(manifest), true).await?;
+    let code = match report.status {
+        veyndo_host::operations::ReleaseStatus::Verified => StatusCode::OK,
+        veyndo_host::operations::ReleaseStatus::Blocked => StatusCode::CONFLICT,
+        veyndo_host::operations::ReleaseStatus::Unverified => StatusCode::UNPROCESSABLE_ENTITY,
+    };
+    let value = serde_json::to_value(&report).map_err(|e| bad(e.to_string()))?;
+    Ok((code, Json(value)))
+}
+
+async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let models = order_store::list_model_definitions(&mut tx, &t).await?;
+    let agreements = order_store::list_agreements(&mut tx, &t).await?;
+    let pools = cap_store::list_pools(&mut tx, &t).await?;
+    let entitlements = order_store::list_recent_entitlements(&mut tx, &t).await?;
+    let rentals = order_store::list_recent_rentals(&mut tx, &t).await?;
+    let splits = split_store::list_splits(&mut tx, &t).await?;
+    let period_ratings = meter_store::list_period_ratings(&mut tx, &t).await?;
+    tx.commit().await?;
+    Ok(Json(json!({
+        "models": models,
+        "agreements": agreements,
+        "pools": pools,
+        "entitlements": entitlements,
+        "rentals": rentals,
+        "splits": splits,
+        "periodRatings": period_ratings,
+    })))
+}
+
+async fn resolve_profile_for_tenant(
+    db: &veyndo_runtime::scoped_pool::ScopedPool,
+    tenant_id: &str,
+    id: &str,
+) -> Result<BusinessModelProfile> {
+    let mut tx = db.begin().await?;
+    let defs = order_store::list_model_definitions(&mut tx, tenant_id).await?;
+    tx.commit().await?;
+
+    if defs.iter().any(|d| d.model_id == id) {
+        let mut reg = ModelRegistry::default();
+        for row in &defs {
+            let def: ModelDefinition =
+                serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
+            reg.register(def).map_err(bad)?;
+        }
+        let compiled = reg.compile(id, "*").map_err(bad)?;
+        let mut cap_reqs: std::collections::BTreeMap<String, String> =
+            std::collections::BTreeMap::new();
+        for entry in compiled.entries.values() {
+            cap_reqs
+                .entry(entry.capability.clone())
+                .or_insert_with(|| entry.version.clone());
+        }
+        let capabilities = cap_reqs
+            .into_iter()
+            .map(|(cap_id, version)| veyndo_host::plan::Requirement {
+                id: cap_id,
+                version,
+                provider: None,
+            })
+            .collect();
+        let parameters = std::collections::BTreeMap::from([
+            (
+                "compiledDigest".into(),
+                Value::String(compiled.digest.clone()),
+            ),
+            (
+                "bindings".into(),
+                serde_json::to_value(&compiled.parameter_bindings).unwrap_or(Value::Null),
+            ),
+        ]);
+        let custom = BusinessModelProfile {
+            id: compiled.root_id,
+            version: compiled.root_version,
+            title: id.into(),
+            capabilities,
+            parameters,
+        };
+        custom.validate().map_err(bad)?;
+        return Ok(custom);
+    }
+
+    load_builtin_profile(id)
+}
+
+fn load_builtin_profile(id: &str) -> Result<BusinessModelProfile> {
+    if let Some(p) = BusinessModelProfile::builtin(id) {
+        return Ok(p);
+    }
+    let derived: Option<&str> = match id {
+        "booking-capacity" => Some(include_str!("../crates/host/profiles/booking-capacity.json")),
+        "services" => Some(include_str!("../crates/host/profiles/services.json")),
+        "membership-access" => Some(include_str!("../crates/host/profiles/membership-access.json")),
+        "b2b-contract" => Some(include_str!("../crates/host/profiles/b2b-contract.json")),
+        "negotiated-deal" => Some(include_str!("../crates/host/profiles/negotiated-deal.json")),
+        "marketplace" => Some(include_str!("../crates/host/profiles/marketplace.json")),
+        _ => None,
+    };
+    match derived {
+        Some(raw) => serde_json::from_str(raw).map_err(|e| bad(e.to_string())),
+        None => Err(bad(format!("Unknown business-model profile {id}"))),
+    }
+}
+
+fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
+    match ch {
+        "agent" => Ok(SurfaceChannel::Agent),
+        "storefront" => Ok(SurfaceChannel::Storefront),
+        "admin" => Ok(SurfaceChannel::Admin),
+        "embed" => Ok(SurfaceChannel::Embed),
+        _ => Err(bad("Unknown surface channel")),
+    }
+}
+
+const DEFAULT_USERLAND_BLUEPRINT: &str = include_str!("../profiles/dtc-retail/blueprint.json");
+
+fn compile_userland_blueprint_lock(raw: &str) -> Result<KernelModelLock> {
+    let bp: AlgebraicBlueprint = serde_json::from_str(raw).map_err(|e| bad(e.to_string()))?;
+    compile_blueprint_obj(bp)
+}
+
+fn compile_blueprint_obj(bp: AlgebraicBlueprint) -> Result<KernelModelLock> {
+    let lock_digest = canonical_sha256(&bp.required_capabilities).map_err(bad)?;
+    let project_lock = KernelProjectLock {
+        project_id: format!("userland:{}", bp.model_id),
+        modules: BTreeMap::new(),
+        capabilities: bp.required_capabilities.clone(),
+        lock_digest,
+    };
+    let model_id = bp.model_id.clone();
+    let version = bp.version.clone();
+    compile_algebraic_model(&model_id, &version, &[bp], &project_lock).map_err(|e| bad(e.0))
+}
+
+async fn resolve_checkout_model_lock(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    model_id: &str,
+) -> Result<KernelModelLock> {
+    let clean_id = model_id.split('@').next().unwrap_or(model_id);
+    if let Ok(defs) = order_store::list_model_definitions(&mut *tx, tenant).await
+        && let Some(row) = defs
+            .into_iter()
+            .find(|r| r.model_id == clean_id || r.model_id == model_id)
+        && let Ok(bp) = serde_json::from_value::<AlgebraicBlueprint>(row.definition.clone())
+        && let Ok(lock) = compile_blueprint_obj(bp)
+    {
+        return Ok(lock);
+    }
+    if let Ok(bp) = serde_json::from_str::<AlgebraicBlueprint>(DEFAULT_USERLAND_BLUEPRINT)
+        && bp.model_id == clean_id
+    {
+        return compile_blueprint_obj(bp);
+    }
+    if let Ok(profile) = load_builtin_profile(clean_id) {
+        let caps: Vec<String> = profile.capabilities.iter().map(|c| c.id.clone()).collect();
+        let obligations: Vec<KernelObligationNode> = profile
+            .capabilities
+            .iter()
+            .enumerate()
+            .map(|(idx, cap)| KernelObligationNode {
+                node_key: format!("cap_{idx}_{}", cap.id.replace('.', "_")),
+                debtor_party: "merchant".into(),
+                creditor_party: "buyer".into(),
+                type_uri: format!("veyndo:capability:{}", cap.id),
+                payload: serde_json::json!({ "capability": cap.id }),
+                state: KernelObligationState::Ready,
+                trigger_kind: "manual".into(),
+            })
+            .collect();
+        let exports = obligations.last().map(|o| vec![o.node_key.clone()]).unwrap_or_default();
+        return compile_blueprint_obj(AlgebraicBlueprint {
+            model_id: profile.id,
+            version: profile.version,
+            required_capabilities: caps,
+            pinned_ports: BTreeMap::new(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            obligations,
+            edges: Vec::new(),
+            submodels: Vec::new(),
+            cross_edges: Vec::new(),
+            exports,
+        });
+    }
+    compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
+}
+
+pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
+    match err.code.as_str() {
+        "conflict" => conflict(&err.message),
+        "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
+        "not_found" => Error(StatusCode::NOT_FOUND, err.message),
+        _ => bad(err.message),
+    }
+}
+
+#[derive(Clone, Debug)]
+struct ScopedPoolTxProvider(veyndo_runtime::scoped_pool::ScopedPool);
+
+impl ScopedPoolTxProvider {
+    fn verify_active_scope(tenant: &str) -> std::result::Result<(), veyndo_kernel::traits::KernelError> {
+        use veyndo_kernel::traits::KernelError;
+        use veyndo_runtime::tenant_scope::{Scope, current};
+        match current() {
+            Scope::Tenant(ref active)
+            | Scope::Personal {
+                tenant: ref active, ..
+            }
+            | Scope::Actor {
+                tenant: ref active, ..
+            } => {
+                if active != tenant {
+                    return Err(KernelError::unauthorized("tenant scope mismatch"));
+                }
+                Ok(())
+            }
+            Scope::Denied | Scope::System => {
+                Err(KernelError::unauthorized("active tenant database scope required"))
+            }
+        }
+    }
+}
+
+impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
+    fn begin_tenant_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = std::result::Result<
+                        sqlx::Transaction<'static, sqlx::Postgres>,
+                        veyndo_kernel::traits::KernelError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        Box::pin(async move {
+            use veyndo_kernel::traits::KernelError;
+            Self::verify_active_scope(tenant)?;
+            self.0
+                .begin()
+                .await
+                .map_err(|e| KernelError::internal(format!("begin scoped tx failed: {e}")))
+        })
+    }
+
+    fn begin_replica_read_tx<'a>(
+        &'a self,
+        tenant: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = std::result::Result<
+                        sqlx::Transaction<'static, sqlx::Postgres>,
+                        veyndo_kernel::traits::KernelError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        Box::pin(async move {
+            use veyndo_kernel::traits::KernelError;
+            Self::verify_active_scope(tenant)?;
+            self.0
+                .begin_replica_read()
+                .await
+                .map_err(|e| KernelError::internal(format!("begin replica read tx failed: {e}")))
+        })
+    }
+}
+
+pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
+    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())))
+}
+
+pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {
+    static REGISTRY: OnceLock<Arc<RwLock<KernelPortRegistry>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut reg = KernelPortRegistry::new();
+        let _ = reg.register_valuation(Arc::new(ReferenceLinearValuation::new(
+            "eval.linear",
+            "1.0.0",
+        )));
+        let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
+            "payout.webhook",
+            "1.0.0",
+        )));
+        crate::glass_ops::register_psp_effect_adapter(&mut reg);
+        Arc::new(RwLock::new(reg))
+    })
+}
+
+pub(crate) fn host_project_lock(registry: &Arc<RwLock<KernelPortRegistry>>) -> KernelProjectLock {
+    host_project_lock_from_registry(registry)
+}
+
+fn host_project_lock_from_registry(registry: &Arc<RwLock<KernelPortRegistry>>) -> KernelProjectLock {
+    let mut caps = Vec::new();
+    let mut modules = BTreeMap::new();
+    if let Ok(guard) = registry.read() {
+        for rel in guard.releases.values() {
+            modules.insert(rel.id.clone(), rel.clone());
+            caps.extend(rel.capabilities.clone());
+        }
+    }
+    caps.sort();
+    caps.dedup();
+    let digest = canonical_sha256(&caps).unwrap_or_else(|_| "0".repeat(64));
+    KernelProjectLock {
+        project_id: "veyndo-host".into(),
+        modules,
+        capabilities: caps,
+        lock_digest: digest,
+    }
+}
+
+fn eis_verb_permission(verb: &str) -> &'static str {
+    match verb {
+        "inspect_project_lock" => "settings.read",
+        "discover_offers" | "inspect_action_space" | "read_ledger_statement" => "orders.read",
+        "approve_mandate_action" => "b2b.manage",
+        _ => "orders.write",
+    }
+}
+
+fn is_eis_read_verb(verb: &str) -> bool {
+    matches!(
+        verb,
+        "inspect_project_lock"
+            | "discover_offers"
+            | "inspect_action_space"
+            | "read_ledger_statement"
+    )
+}
+
+fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
+    matches!(
+        verb,
+        "discover_offers"
+            | "inspect_action_space"
+            | "read_ledger_statement"
+            | "reserve_allocation"
+            | "request_quote"
+            | "commit_agreement"
+            | "submit_attestation"
+    )
+}
+
+fn resolve_eis_principal(h: &RequestContext, explicit: Option<&str>, fallback: &str) -> String {
+    explicit
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "@self")
+        .or_else(|| {
+            req_header(h, "x-principal-id")
+                .map(str::trim)
+                .filter(|s| !s.is_empty() && *s != "@self")
+        })
+        .or_else(|| h.principal.user.as_deref().map(str::trim).filter(|s| !s.is_empty()))
+        .unwrap_or(fallback)
+        .to_string()
+}
+
+fn resolve_idempotency_key(h: &RequestContext, explicit: Option<&str>) -> String {
+    explicit
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| req_header(h, "idempotency-key").map(str::trim).filter(|s| !s.is_empty()))
+        .or_else(|| req_header(h, "x-idempotency-key").map(str::trim).filter(|s| !s.is_empty()))
+        .map(ToString::to_string)
+        .unwrap_or_default()
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisActionSpaceQuery {
+    agreement_id: Option<String>,
+    principal_id: Option<String>,
+    role: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EisExecuteReq {
+    verb: String,
+    #[serde(default)]
+    args: Value,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+    #[serde(default)]
+    principal_id: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisVerbPathReq {
+    #[serde(default)]
+    args: Value,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+    #[serde(default)]
+    principal_id: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EisRegisterEvaluatorReq {
+    port_id: String,
+    version: String,
+    source_wat: String,
+    #[serde(default)]
+    unit_schema: Value,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupPrincipalInput {
+    id: String,
+    party_ref: String,
+    #[serde(default = "default_display_kind")]
+    display_kind: String,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+fn default_display_kind() -> String {
+    "operator".into()
+}
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupMandateInput {
+    id: String,
+    principal_id: String,
+    role: String,
+    #[serde(default)]
+    allowed_actions: BTreeSet<String>,
+    delegated_from: Option<String>,
+    approval_threshold_minor: Option<i64>,
+    budget_ceiling_minor: Option<i64>,
+    budget_unit: Option<String>,
+    expires_at_epoch_secs: Option<i64>,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupPoolInput {
+    id: String,
+    owner: String,
+    kind: String,
+    resource_id: String,
+    #[serde(default = "default_rev_one")]
+    rev: i64,
+    capacity: i64,
+    unit: String,
+}
+fn default_rev_one() -> i64 {
+    1
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupOfferInput {
+    id: String,
+    model_lock_id: String,
+    #[serde(default = "default_offer_ver_one")]
+    offer_version: i32,
+    #[serde(default)]
+    parameters: BTreeMap<String, Value>,
+    #[serde(default = "default_true")]
+    active: bool,
+}
+fn default_offer_ver_one() -> i32 {
+    1
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EisSetupReq {
+    #[serde(default)]
+    principals: Vec<EisSetupPrincipalInput>,
+    #[serde(default)]
+    mandates: Vec<EisSetupMandateInput>,
+    #[serde(default)]
+    revoke_mandates: Vec<String>,
+    #[serde(default)]
+    pools: Vec<EisSetupPoolInput>,
+    #[serde(default)]
+    blueprints: Vec<AlgebraicBlueprint>,
+    #[serde(default)]
+    offers: Vec<EisSetupOfferInput>,
+    #[serde(default)]
+    evaluators: Vec<EisRegisterEvaluatorReq>,
+}
+
+async fn eis_verbs_http(State(_a): State<App>, _h: RequestContext) -> Result<Json<Value>> {
+    Ok(Json(json!({ "verbs": all_eis_verbs() })))
+}
+
+async fn eis_action_space_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<EisActionSpaceQuery>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let _ = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let lock = host_project_lock_from_registry(registry);
+    let scope = KernelRequestScope {
+        tenant: t,
+        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "operator"),
+        role: q.role.unwrap_or_else(|| "merchant".into()),
+    };
+    let report = build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(serde_json::to_value(report).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn eis_execute_core(
+    a: &App,
+    h: &RequestContext,
+    tenant_id: String,
+    principal_id: String,
+    role: String,
+    verb: &str,
+    args: Value,
+    idempotency: String,
+    enforce_merchant_rbac: bool,
+) -> Result<Value> {
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &tenant_id)
+        .await
+        .map_err(map_kernel_err)?;
+    let resolved_canon = normalize_eis_verb_name(verb).or_else(|| {
+        veyndo_kernel::eis::match_port_tool_name(verb, &evaluators).map(|_| "request_quote")
+    });
+    if enforce_merchant_rbac && let Some(canon) = resolved_canon {
+        crate::auth::permit(h, eis_verb_permission(canon))?;
+    }
+    let lock = host_project_lock_from_registry(registry);
+    let trace_tenant = tenant_id.clone();
+    let scope = KernelRequestScope {
+        tenant: tenant_id,
+        principal_id,
+        role,
+    };
+    let req_started = std::time::Instant::now();
+    let api_started_epoch_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let scrubbed_args = crate::glass_ops::scrub_pii_value(args.clone());
+    let trace_id = req_header(h, "x-trace-id")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let cur = veyndo_runtime::trace::current();
+            if cur.is_empty() { veyndo_runtime::trace::fresh() } else { cur }
+        });
+    let pre_exec_us = req_started.elapsed().as_micros() as u64;
+    let (receipt, exec_trace): (_, EisExecutionTrace) = execute_eis_verb_traced(
+        &store,
+        registry,
+        &lock,
+        scope,
+        verb,
+        args,
+        KernelIdempotencyKey(idempotency),
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    let receipt_started = std::time::Instant::now();
+    let serialized = serde_json::to_value(&receipt).map_err(|e| bad(e.to_string()))?;
+    let receipt_encode_us = receipt_started.elapsed().as_micros() as u64;
+    crate::glass_ops::record_eis_trace(
+        &trace_id,
+        &trace_tenant,
+        verb,
+        &scrubbed_args,
+        &receipt,
+        &exec_trace,
+        api_started_epoch_ms,
+        pre_exec_us,
+        receipt_encode_us,
+    );
+    Ok(serialized)
+}
+
+async fn eis_execute_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, role, &req.verb, req.args, idem, true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_query_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let canon = normalize_eis_verb_name(&req.verb)
+        .filter(|v| is_eis_read_verb(v))
+        .ok_or_else(|| {
+            Error(
+                StatusCode::FORBIDDEN,
+                "Read-only EIS query endpoint only permits read verbs".into(),
+            )
+        })?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let out = eis_execute_core(&a, &h, t, principal, role, canon, req.args, String::new(), true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_execute_verb_path_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(verb): Path<String>,
+    Json(req): Json<EisVerbPathReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
+    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, role, &verb, req.args, idem, true).await?;
+    Ok(Json(out))
+}
+
+async fn eis_list_evaluators_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(json!({ "evaluators": evaluators })))
+}
+
+async fn eis_register_evaluator_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisRegisterEvaluatorReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let ev = register_wasm_evaluator_persistent(
+        &store,
+        registry,
+        &t,
+        &req.port_id,
+        &req.version,
+        &req.source_wat,
+        req.unit_schema,
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    Ok(Json(json!({ "evaluator": ev })))
+}
+
+async fn eis_setup_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisSetupReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let caller_principal = resolve_eis_principal(&h, None, "operator");
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+
+    let mut evaluator_summaries = Vec::new();
+    for ev in req.evaluators {
+        let out = register_wasm_evaluator_persistent(
+            &store,
+            registry,
+            &t,
+            &ev.port_id,
+            &ev.version,
+            &ev.source_wat,
+            ev.unit_schema,
+        )
+        .await
+        .map_err(map_kernel_err)?;
+        evaluator_summaries.push(out);
+    }
+
+    for p in &req.principals {
+        let resolved_id = if p.id == "@self" {
+            caller_principal.clone()
+        } else {
+            p.id.clone()
+        };
+        let resolved_party = if p.party_ref == "@self" {
+            format!("party:{caller_principal}")
+        } else {
+            p.party_ref.clone()
+        };
+        store
+            .upsert_principal(&KernelPrincipal {
+                tenant: t.clone(),
+                id: resolved_id,
+                party_ref: resolved_party,
+                display_kind: p.display_kind.clone(),
+                active: p.active,
+                revision: 1,
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    for m in &req.mandates {
+        let resolved_pid = if m.principal_id == "@self" {
+            caller_principal.clone()
+        } else {
+            m.principal_id.clone()
+        };
+        store
+            .upsert_mandate(&KernelMandate {
+                tenant: t.clone(),
+                id: m.id.clone(),
+                principal_id: resolved_pid,
+                role: m.role.clone(),
+                allowed_actions: m.allowed_actions.clone(),
+                delegated_from: m.delegated_from.clone(),
+                approval_threshold_minor: m.approval_threshold_minor,
+                budget_ceiling_minor: m.budget_ceiling_minor,
+                budget_unit: m.budget_unit.clone(),
+                spent_minor: 0,
+                expires_at_epoch_secs: m.expires_at_epoch_secs,
+                active: m.active,
+                revision: 1,
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    for mid in &req.revoke_mandates {
+        store.revoke_mandate(&t, mid).await.map_err(map_kernel_err)?;
+    }
+
+    for pool in &req.pools {
+        store
+            .upsert_resource_pool(&KernelResourcePool {
+                tenant: t.clone(),
+                id: pool.id.clone(),
+                resource: KernelResourceRef {
+                    owner: pool.owner.clone(),
+                    kind: pool.kind.clone(),
+                    id: pool.resource_id.clone(),
+                    rev: pool.rev,
+                },
+                capacity: pool.capacity,
+                unit: pool.unit.clone(),
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+
+    let mut compiled_locks = Vec::new();
+    for bp in req.blueprints {
+        let model_lock = compile_blueprint_obj(bp)?;
+        store
+            .publish_model_lock(&t, &model_lock)
+            .await
+            .map_err(map_kernel_err)?;
+        compiled_locks.push(json!({
+            "id": model_lock.id,
+            "modelId": model_lock.model_id,
+            "version": model_lock.version,
+            "digest": model_lock.digest,
+        }));
+    }
+
+    let mut published_offers = Vec::new();
+    for o in req.offers {
+        let digest = canonical_sha256(&(&o.id, &o.model_lock_id, o.offer_version, &o.parameters))
+            .map_err(bad)?;
+        let offer = KernelOfferVersion {
+            tenant: t.clone(),
+            id: o.id.clone(),
+            model_lock_id: o.model_lock_id.clone(),
+            offer_version: o.offer_version,
+            digest,
+            parameters: o.parameters,
+            active: o.active,
+        };
+        store.publish_offer(&offer).await.map_err(map_kernel_err)?;
+        published_offers.push(json!({
+            "id": offer.id,
+            "modelLockId": offer.model_lock_id,
+            "offerVersion": offer.offer_version,
+            "digest": offer.digest,
+        }));
+    }
+
+    Ok(Json(json!({
+        "tenant": t,
+        "callerPrincipalId": caller_principal,
+        "principalsConfigured": req.principals.len(),
+        "mandatesConfigured": req.mandates.len(),
+        "mandatesRevoked": req.revoke_mandates.len(),
+        "poolsConfigured": req.pools.len(),
+        "modelLocks": compiled_locks,
+        "offers": published_offers,
+        "evaluators": evaluator_summaries,
+    })))
+}
+
+async fn storefront_eis_action_space_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<EisActionSpaceQuery>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let _ = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let lock = host_project_lock_from_registry(registry);
+    let scope = KernelRequestScope {
+        tenant: t,
+        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "buyer"),
+        role: "buyer".into(),
+    };
+    let report = build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Json(serde_json::to_value(report).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_eis_execute_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EisExecuteReq>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let canon = normalize_eis_verb_name(&req.verb)
+        .or_else(|| {
+            veyndo_kernel::eis::match_port_tool_name(&req.verb, &evaluators).map(|_| "request_quote")
+        })
+        .ok_or_else(|| bad(format!("Unknown EIS verb '{}'", req.verb)))?;
+    if !is_storefront_buyer_eis_verb(canon) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            format!("Storefront buyer callers may not execute merchant verb '{canon}'"),
+        ));
+    }
+    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "buyer");
+    let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
+    let out = eis_execute_core(&a, &h, t, principal, "buyer".into(), &req.verb, req.args, idem, false).await?;
+    Ok(Json(out))
+}
+
+/// Discover dynamic EIS and live registered evaluator tools for MCP `tools/list`.
+pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Value>> {
+    if let Ok(t) = merchant(a, h) {
+        let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+        let registry = host_kernel_registry();
+        let _ = sync_and_collect_evaluators(&store, registry, &t)
+            .await
+            .map_err(map_kernel_err)?;
+        let lock = host_project_lock_from_registry(registry);
+        let scope = KernelRequestScope {
+            tenant: t,
+            principal_id: resolve_eis_principal(h, None, "operator"),
+            role: "merchant".into(),
+        };
+        let report = build_action_space_report(&store, registry, &lock, &scope, None)
+            .await
+            .map_err(map_kernel_err)?;
+        let mut filtered = Vec::new();
+        for tool in report.mcp_tools {
+            let Some(name) = tool.get("name").and_then(Value::as_str) else {
+                continue;
+            };
+            let allowed_tool = if let Some(verb) = normalize_eis_verb_name(name) {
+                crate::auth::allowed(h, eis_verb_permission(verb))
+            } else {
+                // Dynamic evaluator port tools map to `request_quote` (`orders.write`)
+                crate::auth::allowed(h, "orders.write")
+            };
+            if allowed_tool {
+                filtered.push(tool);
+            }
+        }
+        return Ok(filtered);
+    }
+
+    if req_header(h, "x-principal-id").is_some()
+        && let Ok(t) = tenant(h)
+    {
+        let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+        let registry = host_kernel_registry();
+        let _ = sync_and_collect_evaluators(&store, registry, &t)
+            .await
+            .map_err(map_kernel_err)?;
+        let lock = host_project_lock_from_registry(registry);
+        let scope = KernelRequestScope {
+            tenant: t,
+            principal_id: resolve_eis_principal(h, None, "buyer"),
+            role: "buyer".into(),
+        };
+        let report = build_action_space_report(&store, registry, &lock, &scope, None)
+            .await
+            .map_err(map_kernel_err)?;
+        let buyer_tools = report
+            .mcp_tools
+            .into_iter()
+            .filter(|tool| {
+                let Some(name) = tool.get("name").and_then(Value::as_str) else {
+                    return false;
+                };
+                if let Some(v) = normalize_eis_verb_name(name) {
+                    is_storefront_buyer_eis_verb(v)
+                } else {
+                    true
+                }
+            })
+            .collect();
+        return Ok(buyer_tools);
+    }
+
+    Ok(Vec::new())
+}
+
+/// Execute any `eis.<verb>` or dynamic `eis.port.<id>` MCP call via the Ring-0 EIS dispatcher.
+pub(crate) async fn invoke_eis_mcp(
+    a: &App,
+    h: &RequestContext,
+    name: &str,
+    input: &Value,
+) -> Result<Value> {
+    let idem = resolve_idempotency_key(h, None);
+    let effective_idem = if idem.is_empty() {
+        format!("mcp-{}", uuid::Uuid::new_v4())
+    } else {
+        idem
+    };
+    if let Ok(t) = merchant(a, h) {
+        let principal = resolve_eis_principal(h, None, "operator");
+        return eis_execute_core(
+            a,
+            h,
+            t,
+            principal,
+            "merchant".into(),
+            name,
+            input.clone(),
+            effective_idem,
+            true,
+        )
+        .await;
+    }
+    let t = tenant(h)?;
+    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let registry = host_kernel_registry();
+    let evaluators = sync_and_collect_evaluators(&store, registry, &t)
+        .await
+        .map_err(map_kernel_err)?;
+    let canon = normalize_eis_verb_name(name)
+        .or_else(|| {
+            veyndo_kernel::eis::match_port_tool_name(name, &evaluators).map(|_| "request_quote")
+        })
+        .ok_or_else(|| bad(format!("Unknown EIS tool '{name}'")))?;
+    if !is_storefront_buyer_eis_verb(canon) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            format!("Storefront buyer MCP caller cannot invoke '{canon}'"),
+        ));
+    }
+    let principal = resolve_eis_principal(h, None, "buyer");
+    eis_execute_core(
+        a,
+        h,
+        t,
+        principal,
+        "buyer".into(),
+        name,
+        input.clone(),
+        effective_idem,
+        false,
+    )
+    .await
+}
+
+/// Bind every checkout DraftSelection into Ring-0 kernel atoms (`ModelLock -> OfferVersion -> Quote -> Agreement + DAG + Ledger`) plus userland fulfilment records.
+pub(crate) async fn bind_checkout_obligations(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    draft: &DraftSelection,
+    order: &mut Value,
+) -> Result<()> {
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct PartyRefView {
+        id: String,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct PartyContextView {
+        economic_party: PartyRefView,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct OrderView {
+        id: String,
+        obligations: Vec<Obligation>,
+        party_context: Option<PartyContextView>,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct AttachedRecord {
+        kind: &'static str,
+        id: String,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ModularAttachment {
+        modular_commerce: ModularDetails,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ModularDetails {
+        agreement_id: String,
+        kernel_agreement_id: String,
+        agreement_digest: String,
+        model_id: String,
+        records: Vec<AttachedRecord>,
+    }
+
+    let parsed: OrderView = veyndo_core::document::view(order);
+    let order_id = if !draft.order_id.is_empty() {
+        draft.order_id.clone()
+    } else {
+        parsed.id.clone()
+    };
+    if order_id.is_empty() {
+        return Ok(());
+    }
+
+    // Ring-0 kernel commit via authoritative Quote + Agreement + DAG + conserved Ledger
+    let model_lock = resolve_checkout_model_lock(&mut *tx, tenant, &draft.model_id).await?;
+    let idem_key = format!("checkout:order:{order_id}");
+    let kernel_agreement = if let Some(existing) =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, &idem_key)
+            .await
+            .map_err(map_kernel_err)?
+    {
+        existing
+    } else {
+        let buyer_ref = if draft.buyer_ref.trim().is_empty() {
+            format!("order:{order_id}")
+        } else {
+            draft.buyer_ref.clone()
+        };
+        let principal_id = format!("principal:{buyer_ref}");
+        PgKernelStore::upsert_principal_in_conn(
+            &mut *tx,
+            &KernelPrincipal {
+                tenant: tenant.to_string(),
+                id: principal_id.clone(),
+                party_ref: buyer_ref.clone(),
+                display_kind: "customer".into(),
+                active: true,
+                revision: 1,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        PgKernelStore::publish_model_lock_in_conn(&mut *tx, tenant, &model_lock)
+            .await
+            .map_err(map_kernel_err)?;
+
+        let offer_id = format!("offer:{}", model_lock.id);
+        let offer_digest = canonical_sha256(&(&model_lock.digest, 1_i32)).map_err(bad)?;
+        PgKernelStore::publish_offer_in_conn(
+            &mut *tx,
+            &KernelOfferVersion {
+                tenant: tenant.to_string(),
+                id: offer_id.clone(),
+                model_lock_id: model_lock.id.clone(),
+                offer_version: 1,
+                digest: offer_digest,
+                parameters: BTreeMap::new(),
+                active: true,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        let currency = {
+            let up = draft.currency.trim().to_ascii_uppercase();
+            if up.len() == 3 && up.bytes().all(|b| b.is_ascii_uppercase()) {
+                up
+            } else {
+                "EUR".to_string()
+            }
+        };
+        let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let quote_id = format!("quote:checkout:{order_id}");
+        let mut quote_ctx = BTreeMap::new();
+        quote_ctx.insert("modelId".to_string(), model_lock.id.clone());
+        quote_ctx.insert("cartId".to_string(), draft.cart_id.clone());
+        let item_count: i64 = draft.items.iter().map(|i| i.quantity).sum();
+        quote_ctx.insert("itemCount".to_string(), item_count.max(1).to_string());
+        let quote = PgKernelStore::create_quote_in_conn(
+            &mut *tx,
+            tenant,
+            &quote_id,
+            &offer_id,
+            1,
+            &principal_id,
+            &val_port,
+            ValuationInput {
+                selection_key: format!("order:{order_id}"),
+                unit_minor: draft.total_minor.max(0),
+                quantity: 1,
+                usage_units: 0,
+                tax_bps: 0,
+                currency: currency.clone(),
+                time_epoch_secs: 0,
+                context: quote_ctx,
+            },
+            300,
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        let initial_ledger_tx = if draft.total_minor > 0 {
+            let receivable_acct = format!("acct:receivable:{order_id}:{currency}");
+            let revenue_acct = format!("acct:revenue:{order_id}:{currency}");
+            PgKernelStore::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &KernelLedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: receivable_acct.clone(),
+                    agreement_id: None,
+                    holder_ref: buyer_ref.clone(),
+                    account_kind: "receivable".into(),
+                    unit: currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await
+            .map_err(map_kernel_err)?;
+            PgKernelStore::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &KernelLedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: revenue_acct.clone(),
+                    agreement_id: None,
+                    holder_ref: "merchant".into(),
+                    account_kind: "revenue".into(),
+                    unit: currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await
+            .map_err(map_kernel_err)?;
+            Some(KernelLedgerTransaction {
+                tenant: tenant.to_string(),
+                id: format!("ltx:checkout:{order_id}"),
+                agreement_id: None,
+                idempotency_key: format!("ledger:checkout:{order_id}"),
+                description: format!("Order {order_id} receivable and revenue recognition"),
+                reversals_tx_id: None,
+                entries: vec![
+                    KernelLedgerEntry::debit(receivable_acct, &currency, draft.total_minor),
+                    KernelLedgerEntry::credit(revenue_acct, &currency, draft.total_minor),
+                ],
+            })
+        } else {
+            None
+        };
+
+        let mut pinned_providers = BTreeMap::new();
+        pinned_providers.insert(
+            val_port.port_id().port_id.clone(),
+            val_port.port_id().digest.clone(),
+        );
+        PgKernelStore::commit_agreement_in_conn(
+            &mut *tx,
+            tenant,
+            &quote.id,
+            &[],
+            vec![principal_id, "merchant".into()],
+            pinned_providers,
+            initial_ledger_tx,
+            Vec::new(),
+            &idem_key,
+        )
+        .await
+        .map_err(map_kernel_err)?
+    };
+
+    if parsed.obligations.is_empty() {
+        return Ok(());
+    }
+
+    let holder_id = parsed
+        .party_context
+        .as_ref()
+        .map(|p| p.economic_party.id.clone())
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| order_id.clone());
+
+    let mut records = Vec::new();
+    for ob in &parsed.obligations {
+        let subject_key = format!("{}:{}:{}", ob.subject.source, ob.subject.resource_type, ob.subject.id);
+        match &ob.fulfilment {
+            FulfilmentKind::Entitlement => {
+                let ent_id = format!("ent_{}_{}", order_id, ob.line_id);
+                let ent = order_store::grant_entitlement(
+                    &mut *tx,
+                    tenant,
+                    &ent_id,
+                    &order_id,
+                    &subject_key,
+                    &holder_id,
+                    true,
+                    ob.term.map(|t| t.start_epoch_secs),
+                    ob.term.map(|t| t.end_epoch_secs),
+                    None,
+                )
+                .await?;
+                records.push(AttachedRecord {
+                    kind: "entitlement",
+                    id: ent.id,
+                });
+            }
+            FulfilmentKind::CapacityReservation => {
+                let term = ob
+                    .term
+                    .ok_or_else(|| bad("Capacity reservation line requires term window"))?;
+                let alloc = if let Some(alloc_id) = ob.subject.id.strip_prefix("alloc:") {
+                    cap_store::attach_order(&mut *tx, tenant, alloc_id, &order_id).await?
+                } else {
+                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
+                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
+                    cap_store::reserve_window(
+                        &mut *tx,
+                        tenant,
+                        &cap_id,
+                        &ob.subject.id,
+                        Some(&order_id),
+                        term.start_epoch_secs,
+                        term.end_epoch_secs,
+                        qty,
+                    )
+                    .await?
+                };
+                records.push(AttachedRecord {
+                    kind: "capacity_allocation",
+                    id: alloc.id,
+                });
+            }
+            FulfilmentKind::RentalHandover => {
+                let alloc_id = if let Some(term) = ob.term
+                    && cap_store::pool_exists(&mut *tx, tenant, &ob.subject.id).await?
+                {
+                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
+                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
+                    let alloc = cap_store::reserve_window(
+                        &mut *tx,
+                        tenant,
+                        &cap_id,
+                        &ob.subject.id,
+                        Some(&order_id),
+                        term.start_epoch_secs,
+                        term.end_epoch_secs,
+                        qty,
+                    )
+                    .await?;
+                    Some(alloc.id)
+                } else {
+                    None
+                };
+                let rent_id = format!("rent_{}_{}", order_id, ob.line_id);
+                let rental = order_store::create_rental(
+                    &mut *tx,
+                    tenant,
+                    &rent_id,
+                    &order_id,
+                    &ob.subject.id,
+                    alloc_id.as_deref(),
+                    0,
+                )
+                .await?;
+                records.push(AttachedRecord {
+                    kind: "rental",
+                    id: rental.id,
+                });
+            }
+            FulfilmentKind::Shipment
+            | FulfilmentKind::MeteredSettlement
+            | FulfilmentKind::Extension { .. } => {}
+        }
+    }
+    let agreement_id = format!("agr_{order_id}");
+    let obligations_val =
+        serde_json::to_value(&parsed.obligations).map_err(|e| bad(e.to_string()))?;
+    order_store::bind_agreement(
+        &mut *tx,
+        tenant,
+        &agreement_id,
+        &model_lock.model_id,
+        &model_lock.version,
+        &kernel_agreement.agreement_digest,
+        &json!({"catalog": "1"}),
+        &obligations_val,
+        parsed.obligations.len() as i64,
+    )
+    .await?;
+    veyndo_core::document::merge(
+        order,
+        ModularAttachment {
+            modular_commerce: ModularDetails {
+                agreement_id,
+                kernel_agreement_id: kernel_agreement.id,
+                agreement_digest: kernel_agreement.agreement_digest,
+                model_id: model_lock.model_id,
+                records,
+            },
+        },
+    )?;
+    Ok(())
+}
+
+/// Native MCP and SDK operations exposed by modular commerce primitives.
+pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
+    (
+        "commerce.models.compile",
+        "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL",
+    ),
+    (
+        "commerce.agreements.bind",
+        "Bind an immutable version-pinned commercial agreement in PostgreSQL",
+    ),
+    (
+        "commerce.agreements.settle",
+        "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS",
+    ),
+    (
+        "commerce.capacity.pool.save",
+        "Create or update a divisible resource capacity pool in PostgreSQL",
+    ),
+    (
+        "commerce.capacity.reserve",
+        "Atomically reserve a non-overlapping time window capacity allocation with row locking",
+    ),
+    (
+        "commerce.capacity.release",
+        "Release a previously reserved capacity allocation idempotently",
+    ),
+    (
+        "commerce.entitlements.grant",
+        "Grant a time- or quota-bounded digital entitlement bound to an order and holder",
+    ),
+    (
+        "commerce.entitlements.transition",
+        "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS",
+    ),
+    (
+        "commerce.rentals.create",
+        "Create a rental handover record linked to an optional capacity allocation and deposit",
+    ),
+    (
+        "commerce.rentals.transition",
+        "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity",
+    ),
+    (
+        "commerce.metering.record",
+        "Ingest an idempotent metered usage event with deduplication on externalEventId",
+    ),
+    (
+        "commerce.metering.rate",
+        "Rate unrated metered events in a period idempotently using a declared UsageTariff",
+    ),
+    (
+        "commerce.splits.record",
+        "Record a multi-party settlement split ledger entry in PostgreSQL",
+    ),
+    (
+        "commerce.splits.release",
+        "Release a party payout after verifying KYC/verification gating",
+    ),
+    (
+        "commerce.splits.refund",
+        "Record a proportional or party-targeted refund split against an order ledger",
+    ),
+    (
+        "commerce.reconcile",
+        "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan",
+    ),
+    (
+        "commerce.tasks.plan",
+        "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+    ),
+    (
+        "commerce.tools.discover",
+        "Discover goal-relevant permitted native commerce operations without loading all schemas",
+    ),
+    (
+        "commerce.eis.inspect_project_lock",
+        "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks",
+    ),
+    (
+        "commerce.eis.discover_offers",
+        "Read-only EIS verb: discover published OfferVersions and typed parameter schemas",
+    ),
+    (
+        "commerce.eis.inspect_action_space",
+        "Read-only EIS verb: compute deterministic next permitted actions and MCP tools",
+    ),
+    (
+        "commerce.eis.read_ledger_statement",
+        "Read-only EIS verb: read unit-exact conserved double-entry Ledger balances and postings",
+    ),
+    (
+        "commerce.eis.reserve_allocation",
+        "Mutating EIS verb: idempotently hold scarce pool capacity or time windows with logical TTL",
+    ),
+    (
+        "commerce.eis.request_quote",
+        "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort",
+    ),
+    (
+        "commerce.eis.commit_agreement",
+        "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger",
+    ),
+    (
+        "commerce.eis.propose_amendment",
+        "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement",
+    ),
+    (
+        "commerce.eis.accept_amendment",
+        "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+    ),
+    (
+        "commerce.eis.submit_attestation",
+        "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect",
+    ),
+    (
+        "commerce.eis.record_meter_reading",
+        "Mutating EIS verb: deduplicate and store an immutable usage meter reading",
+    ),
+    (
+        "commerce.eis.close_billing_period",
+        "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+    ),
+    (
+        "commerce.eis.approve_mandate_action",
+        "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+    ),
+    (
+        "commerce.eis.reconcile_effect",
+        "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect",
+    ),
+];
+
+/// Required merchant permission scope for each modular commerce native operation.
+pub(crate) fn permission(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "commerce.models.compile" | "commerce.capacity.pool.save" => "settings.write",
+        "commerce.agreements.bind"
+        | "commerce.agreements.settle"
+        | "commerce.capacity.reserve"
+        | "commerce.capacity.release"
+        | "commerce.entitlements.grant"
+        | "commerce.entitlements.transition"
+        | "commerce.rentals.create"
+        | "commerce.rentals.transition"
+        | "commerce.metering.record"
+        | "commerce.metering.rate" => "orders.write",
+        "commerce.splits.record"
+        | "commerce.splits.release"
+        | "commerce.splits.refund" => "payments.manage",
+        "commerce.reconcile" => "orders.read",
+        "commerce.tasks.plan" => "settings.read",
+        "commerce.tools.discover" => "apps.read",
+        other if other.starts_with("commerce.eis.") => {
+            let verb = normalize_eis_verb_name(other)?;
+            eis_verb_permission(verb)
+        }
+        _ => return None,
+    })
+}
+
+/// JSON Schema input contract for modular commerce native operations.
+pub(crate) fn schema(name: &str) -> Option<Value> {
+    permission(name)?;
+    Some(match name {
+        "commerce.models.compile" => json!({
+            "type": "object",
+            "properties": {
+                "rootId": {"type": "string", "minLength": 1},
+                "versionReq": {"type": "string"},
+                "definitions": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": ["rootId", "definitions"]
+        }),
+        "commerce.agreements.bind" => json!({
+            "type": "object",
+            "properties": {
+                "agreementId": {"type": "string"},
+                "modelId": {"type": "string", "minLength": 1},
+                "modelVersion": {"type": "string", "minLength": 1},
+                "compiledDigest": {"type": "string", "minLength": 1},
+                "openObligations": {"type": "integer", "minimum": 0}
+            },
+            "required": ["modelId", "modelVersion", "compiledDigest", "openObligations"]
+        }),
+        "commerce.agreements.settle" => json!({
+            "type": "object",
+            "properties": {
+                "agreementId": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["agreementId", "revision"]
+        }),
+        "commerce.capacity.pool.save" => json!({
+            "type": "object",
+            "properties": {
+                "resourceKey": {"type": "string", "minLength": 1},
+                "totalCapacity": {"type": "integer", "minimum": 1},
+                "unit": {"type": "string"}
+            },
+            "required": ["resourceKey", "totalCapacity"]
+        }),
+        "commerce.capacity.reserve" => json!({
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "resourceKey": {"type": "string", "minLength": 1},
+                "orderId": {"type": "string"},
+                "startsAt": {"type": "integer"},
+                "endsAt": {"type": "integer"},
+                "quantity": {"type": "integer", "minimum": 1}
+            },
+            "required": ["resourceKey", "startsAt", "endsAt", "quantity"]
+        }),
+        "commerce.capacity.release" => json!({
+            "type": "object",
+            "properties": {"id": {"type": "string", "minLength": 1}},
+            "required": ["id"]
+        }),
+        "commerce.entitlements.grant" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "subjectId": {"type": "string", "minLength": 1},
+                "holderId": {"type": "string", "minLength": 1},
+                "paid": {"type": "boolean"},
+                "maxUses": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "subjectId", "holderId", "paid"]
+        }),
+        "commerce.entitlements.transition" | "commerce.rentals.transition" => json!({
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "action": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["id", "action", "revision"]
+        }),
+        "commerce.rentals.create" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "resourceKey": {"type": "string", "minLength": 1},
+                "allocationId": {"type": "string"},
+                "depositMinor": {"type": "integer", "minimum": 0}
+            },
+            "required": ["orderId", "resourceKey", "depositMinor"]
+        }),
+        "commerce.metering.record" => json!({
+            "type": "object",
+            "properties": {
+                "subscriptionId": {"type": "string", "minLength": 1},
+                "externalEventId": {"type": "string", "minLength": 1},
+                "source": {"type": "string", "minLength": 1},
+                "meterUnit": {"type": "string", "minLength": 1},
+                "quantity": {"type": "integer", "minimum": 0},
+                "periodKey": {"type": "string", "minLength": 1}
+            },
+            "required": ["subscriptionId", "externalEventId", "source", "meterUnit", "quantity", "periodKey"]
+        }),
+        "commerce.metering.rate" => json!({
+            "type": "object",
+            "properties": {
+                "subscriptionId": {"type": "string", "minLength": 1},
+                "periodKey": {"type": "string", "minLength": 1},
+                "tariffVersion": {"type": "string", "minLength": 1},
+                "currency": {"type": "string", "minLength": 1},
+                "meterUnit": {"type": "string", "minLength": 1},
+                "tariff": {"type": "object"}
+            },
+            "required": ["subscriptionId", "periodKey", "tariffVersion", "currency", "meterUnit", "tariff"]
+        }),
+        "commerce.splits.record" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "split": {"type": "object"}
+            },
+            "required": ["orderId", "split"]
+        }),
+        "commerce.splits.release" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "partyId": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "partyId", "revision"]
+        }),
+        "commerce.splits.refund" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "refundMinor": {"type": "integer", "minimum": 0},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "refundMinor", "revision"]
+        }),
+        "commerce.reconcile" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "openBalanceMinor": {"type": "integer"}
+            },
+            "required": ["orderId"]
+        }),
+        "commerce.tasks.plan" => json!({
+            "type": "object",
+            "properties": {
+                "profileId": {"type": "string", "minLength": 1},
+                "channel": {"type": "string", "enum": ["agent", "storefront", "admin", "embed"]}
+            },
+            "required": ["profileId", "channel"]
+        }),
+        "commerce.tools.discover" => json!({
+            "type": "object",
+            "properties": {
+                "q": {"type": "string"}
+            },
+            "additionalProperties": false
+        }),
+        other if other.starts_with("commerce.eis.") => {
+            let verb = normalize_eis_verb_name(other)?;
+            all_eis_verbs()
+                .into_iter()
+                .find(|d| d.verb == verb)?
+                .input_schema
+        }
+        _ => return None,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TaskPlanReq {
+    profile_id: String,
+    channel: String,
+}
+
+/// Dispatch native MCP/SDK invocations to the same PostgreSQL stores as HTTP routes.
+pub(crate) async fn invoke_capability(
+    a: &App,
+    h: &RequestContext,
+    name: &str,
+    v: &Value,
+) -> Result<Value> {
+    let t = merchant(a, h)?;
+    match name {
+        "commerce.models.compile" => {
+            exec_compile_models(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.agreements.bind" => {
+            exec_bind_agreement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.agreements.settle" => {
+            exec_settle_agreement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.pool.save" => {
+            exec_upsert_pool(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.reserve" => {
+            exec_reserve_capacity(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.release" => {
+            exec_release_capacity(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.entitlements.grant" => {
+            exec_grant_entitlement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.entitlements.transition" => {
+            exec_transition_entitlement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.rentals.create" => {
+            exec_create_rental(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.rentals.transition" => {
+            exec_transition_rental(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.metering.record" => {
+            exec_record_metering(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.metering.rate" => {
+            exec_rate_metering(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.record" => {
+            exec_record_split(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.release" => {
+            exec_release_payout(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.refund" => {
+            exec_refund_split(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.reconcile" => {
+            exec_reconcile_order(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.tasks.plan" => {
+            let req: TaskPlanReq = serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?;
+            let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
+            let ch = parse_channel(&req.channel)?;
+            let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
+            serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+        }
+        "commerce.tools.discover" => {
+            let q: DiscoverQuery = veyndo_core::document::view(v);
+            Ok(exec_discover_tools(a, h, q.q.as_deref()))
+        }
+        other if other.starts_with("commerce.eis.") => {
+            invoke_eis_mcp(a, h, other, v).await
+        }
+        _ => Err(bad("Unknown modular commerce capability")),
+    }
+}
+
+/// Mount all modular commerce routes with explicit RBAC guards.
+pub(crate) fn router() -> Router<App> {
+    Router::new()
+        .secure_route(
+            "/api/merchant/commerce/models/compile",
+            &[("POST", "settings.write")],
+            post(compile_models),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements",
+            &[("POST", "orders.write")],
+            post(bind_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/{id}",
+            &[("GET", "orders.read")],
+            get(get_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/orders/{id}/projection",
+            &[("GET", "orders.read")],
+            get(order_kernel_projection),
+        )
+        .secure_route(
+            "/api/merchant/orders/{id}/projection",
+            &[("GET", "orders.read")],
+            get(order_kernel_projection),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/settle",
+            &[("POST", "orders.write")],
+            post(settle_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/retire-check",
+            &[("POST", "settings.read")],
+            post(retire_check),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/pools",
+            &[("POST", "settings.write")],
+            post(upsert_pool),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/reserve",
+            &[("POST", "orders.write")],
+            post(reserve_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/release",
+            &[("POST", "orders.write")],
+            post(release_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/{resourceKey}",
+            &[("GET", "orders.read")],
+            get(list_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements",
+            &[("POST", "orders.write")],
+            post(grant_entitlement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements/transition",
+            &[("POST", "orders.write")],
+            post(transition_entitlement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements/cycle",
+            &[("POST", "orders.write")],
+            post(drive_entitlement_from_cycle),
+        )
+        .route(
+            "/store-api/commerce/entitlements/{holder}",
+            get(list_holder_entitlements),
+        )
+        .secure_route(
+            "/api/merchant/commerce/rentals",
+            &[("POST", "orders.write")],
+            post(create_rental),
+        )
+        .secure_route(
+            "/api/merchant/commerce/rentals/transition",
+            &[("POST", "orders.write")],
+            post(transition_rental),
+        )
+        .secure_route(
+            "/api/merchant/commerce/metering/record",
+            &[("POST", "orders.write")],
+            post(record_metering),
+        )
+        .secure_route(
+            "/api/merchant/commerce/metering/rate",
+            &[("POST", "orders.write")],
+            post(rate_metering),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits",
+            &[("POST", "payments.manage")],
+            post(record_split),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits/release",
+            &[("POST", "payments.manage")],
+            post(release_payout),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits/refund",
+            &[("POST", "payments.manage")],
+            post(refund_split),
+        )
+        .secure_route(
+            "/api/merchant/commerce/reconcile",
+            &[("POST", "orders.read")],
+            post(reconcile_order),
+        )
+        .secure_route(
+            "/api/merchant/commerce/tasks/{profile}/{channel}",
+            &[("GET", "settings.read")],
+            get(plan_tasks_http),
+        )
+        .route(
+            "/store-api/commerce/tasks/{profile}",
+            get(storefront_tasks_http),
+        )
+        .route(
+            "/store-api/commerce/models",
+            get(storefront_models_http),
+        )
+        .route(
+            "/store-api/commerce/capacity/{resourceKey}",
+            get(storefront_capacity_http),
+        )
+        .route(
+            "/store-api/commerce/capacity/reserve",
+            post(storefront_reserve_capacity_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/tools/discover",
+            &[("GET", "apps.read")],
+            get(discover_tools_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/design/plan",
+            &[("POST", "settings.read")],
+            post(design_plan_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/design/publish",
+            &[("POST", "channels.manage")],
+            post(design_publish_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/handover/export",
+            &[("POST", "settings.read")],
+            post(handover_export_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/handover/import",
+            &[("POST", "settings.write")],
+            post(handover_import_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/release/status",
+            &[("GET", "settings.read")],
+            get(release_status_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/release/verify",
+            &[("POST", "settings.read")],
+            post(release_verify_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/overview",
+            &[("GET", "orders.read")],
+            get(commerce_overview_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/verbs",
+            &[("GET", "settings.read")],
+            get(eis_verbs_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/action-space",
+            &[("GET", "orders.read")],
+            get(eis_action_space_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/query",
+            &[("POST", "orders.read")],
+            post(eis_query_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/execute",
+            &[("POST", "orders.write")],
+            post(eis_execute_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/verbs/{verb}",
+            &[("POST", "orders.write")],
+            post(eis_execute_verb_path_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/evaluators",
+            &[("GET", "settings.read"), ("POST", "settings.write")],
+            get(eis_list_evaluators_http).post(eis_register_evaluator_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/eis/setup",
+            &[("POST", "settings.write")],
+            post(eis_setup_http),
+        )
+        .route(
+            "/store-api/commerce/eis/action-space",
+            get(storefront_eis_action_space_http),
+        )
+        .route(
+            "/store-api/commerce/eis/execute",
+            post(storefront_eis_execute_http),
+        )
+        .merge(crate::glass_ops::router())
+}
+
+#[cfg(test)]
+mod strangler_tests {
+    use super::{DEFAULT_USERLAND_BLUEPRINT, compile_userland_blueprint_lock, load_builtin_profile};
+
+    #[test]
+    fn dtc_retail_profile_and_blueprint_compile_via_algebra_compiler() {
+        let profile = load_builtin_profile("dtc-retail").expect("dtc-retail userland profile");
+        assert_eq!(profile.id, "dtc-retail");
+        let lock = compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
+            .expect("compile profiles/dtc-retail/blueprint.json");
+        assert_eq!(lock.id, "dtc-retail@1.0.0");
+        assert_eq!(lock.definition.obligations.len(), 5);
+        assert_eq!(lock.definition.edges.len(), 4);
+    }
+}

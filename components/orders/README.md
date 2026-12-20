@@ -22,7 +22,7 @@ component with SQL on them.
 | Place | Reason |
 | --- | --- |
 | The order document (`orders.data`) | The order contract carries the frozen quote, legal snapshot, deliveries and app fields; transitions patch only the fields they own. |
-| Deliveries (`deliveries[i]`), split parcels | Shipping-owned allocation documents (`veyndo_shipping::domain::split`). |
+| Deliveries (`deliveries[i]`), split parcels | Shipping-owned allocation documents (`veyndo_orders::ports::ParcelAllocation`). |
 | Company master data (`company_model::resolve`, `public`) | Field lists are data-driven (`LOCALIZED`, the public key list); localized fields are maps per locale. |
 | Receipt snapshots (`order_receipts.snapshot`) | Immutable fiscal documents; `paymentInstructions` and `delivery` are copied in as received. |
 | Activity `data` and the workflow projection | Audit entries and lifecycle projections whose shape belongs to each change kind. |

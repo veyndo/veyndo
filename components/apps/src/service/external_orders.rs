@@ -20,7 +20,7 @@ use veyndo_inventory::InventoryLines;
 use veyndo_inventory::store::reservations;
 use veyndo_kernel::verified_kernel;
 use veyndo_pricing::external_order::{PaidOrder as Input, SourceAmount};
-use veyndo_shipping::domain::geography;
+use veyndo_shop::domain::geography;
 use veyndo_shop::service::read_cache::conditions;
 use veyndo_shop::types::cart::{Cart, StoredCart};
 use veyndo_shop::types::settings::{Address, CheckoutSelection, Settings};

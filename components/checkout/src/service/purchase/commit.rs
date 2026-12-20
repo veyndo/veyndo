@@ -5,30 +5,25 @@ use crate::domain::quote_view::{OrderRef, quote_view};
 use crate::domain::review_binding::validate as validate_review;
 use crate::domain::session_review::Review;
 use crate::ports::Purchase;
+use crate::ports::{CompanyPurchase, procurement};
+use crate::ports::{PurchasePayments, payments};
 use crate::store::customer_snapshot::snapshot as customer_snapshot;
 use crate::store::purchase;
 use crate::store::session::admit_channel;
 use crate::types::events::OrderPlaced;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_b2b::service::quote_contract::consume as consume_quote;
-use veyndo_b2b::store::purchase::{Purchase as CompanyPurchase, check_locked, record};
 use veyndo_catalog::store::categories::of_products;
-use veyndo_catalog::store::order_downloads::grant;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
+use veyndo_core::party::{ActorKind, ActorRef, CommercialScope, PartyContext, PartyKind, PartyRef};
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
-use veyndo_inventory::InventoryLines;
-use veyndo_inventory::store::reservations::{allocate, consume};
-use veyndo_marketing::store::promotions::record_uses;
+use veyndo_orders::domain::obligations::Obligation;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
-use veyndo_payments::service::agent_payments::admit as admit_agent;
-use veyndo_payments::service::funding::prepare as prepare_funding;
-use veyndo_payments::service::sessions::origin_conn;
 use veyndo_pricing::domain::money::Money;
 use veyndo_pricing::verified_kernel;
 use veyndo_shop::types::cart::StoredCart;
@@ -41,8 +36,8 @@ struct LegalSnapshot {
 }
 
 /// Prepares the provider payment of an external order and stores the order with it.
-async fn prepare_external<P: Purchase>(
-    port: &P,
+async fn prepare_external(
+    port: &dyn PurchasePayments,
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
@@ -50,13 +45,9 @@ async fn prepare_external<P: Purchase>(
     minor: i64,
     review: Option<&Review>,
 ) -> Result<()> {
-    let return_origin = match header(h, "origin") {
-        Some(origin) if quote_view(q).method().provider.is_string() => {
-            Some(origin_conn(tx, &c.tenant, &c.data.sales_channel, Some(origin)).await?)
-        }
-        _ => None,
-    };
-    port.prepare_payment(tx, c, order, minor, return_origin.as_deref())
+    let requested_origin =
+        header(h, "origin").filter(|_| quote_view(q).method().provider.is_string());
+    port.prepare_payment(tx, c, order, minor, requested_origin)
         .await?;
     if let Some(review) = review {
         review.check_prepared_payment(
@@ -64,9 +55,7 @@ async fn prepare_external<P: Purchase>(
             process_config::get().strict,
         )?;
     }
-    prepare_funding(port, tx, h, c, order).await?;
-    // The risk snapshot of the payment; fulfillment stays held until its decision.
-    veyndo_payments::service::risk::open(tx, h, c, order).await?;
+    port.funding_and_risk(tx, h, c, order).await?;
     order_fields(order);
     let id = view::<OrderRef>(order).id;
     placement::update_order(tx, id.as_str(), order).await?;
@@ -79,7 +68,7 @@ async fn admit<P: Purchase>(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     locked: (&StoredCart, &P::Prepared),
-    priced: &Priced,
+    priced: &Priced<'_>,
     review: Option<&Review>,
 ) -> Result<()> {
     let (c, modules) = locked;
@@ -106,7 +95,7 @@ async fn admit_payment_contact<P: Purchase>(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
-    priced: &Priced,
+    priced: &Priced<'_>,
 ) -> Result<bool> {
     let (q, minor) = (&priced.q, priced.minor);
     admit_payment(c, q)?;
@@ -116,7 +105,8 @@ async fn admit_payment_contact<P: Purchase>(
         return Err(bad("External payments are disabled in private sandboxes"));
     }
     if external && method.provider.is_null() {
-        port.provider_ready(&c.tenant, &priced.selected.payment_method_id)?;
+        payments::require(priced.payments)?
+            .provider_ready(&c.tenant, &priced.selected.payment_method_id)?;
     }
     // Financial providers/manual invoices require usable contact and billing data.
     // The explicit simulated demo method keeps legacy headless fixture carts compatible.
@@ -134,7 +124,7 @@ async fn admit_payment_contact<P: Purchase>(
 /// The order document before its lines touch stock: quote, payment state, lifecycle, money, legal, company and customer.
 fn order_document(
     c: &StoredCart,
-    priced: &Priced,
+    priced: &Priced<'_>,
     id: &str,
     number: &str,
     locale: Option<&String>,
@@ -186,6 +176,10 @@ struct OrderTerms<'a> {
     legal: &'a Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     b2b: Option<OrderCompany<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    obligations: Option<Vec<Obligation>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    party_context: Option<PartyContext>,
 }
 
 /// The company purchase an order belongs to.
@@ -200,13 +194,13 @@ struct OrderCompany<'a> {
 }
 
 impl<'a> OrderCompany<'a> {
-    fn of(p: &'a CompanyPurchase) -> Self {
+    fn of(p: &'a dyn CompanyPurchase) -> Self {
         OrderCompany {
-            company_id: &p.company_id,
-            unit_id: &p.context.unit_id,
-            purchase_order: &p.context.purchase_order,
-            approval_id: p.approval.as_deref(),
-            quote_id: p.context.quote_id.as_deref(),
+            company_id: p.company_id(),
+            unit_id: &p.context().unit_id,
+            purchase_order: &p.context().purchase_order,
+            approval_id: p.approval(),
+            quote_id: p.context().quote_id.as_deref(),
         }
     }
 }
@@ -224,9 +218,13 @@ async fn take_stock(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
-    clocks: &[(String, i64)],
+    priced: &Priced<'_>,
     order: &str,
 ) -> Result<()> {
+    if priced.items.iter().all(|i| !i.requires_stock_reservation()) {
+        return Ok(());
+    }
+    let clocks = &priced.clocks;
     let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
     purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;
     let locked = product_locks::lock_stock(tx, &c.tenant, &ids, channel(h))
@@ -251,15 +249,16 @@ async fn take_stock(
             "Product hidden in this sales channel".into(),
         ));
     }
-    super::price::check_stock(c, |id| {
+    super::price::check_stock(&priced.items, |id| {
         locked
             .iter()
             .find(|r| r.id == id)
             .map(|r| i64::from(r.stock))
     })?;
-    let inventory = InventoryLines::new(c.data.items.iter().map(|i| (i.id.as_str(), i.quantity)))?;
-    allocate(tx, &c.tenant, &inventory, order).await?;
-    consume(tx, &c.tenant, &inventory).await
+    priced
+        .stock
+        .reserve(tx, &c.tenant, order, &priced.items)
+        .await
 }
 
 /// Commits the order with its stock, company budget, promotion uses, downloads, payment and outbox event.
@@ -268,7 +267,7 @@ pub(super) async fn run<P: Purchase>(
     h: &RequestContext,
     key: &str,
     locked: Locked<P::Prepared>,
-    mut priced: Priced,
+    mut priced: Priced<'_>,
     review: Option<&Review>,
 ) -> Result<Placed> {
     let Locked {
@@ -285,14 +284,11 @@ pub(super) async fn run<P: Purchase>(
             total_minor: minor.to_string(),
         },
     )?;
-    let procurement = check_locked(
-        &mut tx,
-        h,
-        &c,
-        &priced.q,
-        u64::try_from(minor).map_err(|_| bad("Invalid company total"))?,
-    )
-    .await?;
+    let total = u64::try_from(minor).map_err(|_| bad("Invalid company total"))?;
+    let procurement = match procurement::for_cart(&c, Some(h))? {
+        Some(port) => Some(port.check_locked(&mut tx, h, &c, &priced.q, total).await?),
+        None => None,
+    };
     let external = admit_payment_contact(port, &mut tx, h, &c, &priced).await?;
     let customer = customer_snapshot(&mut tx, &c, &priced.selected).await?;
     let id = uid();
@@ -309,13 +305,81 @@ pub(super) async fn run<P: Purchase>(
     )?;
     port.bind_order(&mut tx, &c.tenant, &mut order).await?;
     admin_order(&c, &mut order)?;
+    let has_typed_offers = priced.items.iter().any(|i| i.offer.is_some());
+    let obligations =
+        has_typed_offers.then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
+    let party_context = has_typed_offers.then(|| {
+        let economic_party = if let Some(company) = &c.data.company {
+            PartyRef {
+                tenant: c.tenant.clone(),
+                kind: PartyKind::Organization,
+                source: "b2b".into(),
+                id: company.clone(),
+            }
+        } else {
+            PartyRef {
+                tenant: c.tenant.clone(),
+                kind: PartyKind::Person,
+                source: "customers".into(),
+                id: c
+                    .data
+                    .customer_id
+                    .clone()
+                    .unwrap_or_else(|| c.data.session.clone()),
+            }
+        };
+        let acting_actor = if let Some(admin) = &c.data.admin_actor {
+            ActorRef {
+                kind: ActorKind::Merchant,
+                id: admin.clone(),
+                delegation: None,
+            }
+        } else if h.agent_purchase.is_some() {
+            ActorRef {
+                kind: ActorKind::Agent,
+                id: c.data.session.clone(),
+                delegation: None,
+            }
+        } else {
+            ActorRef {
+                kind: ActorKind::Customer,
+                id: c
+                    .data
+                    .customer_id
+                    .clone()
+                    .unwrap_or_else(|| c.data.session.clone()),
+                delegation: None,
+            }
+        };
+        PartyContext {
+            economic_party,
+            acting_actor,
+            scope: CommercialScope {
+                channel: c.data.sales_channel.clone(),
+                locale: prepared
+                    .locale_chain
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| "en-US".into()),
+                region: priced
+                    .selected
+                    .billing_address
+                    .as_ref()
+                    .map(|a| a.country.clone())
+                    .unwrap_or_else(|| "DE".into()),
+                currency: priced.money.currency().code().into(),
+            },
+        }
+    });
     merge(
         &mut order,
         OrderTerms {
             money: &priced.money,
             currency_context: quote_view(&priced.q).currency_context,
             legal: &priced.legal_snapshot,
-            b2b: procurement.as_ref().map(OrderCompany::of),
+            b2b: procurement.as_deref().map(OrderCompany::of),
+            obligations,
+            party_context,
         },
     )?;
     if let (Some(order), Some(customer)) = (order.as_object_mut(), customer.as_object()) {
@@ -335,25 +399,43 @@ pub(super) async fn run<P: Purchase>(
         },
     )
     .await?;
-    record(&mut tx, &c, &id, procurement.as_ref()).await?;
-    consume_quote(&mut tx, &c, &id).await?;
-    record_uses(&mut tx, &c.tenant, &id, &priced.q).await?;
-    let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
-    grant(&mut tx, &c.tenant, &products, &id).await?;
-    if external {
-        prepare_external(port, &mut tx, h, &c, (&priced.q, &mut order), minor, review).await?;
+    if let Some(purchase) = procurement {
+        purchase.record(&mut tx, &c, &id).await?;
     }
-    if h.agent_purchase.is_some() {
-        let categories = of_products(&mut tx, &c.tenant, &products).await?;
-        admit_agent(
+    if let Some(promotions) = priced.promotions {
+        promotions
+            .record(&mut tx, &c.tenant, &id, &priced.q)
+            .await?;
+    }
+    let products: Vec<String> = priced.items.iter().map(|i| i.id.clone()).collect();
+    priced
+        .downloads
+        .grant(&mut tx, &c.tenant, &products, &id)
+        .await?;
+    if external {
+        prepare_external(
+            payments::require(priced.payments)?,
             &mut tx,
             h,
             &c,
-            &order,
-            (minor, priced.money.currency().code()),
-            &categories,
+            (&priced.q, &mut order),
+            minor,
+            review,
         )
         .await?;
+    }
+    if h.agent_purchase.is_some() {
+        let categories = of_products(&mut tx, &c.tenant, &products).await?;
+        payments::require(priced.payments)?
+            .admit_agent(
+                &mut tx,
+                h,
+                &c,
+                &order,
+                (minor, priced.money.currency().code()),
+                &categories,
+            )
+            .await?;
     }
     c.data.order = Some(order.clone());
     purchase::complete_cart(&mut tx, &c.id, &json!(c.data)).await?;
@@ -367,7 +449,7 @@ pub(super) async fn run<P: Purchase>(
     };
     veyndo_core::events::emit(&mut *tx, &c.tenant, &placed).await?;
     port.fence(&mut tx).await?;
-    take_stock(&mut tx, h, &c, &priced.clocks, &id).await?;
+    take_stock(&mut tx, h, &c, &priced, &id).await?;
     tx.commit().await?;
     Ok(Placed {
         order,
@@ -437,6 +519,8 @@ mod tests {
                         approval_id: None,
                         quote_id: Some("q"),
                     }),
+                    obligations: None,
+                    party_context: None,
                 },
             )
             .unwrap();

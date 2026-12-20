@@ -118,14 +118,64 @@ pub async fn compact_completed(
     after: Option<&str>,
     limit: i64,
 ) -> Result<(u64, Option<String>)> {
-    let row = sqlx::query!(
-        r#"WITH picked AS (SELECT c.tenant,c.id,c.created_at FROM carts c WHERE c.status='completed' AND (c.data->'order') ? 'cart' AND c.created_at<now()-interval '1 day' AND c.created_at>=coalesce($1::text::timestamptz,'-infinity') AND EXISTS(SELECT 1 FROM orders o WHERE o.tenant=c.tenant AND o.id=c.data->'order'->>'id') ORDER BY c.created_at LIMIT $2 FOR UPDATE OF c SKIP LOCKED),
-done AS (UPDATE carts c SET data=jsonb_set(c.data,'{order}',jsonb_build_object('id',c.data->'order'->'id','compact',true)) FROM picked p WHERE c.tenant=p.tenant AND c.id=p.id RETURNING p.created_at)
-SELECT count(*) AS "compacted!",max(created_at)::text AS last FROM done"#,
+    let mut tx = a.db.begin().await?;
+    let candidates = sqlx::query!(
+        r#"SELECT c.tenant, c.id, c.data->'order'->>'id' AS order_id, c.created_at::text AS "created_at!"
+           FROM carts c
+           WHERE c.status='completed'
+             AND (c.data->'order') ? 'cart'
+             AND c.created_at < now() - interval '1 day'
+             AND c.created_at >= coalesce($1::text::timestamptz, '-infinity')
+           ORDER BY c.created_at LIMIT $2 FOR UPDATE OF c SKIP LOCKED"#,
         after,
         limit
     )
-    .fetch_one(&a.db)
+    .fetch_all(&mut *tx)
     .await?;
-    Ok((row.compacted as u64, row.last))
+    if candidates.is_empty() {
+        tx.commit().await?;
+        return Ok((0, None));
+    }
+    let mut query_tenants = Vec::new();
+    let mut query_order_ids = Vec::new();
+    for c in &candidates {
+        if let Some(order_id) = &c.order_id {
+            query_tenants.push(c.tenant.clone());
+            query_order_ids.push(order_id.clone());
+        }
+    }
+    let existing: std::collections::HashSet<(String, String)> =
+        veyndo_orders::store::references::existing_pairs(&mut tx, &query_tenants, &query_order_ids)
+            .await?
+            .into_iter()
+            .collect();
+    let mut update_tenants = Vec::new();
+    let mut update_cart_ids = Vec::new();
+    let mut last: Option<String> = None;
+    for c in candidates {
+        if let Some(order_id) = c.order_id
+            && existing.contains(&(c.tenant.clone(), order_id))
+        {
+            update_tenants.push(c.tenant);
+            update_cart_ids.push(c.id);
+            last = Some(c.created_at);
+        }
+    }
+    if update_cart_ids.is_empty() {
+        tx.commit().await?;
+        return Ok((0, None));
+    }
+    let compacted = sqlx::query!(
+        r#"UPDATE carts c
+           SET data = jsonb_set(c.data, '{order}', jsonb_build_object('id', c.data->'order'->'id', 'compact', true))
+           FROM unnest($1::text[], $2::text[]) AS p(tenant, id)
+           WHERE c.tenant = p.tenant AND c.id = p.id"#,
+        &update_tenants,
+        &update_cart_ids
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok((compacted, last))
 }

@@ -115,6 +115,14 @@ pub trait HostedInstall: Send + Sync {
 /// What the app platform reads or writes at owners it may not depend on: customers (which reach apps through
 /// their own dependencies) and the preview registry of the studio (which depends on apps).
 pub trait Directory: Send + Sync {
+    /// Whether a company or unit belongs to the shop and purchasing is active.
+    fn purchasing_exists<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        kind: &'a str,
+        id: &'a str,
+    ) -> veyndo_core::PortFuture<'a, bool>;
     /// Whether the shop has the customer.
     fn customer_exists<'a>(
         &'a self,
@@ -145,4 +153,35 @@ pub fn directory() -> Result<&'static dyn Directory> {
             "App directory unavailable".into(),
         )
     })
+}
+
+/// Idempotent answer or event to persist with the changed parcel.
+pub enum BookingStep {
+    Settled(Value),
+    Changed(&'static str),
+}
+
+/// Shipping operations are supplied by the selected provider.
+pub trait CarrierBooking: Send + Sync {
+    fn transition(
+        &self,
+        parcel: &mut Value,
+        reserve: bool,
+        closed: bool,
+        intent: &Value,
+    ) -> veyndo_core::Result<BookingStep>;
+}
+static BOOKING: std::sync::OnceLock<Box<dyn CarrierBooking>> = std::sync::OnceLock::new();
+pub fn install_booking(provider: Box<dyn CarrierBooking>) {
+    let _ = BOOKING.set(provider);
+}
+pub(crate) fn booking() -> veyndo_core::Result<&'static dyn CarrierBooking> {
+    BOOKING
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("Carrier booking unavailable"))
+}
+#[test]
+fn missing_booking_provider_refuses_shipping() {
+    assert!(booking().is_err());
 }

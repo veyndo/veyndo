@@ -185,7 +185,9 @@ logs = cli_json('app', 'logs', app_id, '--sandbox', app_sandbox)
 assert isinstance(logs['calls'], list) and isinstance(logs['deliveries'], list), logs
 cli('app', 'logs', 'no_such_app', '--sandbox', app_sandbox, code=5)
 
-# Operations graph and planner check.
+# Operations graph and planner check. Both table and JSON output use the typed SDK.
+table = cli('ops', 'list', '--name', 'merchant.products').stdout
+assert 'OPERATION' in table and 'merchant.products' in table, table
 operations = cli_json('ops', 'list')['operations']
 assert any(o['name'] == 'merchant.products' for o in operations)
 assert all('facts' in o and 'requiresApproval' in o for o in operations)
@@ -195,6 +197,8 @@ checked = cli_json('ops', 'check', str(WORK / 'plan.json'))
 assert checked['executable'] and checked['steps'][0]['verdict'] == 'allowed', checked
 (WORK / 'blocked.json').write_text(json.dumps([{'name': 'no.such.operation'}]))
 assert cli_json('ops', 'check', str(WORK / 'blocked.json'), code=10)['steps'][0]['verdict'] == 'unknown'
+blocked = cli('ops', 'check', str(WORK / 'blocked.json'), code=10).stdout
+assert 'no.such.operation' in blocked and 'unknown' in blocked and 'Plan is not executable' in blocked, blocked
 assert cli_json('ops', 'check', '-', stdin=(WORK / 'plan.json').read_text())['executable']
 (WORK / 'invalid.json').write_text('{"steps": 3}')
 cli('ops', 'check', str(WORK / 'invalid.json'), code=6)

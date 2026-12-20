@@ -17,11 +17,11 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | --- | --- | --- | --- |
 | core | `components/core` (`veyndo-core`), `crates/kernel`, `crates/runtime` | Tenants, outbox, leases, custom type registry and value validation (`components/core/src/custom_fields.rs`), read-context versions, AI usage and resource limits; request context, database scope (`components/core/src/store/{pool,row_security}.rs`, `crates/runtime/src/scoped_pool.rs`), admission, typed document views (`components/core/src/document.rs`), the verified kernel | `production_foundations`, `transaction_pooler`, `store_isolation`, formal suites |
 | identity | `components/identity` (`veyndo-identity`) | Merchant accounts, memberships, sessions, MFA, invitations, roles, integration keys, OAuth client credentials and their tokens, agent authority; `components/identity/src/route_policy.rs` | account security and tenant isolation suites |
-| shop | `components/shop` (`veyndo-shop`) | Shop settings and their revisions, domains, languages, legal texts, operator control | international commerce, settings and channel suites |
+| shop | `components/shop` (`veyndo-shop`) | Shop settings and their revisions, countries and regions (`crates/geography/src/lib.rs`), domains, languages, legal texts, operator control | international commerce, settings and channel suites |
 | catalog | `components/catalog` (`veyndo-catalog`) | Products, categories, media, reviews, translations, product files, catalogue reads, the neutral product feed model ([product feeds](product-feeds.md)) | catalog, product management, translation and `product_feeds` suites |
 | inventory | `components/inventory` (`veyndo-inventory`) | Stock reservations and supplier links; `InventoryLines` | `production_foundations`, property and mutation tests |
 | pricing | `components/pricing` (`veyndo-pricing`) | Money (`components/pricing/src/domain/money.rs`), price calculation, discounts, currencies, taxes, customer groups, price jobs | `currencies`, `international_commerce` and `formal_differential` suites, property and mutation tests |
-| shipping | `components/shipping` (`veyndo-shipping`) | Delivery methods, destinations (`components/shipping/src/domain/geography.rs`), delivery splits, carrier booking | `shipping_contract`, `shipment_workflows` suites |
+| shipping | `components/shipping` (`veyndo-shipping`) | Delivery methods, delivery splits, carrier booking | `shipping_contract`, `shipment_workflows` suites |
 | checkout | `components/checkout` (`veyndo-checkout`) | Carts, quotes and the purchase transaction (`components/checkout/src/service/purchase/{lock,price,commit}.rs`) | checkout and handoff suites, property and mutation tests |
 | customers | `components/customers` (`veyndo-customers`) | Customer accounts, sessions, addresses, the merchant directory | account and CRM suites |
 | orders | `components/orders` (`veyndo-orders`) | Orders, the order state machine (`components/orders/src/domain/order_workflow.rs`), receipts, documents, downloads, company order data | order workflow suites, property and mutation tests |
@@ -35,7 +35,7 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | intelligence | `components/intelligence` (`veyndo-intelligence`) | Knowledge, shop memory, agents and runs, proposals, consent, personalization, catalogue intake | knowledge, agent and behaviour suites |
 | studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker, bulk export jobs and chunks | staging, report and history suites |
 | protocols | `src/mcp`, `src/ucp`, `src/onx`, `src/capabilities`, `src/graphql`, `src/api_v1` | MCP, UCP, onX, GraphQL, the versioned API under `/v1` (route table `src/api_v1/routes.json`, [style guide](api-style.md)) and capability dispatch; no business rule. The v1 idempotency keys are stored by core (`components/core/src/store/idempotency.rs`, table `api_idempotency_keys`) | `schema_contracts`, MCP, UCP, `onx`, `graphql` and `api_v1` suites, `scripts/api_style.py` |
-| host | `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
+| host | `crates/host`, `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
 | connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue (also signed webhook delivery, `extensions/apps/webhooks`), five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
 
 ## Commerce domain owners
@@ -96,6 +96,10 @@ inventory. `production_foundations` and the marketplace suites cover order and
 cancellation behaviour.
 
 ## Server host modules
+
+[`veyndo-host`](../crates/host/src/lib.rs) owns project compilation, lock validation and the HTTP lifecycle.
+It builds independently of the 22 components. The server wires in its catalog through
+[`src/project.rs`](../src/project.rs). See the [startup verification](evidence/modular-commerce-p01.md).
 
 `src/` belongs to `host`, except the protocol adapters. It holds routes, port
 implementations and composition, not business rules; each module's first line names its

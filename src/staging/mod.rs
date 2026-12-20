@@ -27,7 +27,7 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/environments/{id}/diff",
             &[("GET", "environments.read")],
-            get(veyndo_studio::service::staging::diff),
+            get(diff),
         )
         .secure_route(
             "/api/environments/{id}/release",
@@ -40,6 +40,9 @@ pub(crate) async fn live(a: &App, h: &RequestContext) -> Result<String> {
 }
 pub(crate) async fn owned(a: &App, live: &str, stage: &str) -> Result<Value> {
     veyndo_studio::service::staging::owned(a, live, stage).await
+}
+async fn diff(State(a): State<App>, h: RequestContext, id: Path<String>) -> Result<Json<Value>> {
+    veyndo_studio::service::staging::diff(&Releases(&a), h, id).await
 }
 async fn create(
     State(a): State<App>,

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH p AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS p(channel text,days int,version text))\n         SELECT c.channel_id, c.cart_id\n         FROM privacy_consents c\n         JOIN p ON p.channel=c.channel_id AND c.policy_version=p.version\n         WHERE c.tenant=$1 AND c.expires_at>now() AND c.data->'choices'->>'analytics'='true'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "channel_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "privacy_consents",
+            "name": "channel_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cart_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "privacy_consents",
+            "name": "cart_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "c813a7c1a4184e9e66e0f70af9379cc005a461a91ac542f176a41f4ac4915558"
+}

@@ -40,6 +40,16 @@ impl Default for Conditions {
 }
 
 impl SettingsGuards for Conditions {
+    fn can_remove_method<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: veyndo_shop::ports::MethodArea,
+        _: &'a str,
+        _: Option<&'a str>,
+    ) -> PortFuture<'a, bool> {
+        Box::pin(async { Ok(true) })
+    }
     fn condition(&self, v: &Value) -> Result<()> {
         let kind = v.get("type").and_then(Value::as_str).unwrap_or("");
         if !self.types.iter().any(|t| t == kind) {
@@ -108,45 +118,6 @@ impl veyndo_pricing::ports::References for Conditions {
         _: &'a [String],
     ) -> PortFuture<'a, bool> {
         Box::pin(async { Ok(false) })
-    }
-}
-
-/// No document refers to a shipping or payment method.
-impl veyndo_shipping::ports::MethodReferences for Conditions {
-    fn orders<'a>(
-        &'a self,
-        _: &'a mut sqlx::PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn carts<'a>(
-        &'a self,
-        _: &'a mut sqlx::PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn overrides<'a>(
-        &'a self,
-        _: &'a mut sqlx::PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn rules<'a>(
-        &'a self,
-        _: &'a mut sqlx::PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn units<'a>(
-        &'a self,
-        _: &'a mut sqlx::PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
     }
 }
 

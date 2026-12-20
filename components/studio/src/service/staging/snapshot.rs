@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::store::records::rows as record_rows;
-use veyndo_b2b::store::staging as b2b;
 use veyndo_catalog::service::product_identity::assign_categories;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad, conflict};
@@ -21,11 +20,15 @@ use veyndo_pricing::decimal::Decimal;
 use veyndo_shop::service::settings_writes::snapshot_scopes;
 /// The transaction every staging step shares.
 pub type Tx<'a> = sqlx::Transaction<'a, sqlx::Postgres>;
-pub async fn snapshot(tx: &mut Tx<'_>, t: &str) -> Result<Value> {
+pub async fn snapshot(
+    host: &impl crate::ports::ReleaseHost,
+    tx: &mut Tx<'_>,
+    t: &str,
+) -> Result<Value> {
     let mut result = serde_json::Map::new();
     // Same settings-before-purchasing-policy lock order as native organization writes.
     db::lock_settings(tx, t).await?;
-    b2b::snapshot_configuration(tx, t, &mut result).await?;
+    host.snapshot_configuration(tx, t, &mut result).await?;
     assets::snapshot_assets(tx, t, &mut result).await?;
     company::snapshot(tx, t, &mut result).await?;
     snapshot_scopes(tx, t, &mut result).await?;

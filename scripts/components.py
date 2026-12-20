@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the component map: every Rust source has one owner, every table has one owner, and no component gains an undeclared dependency on another component's code or tables."""
 import argparse
+import hashlib
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
@@ -70,6 +71,28 @@ def split_source(text):
 
 
 MIGRATION_LIST = 'src/migrations/schema.rs'
+HISTORY = 'src/migrations/history.sha256'
+
+
+def released_migrations(text, sources):
+    """Pin deployed files to their original order, independent of today's Rust dependency graph."""
+    versions = []
+    last = -1
+    for line in text.splitlines():
+        checksum, _, path = line.partition('  ')
+        if path not in sources:
+            raise ValueError(f'{HISTORY}: unknown released migration {path}')
+        version, source = sources[path]
+        if hashlib.sha256(source.read_bytes()).hexdigest() != checksum:
+            raise ValueError(f'{HISTORY}: changed released migration {path}')
+        number = int(source.stem[:4])
+        if version in versions or number < last:
+            raise ValueError(f'{HISTORY}: duplicate or out of order migration {path}')
+        last = number
+        versions.append(version)
+    if not versions or versions[0] != 'core/0000-foundation':
+        raise ValueError(f'{HISTORY}: missing foundation')
+    return versions, last
 
 
 def migration_folder(name):
@@ -225,13 +248,19 @@ class Tree:
         """Problems with the migration layout. Core starts with `0000-foundation`, every component has
         `0001-baseline`, forward migrations are numbered 0002 on by release slot, without duplicates (a component's
         first forward migration takes the next free release number, so it may skip numbers). The runner
-        list must name every file ordered by number and, within one number, by the global component order (core
-        first, then `uses`), so a release's forward migrations come after every earlier one. A file touches only
+        list must preserve the released prefix and order new files by number and then by the global component
+        order (core first, then `uses`). A file touches only
         its own component's tables (create, alter, drop, index, trigger, policy, row writes); a
         baseline is checked for the tables it creates."""
         problems = []
         files = files or self.migration_files()
         order = global_order(self.map['components'])
+        sources = {str(path.relative_to(self.root)): (f'{name}/{path.stem}', path)
+                   for name, paths in files.items() for path in paths}
+        try:
+            released, last_slot = released_migrations((self.root / HISTORY).read_text(), sources)
+        except ValueError as error:
+            return [str(error)]
         numbered = []
         for name, paths in files.items():
             numbers = []
@@ -244,7 +273,11 @@ class Tree:
                 if (number == 0 and (name, path.stem) != ('core', '0000-foundation')) or (number == 1 and match.group(2) != 'baseline'):
                     problems.append(f'{migration_folder(name)}/{path.name}: 0000 is only core/0000-foundation and 0001 is only NNNN-baseline')
                 numbers.append(number)
-                numbered.append((number, order.index(name) if name in order else len(order), f'{name}/{path.stem}'))
+                version = f'{name}/{path.stem}'
+                if version not in released:
+                    if number <= last_slot:
+                        problems.append(f'{version} must follow released migration slot {last_slot:04d}')
+                    numbered.append((number, order.index(name) if name in order else len(order), version))
             # The baselines are 0000/0001 without gaps; a forward migration number is a release slot shared by
             # all components, so a component's first forward migration may skip numbers other components used.
             first = 0 if name == 'core' else 1
@@ -252,7 +285,7 @@ class Tree:
             if numbers and (base != list(range(first, 2)) or len(set(numbers)) != len(numbers)):
                 problems.append(f'{migration_folder(name)} must number its baselines {first:04d}..0001 without gaps and its forward migrations without duplicates: '
                                 + ', '.join(f'{n:04d}' for n in sorted(numbers)))
-        expected = [version for _, _, version in sorted(numbered)]
+        expected = released + [version for _, _, version in sorted(numbered)]
         catalogue = catalogue or (self.root / MIGRATION_LIST).read_text()
         listed = re.findall(r'\(\s*"([a-z0-9_-]+/[0-9]{4}-[a-z0-9-]+)",\s*include_str!\("\.\./\.\./([^"]+)"\)', catalogue)
         for version, path in listed:
@@ -343,6 +376,10 @@ def findings(tree):
         for table, reason in sorted(dict(row.get('foreign_tables', {})).items()):
             if len(str(reason).strip()) < 20:
                 problems.append(f'{name} accesses table {table} of another component without a written reason in "foreign_tables"')
+            # A table already approved for reading must not become writable silently.
+            access = use.get((name, table))
+            if access and not str(reason).startswith(access + ': '):
+                problems.append(f'{name} needs a {access} declaration for {table} matching the SQL')
         for table in sorted(set(foreign) - set(shared)):
             problems.append(f'{name} now accesses table {table} of {table_owner[table]}; go through its owner or declare it')
         for table in sorted(set(shared) - set(foreign)):
@@ -452,6 +489,20 @@ def main(argv=None):
     assert any('has no owning component' in line for line in findings(Tree(mapping=broken))[0]), 'an unowned table must fail'
     swapped = (ROOT / MIGRATION_LIST).read_text().replace('"identity/0001-baseline"', '"<swap>"').replace('"pricing/0001-baseline"', '"identity/0001-baseline"').replace('"<swap>"', '"pricing/0001-baseline"')
     assert any('global order' in line for line in tree.migrations(swapped)), 'a migration list out of the global order must fail'
+    sources = {str(path.relative_to(ROOT)): (f'{name}/{path.stem}', path)
+               for name, paths in tree.migration_files().items() for path in paths}
+    history = (ROOT / HISTORY).read_text()
+    for changed in ('', 'bad' + history, history + history, history + 'bad  unknown.sql\n'):
+        try:
+            released_migrations(changed, sources)
+        except ValueError:
+            continue
+        raise AssertionError('accepted invalid migration history')
+    # Moving an adapter between components must never reshuffle an existing database.
+    decoupled = json.loads(json.dumps(tree.map))
+    for component in decoupled['components'].values():
+        component['uses'] = []
+    assert not Tree(mapping=decoupled).migrations(), 'code dependencies reordered released migrations'
     scratch = ROOT / 'target/components-check'
     scratch.mkdir(parents=True, exist_ok=True)
     skipped = scratch / '0002-duplicate-number.sql'
@@ -459,6 +510,7 @@ def main(argv=None):
     gapped = {name: list(paths) for name, paths in tree.migration_files().items()}
     gapped['catalog'] = gapped['catalog'] + [skipped]
     assert any('without duplicates' in line for line in tree.migrations(files=gapped)), 'a duplicate number in a component\'s numbering must fail'
+    assert any('must follow released' in line for line in tree.migrations(files=gapped)), 'late migration accepted'
     foreign = scratch / '0002-foreign.sql'
     foreign.write_text('ALTER TABLE public.orders ADD COLUMN note text;\n')
     touched = {name: list(paths) for name, paths in tree.migration_files().items()}
@@ -472,7 +524,8 @@ def main(argv=None):
     broken['components'][busiest]['glob_imports'] -= 1
     assert any('files with a glob import' in line for line in findings(Tree(mapping=broken))[0]), 'a new glob import must fail'
     broken = json.loads(json.dumps(tree.map))
-    broken['components'][busiest]['untyped_access'] = max(0, broken['components'][busiest].get('untyped_access', 0) - 1)
+    untyped_busiest = max(broken['components'], key=lambda name: broken['components'][name].get('untyped_access', 0))
+    broken['components'][untyped_busiest]['untyped_access'] -= 1
     assert any('untyped field accesses' in line for line in findings(Tree(mapping=broken))[0]), 'a new untyped access must fail'
     broken = json.loads(json.dumps(tree.map))
     # The inference crate used to be counted for intelligence, which made identity and intelligence a crate cycle.
@@ -482,6 +535,15 @@ def main(argv=None):
     broken = json.loads(json.dumps(tree.map))
     reasoned = next(name for name, row in broken['components'].items() if row.get('foreign_tables'))
     first_table = sorted(broken['components'][reasoned]['foreign_tables'])[0]
+    for access, opposite in (('write', 'read'), ('read', 'write')):
+        candidate = next(((src, tab) for (src, tab), mode in use.items()
+                          if mode == access and tab in tree.map['components'][src].get('foreign_tables', {})), None)
+        if candidate:
+            src, tab = candidate
+            changed = json.loads(json.dumps(tree.map))
+            changed['components'][src]['foreign_tables'][tab] = opposite + ': previously approved for a different use'
+            assert any(f'{src} needs a {access} declaration for {tab}' in line
+                       for line in findings(Tree(mapping=changed))[0]), 'changed access must fail'
     broken['components'][reasoned]['foreign_tables'][first_table] = ''
     assert any('without a written reason' in line for line in findings(Tree(mapping=broken))[0]), 'a foreign table without a reason must fail'
     broken = json.loads(json.dumps(tree.map))

@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
-use veyndo_checkout::ports::Quotes;
+use veyndo_checkout::ports::{AssistedCheckout, Quotes};
 use veyndo_core::{PortFuture, RequestContext, Result, bad};
 use veyndo_pos::ports::Register;
 use veyndo_pricing::catalog::Product;
@@ -56,6 +56,9 @@ impl Carts for NoCart {
 struct CashQuotes;
 
 impl Quotes for CashQuotes {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
     fn products<'a>(
         &'a self,
         _: &'a str,
@@ -97,7 +100,7 @@ impl Quotes for CashQuotes {
 /// A register with a fixed one-product catalogue that refuses to place orders.
 struct FixtureRegister;
 
-impl Register for FixtureRegister {
+impl AssistedCheckout for FixtureRegister {
     fn carts(&self) -> &dyn Carts {
         &NoCart
     }
@@ -122,6 +125,9 @@ impl Register for FixtureRegister {
     fn checkout<'a>(&'a self, _: &'a RequestContext, _: &'a str) -> PortFuture<'a, Value> {
         Box::pin(async { Err(bad("no open cart at this register")) })
     }
+}
+
+impl Register for FixtureRegister {
     fn catalog<'a>(
         &'a self,
         _: &'a RequestContext,

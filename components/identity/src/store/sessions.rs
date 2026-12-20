@@ -78,9 +78,33 @@ async fn user_data_connection(connection: &mut sqlx::PgConnection, user: &str) -
         sqlx::query!(r#"SELECT id,email,name,password_initialized,email_verified_at IS NOT NULL AS "email_verified!" FROM merchant_users WHERE id=$1"#, user)
             .fetch_one(&mut *connection)
             .await?;
-    let ms=sqlx::query!("SELECT t.id,t.name,m.role FROM membership_grants m JOIN tenants t ON t.id=m.tenant WHERE m.user_id=$1 AND m.active ORDER BY t.name", user).fetch_all(&mut *connection).await?;
+    let grants = sqlx::query!(
+        r#"SELECT tenant AS "tenant!",role AS "role!" FROM membership_grants WHERE user_id=$1 AND active"#,
+        user
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    let ids: Vec<String> = grants.iter().map(|g| g.tenant.clone()).collect();
+    let names: std::collections::HashMap<String, String> = if ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        veyndo_core::store::tenants::meta_for_ids(&mut *connection, &ids)
+            .await?
+            .into_iter()
+            .map(|t| (t.id, t.name))
+            .collect()
+    };
+    let mut rows: Vec<(String, String, String)> = grants
+        .into_iter()
+        .filter_map(|g| {
+            names
+                .get(&g.tenant)
+                .map(|name| (g.tenant, name.clone(), g.role))
+        })
+        .collect();
+    rows.sort_by(|a, b| a.1.cmp(&b.1));
     Ok(
-        json!({"user":{"id":r.id,"email":r.email,"name":r.name,"emailVerified":r.email_verified},"passwordSetupRequired":!r.password_initialized,"workspaces":ms.iter().map(|r|json!({"id":r.id,"name":r.name,"role":r.role,"urls":links(&r.id)})).collect::<Vec<_>>(),"expiresIn":43200}),
+        json!({"user":{"id":r.id,"email":r.email,"name":r.name,"emailVerified":r.email_verified},"passwordSetupRequired":!r.password_initialized,"workspaces":rows.iter().map(|(id,name,role)|json!({"id":id,"name":name,"role":role,"urls":links(id)})).collect::<Vec<_>>(),"expiresIn":43200}),
     )
 }
 pub async fn trusted_session_tx(

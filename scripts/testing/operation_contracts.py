@@ -14,10 +14,13 @@ def ts(schema):
     if kind=='boolean':return 'boolean'
     if kind=='string':return 'string'
     if kind=='array':return 'Array<'+ts(schema.get('items',{}))+'>'
+    if kind=='object' and not schema.get('properties') and isinstance(schema.get('additionalProperties'), dict):
+        return 'Record<string, '+ts(schema['additionalProperties'])+'>'
     if kind=='object' and schema.get('properties'):
         required=schema.get('required',[])
         props='; '.join(json.dumps(k)+('' if k in required else '?')+': '+ts(v) for k,v in schema['properties'].items())
-        return '{ '+props+(' }' if schema.get('additionalProperties') is False else '; [key: string]: JsonValue | undefined }')
+        # Intersect open records with JSON so typed optional properties also nest safely.
+        return '{ '+props+' }'+('' if schema.get('additionalProperties') is False else ' & Record<string, JsonValue>')
     return 'JsonValue'
 
 class Wit:
@@ -124,5 +127,8 @@ def main():
         path=ROOT/name
         if args.check:assert path.exists() and path.read_text()==text,'Generated contract drift: '+name
         else:path.parent.mkdir(parents=True,exist_ok=True);path.write_text(text)
+    if args.check:
+        import sys
+        subprocess.run([sys.executable, ROOT/'scripts/testing/project_profiles.py'], cwd=ROOT, check=True)
     print('PASS compiled registry -> typed facts (negative controls rejected), TS/WIT inputs and declared outputs, and OpenAPI')
 if __name__=='__main__':main()

@@ -20,6 +20,25 @@ pub async fn snapshot(a: &State, tenant: &str, id: &str) -> Result<Option<Channe
     }))
 }
 
+/// The channel document and revision on an open connection.
+pub async fn snapshot_on(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<ChannelSnapshot>> {
+    Ok(sqlx::query!(
+        "SELECT data,revision FROM sales_channels WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(conn)
+    .await?
+    .map(|r| ChannelSnapshot {
+        data: r.data,
+        revision: r.revision,
+    }))
+}
+
 /// The channel document.
 pub async fn document(a: &State, tenant: &str, id: &str) -> Result<Option<Value>> {
     Ok(sqlx::query_scalar!(
@@ -59,7 +78,9 @@ pub async fn in_unit_catalog(
     unit: &str,
 ) -> Result<Vec<String>> {
     let mut tx = a.db.begin().await?;
-    let listed = veyndo_b2b::store::catalog::listed(&mut tx, tenant, unit).await?;
+    let listed = crate::ports::company_catalog()?
+        .listed(&mut tx, tenant, unit)
+        .await?;
     Ok(unit_scope::scope(&mut tx, tenant, ids, &listed)
         .await?
         .into_iter()

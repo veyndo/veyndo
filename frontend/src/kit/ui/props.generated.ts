@@ -333,6 +333,63 @@ export type OrderListDocumentProps = {
   }[];
 };
 
+/** Combined offer bundle uniting physical, digital, rental, subscription or metered lines. */
+export type OfferBundleDocumentProps = {
+  bundleId: string;
+  title: string;
+  lines: {
+    id: string;
+    label: string;
+    commitment?:
+      | "deliver"
+      | "grant_access"
+      | "reserve_window"
+      | "loan_and_return"
+      | "process_usage";
+    charge?: "once" | "recurring" | "metered";
+    price: number;
+    currency: string;
+  }[];
+  totalPrice: number;
+  currency: string;
+};
+
+/** Bookable time-window capacity slots backed by PostgreSQL FOR UPDATE pools. */
+export type CapacitySlotDocumentProps = {
+  resourceKey: string;
+  title: string;
+  slots: {
+    id: string;
+    label: string;
+    remaining: number;
+    total: number;
+    selected?: boolean;
+  }[];
+};
+
+/** Customer access passes, quota counters and current entitlement lifecycle states. */
+export type EntitlementListDocumentProps = {
+  holderLabel: string;
+  entitlements: {
+    id: string;
+    subjectLabel: string;
+    state: "pending" | "active" | "suspended" | "revoked" | "expired";
+    usedCount?: number;
+    maxUses?: number;
+  }[];
+};
+
+/** Verified metered consumption readout with free quota allowance and rated charge. */
+export type UsageMeterDocumentProps = {
+  title: string;
+  periodKey: string;
+  unit: string;
+  consumed: number;
+  included?: number;
+  ratedCharge: number;
+  currency: string;
+};
+
 /** An action a document binds to an interactive component; the host admits its name. */
 export type DocumentAction =
   | string
@@ -440,7 +497,23 @@ export type DocumentNode =
       component: "OrderList";
       props?: Bindable<OrderListDocumentProps>;
       action?: DocumentAction;
-    };
+    }
+  | {
+      component: "OfferBundle";
+      props?: Bindable<OfferBundleDocumentProps>;
+      action?: DocumentAction;
+    }
+  | {
+      component: "CapacitySlot";
+      props?: Bindable<CapacitySlotDocumentProps>;
+      action?: DocumentAction;
+    }
+  | {
+      component: "EntitlementList";
+      props?: Bindable<EntitlementListDocumentProps>;
+      action?: DocumentAction;
+    }
+  | { component: "UsageMeter"; props?: Bindable<UsageMeterDocumentProps> };
 /** A complete `veyndo-ui/1` document. */
 export type UiDocument = {
   format: "veyndo-ui/1";

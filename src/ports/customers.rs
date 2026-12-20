@@ -48,9 +48,15 @@ impl Purchases for Server {
         t: &'a str,
         customer: Option<&'a str>,
     ) -> PortFuture<'a, OrderTotals> {
-        Box::pin(veyndo_orders::store::customer_orders::account_totals(
-            &self.0, t, customer,
-        ))
+        Box::pin(async move {
+            let totals =
+                veyndo_orders::store::customer_orders::account_totals(&self.0, t, customer).await?;
+            Ok(OrderTotals {
+                count: totals.count,
+                amount: totals.amount,
+                last_order: totals.last_order,
+            })
+        })
     }
     fn latest_guest_order<'a>(
         &'a self,

@@ -14,7 +14,7 @@ pub fn country(h: &RequestContext) -> Option<String> {
     }
     let country = header(h, "x-veyndo-geo-country")?;
     // Reuse the bundled world catalogue rather than accepting invented country codes.
-    veyndo_shipping::domain::geography::world()
+    veyndo_shop::domain::geography::world()
         .iter()
         .find(|c| c.iso_assigned && c.code == country)
         .map(|c| c.code.clone())

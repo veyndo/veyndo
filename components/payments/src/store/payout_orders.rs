@@ -1,6 +1,5 @@
 //! The orders behind the shop's own attempts that a provider payout names; an attempt of another shop or provider is not found. Columns checked at compile time.
-use sqlx::{Executor, Postgres};
-use veyndo_core::Result;
+use veyndo_core::{Result, State};
 
 /// One attempt of the shop and its order.
 pub struct AttemptOrder {
@@ -10,19 +9,29 @@ pub struct AttemptOrder {
 }
 
 /// The attempts among `ids` that belong to this shop and provider.
-pub async fn of_attempts<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+pub async fn of_attempts(
+    a: &State,
     tenant: &str,
     provider: &str,
     ids: &[String],
 ) -> Result<Vec<AttemptOrder>> {
-    Ok(sqlx::query_as!(
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let mut rows = sqlx::query_as!(
         AttemptOrder,
-        "SELECT p.id,p.order_id,o.data->>'orderNumber' AS order_number FROM payment_attempts p LEFT JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id WHERE p.tenant=$1 AND p.provider=$2 AND p.id = ANY($3) LIMIT 5000",
+        "SELECT id,order_id,NULL::text AS order_number FROM payment_attempts WHERE tenant=$1 AND provider=$2 AND id = ANY($3) LIMIT 5000",
         tenant,
         provider,
         ids
     )
-    .fetch_all(db)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?;
+    let order_ids: Vec<String> = rows.iter().map(|r| r.order_id.clone()).collect();
+    let numbers =
+        veyndo_orders::store::payment_ledger::order_numbers(&mut *tx, tenant, &order_ids).await?;
+    for r in &mut rows {
+        if let Some(num) = numbers.get(&r.order_id) {
+            r.order_number = num.clone();
+        }
+    }
+    Ok(rows)
 }

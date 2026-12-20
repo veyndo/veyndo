@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE carts c\n           SET data = jsonb_set(c.data, '{order}', jsonb_build_object('id', c.data->'order'->'id', 'compact', true))\n           FROM unnest($1::text[], $2::text[]) AS p(tenant, id)\n           WHERE c.tenant = p.tenant AND c.id = p.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "edd38adf09e02286dda151dd7ff230874494f362a0cbcb25a88f26807732de46"
+}

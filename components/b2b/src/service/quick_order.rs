@@ -59,6 +59,7 @@ pub async fn resolve(conn: &mut sqlx::PgConnection, t: &str, value: &Value) -> R
         items.push(Item {
             id: matching[0].id.clone(),
             quantity: l.quantity,
+            offer: None,
         });
     }
     Ok(items)

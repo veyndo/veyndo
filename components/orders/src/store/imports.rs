@@ -43,15 +43,9 @@ pub async fn insert_historical(
     t: &str,
     o: HistoricalOrder<'_>,
 ) -> Result<()> {
-    sqlx::query!(
-        "INSERT INTO carts(id,tenant,token,data,status) VALUES($1,$2,$3,$4,'completed')",
-        o.cart_id,
-        t,
-        o.token,
-        o.cart
-    )
-    .execute(&mut *c)
-    .await?;
+    crate::ports::carts()?
+        .insert_completed(&mut *c, o.cart_id, t, &o.token, &o.cart)
+        .await?;
     sqlx::query!("INSERT INTO orders(id,tenant,cart_id,idempotency_key,fingerprint,data,created_at) VALUES($1,$2,$3,$4,$5,$6,$7::text::timestamptz)", o.id, t, o.cart_id, o.key, o.fingerprint, o.order, o.created).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO order_activity(tenant,order_id,actor,kind,data) VALUES($1,$2,$3,'historical_import',$4)", t, o.id, o.actor, o.activity).execute(&mut *c).await?;
     Ok(())

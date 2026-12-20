@@ -11,7 +11,7 @@ use veyndo_core::{
 };
 use veyndo_identity::domain::credentials::email as email_of;
 use veyndo_pricing::customer::{Address, Contact};
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::store::settings::scoped_locked;
 
 /// Checks the rule conditions inside the settings that are read under the lock.

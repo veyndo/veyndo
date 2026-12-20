@@ -1,8 +1,8 @@
 //! Tax rules with conditions read private pre-tax cart facts; the quote they are measured on carries no taxes of its own conditions.
 use crate::domain::cart_quote::quote;
+use crate::ports::policy;
 use serde_json::json;
 use veyndo_core::Result;
-use veyndo_marketing::service::conditions::{condition_context, match_condition};
 use veyndo_pricing::catalog::Product;
 use veyndo_shop::Settings;
 use veyndo_shop::types::cart::StoredCart;
@@ -27,12 +27,14 @@ pub async fn tax_settings_for_cart(
     }
     let q = quote(c, ps, s)?;
     let definitions = json!(s.taxes);
-    let context = condition_context(conn, c, &q, &definitions).await?;
+    let context = policy()?
+        .condition_context(conn, c, &q, &definitions)
+        .await?;
     for t in &mut resolved.taxes {
         let mut accepted = Vec::new();
         for mut r in t.rules.drain(..) {
             let admitted = match &r.condition {
-                Some(v) => match_condition(v, c, &context)?,
+                Some(v) => policy()?.match_condition(v, c, &context)?,
                 None => true,
             };
             if admitted {

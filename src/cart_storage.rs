@@ -2,7 +2,7 @@
 use crate::cart_mutation::set_cart;
 use crate::cart_price::cart_json;
 use crate::foundation::App;
-use crate::{b2b, pos};
+use crate::pos;
 use serde_json::Value;
 use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
@@ -30,7 +30,7 @@ impl veyndo_shop::ports::Carts for Carts<'_> {
     ) -> veyndo_core::PortFuture<'a, ()> {
         Box::pin(async move {
             pos::guard_cart(h, cart)?;
-            b2b::guard_conn(conn, h, cart).await?;
+            veyndo_checkout::ports::guard_company_cart(conn, h, cart).await?;
             Ok(())
         })
     }

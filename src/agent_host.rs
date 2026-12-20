@@ -117,7 +117,7 @@ impl AgentHost for Host<'_> {
             let mut tx = self.0.db.begin().await?;
             crate::store::process::short_lock_timeout(&mut tx).await?;
             operations::lock_company(&mut tx, t).await?;
-            let configuration = staging::snapshot(&mut tx, t).await?;
+            let configuration = staging::snapshot(&staging::Releases(self.0), &mut tx, t).await?;
             // Keep only the digest in the actor-private task, not a second configuration store.
             let digest = hash(&configuration.to_string());
             tx.rollback().await?;

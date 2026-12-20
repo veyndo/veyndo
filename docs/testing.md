@@ -728,6 +728,16 @@ the existing CI integration registry, with zero provider calls.
 [Exact scope and remaining core-RLS boundary](tenant-isolation.md). Grouped
 checks are behavioral evidence, not 100% endpoint/authorization coverage.
 
+## Native project installation
+
+The `project_runtime` suite starts four synthetic tenants on one host. It checks every combination
+of procurement and point of sale against the full default, including permission projections,
+public operations, MCP resources, planning, tools, UCP discovery, channel setup and Flow triggers.
+Manual orders must complete and replay in both projects without POS, while their carts stay private.
+The preview of a restricted project must refuse a register and leave an empty release diff.
+A restart cannot remove procurement with existing companies or POS with existing registers. The
+[operating notes](evidence/modular-commerce-a04.md) describe the supported profiles and limits.
+
 ## App platform suites
 
 Registered PostgreSQL suites exercise `app_consent`, `app_callbacks`,

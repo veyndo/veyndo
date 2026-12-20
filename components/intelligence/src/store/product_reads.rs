@@ -169,12 +169,7 @@ pub async fn cart_locked(e: impl PgExecutor<'_>, tenant: &str, id: &str) -> Resu
 
 /// Whether the shop is a private sandbox (an environment without a preview owner).
 pub async fn private_sandbox(e: impl PgExecutor<'_>, tenant: &str) -> Result<bool> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM shop_environments WHERE tenant=$1 AND preview_owner IS NULL) AS "private!""#,
-        tenant
-    )
-    .fetch_one(e)
-    .await?)
+    veyndo_core::store::previews::private_sandbox_exec(e, tenant).await
 }
 
 /// One scenario run as the scenario list reads it.

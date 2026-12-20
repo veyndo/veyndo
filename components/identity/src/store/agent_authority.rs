@@ -48,15 +48,18 @@ pub async fn headers_on(
             }
             h.principal.role = Some("owner".into());
         } else {
+            let live_t = veyndo_core::store::environments::live_parent(&mut *connection, &t)
+                .await?
+                .unwrap_or_else(|| t.clone());
             let digest: Option<String> = row.get("run_credential");
-            let valid:bool=sqlx::query_scalar!(r#"SELECT CASE WHEN $3 THEN EXISTS(SELECT 1 FROM user_sessions WHERE digest=$1 AND user_id=$2 AND expires_at>statement_timestamp()) ELSE EXISTS(SELECT 1 FROM integration_keys WHERE digest=$1 AND user_id=$2 AND tenant=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=$4),$4) AND app_id IS NULL AND expires_at>statement_timestamp()) END AS "valid!""#, digest, &actor, h.principal.personal_session, &t).fetch_one(&mut *connection).await?;
+            let valid:bool=sqlx::query_scalar!(r#"SELECT CASE WHEN $3 THEN EXISTS(SELECT 1 FROM user_sessions WHERE digest=$1 AND user_id=$2 AND expires_at>statement_timestamp()) ELSE EXISTS(SELECT 1 FROM integration_keys WHERE digest=$1 AND user_id=$2 AND tenant=$4 AND app_id IS NULL AND expires_at>statement_timestamp()) END AS "valid!""#, digest, &actor, h.principal.personal_session, &live_t).fetch_one(&mut *connection).await?;
             if !valid {
                 return Err(Error(
                     StatusCode::FORBIDDEN,
                     "Agent credential expired or revoked".into(),
                 ));
             }
-            let member=sqlx::query!(r#"SELECT role AS "role!",permissions AS "permissions!" FROM membership_grants WHERE tenant=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=$1),$1) AND user_id=$2 AND active"#, &t, &actor).fetch_optional(&mut *connection).await?.ok_or(Error(StatusCode::FORBIDDEN,"Agent owner lost membership".into()))?;
+            let member=sqlx::query!(r#"SELECT role AS "role!",permissions AS "permissions!" FROM membership_grants WHERE tenant=$1 AND user_id=$2 AND active"#, &live_t, &actor).fetch_optional(&mut *connection).await?.ok_or(Error(StatusCode::FORBIDDEN,"Agent owner lost membership".into()))?;
             h.principal.role = Some(member.role);
             let permissions: Value = member.permissions;
             h.principal.permissions = (!permissions.is_null()).then(|| permissions.to_string());
@@ -121,14 +124,17 @@ pub async fn headers_on(
                 channel.parse().map_err(|_| bad("Invalid saved channel"))?,
             );
         }
-        let admitted=sqlx::query!("SELECT t.status,e.preview_owner,e.preview_until>statement_timestamp() AS valid FROM tenants t LEFT JOIN shop_environments e ON e.tenant=$1 WHERE t.id=coalesce(e.live_tenant,$1)", &t).fetch_optional(&mut *connection).await?.ok_or(bad("Shop no longer exists"))?;
+        let admitted =
+            veyndo_core::store::environments::resolve_preview_access(&mut *connection, &t)
+                .await?
+                .ok_or(bad("Shop no longer exists"))?;
         let owner: Option<String> = admitted.preview_owner;
         if !verified_kernel::agent_preview_admissible(
             admitted.status == "active",
             owner.is_some(),
             h.principal.personal_session,
             owner.as_deref() == Some(actor.as_str()),
-            admitted.valid == Some(true),
+            admitted.preview_valid == Some(true),
         ) {
             return Err(Error(
                 StatusCode::FORBIDDEN,

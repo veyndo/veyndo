@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_mandates\n            SET active = false, revision = revision + 1\n            WHERE tenant = $1 AND id = $2\n            RETURNING revision AS \"revision!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "be1cabbce2420b0a75caa24deefc1017979fd931cd04e799d5c15f445d4726fc"
+}

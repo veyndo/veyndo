@@ -38,8 +38,11 @@ impl References for Guards {
         tenant: &'a str,
         codes: &'a [String],
     ) -> PortFuture<'a, bool> {
-        Box::pin(veyndo_b2b::store::references::currency_units(
-            tx, tenant, codes,
-        ))
+        Box::pin(async move {
+            if crate::migrations::procurement_absent(tx).await? {
+                return Ok(false);
+            }
+            crate::b2b::references::currency_units(tx, tenant, codes).await
+        })
     }
 }

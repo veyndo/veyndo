@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO capacity_pools(tenant, resource_key, total_capacity, unit)\n           VALUES($1, $2, $3, $4)\n           ON CONFLICT (tenant, resource_key) DO UPDATE\n           SET total_capacity = EXCLUDED.total_capacity, unit = EXCLUDED.unit, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e6ae0817ab2b46f4aa3190cca70137b3e48df2093efc3fd3b7f1e93224c87312"
+}

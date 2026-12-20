@@ -1,0 +1,29 @@
+{
+  "gate": "G2",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "coreModelNameBranches": 0,
+  "foreignReadsCategoryB": 32,
+  "foreignWrites": 0,
+  "projectLockDigest": "e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc",
+  "modelLockDigests": {
+    "dtc_retail": "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+    "b2b_rfq": "0a340f0118e7fe8e3cf7158bd1c4a5d3b310692d7558d404f2d4bc2dd7ebb9e1",
+    "equipment_fleet": "7a9300d1602b3aab0b138a8309f0a10f93162309d0670626c7da46bd7cb6b0fd",
+    "holdout": "d80ead7c907fb2c40cabb34f489f56cf9f0f59bdbb5b96d49cd9fe87e779159e"
+  },
+  "checks": {
+    "parameter_and_unit_digest_sensitivity": "passed",
+    "double_submodel_and_unknown_wasm_plugin": "passed (A1)",
+    "upgrade_and_restart_preserves_running_agreements": "passed (A2)",
+    "composition_1_dtc_retail": "passed (partial delivery + return reversal)",
+    "composition_2_equipment_fleet": "passed (time-window + escrow + Wasm meter + 80/20 split, zero shop)",
+    "composition_3_b2b_rfq": "passed (mandate threshold + negotiated offer + close-once + adjustment)",
+    "composition_4_holdout_foreign_wasm": "passed (zero kernel/host patches)",
+    "http_dtc_strangler_and_p03": "passed"
+  },
+  "httpDtcSample": {
+    "orderId": "40640aa526864ea787999748a6d0ec7e",
+    "agreementDigest": "64baf20429c65fc3c8b6d2be082a98ff38fa387564499156dd36ef6cbc45dedf",
+    "p03Regression": "passed"
+  }
+}

@@ -1,0 +1,50 @@
+PASS triage completeness: 32 remaining Cat-B reads classified (0 Cat A, 0 Cat C, 0 writes)
+PASS all 11 offline CLI counterexample checks
+PASS live HTTP + PostgreSQL counterexample checks (Unverified, Blocked/409, commit/SHA/PG tampering)
+PASS tampered VEYNDO_RELEASE_LEDGER_PATH causes GET /release/status -> 409 Blocked
+PASS 560 region checks through veyndo-modules
+PASS 560 region checks through veyndo
+PASS atomic install and removal, local calls and streams, schema discovery and source drift
+PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, no fallback on invalid, rehashed, incomplete or incompatible projects
+PASS 22 individual selections, full profile, altered and rehashed lock refusal, source drift
+PASS 560 region checks through veyndo-modules
+PASS 560 region checks through veyndo
+PASS atomic install and removal, local calls and streams, schema discovery and source drift
+PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, no fallback on invalid, rehashed, incomplete or incompatible projects
+PASS [] 13742096 bytes
+PASS ['pricing.quantity'] 14289184 bytes
+PASS ['pricing.allocate'] 14176784 bytes
+PASS ['pricing.allocate', 'pricing.quantity'] 14392896 bytes
+PASS ['geography.validate_region'] 14369376 bytes
+PASS ['geography.validate_region', 'pricing.quantity'] 14656640 bytes
+PASS ['geography.validate_region', 'pricing.allocate'] 14576608 bytes
+PASS ['geography.validate_region', 'pricing.allocate', 'pricing.quantity'] 14776656 bytes
+PASS omitted providers unavailable, full lock refused by reduced builds, empty graph
+PASS native host export, 16 deterministic profile comparisons and four rejected requests
+PASS compiled registry -> typed facts (negative controls rejected), TS/WIT inputs and declared outputs, and OpenAPI
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+   Compiling veyndo-pricing v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/components/pricing)
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.70s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling veyndo-modules v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/modules)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s

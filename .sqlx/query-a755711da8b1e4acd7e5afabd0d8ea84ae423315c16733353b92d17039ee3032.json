@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_allocations\n                SET state = 'committed', agreement_id = $3, expires_at = NULL, revision = revision + 1\n                WHERE tenant = $1 AND id = $2\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a755711da8b1e4acd7e5afabd0d8ea84ae423315c16733353b92d17039ee3032"
+}

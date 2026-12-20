@@ -84,21 +84,6 @@ pub async fn override_count(conn: &mut PgConnection, tenant: &str, channel: &str
     .await?)
 }
 
-/// How many per-channel company master data rows channel `channel` has.
-pub async fn company_override_count(
-    conn: &mut PgConnection,
-    tenant: &str,
-    channel: &str,
-) -> Result<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM company_overrides WHERE tenant=$1 AND channel_id=$2"#,
-        tenant,
-        channel
-    )
-    .fetch_one(conn)
-    .await?)
-}
-
 /// How many hosted frontends serve channel `channel`.
 pub async fn frontend_count(conn: &mut PgConnection, tenant: &str, channel: &str) -> Result<i64> {
     Ok(sqlx::query_scalar!(

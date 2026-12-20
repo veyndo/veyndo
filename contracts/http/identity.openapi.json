@@ -2095,6 +2095,29 @@
         },
         "type": "object"
       },
+      "TeamRolesOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TeamRoleSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -2168,6 +2191,29 @@
           "revision": {
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TeamRoleSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
           }
         },
         "type": "object"
@@ -2249,6 +2295,29 @@
         },
         "type": "object"
       },
+      "TeamRoleDependenciesOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TeamRoleDeleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -2325,6 +2394,29 @@
           }
         },
         "type": "object"
+      },
+      "TeamRoleDeleteOutput": {
+        "properties": {
+          "addresses": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
       }
     },
     "parameters": {
@@ -2382,6 +2474,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRolesOutput"
       }
     },
     {
@@ -2414,6 +2509,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleSaveOutput"
       }
     },
     {
@@ -2446,6 +2544,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleDependenciesOutput"
       }
     },
     {
@@ -2480,6 +2581,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleDeleteOutput"
       }
     }
   ],

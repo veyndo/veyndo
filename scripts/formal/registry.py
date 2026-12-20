@@ -13,6 +13,7 @@ def inputs(root):
            root/'scripts/formal.py',*(root/'scripts/formal').glob('*.py'),root/'.github/workflows/verify.yml',
            *(root/'crates/cognition/prompts').glob('*'),*(root/'crates/cognition/evals').glob('*.json'),root/'scripts/testing/prompt_governance.py']
     files.append(root/'crates/automation/reference/automation-registry.json')
+    files.extend([root/'src/migrations/history.sha256', root/'scripts/components.py', root/'components.json', root/'src/project/catalog.json', root/'scripts/module_contracts.py', root/'crates/modules/src/pricing.sha256'])
     return {str(p.relative_to(root)):p for p in sorted(files)}
 def check(root,manifest):
     check_layout(root,manifest)

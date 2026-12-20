@@ -1,186 +1,240 @@
-<p align="center">
-  <img src="docs/brand/veyndo-readme.svg?v=commerce-thinks-acts" alt="Veyndo Commerce: commerce that thinks and acts." width="100%">
-</p>
-
 <div align="center">
 
-# Veyndo Commerce
+# Veyndo
 
-**The AI-native commerce platform, built in Rust.**<br>
-Shoppers, merchants and their agents work on the same functions.<br>
-One core decides price, stock and order.
+**Business Models as Software — Composable Commerce Kernel, Storefront, Studio & Agentic Runtime**
 
-[![Quick checks](https://github.com/veyndo/veyndo/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/veyndo/veyndo/actions/workflows/verify.yml)
-[![Documentation](https://github.com/veyndo/veyndo/actions/workflows/pages.yml/badge.svg?branch=main)](https://www.veyndo.ai/docs/)
-[![Working prototype](https://img.shields.io/badge/status-working_prototype-189EFF)](docs/status.md)
-[![Sustainable Use License](https://img.shields.io/badge/license-Sustainable_Use-189EFF)](LICENSE)
+[![Masterplan V3](https://img.shields.io/badge/Masterplan_V3-5%2F5_Gates_Local-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
+[![Architecture Pivot](https://img.shields.io/badge/ADR--001-7--Atom_Microkernel-0369a1?style=flat-square)](docs/adr/0001-atomic-economy-microkernel.md)
+[![Current Status](https://img.shields.io/badge/Release_Status-Blocked_(CI_%26_External_Proofs)-b45309?style=flat-square)](docs/status.md)
+[![Rust + React + Postgres 17](https://img.shields.io/badge/Stack-Rust_%C2%B7_React_%C2%B7_PostgreSQL_17-334155?style=flat-square)](docs/architecture.md)
+[![License: VSUL 1.0](https://img.shields.io/badge/License-Veyndo_Sustainable_Use_1.0-475569?style=flat-square)](LICENSE)
 
-[**Create a shop**](https://start.veyndo.ai/start) · [Website](https://www.veyndo.ai/) · [Start here](docs/start-here.md) · [Build your first app](docs/build-your-first-app.md) · [API reference](docs/reference/README.md) · [Handbook](https://www.veyndo.ai/docs/) · [Watch the tour](docs/video-tours.md) · [Deutsch](docs/platform-overview.md)
+[Documentation](docs/README.md) · [Current Status](docs/status.md) · [Masterplan V3](docs/plans/agent-commerce/MASTERPLAN.md) · [V3 Evidence](docs/evidence/architecture-v3/README.md) · [CLI & SDKs](docs/sdks.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
 
 </div>
 
-## Shops were built for clicks. Veyndo is built for intent.
+---
 
-Customers no longer only click through categories. They ask an assistant for a gift
-under 80 euros, and soon their own agent will compare and buy for them. Merchants
-no longer want to fill in forms. They want to say *"lower the price of slow movers,
-but protect my margin"* and see what would happen before it happens.
+**Veyndo** lets developers, merchants, and AI agents **compose, combine, deploy, and swap any business model as versioned software**—whether a full retail storefront, equipment rental, recurring membership, metered usage billing, service booking, B2B contract, multi-vendor marketplace, or a recursive combination of all of them—without rewriting existing data models, identities, or user interfaces.
 
-A chat window next to an old shop system can't do that. The platform itself has to be
-built for agents: every function typed, permissioned and auditable, every change
-testable before it goes live, and every number exact. That is Veyndo.
-
-> **The shop that changes itself and demonstrably breaks nothing.**
-> AI proposes. A private twin of your shop tries it with simulated customers and
-> attackers. You approve. The Rust core decides price, stock and order, with rules
-> that are checked by machine proofs.
-
-<table>
-<tr>
-<td width="50%"><a href="docs/ui-experience.md"><img src="docs/assets/readme/storefront-product.webp" alt="Veyndo storefront: product page of the Hafen Mode demo shop with variants, stock and delivery"></a></td>
-<td width="50%"><a href="docs/admin-workflows.md"><img src="docs/assets/readme/studio-order.webp" alt="Veyndo Studio: order detail with status, next workflow step and authorized payment"></a></td>
-</tr>
-<tr>
-<td align="center"><sub>The storefront: your brand, real variants, live stock and delivery</sub></td>
-<td align="center"><sub>Studio: every order transition is an event your flows and agents can use</sub></td>
-</tr>
-</table>
-
-## Why Veyndo
-
-| | |
-| --- | --- |
-| 🤖 **Agents are first-class** | 212 MCP tools, UCP cart transfer and signed offers. Agents buy, sell and run the shop through the real catalog, checkout and permissions, with budgets, approvals and a stop switch. [Agent purchase](docs/agent-purchase.md) · [Limits](docs/agent-authority-controls.md) |
-| 🧪 **Change without fear** | A private shop twin with fictional customers and scripted attackers tries every change first; releases publish exactly what you reviewed. [Shop twin](docs/shop-twin.md) · [Simulator](docs/customer-scenarios.md) |
-| 🧩 **Apps that are products** | Apps bring their own data, screens, settings, jobs and actions as sandboxed Wasm with declared capabilities. Describe one, edit it visually or code it. [App platform](docs/app-platform.md) · [Build five apps](docs/app-tutorials/README.md) |
-| ⚙️ **Automation you can read** | Flows connect events, conditions and actions; rule drafts are compared against recorded orders before they go live. [Automation](docs/automation.md) |
-| 🦀 **One core, 22 components** | Rust components with typed ports, versioned event contracts and OpenAPI contracts, plus generated TypeScript, Python and Rust SDKs. [Architecture](docs/architecture.md) · [SDKs](docs/sdks.md) |
-| 🔒 **Trust you can check** | Forced row-level security per shop, Lean-checked business rules for stock, order status and rounding, exact decimal money, and an upgrade test for every release. [Security](docs/security.md) · [Proofs](docs/formal-verification.md) |
-
-## A shop that improves itself, safely
-
-Eight capabilities work together so that change becomes routine instead of risk:
-
-| | Capability | What it means for you |
-| --- | --- | --- |
-| 1 | [**Shop twin**](docs/shop-twin.md) | Bring your catalog from Shopware, Shopify, WooCommerce or CSV into a private copy that behaves like your shop, without migrating first. |
-| 2 | [**Test customers that attack**](docs/customer-scenarios.md#attack-test) | Fictional shoppers buy in the twin; scripted attackers try forged totals, stale carts, impossible quantities and replayed orders. |
-| 3 | [**Autopilot with a daily limit**](docs/knowledge-workspace.md#autopilot-levels-and-the-daily-limit) | Per area, an agent either suggests or acts within a budget; every change can be taken back. |
-| 4 | [**Experiments that run themselves**](docs/knowledge-workspace.md#experiments-that-run-themselves) | Suggested from your own payments, started once, read out and decided automatically. |
-| 5 | [**Signed offers for buying agents**](docs/agentic-commerce.md#signed-offers) | A buying agent gets a quote it can verify offline; checkout confirms exactly that cart. |
-| 6 | [**Reorder between shops**](docs/trade-network.md) | At the reorder point your shop fetches a signed offer from your supplier's shop and checks it against your ceiling. |
-| 7 | [**Proof coverage you can read**](docs/proof-coverage.md) | A generated page lists every machine-proved rule, its callers and what is not proved yet. |
-| 8 | [**Sovereign AI**](docs/sovereign-ai.md) | One switch keeps every model request on models you host yourself. |
-
-## Built for agents, from the first line
-
-Every capability is one typed operation with its permission, so a person in Studio,
-a Flow, an app and an agent all call the same thing, and the core checks the same
-rules every time. Connect your own agent or frontend in a few lines:
-
-```js
-import { createClient } from '@veyndo/sdk';
-
-const veyndo = createClient({
-  baseUrl: 'https://app.veyndo.ai',
-  shop: 'your-shop',
-  token: () => process.env.VEYNDO_TOKEN, // a scoped integration key
-});
-await veyndo.initialize();
-const tools = await veyndo.tools();                       // the shop's MCP tools
-const lamps = await veyndo.tool('catalog.search', { query: 'lamp' });
-```
-
-Model output is treated as untrusted input. Agents act with the key's permissions,
-within budgets and approval levels, and every action lands in the audit log.
-[JavaScript SDK](https://github.com/veyndo/sdk) · [MCP workshop](docs/agent-workshop.md) ·
-[Agentic commerce](docs/agentic-commerce.md) · [Agent purchase](docs/agent-purchase.md)
-
-## How it fits together
+A single ACID PostgreSQL transaction can settle a physical shipment (`Deliver`), activate digital entitlements (`GrantAccess`), lock a crew installation window (`ReserveWindow`), issue a hardware rental with return tracking (`LoanAndReturn`), bind the versioned customer agreement, and record verified multi-party settlement splits—with **zero LLM calls on the checkout hot path**.
 
 ```mermaid
 flowchart LR
-  S["Shop · Studio · POS"] --> P["HTTP · MCP · UCP · SDKs"]
-  A["Your agents & buying agents"] --> P
-  P --> C["Rust core: 22 components<br>catalog · pricing · checkout · orders · …"]
-  C --> D[("PostgreSQL<br>state, outbox, queues")]
-  C --> E["Typed events"] --> F["Flows · Wasm apps · Connectors"]
-  C --> K[("Qdrant<br>knowledge search")]
+    K["Neutral Kernel<br/>crates/kernel · crates/host · port-contracts"] --> P["Atomic Primitives<br/>Capacity · Metering · Entitlements · Rentals · Splits"]
+    P --> C["22 Composable Components<br/>Catalog · Inventory · Pricing · Checkout · Orders · Payments · B2B"]
+    C --> M["Versioned Model Compiler<br/>Recursive Sub-Models · Cycle Guard · Frozen Agreements"]
+    M --> CH1["Storefront & Embed<br/>#commerce-flow + Web Components"]
+    M --> CH2["Veyndo Studio<br/>Generated TaskSpec + Brand/WCAG UI"]
+    M --> CH3["Agents, CLI & SDKs<br/>14 EIS v1 Verbs · 260 Native Tools · TS / Python / Rust"]
 ```
 
-Use the complete shop, or bring your own frontend through the SDKs. Every surface
-calls the same operations, so a price an agent sees is the price the checkout charges.
-[Illustrated walkthrough](https://www.veyndo.ai/docs/one-shop-components.html) ·
-[Components](docs/commerce-components.md) · [Runtime](docs/production-architecture.md).
+---
 
-**The 22 components:** core, identity, shop, catalog, inventory, pricing, shipping,
-checkout, customers, orders, payments, marketing, b2b, pos, apps, automation,
-inference, intelligence, studio, protocols, host and connectors. Each owns its tables and
-declares its dependencies; the commerce components build and test on their own.
+## Live End-to-End Product Tour
 
-## Engineering you can verify
+Verified directly against **PostgreSQL 17.11** (row-level tenant isolation, `SELECT ... FOR UPDATE` window locking, idempotent telemetry rating, verified split payouts, and mixed-cart ACID checkout):
 
-| | |
-| --- | --- |
-| **Exact money** | Prices are exact decimals; rounding and totals follow machine-proved rules. [Currencies](docs/currencies.md) |
-| **Checked SQL** | SQL queries are checked at compile time against the migrated schema; each shop is isolated by forced row-level security. [Database scope](docs/authenticated-database-scope.md) |
-| **Machine proofs** | Lean proofs for stock, order status, rounding and totals, tied to the Rust code that uses them. [Formal verification](docs/formal-verification.md) |
-| **Safe releases** | Forward migrations in expand/contract style; every release is tested by upgrading the previous one with real orders while both versions serve. [Migrations](docs/rust-services.md#forward-migrations) |
-| **Stable contracts** | Versioned event schemas and per-component OpenAPI contracts with a compatibility gate; semantic versions per component. [SDKs](docs/sdks.md) |
-| **Measured, not claimed** | Benchmarks with raw data and a status page that separates what is verified from what is not. [Benchmarks](docs/benchmarks.md) · [Testing](docs/testing.md) |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. AI-Native Storefront & Catalog</strong><br />
+      <sub>Natural-language concierge bar, instant category facets, inventory availability badges, and multi-language EN/DE/ES/FR locales.</sub><br /><br />
+      <img src="docs/assets/readme/showcase-storefront-catalog.png" alt="Veyndo Storefront Catalog" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Composable Business Model Hub (<code>#commerce-flow</code>)</strong><br />
+      <sub>Generated deterministically from <code>TaskSpec</code>: switch profiles, reserve atomic time windows, manage entitlements, inspect usage tariffs, and add hybrid bundles to cart.</sub><br /><br />
+      <img src="docs/assets/readme/showcase-storefront-modular-flow.png" alt="Veyndo Storefront Modular Flow" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. Single-Transaction Mixed Checkout</strong><br />
+      <sub>Confirmed order settlement binding physical delivery, capacity slot allocation, recurring entitlement, rental contract, and payment confirmation in one ACID transaction.</sub><br /><br />
+      <img src="docs/assets/readme/showcase-storefront-checkout-confirmed.png" alt="Veyndo Checkout Order Confirmation" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Veyndo Studio — Business Models Console</strong><br />
+      <sub>Inspect compiled <code>TaskSpec</code> workflows, compose linked sub-models, check release gates, discover permitted tools, verify 3 WCAG brand directions, and run live PostgreSQL operations.</sub><br /><br />
+      <img src="docs/assets/readme/showcase-studio-business-models.png" alt="Veyndo Studio Business Models Console" />
+    </td>
+  </tr>
+</table>
 
-## What you can do
+<details>
+<summary><strong>More screenshots: PostgreSQL Explorer &amp; Custom Compiler, Studio Orders &amp; Mobile Responsive Views (390×844)</strong></summary>
 
-- **Run a full shop:** catalog, variants, prices, taxes, shipping, payments, B2B, POS,
-  marketplaces and EDI, in every language and currency you enable.
-  [Setup](docs/start-here.md) · [International](docs/international-commerce.md) · [B2B](docs/b2b-commerce.md) · [POS](docs/pos.md) · [Marketplaces](docs/marketplaces.md)
-- **Work with an agent in Studio:** it builds working views, prepares changes in a
-  private sandbox and applies only what you approve. [Agentic workspace](docs/agentic-workspace.md)
-- **Let shoppers shop by intent:** a gift, a budget or a comparison becomes real product
-  cards, native variants and a normal checkout. [Shopping experiences](docs/ui-experience.md)
-- **Design visually:** shop pages and app placements on one zoomable canvas, with drafts
-  and AI proposals side by side. [Visual design](docs/personal-workspace-and-shop-design.md)
-- **Bring your shop:** import from your current platform into a private preview.
-  [Migration Assistant](docs/agentic-migration.md)
-- **Host it yourself:** one Rust binary, PostgreSQL and Qdrant; `veyndo --provision`
-  sets up roles and database authority. [Deployment](docs/deployment.md)
+| Studio Live PostgreSQL Explorer &amp; JSON Compiler | Studio Orders Detail | Mobile Storefront (`#commerce-flow`) | Mobile Studio (`Geschäftsmodelle`) |
+| --- | --- | --- | --- |
+| ![Studio Live Explorer](docs/assets/readme/showcase-studio-overview-compiler.png) | ![Studio Orders Detail](docs/assets/readme/showcase-studio-orders.png) | <img src="docs/assets/readme/showcase-mobile-storefront-flow.png" width="220" alt="Mobile Storefront Flow" /> | <img src="docs/assets/readme/showcase-mobile-studio.png" width="220" alt="Mobile Studio Business Models" /> |
+
+</details>
+
+---
+
+## Twelve Composable Business Models (`D02`–`D13`)
+
+Every model profile compiles through the **exact same declarative planner** ([`crates/host/src/profile.rs`](crates/host/src/profile.rs) and [`crates/host/profiles/`](crates/host/profiles/))—with zero hardcoded model switches in checkout or host runtime:
+
+| Code | Business Model Profile | Key Capabilities & Primitives | Verified Channels |
+| --- | --- | --- | --- |
+| `D02` | `physical-goods` | Catalog offers, inventory reservation, checkout, settlement, shipping | Agent · Storefront · Admin |
+| `D03` | `digital-access` | Pricing quote, instant entitlement grant, settlement (zero shipping) | Agent · Storefront · Admin |
+| `D04` | `booking-capacity` | Time-window pools (`FOR UPDATE`), slot reservation, checkout | Agent · Storefront · Admin |
+| `D05` | `services` | Service capacity booking, fulfillment obligations, payment settlement | Agent · Storefront · Admin |
+| `D06` | `rental` | Scheduled asset handover (`LoanAndReturn`), deposit, atomic slot release | Agent · Storefront · Admin |
+| `D07` | `subscription` | Periodic lifecycle (`renew` / `suspend` / `revoke`) + entitlement sync | Agent · Storefront · Admin |
+| `D08` | `membership-access` | Recurring membership tiers with quota-bounded member access | Agent · Storefront · Admin |
+| `D09` | `usage-billing` | DB-idempotent usage events (`ON CONFLICT DO NOTHING`) + tariff period rating | Agent · Storefront · Admin |
+| `D10` | `b2b-contract` | Organizations, employee roles, spend budgets, approval workflows | Agent · Storefront · Admin |
+| `D11` | `negotiated-deal` | Custom offer quoting, version-pinned contract binding, settlement | Agent · Storefront · Admin |
+| `D12` | `marketplace` | Multi-provider catalog offers, verified split release gates, reconciliation | Agent · Storefront · Admin |
+| `D13` | `combined-messdienst` | **Recursive bundle**: hardware rental + recurring portal + metered usage + crew window + partner payout splits | Agent · Storefront · Admin |
+
+Read the complete deep dive in [**Modular Business Models (`docs/modular-business-models.md`)**](docs/modular-business-models.md).
+
+---
+
+## Why Teams & Agents Use Veyndo
+
+- **Recursive & Upgrade-Safe Composition:** Compose models out of sub-models with cycle detection, parameter bindings, and versioned snapshots (`business_model_agreements`). Existing customer obligations stay fulfilled on their original terms while new contracts adopt updated rules; premature provider retirement is rejected (`409`).
+- **One Contract (`TaskSpec`), Four Channels:** Modules publish states, permitted transitions, roles, schemas, and EN/DE/ES/FR labels once in `TaskSpec`. Storefront (`#commerce-flow`), embeddable Web Components (`<veyndo-commerce-flow>`), Veyndo Studio (`#merchant`), and agent tool execution stay strictly synchronized on server-side permissions.
+- **Zero-LLM Checkout, Guarded Agents:** The entire purchase, inventory locking, and payout path runs deterministically in Rust + PostgreSQL. AI agents operate via `POST /mcp` (`14` universal EIS v1 verbs + `260` native tools), filtered upfront via `ActionSpace` and `commerce.tools.discover`, bounded by delegation scopes, approval gates, and spend limits.
+- **Multi-Tenant PostgreSQL Isolation by Default:** Every domain table enforces `FORCE ROW LEVEL SECURITY` (`authenticated_scope` / `core_tenant_scope`), forward-only upgrades (`0002+`), conditional subset scope grants (`core/0023`), immutable rated usage periods (`pricing/0022`), fail-closed webhook/Glass signing secrets (`PLATFORM_SECRET_KEY`, `PSP_WEBHOOK_SECRET`), and secret-free tenant handover (`POST /api/merchant/commerce/handover/export` & `handover/import`).
+- **Three Zero-Drift Client SDKs & Rust CLI:** Generated directly from the compiled operation registry and OpenAPI 3.1 contracts (`76` generated files across TypeScript, Python, and Rust, plus `veyndo-cli`).
+
+---
 
 ## Try it
 
-**Hosted:** [create a shop](https://start.veyndo.ai/start) or [a Storyfront Experience](https://experience.veyndo.ai/).
+### 1. Run Veyndo Locally (Rust Server + PostgreSQL + Studio + Storefront)
 
-**Container tour** (Git, Docker Compose and OpenSSL; no Rust or Node build):
-
-```sh
-git clone --depth 1 https://github.com/veyndo/veyndo.git
-cd veyndo && ./scripts/try.sh
+```bash
+# Start local development stack (PostgreSQL + built server + Vite/static frontend)
+./scripts/dev.sh
 ```
 
-Open `http://127.0.0.1:8788/`, place a simulated order, inspect it in Studio and
-publish a reviewed change. [Complete tour](docs/first-tour.md)
+Then open:
+- **Storefront:** `http://127.0.0.1:8787/`
+- **Modular Business Model Hub:** `http://127.0.0.1:8787/#commerce-flow`
+- **Veyndo Studio (Admin & Business Models):** `http://127.0.0.1:8787/#merchant`
 
-**From source:** Rust 1.96+, Node.js 22+, Docker Compose. Run `./scripts/dev.sh` and open
-`http://127.0.0.1:8787/#merchant`. [Quickstart](docs/quickstart.md) · [Source map](docs/source-map.md) · [Testing](docs/testing.md)
+See [`docs/quickstart.md`](docs/quickstart.md) and [`scripts/try.sh`](scripts/try.sh) for environment flags (`SEED_DEMO=true`, PostgreSQL connection strings, and containerized setups).
+
+### 2. Inspect, Plan & Discover Models with the `veyndo` CLI
+
+```bash
+# Authenticate cleanly without exposing secrets in process arguments
+veyndo login --email owner@shop.example --password-stdin < .pwd
+
+# Generate TaskSpec execution plans for any profile & channel
+veyndo model plan combined-messdienst storefront
+veyndo model plan marketplace admin
+
+# Discover only goal-relevant permitted tools without loading all 260 schemas
+veyndo model discover entitlement
+
+# Compile a recursive custom business model bundle & verify server release readiness
+veyndo model compile ./model-bundle.json
+veyndo model release-status
+```
+
+### 3. Embed Modular Business Models Anywhere (Web Components & SDKs)
+
+Every compiled storefront bundle is also shipped as zero-framework custom elements in `frontend/dist/mcp/storefront-parts.js`:
+
+```html
+<script type="module" src="/assets/mcp/storefront-parts.js"></script>
+
+<veyndo-commerce-flow profile-id="combined-messdienst"></veyndo-commerce-flow>
+<veyndo-capacity-slot resource-id="nordmess-montage"></veyndo-capacity-slot>
+<veyndo-entitlement-list holder-id="cust-1"></veyndo-entitlement-list>
+<veyndo-usage-meter subscription-id="sub-1"></veyndo-usage-meter>
+```
+
+Or call the exact same operations from TypeScript (`@veyndo/commerce-client`), Python (`veyndo-commerce-client`), or Rust (`veyndo-sdk`):
+
+```typescript
+import { VeyndoClient, Auth } from "@veyndo/commerce-client";
+
+const client = new VeyndoClient({
+  baseUrl: "http://127.0.0.1:8787",
+  tenant: "nordmess",
+  auth: Auth.personalSession(process.env.VEYNDO_TOKEN!),
+});
+
+const plan = await client.mcp.call("commerce.tasks.plan", {
+  profileId: "combined-messdienst",
+  channel: "storefront",
+});
+const overview = await client.shop.getMerchantCommerceOverview();
+```
+
+See [`sdks/typescript/examples/modular-app.ts`](sdks/typescript/examples/modular-app.ts) for a complete runnable Team-B integration covering goal-based tool discovery, recursive sub-model compilation, and live PostgreSQL state inspection.
+
+---
+
+## Verified Engineering Scope
+
+All architecture gates and real PostgreSQL 17.11 integration runs are versioned and reproducible from the repository:
+
+| Metric / Verification Area | Verified Count / Outcome | Source / Command |
+| --- | --- | --- |
+| **Masterplan V3 Status** | **5 / 5** gates certified locally on `feedd15e`; consolidated tree awaits CI + external proofs (`Blocked` fail-closed) | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
+| **Modular Rust Components** | **22** components (`1,706` Rust source files, `241` PostgreSQL tables, `32` Cat-B foreign reads, `0` foreign writes) | [`python3 scripts/components.py`](docs/module-contracts.md) |
+| **HTTP API & Authorization** | **566** route/method pairs, **422** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
+| **EIS v1 & Native Operations** | **14** universal EIS v1 verbs + **260** typed native operations | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
+| **Generated Client SDKs** | **76** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
+| **PostgreSQL & SQLx Integrity** | **3,099** schema statements, **1,876** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
+| **Frontend Build & Localization** | **1,259** modules, **237** Vitest files (`1,368` tests), `7,280` EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
+| **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` stays `Blocked` on stale `sourceTreeSha` until re-certified) | [`docs/status.md`](docs/status.md) |
+
+---
+
+## Repository Structure
+
+| Path | Responsibility |
+| --- | --- |
+| [`crates/`](crates/) | Neutral kernel (`kernel`), deterministic project/model/TaskSpec planner (`host`), module catalog (`modules`), port traits (`port-contracts`), cognition, automation, geography |
+| [`components/`](components/) | 22 composable domain components (`catalog`, `inventory`, `pricing`, `checkout`, `orders`, `payments`, `b2b`, `customers`, `identity`, `studio`, `apps`, `shipping`, `pos`, `core`, …) with per-component PostgreSQL migrations and Studio UI screens |
+| [`src/`](src/) | Main Rust runtime entry (`main.rs`), HTTP/Storefront/Admin/UCP/MCP routing (`routes.rs`, `modular_commerce.rs`), checkout coordinator (`checkout/`), auth & capability admission |
+| [`extensions/`](extensions/) | Rust connector runtime (`services/connector-runtime/`, `services/connectors/`), bundled provider crates (`apps/email/`, `apps/stripe/`, …), WIT/WASM guest app contracts, generated operation contracts |
+| [`frontend/`](frontend/) | Storefront shell (`src/storefront/`), Veyndo Studio shell (`src/admin/`), Glass host & controlled renderer (`src/shared/glass/`), `TaskSpec` UI & custom element kit (`src/kit/storefront/`), 237 Vitest suites, EN/DE/ES/FR localization gate |
+| [`sdks/`](sdks/) | Generated TypeScript, Python, and Rust SDK packages (`veyndo-sdk`) + production CLI (`veyndo-cli`) |
+| [`proof/`](proof/) | Lean formal verification proofs covering core commerce invariants |
+| [`docs/`](docs/) | Handbook, modular business models guide, API/GraphQL/CLI/SDK references, plans, and dated technical evidence |
+
+---
+
+## Documentation Map
+
+- **Start & Modular Commerce:** [Handbook Index](docs/README.md) · [Modular Business Models Guide](docs/modular-business-models.md) · [Quickstart](docs/quickstart.md)
+- **Architecture & Contracts:** [Architecture](docs/architecture.md) · [Production Architecture](docs/production-architecture.md) · [Source Map](docs/source-map.md) · [Module Contracts](docs/module-contracts.md) · [Rust Services & Migrations](docs/rust-services.md)
+- **Agents, UI & Extensions:** [Agentic Commerce](docs/agentic-commerce.md) · [Agentic Component UI](docs/agentic-component-ui.md) · [App Platform](docs/app-platform.md) · [Design System](docs/design-system.md)
+- **Verification & Evidence:** [Current Status](docs/status.md) · [V3 Evidence Index](docs/evidence/architecture-v3/README.md) · [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
+
+---
+
+## Status & Boundaries
 
 <!-- roadmap:start -->
 **Roadmap:** 13 of 13 stages work today. [See what comes next](docs/roadmap.md).
 <!-- roadmap:end -->
 
-## Status and boundaries
+- **Included in this repository:** The Rust modular commerce kernel & host (`crates/`), 22 composable domain components, PostgreSQL 17 schemas & migrations, Storefront, Embeddable Web Components, Veyndo Studio, standalone connector & email/payment provider binaries, MCP server, REST `/v1`, GraphQL, generated TS/Py/Rust SDKs, `veyndo` CLI, and full verification harnesses.
+- **Separate / External:** Optional third-party app implementations (such as Private Payments or external Storyfront builds) live in separate repositories and integrate strictly over Veyndo's public HTTP/MCP/app gateway contracts.
 
-Veyndo is a working prototype running on its own hosted platform, not yet established
-production infrastructure. Live payment providers, each OAuth provider, disaster
-recovery and capacity need separate evidence; Lean proofs cover named pure rules, not
-the whole system. [The current status](docs/status.md) records what is verified.
-
-[Contribute](CONTRIBUTING.md) · [First contributions](docs/early-contributors.md) ·
-[Discussions](https://github.com/veyndo/veyndo/discussions) · [Report an issue](https://github.com/veyndo/veyndo/issues/new/choose) · [Changelog](CHANGELOG.md)
+---
 
 ## License
 
-Source-available under the **[Veyndo Sustainable Use License 1.0](LICENSE)**.
-Run and customize your own stores, brands and apps. Competing shop platforms,
-white-labeling and managed commerce/SaaS for independent merchants require a
-separate written commercial license. This is not an OSI-approved open-source
-license. Earlier MIT versions retain their rights; third-party terms remain intact.
-[License examples](docs/licensing.md) · [Third-party notices](THIRD_PARTY.md).
+Copyright 2026 Stefan Hamann. Licensed under the **Veyndo Sustainable Use License 1.0** — see [LICENSE](LICENSE).
+The repository includes two sibling packages under `extensions/` with their own Apache-2.0 / MIT-or-Apache-2.0 notices where declared.
+Commerce kernel binaries, standard provider connectors, PostgreSQL schemas, and documentation follow VSUL 1.0 unless noted otherwise.
+Release history lives in [CHANGELOG.md](CHANGELOG.md), operational status in [docs/status.md](docs/status.md),
+implementation plans under [docs/plans/agent-commerce/](docs/plans/agent-commerce/README.md),
+and ADR/evidence records under [docs/adr/](docs/adr/0001-atomic-economy-microkernel.md) and [docs/evidence/](docs/evidence/architecture-v2/README.md).
+No third-party provider credentials, sandbox keys, or live secrets are included in this distribution.
+Commercial operators must review [LICENSE](LICENSE) and [docs/current-release.md](docs/current-release.md) before deployment.

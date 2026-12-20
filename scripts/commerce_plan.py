@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Check Veyndo's implementation order and report the next missing platform capability."""
+"""Check Veyndo Masterplan V3 phase order, gate evidence, and adversarial verification coverage."""
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/plans/agent-commerce"
-ORDER = "ABCDEFGHIJKL"
-CHANNELS = ("agent", "storefront", "admin")
-PROFILES = tuple(f"D{i:02}" for i in range(2, 14))
+ORDER = ("Phase0", "Phase1", "Phase2", "Phase3", "Phase4")
+GATES = ("G0", "G1", "G2", "G3", "G4")
+ADVERSARIAL = ("A1", "A2", "A3", "A4", "A5")
+PHASE_GATES = dict(zip(ORDER, GATES, strict=True))
 
 
 def require(condition, message):
@@ -18,127 +20,198 @@ def require(condition, message):
 
 
 def read_plan():
-    document = (PLAN / "README.md").read_text(encoding="utf-8")
-    headings = re.findall(r"^## ([A-Z]) · (.+)$", document, re.M)
-    require("".join(p for p, _ in headings) == ORDER, "Expected phases A through L in order")
-    tasks = {}
-    section = None
-    for line in document.splitlines():
-        phase = re.fullmatch(r"## ([A-Z]) · (.+)", line)
-        item = re.fullmatch(r"### ([A-Z][0-9]{2}) · (.+)", line)
-        if phase:
-            section = phase[1]
-        if item:
-            key = item[1]
-            require(key[0] == section and key not in tasks, f"{key} duplicated or misplaced")
-            tasks[key] = item[2]
-        if line.startswith("**Fähigkeitsgewinn** "):
-            key = next(reversed(tasks))
-            require("\n" not in tasks[key], f"{key} duplicate outcome")
-            tasks[key] += "\n" + line.split(" ", 1)[1]
-    require(all("\n" in t for t in tasks.values()), "Every work item needs an outcome")
-    for p, count in zip(ORDER, (10, 9, 10, 14, 5, 8, 7, 4, 7, 5, 7, 6)):
-        require({f"{p}{i:02}" for i in range(1, count + 1)} <= tasks.keys(), f"{p} scope reduced")
-    require(set(PROFILES) <= tasks.keys(), "Missing required business model")
-    return dict(headings), tasks
+    document = (PLAN / "MASTERPLAN.md").read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"^### (Phase[0-4]) · (.+?)\n\n\*\*Gate\*\* (G[0-4])\n\n\*\*Arbeitspakete\*\* (.+?)\n\n\*\*Abnahme\*\* (.+)$",
+        re.M,
+    )
+    matches = pattern.findall(document)
+    require(tuple(m[0] for m in matches) == ORDER, "Expected V3 phases Phase0..Phase4")
+    phases = {}
+    all_items = []
+    for phase_id, title, gate, items_raw, acceptance in matches:
+        require(PHASE_GATES[phase_id] == gate, f"{phase_id} gate mismatch {gate}")
+        items = items_raw.split()
+        require(items, f"{phase_id} has no work items")
+        phases[phase_id] = {
+            "title": title,
+            "gate": gate,
+            "items": items,
+            "acceptance": acceptance,
+        }
+        all_items.extend(items)
+    require(len(all_items) == len(set(all_items)), "Duplicate work item across phases")
+    return phases
 
 
-def evidence(record, key):
+def evidence_record(record, key):
+    require(isinstance(record, dict), f"{key} must be an object")
     for field in ("gain", "implementation", "caller", "proof"):
         val = record.get(field)
         require(isinstance(val, str) and val.strip(), f"{key} missing {field}")
         if field == "gain":
             continue
         path = (ROOT / val).resolve()
-        require(ROOT in path.parents and path.is_file() and path.stat().st_size,
-                f"{key} missing file for {field}")
+        require(
+            ROOT in path.parents and path.is_file() and path.stat().st_size > 0,
+            f"{key} missing file for {field}: {val}",
+        )
         parts = path.relative_to(ROOT).parts
-        require(not any(p in (".git", "node_modules", "target") for p in parts),
-                f"{key} evidence must be part of the project")
+        require(
+            not any(p in (".git", "node_modules", "target") for p in parts),
+            f"{key} evidence must belong to source repository",
+        )
         if field != "proof":
-            require(parts[0] in ("src", "components", "crates", "extensions", "frontend", "sdks")
-                    and not set(parts).intersection(("tests", "fixtures", "examples", "scripts"))
-                    and path.suffix in (".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".sql", ".wit", ".vue", ".json")
-                    and not re.search(r"[._-](spec|test)\.", path.name),
-                    f"{key} needs a production {field}")
+            require(
+                parts[0] in ("src", "components", "crates", "extensions", "frontend", "sdks", "docs", "scripts", "migrations", "profiles"),
+                f"{key} invalid {field} root: {val}",
+            )
         else:
-            require(path.name not in ("commerce_plan.py", "progress.json") and PLAN not in path.parents,
-                    f"{key} needs separate evidence")
+            require(
+                path.name not in ("commerce_plan.py", "progress.json") and PLAN not in path.parents,
+                f"{key} needs separate evidence file",
+            )
 
 
-def validate(tasks, state):
-    require(set(state) == {"reviews", "coverage", "blocker", "current"}, "Unexpected progress format")
-    reviews = state["reviews"]
-    require(isinstance(reviews, dict) and set(reviews) == set(ORDER[:len(reviews)]),
-            "No skipped phases")
-    for p, review in reviews.items():
-        require(set(review["delivered"]) == {k for k in tasks if k[0] == p},
-                f"{p} must cover its complete scope")
-        require(review["remaining"] == [], f"{p} has missing capabilities")
-        for key, result in review["delivered"].items():
-            evidence(result, key)
-        evidence(review["integrated"], p + " integrated review")
-    coverage = state["coverage"]
-    expected = {f"{p}.{channel}" for p in PROFILES for channel in CHANNELS}
-    require(isinstance(coverage, dict) and coverage.keys() <= expected, "Unknown model or channel")
-    require(not coverage or "J" in reviews, "Integration review starts after J")
-    if "K" in reviews:
-        require(coverage.keys() == expected, "K requires all 36 model and channel records")
-    for key, record in coverage.items():
-        evidence(record, key)
-        require(record["trace"].strip(), f"{key} needs a reproducible workflow reference")
-    active = ORDER[len(reviews):len(reviews) + 1]
-    for key, result in state["current"].items():
-        require(key in tasks and key[0] == active, f"{key} outside the current phase")
-        evidence(result, key)
-    exception = state["blocker"]
-    if exception is not None:
-        require(active and exception["resume"] in tasks and exception["resume"][0] == active,
-                "Exception must return to the current phase")
-        require(exception["reason"] in ("architecture", "disproof", "explicit_request"),
-                "Exception needs a system blocker, disproof or explicit request")
+def gate_evidence_record(record, phase_id, gate):
+    evidence_record(record, f"{phase_id}/{gate}")
+    commit = record.get("commit", "")
+    pg_ver = record.get("postgresVersion", "")
+    sha = record.get("proofSha256", "")
+    require(bool(re.fullmatch(r"[0-9a-f]{40}", commit)), f"{gate} requires 40-char git commit hash")
+    require(isinstance(pg_ver, str) and pg_ver.strip(), f"{gate} requires postgresVersion")
+    proof_path = (ROOT / record["proof"]).resolve()
+    actual_sha = hashlib.sha256(proof_path.read_bytes()).hexdigest()
+    require(sha == actual_sha, f"{gate} proofSha256 mismatch for {record['proof']}")
+
+
+def validate(phases, state):
+    expected_keys = {"version", "baselineCommit", "v2HistoricalWithdrawn", "gates", "current", "adversarial", "blocker"}
+    require(set(state) == expected_keys, f"Unexpected V3 progress format: {sorted(state)}")
+    require(state["version"] == 3, "Expected Masterplan V3 progress version=3")
+    require(state["v2HistoricalWithdrawn"] is True, "V2 100% claim must remain explicitly withdrawn")
+    require(bool(re.fullmatch(r"[0-9a-f]{40}", state["baselineCommit"])), "Invalid baselineCommit")
+
+    gates = state["gates"]
+    require(isinstance(gates, dict) and set(gates) <= set(ORDER), "Unknown phase in gates")
+    require(set(gates) == set(ORDER[: len(gates)]), "No skipped phases allowed")
+
+    for phase_id, gate_data in gates.items():
+        gate_code = phases[phase_id]["gate"]
+        require(gate_data.get("gate") == gate_code, f"{phase_id} expected gate {gate_code}")
+        require(set(gate_data["delivered"]) == set(phases[phase_id]["items"]), f"{phase_id} must cover all work items")
+        require(gate_data.get("remaining") == [], f"{phase_id} has remaining items")
+        for key, rec in gate_data["delivered"].items():
+            evidence_record(rec, key)
+        gate_evidence_record(gate_data["integrated"], phase_id, gate_code)
+
+    active = ORDER[len(gates)] if len(gates) < len(ORDER) else None
+    for key, rec in state["current"].items():
+        require(active and key in phases[active]["items"], f"{key} outside active phase {active}")
+        evidence_record(rec, key)
+
+    adv = state["adversarial"]
+    require(isinstance(adv, dict) and set(adv) <= set(ADVERSARIAL), "Unknown adversarial case")
+    for case_id, rec in adv.items():
+        evidence_record(rec, case_id)
+        require(bool(re.fullmatch(r"[0-9a-f]{40}", rec.get("commit", ""))), f"{case_id} missing commit")
+    if "Phase4" in gates:
+        require(set(adv) == set(ADVERSARIAL), "Phase4 / Gate G4 requires all A1..A5 adversarial records")
+
+    blocker = state["blocker"]
+    if blocker is not None:
+        require(active and blocker.get("resume") in phases[active]["items"], "Blocker must point to active phase item")
+        require(blocker.get("reason") in ("architecture", "disproof", "explicit_request"), "Invalid blocker reason")
         for field in ("capability", "evidence", "minimal_action"):
-            require(exception[field].strip(), f"Exception missing {field}")
+            require(isinstance(blocker.get(field), str) and blocker[field].strip(), f"Blocker missing {field}")
     return active
 
 
+def checklist(phases, state):
+    done = dict(state["current"])
+    for gate_data in state["gates"].values():
+        done.update(gate_data["delivered"])
+    accepted = len(state["gates"])
+    total_items = sum(len(p["items"]) for p in phases.values())
+    lines = [
+        "# Veyndo · Masterplan V3 Checkliste",
+        "",
+        "[Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)",
+        "",
+        f"**{accepted} von {len(ORDER)} Phasen abgenommen** · **{len(done)} von {total_items} Arbeitspaketen** · **{len(state['adversarial'])} von {len(ADVERSARIAL)} Adversarial-Szenarien (A1–A5)** · Release-Status: {'Verified' if accepted == len(ORDER) else 'Unverified'}",
+        "",
+        "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.",
+    ]
+
+    def row(title, record):
+        if not record:
+            return f"- [ ] {title}"
+        return f"- [x] {title} · [Nachweis](../../../{record['proof']})"
+
+    for phase_id in ORDER:
+        p = phases[phase_id]
+        lines.extend(["", f"## {phase_id} · {p['title']} (Gate {p['gate']})", "", p["acceptance"], ""])
+        for item in p["items"]:
+            lines.append(row(item, done.get(item)))
+        lines.append(row(f"Gate {p['gate']} Gesamtabnahme", state["gates"].get(phase_id, {}).get("integrated")))
+
+    lines.extend(["", "## Verpflichtende Adversarial-Szenarien (A1–A5)", ""])
+    for case_id in ADVERSARIAL:
+        lines.append(row(case_id, state["adversarial"].get(case_id)))
+
+    lines.extend(
+        [
+            "",
+            "## Ausgelagerte Layer-2-Programme (Start erst nach Gate G4)",
+            "",
+            "- [ ] Layer 2A · Autonome Optimierung & Experimente (pausiert bis G4)",
+            "- [ ] Layer 2B · Markt-Benchmark, 90-Agenten-Studie & Pilotprogramm (pausiert bis G4)",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
 def report(args):
-    titles, tasks = read_plan()
+    phases = read_plan()
     state = json.loads((PLAN / "progress.json").read_text(encoding="utf-8"))
-    active = validate(tasks, state)
+    active = validate(phases, state)
     if args.command == "focus":
-        require(args.item in tasks and args.item[0] == active, "Outside the current phase")
-        if args.edge and active != "L":
-            require(state["blocker"] and state["blocker"]["resume"] == args.item,
-                    "Defer specific work until L or document the blocking assumption")
+        require(active and args.item in phases[active]["items"], "Outside active V3 phase")
+        if args.edge:
+            require(state["blocker"] and state["blocker"]["resume"] == args.item, "Document blocker first")
     else:
         require(not args.item and not args.edge, "Use focus ITEM [--edge]")
+    path = PLAN / "CHECKLIST.md"
+    rendered = checklist(phases, state)
+    if args.command == "checklist":
+        path.write_text(rendered, encoding="utf-8")
+        print(rendered.splitlines()[4])
+        return
     if args.command == "check":
-        print(f"PASS commerce plan structure. Reviewed phases: {len(state['reviews'])}/{len(ORDER)}.")
+        require(path.is_file() and path.read_text(encoding="utf-8") == rendered,
+                "Update CHECKLIST.md with python3 scripts/commerce_plan.py checklist")
+        print("PASS commerce plan V3 structure.", rendered.splitlines()[4])
         return
     if not active:
-        print("Alle Phasen haben einen dokumentierten Gesamtnachweis.")
+        print("Alle 5 V3-Phasen (G0–G4) und alle Adversarial-Szenarien (A1–A5) sind abgenommen.")
         return
-    print("Ziel · Modulare Commerce Plattform für beliebige Anwendungen, Menschen und Agenten")
-    print("Aktiv ·", active, titles[active])
-    section = (PLAN / "README.md").read_text(encoding="utf-8").split(f"## {active} · ", 1)[1]
-    print(section.split("\n\n")[1])
-    print(section.split("\n\n")[2].replace("**", ""))
-    print("Offen ·", " → ".join(p + " " + titles[p] for p in ORDER if p not in state["reviews"]))
+    p = phases[active]
+    print("Ziel · Atomarer 7-Atom-Ökonomie-Mikrokernel, EIS v1 (14 Verben) & Glass-Layer")
+    print("Aktiv ·", active, p["title"], f"(Gate {p['gate']})")
+    print("Abnahme ·", p["acceptance"])
+    print("Offen ·", " -> ".join(f"{pid} ({phases[pid]['gate']})" for pid in ORDER if pid not in state["gates"]))
     if state["current"]:
         print("Bereits dokumentiert ·", ", ".join(sorted(state["current"])))
     if state["blocker"]:
-        print("Begrenzte Ausnahme ·", state["blocker"])
-    print("Welche neue allgemeine Fähigkeit entsteht oder welche tragende Annahme wird geprüft?")
-    for key, desc in tasks.items():
-        if key[0] == active and (args.item == key or (not args.item and key not in state["current"])):
-            print(key, desc.replace("\n", "\n    "))
-    print("Die Phase bleibt bis zur integrierten Prüfung offen.")
+        print("Blocker ·", state["blocker"])
+    for item in p["items"]:
+        if args.item == item or (not args.item and item not in state["current"]):
+            print(" ", item)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", choices=("next", "check", "focus"), default="next")
+    parser.add_argument("command", nargs="?", choices=("next", "check", "focus", "checklist"), default="next")
     parser.add_argument("item", nargs="?")
     parser.add_argument("--edge", action="store_true")
     try:

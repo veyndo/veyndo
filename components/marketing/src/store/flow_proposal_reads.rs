@@ -1,5 +1,5 @@
-//! Flow job state that flow-template proposals check: whether the job still holds its lease and how many proposals a job made today.
-use sqlx::PgExecutor;
+//! Flow job state that flow-template proposals check: whether the job still holds its lease and sibling job IDs of the same flow.
+use sqlx::{PgConnection, PgExecutor};
 use veyndo_core::Result;
 
 /// Whether the flow job is still running under an unexpired lease, row-locked; None when the job is gone.
@@ -8,8 +8,13 @@ pub async fn lease_held(e: impl PgExecutor<'_>, tenant: &str, job: &str) -> Resu
         tenant, job).fetch_optional(e).await?)
 }
 
-/// Proposals the job's flow created today (UTC).
-pub async fn flow_proposals_today(e: impl PgExecutor<'_>, tenant: &str, job: &str) -> Result<i64> {
-    Ok(sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM tasks task JOIN flow_jobs source ON source.tenant=task.tenant AND source.id=task.run_request->>'sourceJobId' WHERE task.tenant=$1 AND source.flow=(SELECT flow FROM flow_jobs WHERE tenant=$1 AND id=$2) AND task.created_at>=date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
-        tenant, job).fetch_one(e).await?)
+/// Job IDs belonging to the same tenant and flow as `job`.
+pub async fn flow_job_ids(conn: &mut PgConnection, tenant: &str, job: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM flow_jobs WHERE tenant=$1 AND flow=(SELECT flow FROM flow_jobs WHERE tenant=$1 AND id=$2)",
+        tenant,
+        job
+    )
+    .fetch_all(conn)
+    .await?)
 }

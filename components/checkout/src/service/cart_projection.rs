@@ -61,7 +61,9 @@ pub async fn project(
         return Ok(result);
     }
     let mut ps = ports.products(&c.tenant, &chain, &c.data.items).await?;
-    veyndo_b2b::service::quote_contract::prices(&mut *a.db.begin().await?, c, &mut ps).await?;
+    if let Some(port) = crate::ports::procurement::for_cart(c, None)? {
+        port.prices(&mut *a.db.begin().await?, c, &mut ps).await?;
+    }
     let (config, revision) = settings(a, &c.tenant, &c.data.sales_channel).await?;
     let code = config.currencies.selected(&c.data.currency)?.code.clone();
     let (config, paypal_environment) = ports
@@ -79,19 +81,26 @@ pub async fn project(
     preview.data.checkout = Some(selected.clone());
     let taxes = tax_settings_for_cart(&mut *a.db.begin().await?, &preview, &ps, &config).await?;
     let ps = tax_products(&ps, &selected, &taxes)?;
-    let q = veyndo_marketing::store::promotions::promote(
-        &mut *a.db.begin().await?,
+    let base = enrich(
+        quote(&preview, &ps, &config)?,
         &preview,
-        enrich(
-            quote(&preview, &ps, &config)?,
-            &preview,
-            &ps,
-            &config,
-            revision,
-        )?,
-        veyndo_marketing::store::promotions::Pricing::Preview,
-    )
-    .await?;
+        &ps,
+        &config,
+        revision,
+    )?;
+    let q = match ports.promotions() {
+        Some(provider) => {
+            provider
+                .quote(
+                    &mut *a.db.begin().await?,
+                    &preview,
+                    base,
+                    crate::ports::Pricing::Preview,
+                )
+                .await?
+        }
+        None => crate::ports::without_promotions(&preview.data.coupons, base)?,
+    };
     let mut result = enrich(q, &preview, &ps, &config, revision)?;
     result = ports
         .adjust(c, &preview, &ps, result, &config, revision)
@@ -242,7 +251,9 @@ async fn finish(
     .minor()
     .to_string();
     merge(field(&mut result, "price")?, MinorTotal { total_minor })?;
-    veyndo_b2b::store::purchase::preview(a, c, &mut result).await?;
+    if let Some(port) = crate::ports::procurement::for_cart(c, None)? {
+        port.preview(a, c, &mut result).await?;
+    }
     // Restore accepted inputs even before the product is added. Fees and rule
     // snapshots remain native pricing data, not editable form state.
     let mut saved = c.data.app_configurations.values().collect::<Vec<_>>();

@@ -24,12 +24,15 @@ pub async fn enqueue(a: &State, t: &str, document: Option<&str>, model: &str) ->
 /// Leases one ready tenant's batch of jobs for the current generation.
 pub async fn claim(a: &State, model: &str, model_revision: i64) -> Result<Vec<Job>> {
     let mut tx = a.db.begin().await?;
+    let (scopes, owners) = veyndo_core::store::tenants::active_scope_owners(&mut *tx).await?;
     let jobs = sqlx::query_file_as!(
         Job,
         "src/store/embedding_job_claim.sql",
         uid(),
         model,
-        model_revision
+        model_revision,
+        &scopes,
+        &owners
     )
     .fetch_all(&mut *tx)
     .await?;
@@ -71,30 +74,28 @@ pub async fn publish(
 ) -> Result<()> {
     for ((job, text), vector) in sources.into_iter().zip(vectors) {
         let mut tx = a.db.begin().await?;
+        let generation_owner = veyndo_core::store::environments::live_parent(&mut *tx, tenant)
+            .await?
+            .unwrap_or_else(|| tenant.to_owned());
         // Lock the generation before publishing a result from the external provider.
         // A newer worker can advance it while inference is running.
         let generation_current = sqlx::query_scalar!(
-                    r#"SELECT EXISTS(SELECT 1 FROM embedding_generations
-                     WHERE tenant=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=$1),$1)
+            r#"SELECT EXISTS(SELECT 1 FROM embedding_generations
+                     WHERE tenant=$1
                        AND model=$2 AND model_revision=$3 FOR SHARE) AS "current!""#,
-                    tenant,
-                    model,
-                    model_revision
-                )
-                .fetch_one(&mut *tx)
-                .await?;
+            generation_owner,
+            model,
+            model_revision
+        )
+        .fetch_one(&mut *tx)
+        .await?;
         if !generation_current {
             break;
         }
         // Match source mutation lock order (source first, queue second).
         if job.kind == "product" {
-            sqlx::query_scalar!(
-                "SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR SHARE",
-                tenant,
-                job.object_id
-            )
-            .fetch_optional(&mut *tx)
-            .await?;
+            veyndo_catalog::store::products::share_lock_product(&mut *tx, tenant, &job.object_id)
+                .await?;
         } else {
             sqlx::query_scalar!("SELECT position FROM knowledge_chunks WHERE tenant=$1 AND document_id||':'||position=$2 FOR SHARE",
                 tenant, job.object_id).fetch_optional(&mut *tx).await?;

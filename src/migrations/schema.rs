@@ -1,7 +1,7 @@
 //! The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the
-//! forward migrations. The order is by file number, and within one number by the global component
-//! order (core first, then `components.json` `uses`), so every forward migration of a release comes
-//! after every earlier one. `scripts/components.py` checks that this list names every component
+//! forward migrations. Released files retain their order and checksums in `history.sha256`.
+//! New slots sort by number and then global component order (core first, then dependencies).
+//! `scripts/components.py` checks that this list names every component
 //! migration file in that order; the runner refuses a pending migration that sorts before an applied one.
 pub(super) const MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -227,5 +227,37 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
     (
         "core/0015-operations-telemetry",
         include_str!("../../components/core/migrations/0015-operations-telemetry.sql"),
+    ),
+    (
+        "pricing/0016-usage-metering",
+        include_str!("../../components/pricing/migrations/0016-usage-metering.sql"),
+    ),
+    (
+        "inventory/0017-capacity-allocations",
+        include_str!("../../components/inventory/migrations/0017-capacity-allocations.sql"),
+    ),
+    (
+        "orders/0018-agreements-entitlements-rentals",
+        include_str!("../../components/orders/migrations/0018-agreements-entitlements-rentals.sql"),
+    ),
+    (
+        "payments/0019-settlement-splits",
+        include_str!("../../components/payments/migrations/0019-settlement-splits.sql"),
+    ),
+    (
+        "core/0020-kernel-atoms",
+        include_str!("../../components/core/migrations/0020-kernel-atoms.sql"),
+    ),
+    (
+        "studio/0021-glass-artifacts",
+        include_str!("../../components/studio/migrations/0021-glass-artifacts.sql"),
+    ),
+    (
+        "pricing/0022-immutable-ratings",
+        include_str!("../../components/pricing/migrations/0022-immutable-ratings.sql"),
+    ),
+    (
+        "core/0023-conditional-scope-grants",
+        include_str!("../../components/core/migrations/0023-conditional-scope-grants.sql"),
     ),
 ];

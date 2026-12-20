@@ -31,16 +31,11 @@ struct IdentityRow {
     default_tenant: String,
     scopes: Option<Value>,
     app_id: Option<String>,
+    package_digest: Option<String>,
     app_permissions: Option<Value>,
     agent_key: Option<String>,
     key_expiry: Option<i64>,
     tenant: Option<String>,
-    parent: Option<String>,
-    preview_owner: Option<String>,
-    preview_valid: Option<bool>,
-    status: Option<String>,
-    channel_data: Option<Value>,
-    channel_revision: Option<i64>,
     memberships: Value,
 }
 pub async fn resolve_identity(a: &State, token: &str, selected: Option<&str>) -> Result<Identity> {
@@ -52,46 +47,84 @@ pub async fn resolve_identity_channel(
     selected: Option<&str>,
     channel: Option<&str>,
 ) -> Result<Identity> {
-    let r = veyndo_runtime::tenant_scope::scoped(
-        veyndo_runtime::tenant_scope::Scope::System,
-        sqlx::query_file_as!(
+    veyndo_runtime::tenant_scope::scoped(veyndo_runtime::tenant_scope::Scope::System, async {
+        let mut tx = a.db.begin_read_snapshot().await?;
+        let r = sqlx::query_file_as!(
             IdentityRow,
             "src/store/identity.sql",
             hash(token),
-            selected,
-            channel
+            selected
         )
-        .fetch_optional(&a.db),
-    )
-    .await?
-    .ok_or(Error(
-        StatusCode::UNAUTHORIZED,
-        "Session or integration key expired or invalid".into(),
-    ))?;
-    let scopes = r.scopes;
-    Ok(Identity {
-        user: r.user_id,
-        app: r.app_id,
-        app_permissions: r.app_permissions,
-        agent_key: r.agent_key,
-        key_expiry: r.key_expiry,
-        default: r.default_tenant,
-        tenant: r.tenant,
-        parent: r.parent,
-        preview_owner: r.preview_owner,
-        preview_valid: r.preview_valid,
-        status: r.status,
-        channel: r.channel_data.map(|data| ChannelSnapshot {
-            data,
-            revision: r.channel_revision.unwrap_or_default(),
-        }),
-        scopes: scopes
-            .map(serde_json::from_value)
-            .transpose()
-            .map_err(|_| bad("Invalid integration scopes"))?,
-        members: serde_json::from_value(r.memberships)
-            .map_err(|_| bad("Invalid membership grants"))?,
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Error(
+            StatusCode::UNAUTHORIZED,
+            "Session or integration key expired or invalid".into(),
+        ))?;
+        if let Some(app_id) = r.app_id.as_deref() {
+            let matched = match r.package_digest.as_deref() {
+                Some(digest) => {
+                    crate::ports::identity_scope()?
+                        .package_matches_digest(&mut *tx, &r.default_tenant, app_id, digest)
+                        .await?
+                }
+                None => false,
+            };
+            if !matched {
+                return Err(Error(
+                    StatusCode::UNAUTHORIZED,
+                    "Session or integration key expired or invalid".into(),
+                ));
+            }
+        }
+        let (parent, preview_owner, preview_valid, status, channel_snapshot) =
+            if let Some(t) = r.tenant.as_deref() {
+                let scope =
+                    veyndo_core::store::environments::resolve_preview_access(&mut *tx, t).await?;
+                let ch_snap = match channel {
+                    Some(ch) => {
+                        crate::ports::identity_scope()?
+                            .sales_channel(&mut *tx, t, ch)
+                            .await?
+                    }
+                    None => None,
+                };
+                match scope {
+                    Some(s) => (
+                        s.parent,
+                        s.preview_owner,
+                        s.preview_valid,
+                        Some(s.status),
+                        ch_snap,
+                    ),
+                    None => (None, None, None, None, ch_snap),
+                }
+            } else {
+                (None, None, None, None, None)
+            };
+        let scopes = r.scopes;
+        Ok(Identity {
+            user: r.user_id,
+            app: r.app_id,
+            app_permissions: r.app_permissions,
+            agent_key: r.agent_key,
+            key_expiry: r.key_expiry,
+            default: r.default_tenant,
+            tenant: r.tenant,
+            parent,
+            preview_owner,
+            preview_valid,
+            status,
+            channel: channel_snapshot,
+            scopes: scopes
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|_| bad("Invalid integration scopes"))?,
+            members: serde_json::from_value(r.memberships)
+                .map_err(|_| bad("Invalid membership grants"))?,
+        })
     })
+    .await
 }
 pub async fn resolve_credential(
     a: &State,

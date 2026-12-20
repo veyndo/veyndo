@@ -36,6 +36,8 @@ import StorefrontHeader from "./StorefrontHeader";
 import StorefrontHome from "./StorefrontHome";
 import PublishedSite from "../../../../extensions/apps/site-builder/storefront/PublishedSite";
 import ShopSite from "../../../../extensions/apps/site-builder/storefront/ShopSite";
+import ModularStorefrontPage from "./ModularStorefrontPage";
+import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
 import "../styles/storefront-polish.css";
 import "../styles/experience-polish.css";
@@ -44,6 +46,7 @@ import { ShopBrandProvider } from "../../shared/content/shop-brand";
 import { useEffect, useRef } from "react";
 import { observeReveal, playPageEnter } from "../../kit/tokens";
 export default function Storefront(props: { onMerchant: () => void }) {
+  const { locale } = useLocale();
   const c = useStorefrontController(props);
   const returnedAttempt = paymentReturnAttempt(location.hash);
   const {
@@ -154,6 +157,16 @@ export default function Storefront(props: { onMerchant: () => void }) {
                     </main>
                   ) : appPath.startsWith("#app/") ? (
                     <StorefrontAppPage path={appPath} />
+                  ) : appPath === "#commerce-flow" ||
+                    appPath.startsWith("#commerce-flow/") ? (
+                    <ModularStorefrontPage
+                      initialProfile={
+                        appPath.startsWith("#commerce-flow/")
+                          ? appPath.slice("#commerce-flow/".length)
+                          : "combined-messdienst"
+                      }
+                      locale={locale}
+                    />
                   ) : appPath === "#withdrawal" ||
                     appPath === "#privacy-rights" ? (
                     <ConsumerRequestForm

@@ -1,10 +1,10 @@
 //! Explicit non-PII domain read views for separately scoped app callbacks; never elevate an identity.
 use crate::domain::order_patches::CreatedAt;
+use crate::ports::accounts;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{merge, view};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
-use veyndo_customers::store::purchase_customers::redacted;
 fn projection(value: &Value, keys: &[&str]) -> Value {
     json!(
         keys.iter()
@@ -38,7 +38,8 @@ pub async fn redacted_read(a: &State, h: &RequestContext, kind: &str, id: &str) 
         }
         "customer" => {
             veyndo_identity::permit(h, "customers.read")?;
-            let row = redacted(&a.db, &tenant, id)
+            let row = accounts()?
+                .redacted(a, &tenant, id)
                 .await?
                 .ok_or(Error(StatusCode::NOT_FOUND, "Customer not found".into()))?;
             Ok(

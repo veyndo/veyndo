@@ -50,6 +50,7 @@ const relative = (f) =>
     .replaceAll("\\", "/");
 const errors = [];
 const edges = new Map();
+const moduleImports = [];
 const owners = [
   "admin",
   "storefront",
@@ -217,6 +218,19 @@ for (const file of files) {
     // A component's UI builds only on the UI of components it depends on (5.1).
     const fromComponent = componentOf(file),
       toComponent = componentOf(target);
+    if (fromComponent !== toComponent && (fromComponent || toComponent)) {
+      moduleImports.push({
+        from:
+          fromComponent ??
+          (file.startsWith(appRoot + path.sep) ? "apps" : "host"),
+        to:
+          toComponent ??
+          (target.startsWith(appRoot + path.sep) ? "apps" : "host"),
+        source: path.relative(path.dirname(root), file).replaceAll("\\", "/"),
+        target: path.relative(path.dirname(root), target).replaceAll("\\", "/"),
+        runtime,
+      });
+    }
     if (
       fromComponent &&
       toComponent &&
@@ -406,6 +420,9 @@ if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
 }
-console.log(
-  `PASS ${files.length} frontend modules: ownership, resolved imports, runtime DAG, responsibility comments and folder contracts`,
-);
+if (process.env.VEYNDO_MODULE_IMPORTS === "stdout") {
+  console.log(JSON.stringify(moduleImports));
+} else
+  console.log(
+    `PASS ${files.length} frontend modules: ownership, resolved imports, runtime DAG, responsibility comments and folder contracts`,
+  );

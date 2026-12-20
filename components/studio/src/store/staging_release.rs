@@ -12,7 +12,15 @@ pub struct Environment {
 
 /// The live shop's private (non-preview) environments, newest first.
 pub async fn environments(a: &State, t: &str) -> Result<Vec<Environment>> {
-    Ok(sqlx::query_as!(Environment, r#"SELECT tenant,name,created_at::text AS "created_at!" FROM shop_environments WHERE live_tenant=$1 AND preview_owner IS NULL ORDER BY created_at DESC"#, t).fetch_all(&a.db).await?)
+    Ok(veyndo_core::store::environments::private_environments(&a.db, t)
+        .await?
+        .into_iter()
+        .map(|e| Environment {
+            tenant: e.tenant,
+            name: e.name,
+            created_at: e.created_at,
+        })
+        .collect())
 }
 
 /// One published release.
@@ -117,13 +125,7 @@ pub async fn flow(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Value> {
 
 /// The environment's baseline, locked; fails when the environment does not belong to the live shop.
 pub async fn baseline(tx: &mut Tx<'_>, id: &str, live: &str) -> Result<Value> {
-    Ok(sqlx::query_scalar!(
-        "SELECT baseline FROM shop_environments WHERE tenant=$1 AND live_tenant=$2 FOR UPDATE",
-        id,
-        live
-    )
-    .fetch_one(&mut **tx)
-    .await?)
+    veyndo_core::store::environments::baseline_locked(tx, id, live).await
 }
 
 /// Records a published release.

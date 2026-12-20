@@ -113,12 +113,7 @@ pub async fn run(
         &mut data,
         json!({ "permissions": {"traffic":allowed(h,"knowledge.read"),"products":allowed(h,"catalog.read")} }),
     )?;
-    let live: Option<String> = sqlx::query_scalar!(
-        "SELECT live_tenant FROM shop_environments WHERE tenant=$1",
-        t
-    )
-    .fetch_optional(&a.db)
-    .await?;
+    let live = veyndo_core::store::environments::parent(a, t).await?;
     merge(&mut data, json!({ "sandbox": live.is_some() }))?;
     Ok(data)
 }
@@ -155,14 +150,24 @@ async fn traffic(
             policies.push(json!({"channel":channel,"days":policy.retention_days,"version":version(&settings.legal)}));
         }
     }
-    // Only bundled SQL fragments are composed. The underlying native consent filter stays a single source.
+    // Only bundled SQL fragments are composed. The underlying consent filter resolves consented carts through shop's consent store.
+    let policies_json = json!(policies);
+    let consented_carts: Vec<Value> = veyndo_shop::store::consent_log::analytics_carts_for_policies(
+        &mut **tx,
+        t,
+        &policies_json,
+    )
+    .await?
+    .into_iter()
+    .map(|(channel, cart_id)| json!({"channel": channel, "cart_id": cart_id}))
+    .collect();
     let eligible = x.eligible;
     let sql = format!(
-        "{}, policies AS (SELECT * FROM jsonb_to_recordset($10::jsonb) AS p(channel text,days int,version text)), events AS ({eligible}) {}",
+        "{}, policies AS (SELECT * FROM jsonb_to_recordset($10::jsonb) AS p(channel text,days int,version text)), consented_carts AS (SELECT * FROM jsonb_to_recordset($11::jsonb) AS c(channel text,cart_id text)), events AS ({eligible}) {}",
         include_str!("reports/source.sql"),
         include_str!("reports/traffic.sql")
     );
-    // dynamic SQL: bundled fragments around the behaviour owner's consent filter, rewritten per channel policy.
+    // dynamic SQL: bundled fragments around the behaviour owner's filter, joined with shop's consented carts.
     let value: Value = sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str()))
         .bind(t)
         .bind(if q.compare { &p.previous } else { &p.from })
@@ -173,7 +178,8 @@ async fn traffic(
         .bind(currency)
         .bind(&q.channel)
         .bind(&q.channel_type)
-        .bind(json!(policies))
+        .bind(policies_json)
+        .bind(json!(consented_carts))
         .fetch_one(&mut **tx)
         .await?;
     Ok(value)

@@ -165,6 +165,7 @@ impl SessionInput {
                 .map(|l| Item {
                     id: l.id.clone(),
                     quantity: l.quantity.unwrap_or(1),
+                    offer: None,
                 })
                 .collect();
             validate_items(&items)?;

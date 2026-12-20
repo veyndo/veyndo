@@ -1,0 +1,137 @@
+PASS 22 components own 1706 Rust sources and 241 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 32 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+
+running 1 test
+test algebra::tests::double_submodel_namespaces_and_unit_mismatch_and_unbound_export_guards ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test composition::tests::cyclic_models_fail_with_explicit_path ... ok
+test composition::tests::unit_conflict_and_unbound_export_fail_at_compile_time ... ok
+test composition::tests::parameter_values_change_compiled_representation_and_digest ... ok
+test composition::tests::recursive_models_isolate_multiple_instances_and_are_order_invariant ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test profile::tests::invalid_profile_is_rejected_before_resolution ... ok
+test templates::tests::embedded_template_catalog_covers_empty_full_and_all_six_core_profiles ... ok
+test surface_channels::tests::storefront_embed_and_admin_bundles_derive_deterministically_for_every_core_profile ... ok
+test tasks::tests::all_six_core_profiles_compile_deterministically_across_agent_storefront_and_admin ... ok
+test profile::tests::physical_goods_rental_and_foreign_app_profiles_compile_through_same_planner ... ok
+test autonomous::tests::all_six_derived_profiles_compile_without_host_changes_and_handover_strips_secrets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS RBAC denies unauthenticated access to modular commerce admin endpoints
+PASS N05/N06 recursive model compilation, cycle rejection, PostgreSQL version pinning and retirement gates
+PASS B03 PostgreSQL FOR UPDATE prevents concurrent window overbooking (6 threads -> exact 2 admitted)
+PASS C01/C03 PostgreSQL entitlement quota, tenant-scoped read and subscription cycle directives
+PASS C02 rental handover, damage cap, clean return and atomic capacity release in PostgreSQL
+PASS C04/C05 concurrent metered usage idempotency and exact Messdienst tariff rating in PostgreSQL
+PASS C08/C09 PostgreSQL multi-provider split, verified payout gate, double-release block and cent-exact refund
+PASS C10 cross-model PostgreSQL reconciliation closes cleanly when obligations and money settle
+PASS Live HTTP endpoints for profiles, TaskSpec channels, tool discovery, design plan and release status
+PASS Mixed-model /store-api/checkout/order persists entitlement + rental + capacity allocation + agreement in one ACID transaction
+PASS Native MCP tools/list & tools/call execute modular commerce operations against PostgreSQL
+ALL 11 P0.3 REAL POSTGRESQL & HTTP CHECKS PASSED
+PASS zero_model_names_in_core: 0 branches in crates/kernel and crates/host
+PASS zero_unauthorized_foreign_accesses: 32 documented Cat-B reads, 0 Cat A, 0 Cat C, 0 writes
+PASS compile_time_unit_tests: algebra + composition + declarative profile suites
+PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+
+running 7 tests
+test parameter_and_unit_digest_sensitivity ... ok
+PROJECT_LOCK_DIGEST dtc_retail=e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc
+MODEL_LOCK_DIGEST dtc_retail=09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15
+MODEL_LOCK_DIGEST b2b_rfq=0a340f0118e7fe8e3cf7158bd1c4a5d3b310692d7558d404f2d4bc2dd7ebb9e1
+MODEL_LOCK_DIGEST equipment_fleet=7a9300d1602b3aab0b138a8309f0a10f93162309d0670626c7da46bd7cb6b0fd
+MODEL_LOCK_DIGEST holdout=d80ead7c907fb2c40cabb34f489f56cf9f0f59bdbb5b96d49cd9fe87e779159e
+test b2b_rfq_approval_close_once_e2e ... ok
+test double_submodel_and_unknown_wasm_plugin ... ok
+test dtc_retail_blueprint_e2e_partial_and_return ... ok
+test holdout_model_and_foreign_wasm_zero_patch_e2e ... ok
+test upgrade_and_restart_preserves_running_agreements ... ok
+test external_equipment_fleet_e2e_zero_shop ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+PASS pg_model_algebra: digest sensitivity, A1 double-submodel+Wasm, A2 upgrade+restart, 4 orthogonal compositions
+PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+PASS http_dtc_strangler: order 40640aa526864ea787999748a6d0ec7e bound dtc-retail@1.0.0 digest 64baf20429c6 + P03 passed
+ pg_terminate_backend 
+----------------------
+(0 rows)
+
+ pg_terminate_backend 
+----------------------
+(0 rows)
+
+{
+  "gate": "G2",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "coreModelNameBranches": 0,
+  "foreignReadsCategoryB": 32,
+  "foreignWrites": 0,
+  "projectLockDigest": "e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc",
+  "modelLockDigests": {
+    "dtc_retail": "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+    "b2b_rfq": "0a340f0118e7fe8e3cf7158bd1c4a5d3b310692d7558d404f2d4bc2dd7ebb9e1",
+    "equipment_fleet": "7a9300d1602b3aab0b138a8309f0a10f93162309d0670626c7da46bd7cb6b0fd",
+    "holdout": "d80ead7c907fb2c40cabb34f489f56cf9f0f59bdbb5b96d49cd9fe87e779159e"
+  },
+  "checks": {
+    "parameter_and_unit_digest_sensitivity": "passed",
+    "double_submodel_and_unknown_wasm_plugin": "passed (A1)",
+    "upgrade_and_restart_preserves_running_agreements": "passed (A2)",
+    "composition_1_dtc_retail": "passed (partial delivery + return reversal)",
+    "composition_2_equipment_fleet": "passed (time-window + escrow + Wasm meter + 80/20 split, zero shop)",
+    "composition_3_b2b_rfq": "passed (mandate threshold + negotiated offer + close-once + adjustment)",
+    "composition_4_holdout_foreign_wasm": "passed (zero kernel/host patches)",
+    "http_dtc_strangler_and_p03": "passed"
+  },
+  "httpDtcSample": {
+    "orderId": "40640aa526864ea787999748a6d0ec7e",
+    "agreementDigest": "64baf20429c65fc3c8b6d2be082a98ff38fa387564499156dd36ef6cbc45dedf",
+    "p03Regression": "passed"
+  }
+}
+   Compiling veyndo-kernel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running unittests src/lib.rs (target/debug/deps/veyndo_kernel-4a6e1e0199af4fe9)
+     Running tests/ledger_proptest.rs (target/debug/deps/ledger_proptest-f678b8daa0a8ddfb)
+     Running tests/pg_invariants.rs (target/debug/deps/pg_invariants-557e28f30ce165cd)
+     Running tests/pg_model_algebra.rs (target/debug/deps/pg_model_algebra-27962cbdd1e1a965)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/deps/veyndo_host-ee98e784039fa1d2)
+     Running unittests src/main.rs (target/debug/deps/veyndo_host-4200da3676b4dd5a)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/veyndo_host-ee98e784039fa1d2)
+     Running unittests src/main.rs (target/debug/deps/veyndo_host-4200da3676b4dd5a)

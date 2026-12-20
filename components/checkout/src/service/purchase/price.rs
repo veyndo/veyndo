@@ -3,23 +3,24 @@ use super::{Locked, Priced};
 use crate::domain::cart_quote::quote;
 use crate::domain::quote_view::{digital, quote_view};
 use crate::domain::tax_lines::tax_products;
+use crate::ports::procurement;
+use crate::ports::validate_condition;
 use crate::ports::{LockedQuote, Purchase};
+use crate::ports::{Pricing, without_promotions};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::admin_order::admit_products;
 use crate::store::legal_snapshot::snapshot as legal_snapshot;
 use crate::store::product_snapshot::snapshot as product_snapshot;
 use crate::store::selected_customer::check as check_customer;
 use crate::store::tax_conditions::tax_settings_for_cart;
-use veyndo_b2b::service::quote_contract::prices as contract_prices;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict};
-use veyndo_marketing::service::conditions::validate_condition;
-use veyndo_marketing::store::promotions::{Pricing, promote};
+use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion::amount;
 use veyndo_pricing::verified_kernel;
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::store::settings::scoped_locked;
 use veyndo_shop::types::cart::{StoredCart, selection};
 
@@ -54,9 +55,12 @@ async fn priced_products(
     Ok((rows.into_iter().map(|r| r.product).collect(), clocks))
 }
 
-/// Every line still has the stock it asks for, by the stock each product holds.
-pub(super) fn check_stock(c: &StoredCart, stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
-    for i in &c.data.items {
+/// Every line that requires stock reservation still has the stock it asks for, by the stock each product holds.
+pub(super) fn check_stock(items: &[Item], stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
+    for i in items {
+        if !i.requires_stock_reservation() {
+            continue;
+        }
         let held = stock(&i.id).ok_or(bad("Unknown product"))?;
         if !u64::try_from(held)
             .is_ok_and(|stock| verified_kernel::stock_admissible(stock, u64::from(i.quantity)))
@@ -68,16 +72,17 @@ pub(super) fn check_stock(c: &StoredCart, stock: impl Fn(&str) -> Option<i64>) -
 }
 
 /// Prices the locked cart; nothing it reads can change before the order commits.
-pub(super) async fn run<P: Purchase>(
-    port: &P,
+pub(super) async fn run<'a, P: Purchase>(
+    port: &'a P,
     h: &RequestContext,
     locked: &mut Locked<P::Prepared>,
-) -> Result<Priced> {
+) -> Result<Priced<'a>> {
     let c = &locked.cart;
     let tx = &mut locked.tx;
     let (rows, clocks) = priced_products(tx, h, c).await?;
     // Fail fast without waiting for a lock: a sold-out SKU rejects here; `commit` decides on locked stock.
-    check_stock(c, |id| {
+    let items = c.data.items.clone();
+    check_stock(&items, |id| {
         rows.iter().find(|p| p.id == id).map(|p| i64::from(p.stock))
     })?;
     let mut ps = product_snapshot(
@@ -89,7 +94,9 @@ pub(super) async fn run<P: Purchase>(
     )
     .await?;
     admit_products(tx, c).await?;
-    contract_prices(tx, c, &mut ps).await?;
+    if let Some(port) = procurement::for_cart(c, Some(h))? {
+        port.prices(tx, c, &mut ps).await?;
+    }
     // Configuration cannot change between this price calculation and order commit.
     let (config, settings_revision) =
         scoped_locked(tx, &c.tenant, &c.data.sales_channel, &validate_condition).await?;
@@ -102,7 +109,23 @@ pub(super) async fn run<P: Purchase>(
     {
         return Err(conflict("Checkout currency changed; review again"));
     }
-    let config = port.methods_locked(tx, c, &code, config).await?;
+    let payments = port.payments();
+    let config = match payments {
+        Some(provider) => provider.methods_locked(tx, c, &code, config).await?,
+        None => {
+            if h.agent_purchase.is_some()
+                || c.data
+                    .checkout
+                    .as_ref()
+                    .is_some_and(|s| s.payment_funding.is_some())
+            {
+                return Err(conflict("Checkout requires a payment provider"));
+            }
+            let mut local = config;
+            crate::ports::payments::without_provider(&mut local.payments);
+            local
+        }
+    };
     if h.pos.is_some() {
         port.register_locked(tx, h, c).await?;
     }
@@ -128,19 +151,18 @@ pub(super) async fn run<P: Purchase>(
     }
     let taxes = tax_settings_for_cart(tx, c, &ps, &config).await?;
     let priced = tax_products(&ps, &selected, &taxes)?;
-    let promoted = promote(
-        tx,
+    let base = enrich(
+        quote(c, &priced, &config)?,
         c,
-        enrich(
-            quote(c, &priced, &config)?,
-            c,
-            &priced,
-            &config,
-            settings_revision,
-        )?,
-        Pricing::Purchase,
-    )
-    .await?;
+        &priced,
+        &config,
+        settings_revision,
+    )?;
+    let promotions = port.promotions();
+    let promoted = match promotions {
+        Some(provider) => provider.quote(tx, c, base, Pricing::Purchase).await?,
+        None => without_promotions(&c.data.coupons, base)?,
+    };
     let q = enrich(promoted, c, &priced, &config, settings_revision)?;
     let lockedq = LockedQuote {
         cart: c,
@@ -164,6 +186,11 @@ pub(super) async fn run<P: Purchase>(
     )?;
     let minor = money.minor();
     Ok(Priced {
+        payments,
+        promotions,
+        stock: port.stock(),
+        downloads: port.downloads(),
+        items,
         q,
         config,
         money,
@@ -172,4 +199,53 @@ pub(super) async fn run<P: Purchase>(
         legal_snapshot,
         clocks,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_stock;
+    use veyndo_pricing::cart::Item;
+    use veyndo_pricing::offer::{ChargeKind, CommitmentKind, OfferLineRef, SubjectRef, TermWindow};
+
+    #[test]
+    fn check_stock_skips_non_stock_offer_lines_and_enforces_physical_lines() {
+        let rental = Item {
+            id: "bike-09".into(),
+            quantity: 1,
+            offer: Some(OfferLineRef {
+                line_id: "rental".into(),
+                offer_id: "fleet-rental".into(),
+                offer_version: 1,
+                subject: SubjectRef::external(
+                    "mobility-co",
+                    "external:fleet-app",
+                    "vehicle",
+                    "bike-09",
+                    "3",
+                )
+                .unwrap(),
+                commitment: CommitmentKind::LoanAndReturn,
+                charge: ChargeKind::Once,
+                term: Some(TermWindow {
+                    start_epoch_secs: 1_766_000_000,
+                    end_epoch_secs: 1_766_172_800,
+                }),
+            }),
+        };
+        let physical = Item {
+            id: "sensor-01".into(),
+            quantity: 2,
+            offer: None,
+        };
+        // Non-stock rental succeeds even with no stock entry at all.
+        assert!(check_stock(&[rental.clone()], |_| None).is_ok());
+        // Mixed cart enforces stock strictly on the physical line.
+        assert!(
+            check_stock(&[rental.clone(), physical.clone()], |id| {
+                (id == "sensor-01").then_some(2)
+            })
+            .is_ok()
+        );
+        assert!(check_stock(&[rental, physical], |id| (id == "sensor-01").then_some(1)).is_err());
+    }
 }

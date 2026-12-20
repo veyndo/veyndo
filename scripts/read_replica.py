@@ -83,7 +83,37 @@ def listing(tenant):
 
 
 def standby_commits():
-    return int(on_standby("SELECT xact_commit FROM pg_stat_database WHERE datname='commerce'"))
+    # Do not let the probe itself increase the counter for the application database.
+    return int(on_standby("SELECT xact_commit FROM pg_stat_database WHERE datname='commerce'", database='postgres'))
+
+
+def wait_for_routing(operator, what, timeout=60, target=None):
+    # PostgreSQL may publish a backend's cumulative statistics between batches. Keep one
+    # baseline per phase and also require fresh, successful routing for every listing.
+    baseline = standby_commits()
+    observed = {}
+
+    def snapshot():
+        return call('/api/platform/metrics', headers=operator)['database']['replica']
+
+    def routed():
+        previous = snapshot()['replicaReads']
+        for _ in range(5):
+            items = listing('atelier')
+            state = snapshot()
+            observed.update(admitting=state['admitting'], lagMs=state['lagMs'],
+                            reads=state['replicaReads'], targetFound=target is None or target in items)
+            if not (state['inRecovery'] and state['admitting'] and observed['targetFound']
+                    and state['replicaReads'] > previous):
+                return False
+            previous = state['replicaReads']
+        observed['commits'] = standby_commits() - baseline
+        return observed['commits'] >= 5
+
+    try:
+        wait(routed, what, timeout)
+    except AssertionError as error:
+        raise AssertionError(f'{error}. Last routing sample {observed}') from error
 
 
 try:
@@ -127,6 +157,8 @@ try:
     port = int(subprocess.run([sys.executable, '-c', 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'], capture_output=True, text=True).stdout)
     base = f'http://127.0.0.1:{port}'
     env.update(DATABASE_URL=primary_url, DATABASE_RUNTIME_URL=runtime_url, DB_RLS_REQUIRED='true',
+               # Five identical listings must each reach SQL. Cache hits have no pool choice.
+               PUBLIC_RESPONSE_CACHE='false',
                DATABASE_READ_URL=read_url, DB_READ_MAX_LAG_MS='3000', DB_READ_POOL_MAX='3',
                PROCESS_ROLE='all', BOOTSTRAP_MODE='serve', BASE_URL=base, BIND_ADDR=f'127.0.0.1:{port}',
                PUBLIC_DEFAULT_TENANT='atelier', TENANT_AI_DAILY_QUOTA='1000')
@@ -134,14 +166,14 @@ try:
     server = serve(env, base, log)
     merchant = {'x-tenant': 'atelier', 'Authorization': 'Bearer ' + env['MERCHANT_TOKEN']}
 
+    email = f'operator-{run_id}@example.test'
+    account = call('/api/auth/register', {'name': 'Replica operator', 'email': email, 'password': 'Replica-' + run_id + '!x9',
+                                          'workspaceId': 'rr-' + run_id, 'workspaceName': 'Replica'})
+    on_primary(f"INSERT INTO platform_operators(user_id) SELECT id FROM merchant_users WHERE email='{email}';")
+    operator = {'Authorization': 'Bearer ' + account['token']}
+
     # 1. Marked public catalog reads are served by the standby once the lag monitor admits it.
-    def routed():
-        before = standby_commits()
-        for _ in range(5):
-            listing('atelier')
-        # psql's own probe transaction adds one commit.
-        return standby_commits() - before >= 5
-    wait(routed, 'replica-routed catalog reads')
+    wait_for_routing(operator, 'replica-routed catalog reads')
     print('PASS public catalog listings are served by the streaming replica under the signed tenant scope')
 
     # 2. Tenant isolation on the replica: each shop sees only its own products there.
@@ -204,21 +236,17 @@ try:
         restored.pop(k, None)
     restored['catalog']['active'] = True
     call('/api/merchant/products/' + target, restored, merchant, 'PUT')
-    wait(lambda: target in listing('atelier') and routed(), 'replica admitted again after catch-up', 30)
+    wait_for_routing(operator, 'replica admitted again after catch-up', 30, target)
     print('PASS after replay resumes the replica catches up and is admitted again')
 
     # 5. Operator metrics: lag, admission, routed and fallback counters, pool usage.
-    email = f'operator-{run_id}@example.test'
-    account = call('/api/auth/register', {'name': 'Replica operator', 'email': email, 'password': 'Replica-' + run_id + '!x9',
-                                          'workspaceId': 'rr-' + run_id, 'workspaceName': 'Replica'})
-    on_primary(f"INSERT INTO platform_operators(user_id) SELECT id FROM merchant_users WHERE email='{email}';")
-    metrics = call('/api/platform/metrics', headers={'Authorization': 'Bearer ' + account['token']})
+    metrics = call('/api/platform/metrics', headers=operator)
     replica = metrics['database']['replica']
     assert replica['configured'] and replica['inRecovery'] and replica['admitting'], replica
     assert replica['replicaReads'] > 0 and replica['fallbacks']['lag'] > 0 and replica['pool']['max'] == 3, replica
     assert metrics['database']['primary']['max'] > 0
     text = urllib.request.urlopen(urllib.request.Request(base + '/api/platform/metrics?format=prometheus',
-                                                         headers={'Authorization': 'Bearer ' + account['token']}), timeout=30).read().decode()
+                                                         headers=operator), timeout=30).read().decode()
     assert 'veyndo_db_replica_lag_milliseconds' in text and 'veyndo_db_marked_reads_total{pool="primary",reason="lag"}' in text
     print('PASS operator metrics expose replica lag, admission, routed and fallback reads and pool usage')
 

@@ -1,5 +1,6 @@
 //! Configuration validation and required availability invariants.
 use crate::domain::customer_groups::validate_groups;
+use crate::domain::geography;
 use crate::domain::tax_rules;
 use crate::types::legal;
 use crate::types::settings::Settings;
@@ -7,7 +8,6 @@ use serde_json::Value;
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::localized::{valid_locale_key, validate_texts};
 use veyndo_core::{Result, bad};
-use veyndo_shipping::domain::geography;
 
 /// Checks a rule condition attached to settings; the rule engine provides it.
 pub type Conditions<'a> = &'a dyn Fn(&Value) -> Result<()>;

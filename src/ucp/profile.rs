@@ -71,6 +71,8 @@ pub(crate) async fn ucp_profile(State(a): State<App>, h: RequestContext) -> Resu
     url.set_fragment(None);
     // Retain tenant query in discovery; callers also send x-tenant and channel headers.
     let mut meta = discovery_meta(url.as_str());
+    meta.capabilities
+        .retain(|id, _| capabilities::ucp_surface(id).is_some_and(|s| s.installed(&h)));
     meta.payment_handlers = Some(super::ap2::handlers(&a, &h).await?);
     // The shop's signing key verifies AP2 merchant authorizations and signed offers alike.
     let keys = veyndo_intelligence::service::fact_signing::public_jwk()
@@ -108,7 +110,7 @@ pub(super) async fn select(h: &RequestContext, cart_only: bool) -> Result<Select
         ));
     }
     if let Some(v) = inline {
-        return if v == VERSION {
+        return if v == VERSION && crate::project::module_available(h, "b2b") {
             Ok(Selection {
                 b2b: true,
                 consent: consent.is_some(),
@@ -154,7 +156,9 @@ pub(super) async fn select(h: &RequestContext, cart_only: bool) -> Result<Select
     }
     let profile: Value =
         serde_json::from_slice(&bytes).map_err(|_| bad("UCP platform profile is not JSON"))?;
-    intersect(&profile, cart_only)
+    let mut selected = intersect(&profile, cart_only)?;
+    selected.b2b &= crate::project::module_available(h, "b2b");
+    Ok(selected)
 }
 fn profile_url(value: &str) -> Result<reqwest::Url> {
     let raw = value

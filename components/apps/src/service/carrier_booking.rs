@@ -1,4 +1,5 @@
 //! Provider-neutral package admission freezes allocation before a paid carrier effect; approved apps reconcile only their own intent.
+use crate::ports::BookingStep;
 use crate::store::package_fence::lock_package_write;
 use crate::types::events::BookingChanged;
 use serde::Deserialize;
@@ -13,7 +14,6 @@ use veyndo_orders::domain::order_workflow::guard;
 use veyndo_orders::store::carrier_documents::allocation_digest;
 use veyndo_orders::store::machine::machine;
 use veyndo_orders::store::order_mutation;
-use veyndo_shipping::domain::booking;
 
 /// The package a carrier app books: the order, the shipment, the request key and the allocation it saw.
 #[derive(Deserialize, Default)]
@@ -105,10 +105,14 @@ pub async fn booking_intent(
         .and_then(Value::as_array_mut)
         .and_then(|ds| ds.get_mut(index))
         .ok_or(bad("Shipment unavailable"))?;
-    let event = match booking::transition(parcel, operation == "delivery_reserve", closed, &intent)?
-    {
-        booking::Step::Settled(answer) => return Ok(answer),
-        booking::Step::Changed(event) => event,
+    let event = match crate::ports::booking()?.transition(
+        parcel,
+        operation == "delivery_reserve",
+        closed,
+        &intent,
+    )? {
+        BookingStep::Settled(answer) => return Ok(answer),
+        BookingStep::Changed(event) => event,
     };
     let stored: StoredRevision = view(&order);
     veyndo_core::document::merge(

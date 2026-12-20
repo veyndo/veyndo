@@ -24,6 +24,8 @@ pub(crate) async fn bootstrap() -> App {
     veyndo_catalog::service::media_objects::validate();
     // An invalid GRAPHQL_* value stops startup here, before the fleet connection lease is taken.
     crate::graphql::runtime::settings();
+    // Refuse a stale build before opening a pool, starting a worker or serving a request.
+    crate::project::compiled();
     crate::ports::install();
     let mode = env::var("BOOTSTRAP_MODE").unwrap_or("auto".into());
     assert!(
@@ -101,8 +103,13 @@ pub(crate) async fn bootstrap() -> App {
     };
     veyndo_shop::service::read_cache::register_conditions(marketing::validate_condition);
     crate::ports::register(&a);
+    let seed_full_demo = crate::project::process_includes("catalog")
+        && crate::project::process_includes("shop")
+        && crate::project::process_includes("pricing")
+        && crate::project::process_includes("marketing")
+        && crate::project::process_includes("intelligence");
     if let Some(setup) = setup {
-        if env::var("SEED_DEMO").as_deref() != Ok("false") {
+        if seed_full_demo && env::var("SEED_DEMO").as_deref() != Ok("false") {
             migrations::seed_demo(&a, &setup).await;
             demo_catalog::seed_builtin(&a)
                 .await
@@ -110,9 +117,14 @@ pub(crate) async fn bootstrap() -> App {
         }
         setup.close().await;
     }
-    let seeded = crate::store::migrations::demo_seeded(&a.db)
-        .await
-        .expect("completed setup");
+    crate::project::prepare(&a).await;
+    let seeded = if seed_full_demo {
+        crate::store::migrations::demo_seeded(&a.db)
+            .await
+            .expect("completed setup")
+    } else {
+        true
+    };
     assert!(
         seeded || env::var("SEED_DEMO").as_deref() == Ok("false"),
         "Setup is incomplete: run BOOTSTRAP_MODE=migrate"
@@ -163,13 +175,17 @@ pub(crate) async fn run() {
     let app_enabled = workers::app_enabled(&role);
     let a = bootstrap().await;
     let app_workers = workers::start(&a, &role, app_enabled);
-    currencies::worker(&a);
+    if crate::project::process_includes("pricing") {
+        currencies::worker(&a);
+    }
     performance::start_invalidations();
-    if matches!(role.as_str(), "all" | "memory-worker") {
+    if matches!(role.as_str(), "all" | "memory-worker")
+        && crate::project::process_includes("intelligence")
+    {
         knowledge::vectors::start(a.db.clone());
     }
     if role.ends_with("-worker") {
-        shutdown().await;
+        veyndo_host::process::shutdown().await;
         veyndo_core::store::capacity::start_draining();
         if let Some(worker) = app_workers {
             worker.drain().await;
@@ -182,48 +198,20 @@ pub(crate) async fn run() {
         .await
         .expect("HTTP replica registration");
     let app = router(a.clone());
-    let addr = env::var("BIND_ADDR").unwrap_or("127.0.0.1:8787".into());
-    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    println!("veyndo listening on http://{addr}");
     let stop_app = app_workers.as_ref().map(workers::AppWorkers::stop_handle);
     let (drain_delay, drain_timeout) = veyndo_core::store::capacity::shutdown_timing();
-    let (stopped_tx, stopped_rx) = tokio::sync::oneshot::channel::<()>();
-    let server = axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(async move {
-        let terminated = shutdown().await;
-        // Readiness turns 503 first; the replica keeps serving while the load balancer
-        // deregisters it, then stops accepting and lets in-flight requests finish.
-        veyndo_core::store::capacity::start_draining();
-        let delay = if terminated {
-            drain_delay
-        } else {
-            std::time::Duration::ZERO
-        };
-        println!("shutdown_draining delay_ms={}", delay.as_millis());
-        tokio::time::sleep(delay).await;
-        if let Some(stop) = stop_app {
-            stop.send_replace(true);
-        }
-        let _ = stopped_tx.send(());
-    });
-    let serving = tokio::spawn(async move { server.await });
-    let mut serving = std::pin::pin!(serving);
-    tokio::select! {
-        result = &mut serving => result.expect("server task").unwrap(),
-        _ = stopped_rx => {
-            match tokio::time::timeout(drain_timeout, &mut serving).await {
-                Ok(result) => result.expect("server task").unwrap(),
-                Err(_) => eprintln!(
-                    "shutdown_timeout in-flight requests exceeded {}s; stopping anyway",
-                    drain_timeout.as_secs()
-                ),
+    veyndo_host::process::serve(
+        app,
+        veyndo_core::store::capacity::start_draining,
+        move || {
+            if let Some(stop) = stop_app {
+                stop.send_replace(true);
             }
-        }
-    }
-    println!("shutdown_requests_drained");
+        },
+        drain_delay,
+        drain_timeout,
+    )
+    .await;
     replica.release().await;
     if let Some(worker) = app_workers {
         worker.drain().await;
@@ -236,24 +224,10 @@ pub(crate) async fn run() {
     println!("shutdown_complete");
 }
 
-/// Waits for Ctrl-C or SIGTERM; true for SIGTERM, the orchestrator's stop that deserves the
-/// load balancer drain delay. An interactive Ctrl-C stops without it.
-async fn shutdown() -> bool {
-    #[cfg(unix)]
-    {
-        let mut terminate =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-                .expect("termination signal");
-        tokio::select! { _ = tokio::signal::ctrl_c() => false, _ = terminate.recv() => true }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = tokio::signal::ctrl_c().await;
-        false
-    }
-}
-
 pub(crate) fn entry() {
+    if crate::project::command() {
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("--operation-contracts") {
         println!("{}", capabilities::export());
         return;
@@ -299,6 +273,9 @@ pub(crate) fn entry() {
                 veyndo::tenant_scope::Scope::System,
                 platform::bootstrap_operator(),
             ));
+        return;
+    }
+    if !crate::project::start_process() {
         return;
     }
     // Nested native operations (an MCP call driving cart, legal and checkout steps in one request) poll

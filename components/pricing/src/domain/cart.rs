@@ -1,4 +1,5 @@
 //! Persisted cart data with explicit typed host contexts and no credential or storage authority.
+use super::offer::{OfferLineRef, SubjectRef};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -7,6 +8,31 @@ use std::collections::HashMap;
 pub struct Item {
     pub id: String,
     pub quantity: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offer: Option<OfferLineRef>,
+}
+
+impl Item {
+    /// True for legacy catalog items and explicit physical delivery lines; false for digital, booking, rental or metered lines.
+    pub fn requires_stock_reservation(&self) -> bool {
+        self.offer
+            .as_ref()
+            .is_none_or(OfferLineRef::requires_stock_reservation)
+    }
+
+    /// Resolves either the explicit versioned offer subject or the legacy catalog product reference.
+    pub fn resolved_subject(&self, tenant: &str) -> SubjectRef {
+        match &self.offer {
+            Some(offer) => offer.subject.clone(),
+            None => SubjectRef {
+                tenant: tenant.into(),
+                source: "catalog".into(),
+                resource_type: "product".into(),
+                id: self.id.clone(),
+                version: "legacy".into(),
+            },
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

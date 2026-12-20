@@ -1602,12 +1602,14 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.catalog.prepare"])
         .when(&[C::Sandbox]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.customers",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Customer])
             .pii(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.customer",
         F::write(
@@ -1620,6 +1622,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.discount",
         F::write(
@@ -1632,22 +1635,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.receipt",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Document, E::Order])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.channels",
         F::read(Audience::Merchant, &["pos.use"]).on(&[E::Settings]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.payment",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Payment, E::Order])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.reconcile",
         F::write(
@@ -1661,6 +1668,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::ExternalCall, S::BackgroundJob])
         .requires(&["pos.payment"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.catalog",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1668,10 +1676,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .stock(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.context",
         F::read(Audience::Merchant, &["pos.use"]).on(&[E::Settings]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.detail",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1679,6 +1689,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .stock(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.currency",
         F::write(
@@ -1691,6 +1702,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.coupons",
         F::write(
@@ -1703,6 +1715,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.create",
         F::write(
@@ -1713,6 +1726,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::Cart]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.cart",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1720,6 +1734,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.replace",
         F::write(
@@ -1732,6 +1747,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.select",
         F::write(
@@ -1744,6 +1760,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.accept",
         F::write(
@@ -1755,6 +1772,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Legal, E::Cart])
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.complete",
         F::write(
@@ -1769,18 +1787,21 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Payment, S::Event])
         .requires(&["pos.select"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.held",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Cart])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.sales",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Order, E::Payment])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company.create",
         F::write(
@@ -1793,6 +1814,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.settings.save",
         F::write(
@@ -1803,10 +1825,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::Settings]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.configuration",
         F::read(Audience::Merchant, &["b2b.read"]).on(&[E::Settings, E::Company]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.requisition.import",
         F::write(
@@ -1817,6 +1841,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::List, E::Product]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.unit.orders",
         F::read(Audience::Shopper, &[])
@@ -1824,6 +1849,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.catalog.save",
         F::write(
@@ -1835,22 +1861,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Company, E::Product])
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quotes",
         F::read(Audience::Shopper, &[]).on(&[E::Quote]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.get",
         F::read(Audience::Shopper, &[])
             .on(&[E::Quote, E::Cart])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.current",
         F::read(Audience::Shopper, &[])
             .on(&[E::Quote, E::Cart])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quotes.merchant",
         F::read(Audience::Merchant, &["b2b.manage"])
@@ -1858,6 +1888,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.request",
         F::write(
@@ -1872,6 +1903,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.offer",
         F::write(
@@ -1885,6 +1917,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.transition",
         F::write(
@@ -1897,6 +1930,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.accept"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.message",
         F::write(
@@ -1909,6 +1943,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.reject",
         F::write(
@@ -1921,6 +1956,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.accept",
         F::write(
@@ -1936,6 +1972,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.offer"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.release",
         F::write(
@@ -1950,13 +1987,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["b2b.quote.accept"]),
     ),
+    #[cfg(feature = "b2b")]
     ("b2b.lists", F::read(Audience::Shopper, &[]).on(&[E::List])),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.save",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::List])
             .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.delete",
         F::write(
@@ -1969,6 +2009,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.lists"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.apply",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
@@ -1976,24 +2017,28 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .requires(&["b2b.lists"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quick-order",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::Cart, E::Product])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.companies",
         F::read(Audience::Merchant, &["b2b.read"])
             .on(&[E::Company])
             .pii(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company",
         F::read(Audience::Merchant, &["b2b.read"])
             .on(&[E::Company, E::Customer])
             .pii(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company.save",
         F::write(
@@ -2007,6 +2052,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.unit.save",
         F::write(
@@ -2019,6 +2065,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.member.save",
         F::write(
@@ -2033,16 +2080,19 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.contexts",
         F::read(Audience::Shopper, &[]).on(&[E::Company]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.select",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::Cart, E::Company])
             .requires(&["b2b.contexts"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approval.request",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
@@ -2051,6 +2101,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .effects(&[S::Event])
             .requires(&["b2b.quote.get"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approvals",
         F::read(Audience::Shopper, &[])
@@ -2058,6 +2109,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approval.decide",
         F::write(
@@ -2095,6 +2147,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["automation.manage"]).on(&[E::Automation]),
     ),
     (
+        crate::project::RESOLVE,
+        F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
+    ),
+    (
         "merchant.operations.list",
         F::read(Audience::Merchant, &[]).on(&[E::Operation]),
     ),
@@ -2103,5 +2159,307 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &[])
             .on(&[E::Operation])
             .requires(&["merchant.operations.list"]),
+    ),
+    (
+        "commerce.models.compile",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Operation]),
+    ),
+    (
+        "commerce.agreements.bind",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.agreements.settle",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.capacity.pool.save",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.capacity.reserve",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Compensatable {
+                by: "commerce.capacity.release",
+            },
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.capacity.release",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.entitlements.grant",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order, E::Customer]),
+    ),
+    (
+        "commerce.entitlements.transition",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order, E::Customer]),
+    ),
+    (
+        "commerce.rentals.create",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.rentals.transition",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.metering.record",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.metering.rate",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order])
+        .money(),
+    ),
+    (
+        "commerce.splits.record",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
+        "commerce.splits.release",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money()
+        .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.splits.refund",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money()
+        .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.reconcile",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order])
+            .money(),
+    ),
+    (
+        "commerce.tasks.plan",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Operation]),
+    ),
+    (
+        "commerce.tools.discover",
+        F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
+    ),
+    (
+        "commerce.eis.inspect_project_lock",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Settings]),
+    ),
+    (
+        "commerce.eis.discover_offers",
+        F::read(Audience::Merchant, &["orders.read"]).on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.eis.inspect_action_space",
+        F::read(Audience::Merchant, &["orders.read"]).on(&[E::Operation, E::Order]),
+    ),
+    (
+        "commerce.eis.read_ledger_statement",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order, E::Payment])
+            .money(),
+    ),
+    (
+        "commerce.eis.reserve_allocation",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Product])
+        .stock(),
+    ),
+    (
+        "commerce.eis.request_quote",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Quote, E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.commit_agreement",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Compensatable {
+                by: "commerce.eis.propose_amendment",
+            },
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money()
+        .stock(),
+    ),
+    (
+        "commerce.eis.propose_amendment",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.accept_amendment",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.submit_attestation",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.eis.record_meter_reading",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.eis.close_billing_period",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
+        "commerce.eis.approve_mandate_action",
+        F::write(
+            Audience::Merchant,
+            &["b2b.manage"],
+            Reversibility::Reversible,
+            Risk::High,
+        )
+        .on(&[E::Company, E::Order])
+        .money(),
+    ),
+    (
+        "commerce.eis.reconcile_effect",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order, E::Payment])
+        .effects(&[S::ExternalCall]),
     ),
 ];

@@ -67,7 +67,7 @@ def stop(process):
             process.wait(timeout=10)
 
 
-def serve(env, url, log):
+def serve(env, url, log, *, project_lock=None, binary=None):
     target=urlsplit(url)
     try:
         occupied=socket.create_connection((target.hostname,target.port or 80),timeout=.2)
@@ -77,7 +77,7 @@ def serve(env, url, log):
         occupied.close()
         raise RuntimeError("Synthetic verification port is already occupied; refusing to test another server")
     process = subprocess.Popen(
-        [str(ROOT / "target/debug/veyndo")],
+        [str(binary or ROOT / "target/debug/veyndo"), *(["--serve-project", project_lock] if project_lock else [])],
         cwd=ROOT,
         env=env,
         stdout=log,

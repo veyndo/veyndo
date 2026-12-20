@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT COALESCE(SUM(quantity), 0)::bigint AS \"used!\"\n                FROM public.kernel_allocations\n                WHERE tenant = $1\n                  AND pool_id = $2\n                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "af5d17f19e140e3dfb39b731d544a4ce131a7405fb1b749a5bd8166d2be45f3a"
+}

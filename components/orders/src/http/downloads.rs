@@ -1,4 +1,5 @@
 //! Downloads require a paid, owned order snapshot; public attachments are served by the catalog component. With object storage the checked file is a signed redirect.
+use crate::ports::accounts;
 use crate::store::downloads;
 use axum::Json;
 use axum::extract::{Path, State as Shared};
@@ -11,14 +12,13 @@ use veyndo_catalog::types::asset::FileObject;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{header, session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
-use veyndo_customers::service::sessions::identify;
 use veyndo_kernel::verified_kernel;
 use veyndo_shop::service::read_cache::settings;
 
 /// The signed-in customer of the request and their shop.
 async fn customer(a: &State, h: &RequestContext) -> Result<(String, String)> {
     let t = tenant(h)?;
-    let email = identify(a, &t, &session_digest(h)?).await?;
+    let email = accounts()?.identify(a, &t, &session_digest(h)?).await?;
     Ok((t, email))
 }
 /// The file as an attachment response.

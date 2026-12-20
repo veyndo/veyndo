@@ -211,12 +211,37 @@ pub async fn remove_missing(
     Ok(())
 }
 
-/// Folds up to `limit` logged order quantities into the sales counts and the bestseller key.
-pub async fn fold_sales(a: &State, limit: i64) -> Result<u64> {
-    Ok(sqlx::query!(r#"WITH taken AS (DELETE FROM order_product_sales WHERE id IN (SELECT id FROM order_product_sales ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1) RETURNING tenant,product_id,units), sums AS (SELECT tenant,product_id,sum(units)::bigint AS units FROM taken GROUP BY 1,2), counted AS (INSERT INTO storefront_listing_sales AS x(tenant,product_id,units) SELECT tenant,product_id,units FROM sums ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units RETURNING x.tenant,x.product_id,x.units) UPDATE storefront_listing l SET sales=c.units FROM counted c WHERE l.tenant=c.tenant AND l.product_id=c.product_id"#, limit)
-        .execute(&a.db)
-        .await?
-        .rows_affected())
+/// Applies folded order quantities into the sales counts and the bestseller key.
+pub async fn apply_sales(
+    tx: &mut sqlx::PgConnection,
+    sales: &[(String, String, i64)],
+) -> Result<u64> {
+    if sales.is_empty() {
+        return Ok(0);
+    }
+    let tenants: Vec<String> = sales.iter().map(|s| s.0.clone()).collect();
+    let products: Vec<String> = sales.iter().map(|s| s.1.clone()).collect();
+    let units: Vec<i64> = sales.iter().map(|s| s.2).collect();
+    Ok(sqlx::query!(
+        r#"WITH sums AS (
+               SELECT * FROM unnest($1::text[],$2::text[],$3::bigint[]) AS s(tenant,product_id,units)
+           ), counted AS (
+               INSERT INTO storefront_listing_sales AS x(tenant,product_id,units)
+               SELECT tenant,product_id,units FROM sums ORDER BY 1, 2
+               ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units
+               RETURNING x.tenant,x.product_id,x.units
+           )
+           UPDATE storefront_listing l
+           SET sales=c.units
+           FROM counted c
+           WHERE l.tenant=c.tenant AND l.product_id=c.product_id"#,
+        &tenants,
+        &products,
+        &units
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected())
 }
 
 /// How a search matches.

@@ -3,7 +3,7 @@ use crate::cart_storage::load_cart;
 use crate::catalog_page::product_page;
 use crate::foundation::App;
 use crate::localization::language_context;
-use crate::{b2b, categories, commerce, currencies, marketing};
+use crate::{categories, commerce, currencies, marketing};
 use axum::Json;
 use axum::extract::State;
 use serde::{Deserialize, Serialize};
@@ -154,7 +154,7 @@ pub(crate) async fn catalog_view(
         categories::admit(&a, &h, id).await?;
     }
     criteria.channel_id = marketing::channel_id(&h).into();
-    criteria.b2b_unit = b2b::catalog_scope(&a, &h).await?;
+    criteria.b2b_unit = veyndo_marketing::service::channels::company_scope(&a, &h).await?;
     let scope = marketing::catalog_scope(&a, &h).await?;
     criteria.product_ids = match (criteria.product_ids.take(), scope) {
         (Some(ids), Some(scope)) => Some(ids.into_iter().filter(|id| scope.contains(id)).collect()),
@@ -232,6 +232,7 @@ pub(crate) async fn catalog_view(
         preview.data.items = vec![Item {
             id: p.id.clone(),
             quantity: p.min_purchase,
+            offer: None,
         }];
         // This preview contains one item. Searching the entire catalog for each
         // preview would turn catalog hydration into quadratic work.

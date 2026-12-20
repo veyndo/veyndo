@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 3,
+  "v2HistoricalWithdrawn": true,
+  "claimedStatus": "Verified",
+  "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+  "sourceTreeSha": "6ad588c48f6259dad0c48f876fccc43eef41ca097333a2be58d0ee35c1b9393f",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "foreignTablesTriaged": 58,
+  "foreignTablesUnclassified": 0,
+  "foreignTablesRemaining": 0,
+  "gates": {
+    "G0": {
+      "gate": "G0",
+      "state": "verified",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g0-baseline.json",
+      "evidenceSha256": "a3b7ec0ca9cd31f6400cbf2dc1939e5938db6b0932792ceb7901e178d2740b36",
+      "foreignTablesRemaining": 0,
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T15:27:00Z",
+      "testProtocols": [
+        {
+          "name": "3x consecutive PostgreSQL load stability",
+          "logPath": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt",
+          "sha256": "9e084d13070973c3af89171067bc8befdbea302529bc444b90929d94f1661d4c",
+          "passed": 3,
+          "failed": 0
+        },
+        {
+          "name": "structure + localization + boundaries + sqlx_cache",
+          "logPath": "docs/evidence/architecture-v3/g0-modular-sqlx-protocol.txt",
+          "sha256": "c8ef6895c27aab067a044d241f6ca60cd78175c50dc8b70cdf1b4e88d32e172e",
+          "passed": 16,
+          "failed": 0
+        },
+        {
+          "name": "schema_baseline (3094 statements) + schema_upgrade (5 checks)",
+          "logPath": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
+          "sha256": "8bd128a0cfaba1a26ffa3fa7e488a332f2f331d01d4558080667555988d48657",
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "name": "architecture counterexamples (offline + live) + host_process + operation_contracts",
+          "logPath": "docs/evidence/architecture-v3/g0-counterexamples-protocol.txt",
+          "sha256": "239d30f28cc8d90fa4c7a9c8fc1c3f81c91dbae563459483cc4162e462a7332a",
+          "passed": 24,
+          "failed": 0
+        }
+      ]
+    },
+    "G1": {
+      "gate": "G1",
+      "state": "verified",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g1-kernel.json",
+      "evidenceSha256": "de5ff2358d4a3b669c58aebec01136ec0ef84d3dd52c06470c48f39f1ce11737",
+      "adversarialVerified": [
+        "A3"
+      ],
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T15:27:00Z",
+      "testProtocols": [
+        {
+          "name": "7-atom empty-host, 10k proptest, 32-way PG race, A3 crash recovery, Wasm/WIT",
+          "logPath": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
+          "sha256": "69490cd829d7439757ebff21b697001fdb71a28cbe962cc76f28d789d5a5969d",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "name": "formal Lean theorem & conformance check",
+          "logPath": "docs/evidence/architecture-v3/g1-formal-protocol.txt",
+          "sha256": "aa024f2dad16016351f4eb566d3d691e5e0d7a6021f5ff45ff96bde1182d0297",
+          "passed": 74,
+          "failed": 0
+        }
+      ],
+      "projectLockDigest": "e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc"
+    },
+    "G2": {
+      "gate": "G2",
+      "state": "verified",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g2-model-algebra.json",
+      "evidenceSha256": "c0e706f136aa968100db6fb82354f25e6a173d8045e9bdd49a54dc43c2521ac1",
+      "foreignTablesRemaining": 0,
+      "modelLockDigests": [
+        "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+        "0a340f0118e7fe8e3cf7158bd1c4a5d3b310692d7558d404f2d4bc2dd7ebb9e1",
+        "d80ead7c907fb2c40cabb34f489f56cf9f0f59bdbb5b96d49cd9fe87e779159e",
+        "7a9300d1602b3aab0b138a8309f0a10f93162309d0670626c7da46bd7cb6b0fd"
+      ],
+      "projectLockDigest": "e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc",
+      "adversarialVerified": [
+        "A1",
+        "A2"
+      ],
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T15:27:00Z",
+      "testProtocols": [
+        {
+          "name": "pg_model_algebra + HTTP DTC strangler + P03 regressions",
+          "logPath": "docs/evidence/architecture-v3/g2-algebra-protocol.txt",
+          "sha256": "9114752cf403a820d5611b8c93990cd3e5d7c1ed8c0ae6f21d04d90dc33bb455",
+          "passed": 17,
+          "failed": 0
+        }
+      ]
+    },
+    "G3": {
+      "gate": "G3",
+      "state": "verified",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g3-eis.json",
+      "evidenceSha256": "4de38d6797fb0d89f124c67631bc57f5194a94820a4a29addb01e521bd6ce0a2",
+      "foreignTablesRemaining": 0,
+      "projectLockDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelLockDigests": [
+        "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+        "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
+        "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
+        "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0"
+      ],
+      "independentReviewer": "gate-g3-reviewer-subagent",
+      "verifiedAt": "2026-12-19T15:27:00Z",
+      "testProtocols": [
+        {
+          "name": "EIS 14 verbs, 5-channel equivalence, auto-discovered Wasm, 4 orthogonal compositions",
+          "logPath": "docs/evidence/architecture-v3/g3-eis-protocol.txt",
+          "sha256": "4de38d6797fb0d89f124c67631bc57f5194a94820a4a29addb01e521bd6ce0a2",
+          "passed": 4,
+          "failed": 0
+        },
+        {
+          "name": "Context-limited external agent end-to-end foreign service + Wasm completion",
+          "logPath": "docs/evidence/architecture-v3/g3-ext-agent-protocol.txt",
+          "sha256": "54d1bb388b72b5ac6735a5b175b70a1bc2d9553896854204adf255d3d9e4439e",
+          "passed": 1,
+          "failed": 0
+        }
+      ]
+    },
+    "G4": {
+      "gate": "G4",
+      "state": "verified",
+      "commit": "feedd15e3969133949f70ff38d321b00d32a043e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g4-recovery.json",
+      "evidenceSha256": "55eb09d557477663d16008cd9886d24a005c458775f6fc4c8b73e41ee06511e4",
+      "foreignTablesRemaining": 0,
+      "projectLockDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelLockDigests": [
+        "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+        "2226a2b02a79549c5c35c9151fad74c43bfc1189af4c0ab9153090309e3cb01f",
+        "518e9647283774b9065495bc83936f862f9f33fa11911889d45ebf5a94ab6634",
+        "dcc7980d082cc5f06eba17157fb2c9c183b2ede784688827721baa1cc333dfa0"
+      ],
+      "adversarialVerified": [
+        "A4",
+        "A5"
+      ],
+      "independentReviewer": "gate-g4-reviewer-subagent",
+      "verifiedAt": "2026-12-19T15:31:00Z",
+      "testProtocols": [
+        {
+          "name": "Playwright + axe-core + PG Glass isolation (A4), two worlds desktop/mobile, Controlled Admin & Embed",
+          "logPath": "docs/evidence/architecture-v3/g4-glass-protocol.txt",
+          "sha256": "2769ae6c2e2d8edbad7068ed07cbdef0fb68050bf7f995928b7dc754f8b8a3c7",
+          "passed": 2,
+          "failed": 0
+        },
+        {
+          "name": "g4-glass.json Chromium + axe + PG report",
+          "logPath": "docs/evidence/architecture-v3/g4-glass.json",
+          "sha256": "1a18f2bb6167e3547dd3fe60d514e85508d6d8d1771209a5d18e665aa52f58e4",
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "name": "A5 CAS/rollback, SIGABRT PG lease fencing crash-resume, PSP Sandbox, 5-span PII-scrubbed OTel, CLI handover LLM-free, Cold PG restore, Streaming Replica WAL lag routing, SIGINT drain, veyndo-load",
+          "logPath": "docs/evidence/architecture-v3/g4-recovery-protocol.txt",
+          "sha256": "b9bd4bfed5c2326ef316d0344dd9f47b5277c645977f7ea39bb9ae7ec065735b",
+          "passed": 10,
+          "failed": 0
+        }
+      ]
+    }
+  },
+  "adversarial": {
+    "A1": "verified",
+    "A2": "verified",
+    "A3": "verified",
+    "A4": "verified",
+    "A5": "verified"
+  }
+}

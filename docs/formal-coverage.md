@@ -12,12 +12,12 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | Component | Functions | Binds a proved rule | Unproved |
 | --- | ---: | ---: | ---: |
 | core | 0 | 0 | 0 |
-| pricing | 106 | 9 | 97 |
-| inventory | 6 | 1 | 5 |
-| checkout | 24 | 3 | 21 |
-| payments | 125 | 3 | 122 |
-| orders | 40 | 4 | 36 |
-| **all** | **301** | **20** | **281** |
+| pricing | 126 | 9 | 117 |
+| inventory | 10 | 1 | 9 |
+| checkout | 27 | 3 | 24 |
+| payments | 132 | 3 | 129 |
+| orders | 57 | 4 | 53 |
+| **all** | **352** | **20** | **332** |
 
 ## Functions that bind proved rules
 
@@ -61,11 +61,13 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (37)
+### document-shape (40)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
 - `components/checkout/src/domain/admin_order.rs`: `order`
+- `components/checkout/src/domain/cart_quote.rs`: `explain_quote`
+- `components/checkout/src/domain/draft_selection.rs`: `DraftSelection::from_cart_and_order`, `deserialize_minor_opt`
 - `components/checkout/src/domain/quote_view.rs`: `QuoteView::first_line`, `QuoteView::method`, `digital`, `flags`, `quote_view`
 - `components/orders/src/domain/company_model.rs`: `order_prefix`, `public`, `resolve`
 - `components/orders/src/domain/import_product.rs`: `projection`
@@ -108,7 +110,7 @@ Renders documents (receipt text or PDF); output layout, not a decision rule.
 - `components/orders/src/domain/receipt_text.rs`: `lines`, `pos_message`, `positions`, `seller_details`, `text`, `totals`
 - `components/payments/src/domain/payouts.rs`: `csv`
 
-### validation-of-strings (39)
+### validation-of-strings (46)
 
 Validates identifiers, URLs, names or other strings and collections; outside the bool/u64 subset, covered by unit and HTTP tests.
 
@@ -119,25 +121,32 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/payments/src/domain/details_model.rs`: `Amount::validate`, `Details::validate`, `date`, `status`
 - `components/payments/src/domain/disputes.rs`: `Evidence::validate`, `Reported::validate`, `date`, `opaque`, `timestamp`, `within`
 - `components/payments/src/domain/instructions.rs`: `Instructions::validate`, `validated`
-- `components/payments/src/domain/payouts.rs`: `Balance::validate`, `Payout::validate`, `currency`, `time`
+- `components/payments/src/domain/payouts.rs`: `Balance::validate`, `Payout::validate`, `SettlementSplit::validate`, `currency`, `time`
 - `components/payments/src/domain/return_urls.rs`: `build`, `urls`
 - `components/payments/src/domain/risk.rs`: `Decision::parse`, `Policy::validate`, `app_id`, `code`, `condition`, `reasons`, `reference`, `score_of`
 - `components/payments/src/domain/service_config.rs`: `approval_transport`, `approval_url`, `validate_service`
 - `components/payments/src/domain/subscriptions.rs`: `Plan::validate`, `decline`
 - `components/pricing/src/domain/customer/address.rs`: `Address::validate`
 - `components/pricing/src/domain/customer/contact.rs`: `Contact::validate`, `valid_birthday`
+- `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
+- `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (59)
+### decision-outside-subset (84)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
 - `components/checkout/src/domain/cart_quote.rs`: `normalized_quantity`
 - `components/checkout/src/domain/session_payment.rs`: `attempt`, `has_saved_funding`, `provider`, `test_environment`
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
+- `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
+- `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
+- `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `terminal`
+- `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
+- `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
 - `components/payments/src/domain/capture_intent.rs`: `intent`
@@ -145,29 +154,39 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/disputes.rs`: `event_kind`, `needs_response`, `rank`, `terminal`, `transition`
 - `components/payments/src/domain/instructions.rs`: `admit`
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
+- `components/payments/src/domain/payouts.rs`: `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
 - `components/payments/src/domain/risk.rs`: `combine`, `decline_action`, `hits`, `holds`, `provider_decision`, `score`, `verdict`
 - `components/payments/src/domain/settlements.rs`: `closed`, `multi`
-- `components/payments/src/domain/subscriptions.rs`: `advance`, `command`, `exhausted`, `last_day`, `outcome`, `retry_at`
+- `components/payments/src/domain/subscriptions.rs`: `advance`, `command`, `entitlement_directive`, `exhausted`, `last_day`, `outcome`, `retry_at`
+- `components/pricing/src/domain/cart.rs`: `Item::requires_stock_reservation`
 - `components/pricing/src/domain/context.rs`: `language_chain`, `select_tier`
+- `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
+- `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (45)
+### constructor-or-accessor (55)
 
 Builds or reads a value without a decision of its own.
 
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
+- `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
+- `components/orders/src/domain/obligations.rs`: `FulfilmentKind::from`, `Obligation::from_items`
+- `components/orders/src/domain/rentals.rs`: `RentalLifecycle::new`
 - `components/payments/src/domain/agent_policy.rs`: `Policy::default`
 - `components/payments/src/domain/delegated.rs`: `Presented::of`, `digest`
 - `components/payments/src/domain/disputes.rs`: `Evidence::is_empty`
 - `components/payments/src/domain/payouts.rs`: `standard`
 - `components/payments/src/domain/risk.rs`: `Decision::as_str`, `failed`
+- `components/payments/src/domain/settlements.rs`: `ObligationLedger::from_attempt`
 - `components/payments/src/domain/subscriptions.rs`: `cancelled`, `one`, `retries`, `yes`
-- `components/pricing/src/domain/cart.rs`: `default_channel`
+- `components/pricing/src/domain/cart.rs`: `Item::resolved_subject`, `default_channel`
 - `components/pricing/src/domain/customer/mod.rs`: `country_default`
 - `components/pricing/src/domain/decimal.rs`: `Decimal::integer`, `Decimal::is_zero`, `Decimal::new`, `Decimal::ratio`, `Decimal::scale`, `Decimal::units`, `Ratio::denominator`, `Ratio::integer`, `Ratio::is_negative`, `Ratio::is_zero`, `Ratio::numerator`
+- `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::new`
 - `components/pricing/src/domain/money.rs`: `Currency::code`, `Currency::eur`, `Currency::scale`, `Currency::try_from`, `Minor::minor`, `Minor::new`, `Minor::same_scale`, `Minor::scale`, `Minor::zero`, `Money::amount`, `Money::currency`, `Money::minor`
+- `components/pricing/src/domain/offer.rs`: `SubjectRef::catalog_product`, `SubjectRef::external`, `SubjectRef::is_external`
 - `components/pricing/src/domain/pricing.rs`: `PriceInput::default`, `decimals`, `hundred`, `interval`, `yes`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::new`
 
@@ -180,15 +199,19 @@ Returns fixed catalogue data (states, providers, schema); reviewed data, no rule
 - `components/payments/src/domain/risk.rs`: `Policy::default`, `Thresholds::default`, `day`, `review`, `yes`
 - `components/payments/src/domain/state.rs`: `code`
 
-### signed-arithmetic (10)
+### signed-arithmetic (16)
 
 Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 
+- `components/orders/src/domain/obligations.rs`: `Obligation::remaining_quantity`
 - `components/payments/src/domain/disputes.rs`: `held`, `refundable`
 - `components/payments/src/domain/payouts.rs`: `Transaction::validate`, `totals`
-- `components/payments/src/domain/settlements.rs`: `state`
+- `components/payments/src/domain/settlements.rs`: `ObligationLedger::authorized_hold_minor`, `ObligationLedger::open_balance_minor`, `state`
 - `components/pricing/src/domain/context.rs`: `fix_quantity`
+- `components/pricing/src/domain/metering.rs`: `UsageTariff::rate`
 - `components/pricing/src/domain/money.rs`: `Minor::at_scale`, `Minor::checked_add`, `Minor::checked_sub`, `Minor::sum`
+- `components/pricing/src/domain/offer.rs`: `TermWindow::duration_secs`
+- `components/pricing/src/domain/provenance.rs`: `PriceExplanation::metered_estimate_minor`
 
 ## Notes on single functions
 

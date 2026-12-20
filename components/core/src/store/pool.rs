@@ -45,24 +45,32 @@ pub(crate) fn options(max: u32, min: u32) -> PgPoolOptions {
         .min_connections(min)
         .acquire_timeout(Duration::from_millis(config.wait_ms.into()))
         .idle_timeout(Duration::from_secs(300))
-        .max_lifetime(Duration::from_secs(1800));
+        .max_lifetime(Duration::from_secs(1800))
+        .test_before_acquire(true);
     if config.transaction_pooling {
         return options;
     }
     options
         .after_connect(|conn, _| {
             Box::pin(async move {
-                sqlx::raw_sql("SET search_path = public; SET jit = off")
-                    .execute(&mut *conn)
-                    .await?;
+                sqlx::raw_sql(
+                    "SET search_path = public; SET jit = off; SET lock_timeout = '10s'; SET idle_in_transaction_session_timeout = '30s'; SET statement_timeout = '60s'",
+                )
+                .execute(&mut *conn)
+                .await?;
                 super::row_security::bind(conn).await?;
                 Ok(())
             })
         })
         .before_acquire(|conn, _| {
             Box::pin(async move {
-                super::row_security::bind(conn).await?;
-                Ok(true)
+                // Discard broken/reset connections cleanly instead of propagating stale I/O errors.
+                match super::row_security::bind(conn).await {
+                    Ok(()) => Ok(true),
+                    Err(error) if transient(&error) => Ok(false),
+                    Err(sqlx::Error::Protocol(_)) => Ok(false),
+                    Err(error) => Err(error),
+                }
             })
         })
     // Do not issue a second reset query on return. Every checkout, including unscoped

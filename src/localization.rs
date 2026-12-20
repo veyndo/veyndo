@@ -86,6 +86,7 @@ pub(super) async fn preview_quote(
         &[Item {
             id: id.into(),
             quantity: 1,
+            offer: None,
         }],
     )
     .await?;
@@ -121,6 +122,7 @@ pub(super) async fn preview_quote(
             items: vec![Item {
                 id: id.into(),
                 quantity,
+                offer: None,
             }],
             group: group.into(),
             email: None,

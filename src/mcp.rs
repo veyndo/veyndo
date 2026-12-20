@@ -133,7 +133,13 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
             match apps::app_tools(&a, &h).await {
                 Ok(apps) => {
                     tools.extend(apps);
-                    Ok(json!({"tools":tools}))
+                    match crate::modular_commerce::eis_mcp_tools(&a, &h).await {
+                        Ok(eis) => {
+                            tools.extend(eis);
+                            Ok(json!({"tools":tools}))
+                        }
+                        Err(e) => Err(RpcError::server(e)),
+                    }
                 }
                 Err(e) => Err(RpcError::server(e)),
             }
@@ -157,7 +163,7 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
             })
             .map_err(RpcError::server),
         "resources/read" if params.uri == "commerce://capabilities" => Ok(
-            json!({"contents":[{"uri":"commerce://capabilities","mimeType":"application/json","text":json!({"capabilities": OPERATIONS.iter().map(|operation|operation.description()).collect::<Vec<_>>()}).to_string()}]}),
+            json!({"contents":[{"uri":"commerce://capabilities","mimeType":"application/json","text":crate::capabilities::descriptions(&h).to_string()}]}),
         ),
         "resources/read" if params.uri == storefront_views::URI => {
             storefront_views::read(public.as_deref())

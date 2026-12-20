@@ -126,14 +126,7 @@ pub async fn admit_refund(
 
 /// The order payment an app command names through its order event.
 pub async fn order_attempt(a: &State, tenant: &str, order: &str) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT data->'payment'->>'attemptId' FROM orders WHERE tenant=$1 AND id=$2",
-        tenant,
-        order
-    )
-    .fetch_optional(&a.db)
-    .await?
-    .flatten())
+    veyndo_orders::store::payment_ledger::order_attempt_id(&a.db, tenant, order).await
 }
 
 /// The attempt exists in the shop and the given provider owns it.
@@ -150,7 +143,15 @@ pub async fn provider_owns(a: &State, tenant: &str, id: &str, provider: &str) ->
 
 /// The attempt belongs to the order of the request's cart (by cart token).
 pub async fn customer(a: &State, h: &RequestContext, id: &str) -> Result<()> {
-    let ok = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM payment_attempts p JOIN orders o ON o.id=p.order_id AND o.tenant=p.tenant JOIN carts c ON c.id=o.cart_id AND c.tenant=o.tenant WHERE p.tenant=$1 AND p.id=$2 AND c.token=$3) AS "ok!""#, tenant(h)?, id, token(h)?).fetch_one(&a.db).await?;
+    let t = tenant(h)?;
+    let tok = token(h)?;
+    let ok = match crate::store::attempts::find(&a.db, &t, id).await? {
+        Some(p) => match veyndo_orders::store::payment_ledger::order_cart_id(&a.db, &t, &p.order).await? {
+            Some(cart_id) => crate::ports::carts()?.has_token(a, &t, &cart_id, tok).await?,
+            None => false,
+        },
+        None => false,
+    };
     if !ok {
         return Err(Error(
             StatusCode::NOT_FOUND,

@@ -1,11 +1,11 @@
 //! Checkout selection and configuration data contracts.
+use crate::domain::geography::Country;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use veyndo_core::localized::{Languages, Text};
 pub use veyndo_pricing::customer::Address;
 use veyndo_pricing::types::customer_group::{CustomerGroup, priced_net};
 pub use veyndo_pricing::types::tax::TaxConfig;
-use veyndo_shipping::domain::geography::Country;
 
 /// Whether a buyer wants to save a new payment method or pay with a saved one.
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(quantity), 0)::bigint AS \"sum!\"\n           FROM usage_measurements\n           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sum!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c7122c6bef07ddd07359b441e79cdcdb01730f026fc90dba2ab791f91a16eb89"
+}

@@ -37,3 +37,53 @@ pub async fn copy_receipts_and_workflow(
     sqlx::query!("INSERT INTO order_state_machines(tenant,data) SELECT $2,data FROM order_state_machines WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())
 }
+
+/// Copies company logos and company overrides into the sandbox.
+pub async fn copy_company_logos_and_overrides(
+    c: &mut sqlx::PgConnection,
+    t: &str,
+    id: &str,
+) -> Result<()> {
+    sqlx::query!("INSERT INTO company_logos(tenant,id,content,digest,mime,width,height) SELECT $2,id,content,digest,mime,width,height FROM company_logos WHERE tenant=$1", t, id).execute(&mut *c).await?;
+    sqlx::query!("INSERT INTO company_overrides(tenant,channel_id,data) SELECT $2,channel_id,data FROM company_overrides WHERE tenant=$1", t, id).execute(&mut *c).await?;
+    Ok(())
+}
+
+/// How many per-channel company master data rows channel `channel` has.
+pub async fn company_override_count(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    channel: &str,
+) -> Result<i64> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM company_overrides WHERE tenant=$1 AND channel_id=$2"#,
+        tenant,
+        channel
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
+/// Deletes up to `limit` queued product sales rows and aggregates `(tenant, product_id, units)`.
+pub async fn take_product_sales(
+    tx: &mut sqlx::PgConnection,
+    limit: i64,
+) -> Result<Vec<(String, String, i64)>> {
+    let rows = sqlx::query!(
+        r#"WITH taken AS (
+               DELETE FROM order_product_sales
+               WHERE id IN (SELECT id FROM order_product_sales ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1)
+               RETURNING tenant,product_id,units
+           )
+           SELECT tenant,product_id,sum(units)::bigint AS "units!"
+           FROM taken
+           GROUP BY 1,2"#,
+        limit
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| (r.tenant, r.product_id, r.units))
+        .collect())
+}

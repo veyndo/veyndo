@@ -52,7 +52,10 @@ export interface Inputs6 {
     productId?: string | null;
     revision?: number;
     title?: string;
-    translations?: JsonValue;
+    translations?: Record<
+      string,
+      { content?: string | null; title?: string | null }
+    >;
   };
   "knowledge.source.edit": {
     content?: string;
@@ -72,6 +75,9 @@ export interface Inputs6 {
     productId?: string | null;
     revision?: number;
     title?: string;
-    translations?: JsonValue;
+    translations?: Record<
+      string,
+      { content?: string | null; title?: string | null }
+    >;
   };
 }

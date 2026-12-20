@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT active_digest, previous_digest, revision\n        FROM public.glass_deployments\n        WHERE tenant = $1 AND surface = $2\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "active_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "active_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "previous_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "previous_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "glass_deployments",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "bc5d70010c8aa94e9c1449af26c27e615a6d6cb16b2ca476754062e8a7873605"
+}

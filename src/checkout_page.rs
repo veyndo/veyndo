@@ -33,7 +33,7 @@ pub(crate) async fn page(
         registered_parent(&mut conn, t, channel, origin).await?;
         frames = origin.clone();
     }
-    let html = tokio::fs::read_to_string("frontend/dist/index.html")
+    let html = tokio::fs::read_to_string(crate::project::web_root().join("index.html"))
         .await
         .map_err(|_| {
             Error(

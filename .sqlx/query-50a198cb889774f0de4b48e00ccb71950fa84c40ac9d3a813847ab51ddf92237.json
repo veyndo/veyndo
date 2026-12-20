@@ -1,0 +1,233 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.glass_build_runs\n        SET state = 'verified',\n            step_cursor = $3,\n            lease_owner = NULL,\n            lease_until = NULL,\n            checks = $4,\n            candidate_digest = $5,\n            error = NULL,\n            updated_at = now()\n        WHERE tenant = $1 AND id = $2\n        RETURNING\n            tenant, id, role, state, step_cursor, lease_owner,\n            lease_until::text AS lease_until,\n            model_lock_id, model_lock_digest, project_lock_digest, contract_digest,\n            direction_id, surface, sandbox_driver, checks, candidate_digest, error,\n            created_at::text AS \"created_at!\",\n            updated_at::text AS \"updated_at!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "step_cursor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "step_cursor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lease_owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "lease_owner"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "lease_until",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "model_lock_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "model_lock_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "model_lock_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "model_lock_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "project_lock_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "project_lock_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "contract_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "contract_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "direction_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "direction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "surface",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "sandbox_driver",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "sandbox_driver"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "checks",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "checks"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "candidate_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "candidate_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_build_runs",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "50a198cb889774f0de4b48e00ccb71950fa84c40ac9d3a813847ab51ddf92237"
+}

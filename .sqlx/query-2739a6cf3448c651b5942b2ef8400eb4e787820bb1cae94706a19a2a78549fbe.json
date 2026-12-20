@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT model_lock_id AS \"model_lock_id!\", digest AS \"digest!\"\n            FROM public.kernel_offers\n            WHERE tenant = $1 AND id = $2 AND offer_version = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "model_lock_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "model_lock_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2739a6cf3448c651b5942b2ef8400eb4e787820bb1cae94706a19a2a78549fbe"
+}

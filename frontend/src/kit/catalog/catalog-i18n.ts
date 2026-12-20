@@ -241,6 +241,30 @@ const words = {
     "Livraison standard",
     "Envío estándar",
   ],
+  sensorStarter: [
+    "Sensor kit + portal",
+    "Sensor-Paket + Portal",
+    "Kit capteur + portail",
+    "Kit sensor + portal",
+  ],
+  smartPass: [
+    "Analytics Pro Pass",
+    "Analytics-Pro-Zugang",
+    "Pass Analytics Pro",
+    "Acceso Analytics Pro",
+  ],
+  coworkingDesk: [
+    "Studio desk A",
+    "Studio-Arbeitsplatz A",
+    "Bureau studio A",
+    "Puesto estudio A",
+  ],
+  energyMeter: [
+    "Smart meter telemetry",
+    "Messdienst-Telemetrie",
+    "Télémétrie compteur",
+    "Telemetría contador",
+  ],
 } as const;
 
 export type CatalogWord = keyof typeof words;

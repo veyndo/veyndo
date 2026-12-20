@@ -7,10 +7,11 @@ use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
 
 pub(crate) async fn options(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    Ok(Json(
+    let mut options =
         veyndo_checkout::service::checkout_options::options(&a, &crate::cart_price::Quotes(&a), &h)
-            .await?,
-    ))
+            .await?;
+    crate::project::project_surface(&h, &mut options);
+    Ok(Json(options))
 }
 pub(crate) async fn select_checkout(
     State(a): State<App>,

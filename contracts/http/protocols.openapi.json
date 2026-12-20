@@ -1226,6 +1226,230 @@
         },
         "type": "object"
       },
+      "MerchantOperationsListOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "flowActions": {
+            "items": {
+              "properties": {
+                "admitted": {
+                  "type": "boolean"
+                },
+                "cost": {
+                  "type": "string"
+                },
+                "facts": {
+                  "properties": {
+                    "audience": {
+                      "enum": [
+                        "shopper",
+                        "merchant"
+                      ],
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "effects": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "permissions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "requires": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "risk": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "type": "string"
+                    },
+                    "writes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "audience",
+                    "writes",
+                    "permissions",
+                    "requires",
+                    "risk",
+                    "effects",
+                    "conditions"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "admitted",
+                "requiresApproval",
+                "facts",
+                "cost"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "operations": {
+            "items": {
+              "properties": {
+                "admitted": {
+                  "type": "boolean"
+                },
+                "cost": {
+                  "type": "string"
+                },
+                "facts": {
+                  "properties": {
+                    "audience": {
+                      "enum": [
+                        "shopper",
+                        "merchant"
+                      ],
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "effects": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "permissions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "requires": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "risk": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "type": "string"
+                    },
+                    "writes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "audience",
+                    "writes",
+                    "permissions",
+                    "requires",
+                    "risk",
+                    "effects",
+                    "conditions"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "readOnly": {
+                  "type": "boolean"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                },
+                "ucp": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "admitted",
+                "readOnly",
+                "requiresApproval",
+                "facts",
+                "ucp",
+                "cost"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ucpCapabilities": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "operations": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "operations",
+                "requiresApproval"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "operations",
+          "flowActions",
+          "ucpCapabilities"
+        ],
+        "type": "object"
+      },
       "MerchantOperationsCheckInput": {
         "additionalProperties": false,
         "properties": {
@@ -1254,6 +1478,75 @@
         },
         "required": [
           "steps"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsCheckOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "executable": {
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "argumentError": {
+                  "type": "string"
+                },
+                "compensation": {
+                  "type": "string"
+                },
+                "index": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unmetRequires": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "verdict": {
+                  "enum": [
+                    "allowed",
+                    "approval",
+                    "blocked",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "name",
+                "verdict",
+                "reasons",
+                "unmetRequires"
+              ],
+              "type": "object"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps",
+          "approvalRequired",
+          "executable"
         ],
         "type": "object"
       }
@@ -1311,6 +1604,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOperationsListOutput"
       }
     },
     {
@@ -1343,6 +1639,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOperationsCheckOutput"
       }
     }
   ],

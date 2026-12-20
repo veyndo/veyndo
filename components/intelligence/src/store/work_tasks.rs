@@ -43,7 +43,15 @@ pub struct Receipt<'a> {
 
 /// Wakes the queued parent task once all of its translation jobs have stopped.
 pub async fn wake_task(a: &State, t: &str, task: &str) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_after=now() WHERE tenant=$1 AND id=$2 AND run_state='queued' AND EXISTS(SELECT 1 FROM translation_jobs j WHERE j.tenant=$1 AND j.run_task=$2 AND j.status IN ('ready','failed','cancelled'))", t, task).execute(&a.db).await?;
+    if veyndo_catalog::store::translation_runs::has_finished_task_job(a, t, task).await? {
+        sqlx::query!(
+            "UPDATE tasks SET run_after=now() WHERE tenant=$1 AND id=$2 AND run_state='queued'",
+            t,
+            task
+        )
+        .execute(&a.db)
+        .await?;
+    }
     Ok(())
 }
 
@@ -284,7 +292,19 @@ pub async fn completed_work(
     task: &str,
     actor: &str,
 ) -> Result<Option<(Value, Option<Value>)>> {
-    Ok(sqlx::query!("SELECT task.proposal,task.run_scopes FROM tasks task JOIN shop_environments e ON e.tenant=task.tenant WHERE task.tenant=$1 AND task.id=$2 AND task.run_actor=$3 AND task.applied AND task.run_state='ready' AND task.run_request ? 'execution' AND (e.preview_owner IS NULL OR (e.preview_owner=$3 AND e.preview_until>now()))", t, task, actor)
+    let Some(scope) = veyndo_core::store::environments::resolve_preview_access(&mut *c, t).await?
+    else {
+        return Ok(None);
+    };
+    if scope.parent.is_none() {
+        return Ok(None);
+    }
+    let preview_ok = scope.preview_owner.is_none()
+        || (scope.preview_owner.as_deref() == Some(actor) && scope.preview_valid == Some(true));
+    if !preview_ok {
+        return Ok(None);
+    }
+    Ok(sqlx::query!("SELECT proposal,run_scopes FROM tasks WHERE tenant=$1 AND id=$2 AND run_actor=$3 AND applied AND run_state='ready' AND run_request ? 'execution'", t, task, actor)
         .fetch_optional(&mut *c)
         .await?
         .map(|row| (row.proposal, row.run_scopes)))

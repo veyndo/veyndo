@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT event_id AS \"event_id!\" FROM (\n            SELECT event_id FROM app_deliveries WHERE event_id = ANY($1)\n            UNION SELECT event_id FROM app_schedule_runs WHERE event_id = ANY($1)\n            UNION SELECT event_id FROM app_webhook_receipts WHERE event_id = ANY($1)\n        ) refs",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "event_id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d2b4eacef5a02b272d8684982dc919fd9e5c7b7dd7e0279e4313a7aedff02f7d"
+}

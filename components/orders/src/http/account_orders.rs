@@ -1,6 +1,7 @@
 //! Customer-owned order reads share one tenant/identity predicate and a public projection.
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_patches::CreatedAt;
+use crate::ports::accounts;
 use crate::store::account_orders;
 use crate::store::machine::machine;
 use axum::Json;
@@ -12,12 +13,11 @@ use veyndo_app_model::native_lifecycle_snapshot::project_labels;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::{session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
-use veyndo_customers::service::sessions::identify;
 
 /// The signed-in customer of the request and their shop.
 async fn customer(a: &State, h: &RequestContext) -> Result<(String, String)> {
     let t = tenant(h)?;
-    let email = identify(a, &t, &session_digest(h)?).await?;
+    let email = accounts()?.identify(a, &t, &session_digest(h)?).await?;
     Ok((t, email))
 }
 

@@ -3,7 +3,6 @@ use crate::domain::views::IdValue;
 use axum::Json;
 use axum::extract::{Path, Query, State as Shared};
 use serde_json::{Value, json};
-use sqlx::Row;
 use veyndo_app_model::Object;
 use veyndo_app_platform::domain::native_lifecycle::order_machine;
 use veyndo_app_platform::store::extension_filter::{admit as admit_filters, predicate};
@@ -61,21 +60,15 @@ pub async fn list(
     .await?;
     let more = rows.len() > n as usize;
     let mut elements = rows
-        .iter()
+        .into_iter()
         .take(n as usize)
         .map(|r| {
-            let mut o: Value = r.get("data");
+            let mut o: Value = r.data;
             order_fields(&mut o);
-            merge(
-                &mut o,
-                json!({ "createdAt": r.get::<String, _>("created") }),
-            )?;
-            merge(
-                &mut o,
-                json!({ "customerEmail": r.get::<Option<String>, _>("email") }),
-            )?;
+            merge(&mut o, json!({ "createdAt": r.created }))?;
+            merge(&mut o, json!({ "customerEmail": r.email }))?;
             // Only orders with custom values carry the key, so existing list rows stay unchanged.
-            if let Some(custom) = r.get::<Option<Value>, _>("custom") {
+            if let Some(custom) = r.custom {
                 merge(&mut o, json!({ "custom": custom }))?;
             }
             Ok(o)

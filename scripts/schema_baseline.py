@@ -135,13 +135,29 @@ def render(schema, data):
     return '-- schema\n' + ';\n\n'.join(schema) + ';\n\n-- rows\n' + '\n\n'.join(data) + '\n'
 
 
+def _psql_cmd(container, user, database, *options):
+    native = os.environ.get('TEST_PSQL')
+    if native:
+        url = urllib.parse.urlsplit(os.environ['DATABASE_URL'])
+        return [native, '-h', url.hostname or '127.0.0.1', '-p', str(url.port or 5432), '-U', user, '-d', database, *options]
+    return ['docker', 'exec', '-i', container, 'psql', '-U', user, '-d', database, *options]
+
+
+def _pg_dump_cmd(container, user, database, *options):
+    native = os.environ.get('PG_DUMP') or (os.environ.get('TEST_PSQL') and str(Path(os.environ['TEST_PSQL']).with_name('pg_dump')))
+    if native:
+        url = urllib.parse.urlsplit(os.environ['DATABASE_URL'])
+        return [native, '-h', url.hostname or '127.0.0.1', '-p', str(url.port or 5432), '-U', user, '-d', database, *options]
+    return ['docker', 'exec', container, 'pg_dump', '-U', user, '-d', database, *options]
+
+
 def dump(container, user, database, release_roles=()):
-    common = ['docker', 'exec', container, 'pg_dump', '-U', user, '-d', database, '--no-owner']
+    common = _pg_dump_cmd(container, user, database, '--no-owner')
     schema = subprocess.run(common + ['--schema-only'], capture_output=True, text=True, check=True).stdout
     data = subprocess.run(common + ['--data-only'] + [f'--exclude-table-data={t}' for t in DATA_EXCLUDE],
                           capture_output=True, text=True, check=True).stdout
-    keys = subprocess.run(['docker', 'exec', container, 'psql', '-U', user, '-d', database, '-Atc',
-                           "SELECT count(*) FILTER (WHERE active AND octet_length(secret)=32 AND id ~ '^[0-9a-f]{32}$') || '/' || count(*) FROM veyndo_authority.keys"],
+    keys = subprocess.run(_psql_cmd(container, user, database, '-Atc',
+                                    "SELECT count(*) FILTER (WHERE active AND octet_length(secret)=32 AND id ~ '^[0-9a-f]{32}$') || '/' || count(*) FROM veyndo_authority.keys"),
                           capture_output=True, text=True, check=True).stdout.strip()
     kept, granted = normalize_schema(schema, release_roles)
     if release_roles:
@@ -155,7 +171,7 @@ def setup(env, container, user, binary):
     name = 'schema_baseline_' + suffix
     # Setup grants the current tables to the runtime group and connector login; this run names its own.
     roles = ('sb_runtime_' + suffix[:12], 'sb_connector_' + suffix[:12])
-    psql = ['docker', 'exec', '-i', container, 'psql', '-U', user, '-d', 'postgres', '-qv', 'ON_ERROR_STOP=1']
+    psql = _psql_cmd(container, user, 'postgres', '-qv', 'ON_ERROR_STOP=1')
     subprocess.run(psql, input=f'CREATE DATABASE "{name}"; CREATE ROLE {roles[0]} NOLOGIN; CREATE ROLE {roles[1]} NOLOGIN;', text=True, check=True)
     url = urllib.parse.urlsplit(env['DATABASE_URL'])
     child = {**env, 'DATABASE_URL': urllib.parse.urlunsplit(url._replace(path='/' + name)),

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT resource_key, total_capacity, unit\n           FROM capacity_pools\n           WHERE tenant=$1\n           ORDER BY updated_at DESC, resource_key ASC LIMIT 25",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total_capacity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "total_capacity"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "unit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "79959dbe47559b6b811d11d63ab0924acb3d91196cbccbb1360c402d8e3c6733"
+}

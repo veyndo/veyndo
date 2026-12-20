@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH learning AS (\n               SELECT d::date::text AS day,count(e.session) AS views,count(e.session) FILTER(WHERE e.rewarded) AS rewarded\n               FROM generate_series(current_date-6,current_date,interval '1 day') d\n               LEFT JOIN exposures e ON e.tenant=$1 AND e.created_at>=d AND e.created_at<d+interval '1 day'\n               GROUP BY d ORDER BY d\n           )\n           SELECT coalesce(jsonb_agg(to_jsonb(r)),'[]'::jsonb) AS \"timeline!\" FROM learning r",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "timeline!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e3640560b087a869bd70dcc9c01758545fc983d68ff9db8c9d540018b1d4f895"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.kernel_quotes SET consumed = true WHERE tenant = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ba5038caac6770d3f92c7dc086896c8636d9cc86e960176e95ec9c0a14d1068d"
+}

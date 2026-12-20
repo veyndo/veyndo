@@ -13,6 +13,16 @@ class OrdersApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def get_merchant_commerce_agreements_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/agreements/{id}`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/agreements/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_orders_by_id_projection(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/orders/{id}/projection`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/orders/{id}/projection", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/order-state-machine`. Permission `orders.read`."""
@@ -27,6 +37,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/orders/{id}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/orders/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_orders_by_id_projection(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/orders/{id}/projection`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/orders/{id}/projection", {"id": id}, body=body, query=query, headers=headers)
 
     def get_merchant_orders_by_id_receipts(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -92,6 +107,51 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/orders/{order}/downloads/{asset}`."""
         return self._transport.request("GET", "/store-api/orders/{order}/downloads/{asset}", {"order": order, "asset": asset}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_agreements(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/agreements`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/agreements", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_agreements_retire_check(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/agreements/retire-check`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/agreements/retire-check", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_agreements_settle(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/agreements/settle`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/agreements/settle", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_entitlements(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/entitlements`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/entitlements", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_entitlements_cycle(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/entitlements/cycle`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/entitlements/cycle", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_entitlements_transition(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/entitlements/transition`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_reconcile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/reconcile`. Permission `orders.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/reconcile", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_rentals(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/rentals`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/rentals", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_rentals_transition(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/rentals/transition`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/rentals/transition", {}, body=body, query=query, headers=headers)
 
     def post_merchant_order_drafts_by_operation(self, operation: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

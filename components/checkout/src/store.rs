@@ -2,7 +2,6 @@
 pub mod admin_order;
 pub mod app_carts;
 pub mod automation_carts;
-pub mod buyer_sessions;
 pub mod cart_create;
 pub mod cart_edit;
 pub mod cart_load;

@@ -203,7 +203,7 @@ pub async fn current_grant(
     if live_parent(&mut tx, &tenant).await?.is_some() {
         return Err(unavailable());
     }
-    let buyer = veyndo_b2b::store::access::identity(&mut tx, h).await?;
+    let buyer = crate::ports::identity(&mut tx, h).await?;
     seal(c, &tenant, session, &buyer, now() + TTL)
 }
 
@@ -243,7 +243,7 @@ pub async fn inspect(
     {
         let buyer = veyndo_runtime::tenant_scope::scoped(
             veyndo_runtime::tenant_scope::Scope::Tenant(grant.tenant.clone()),
-            crate::store::buyer_sessions::live_buyer(&a.db, &grant.tenant, &grant.digest),
+            crate::ports::accounts()?.live_buyer(&a, &grant.tenant, &grant.digest),
         )
         .await?;
         if let Some(buyer) = buyer.filter(|id| hash(id) == grant.buyer_hash) {

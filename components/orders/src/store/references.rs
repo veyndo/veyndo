@@ -11,9 +11,29 @@ pub async fn method_orders(
     channel: Option<&str>,
     selection: &str,
 ) -> Result<i64> {
-    Ok(sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM orders o JOIN carts c ON c.id=o.cart_id WHERE o.tenant=$1 AND ($4::text IS NULL OR COALESCE(c.data->>'sales_channel','default')=$4) AND (o.data #>> $2::text[]=$3 OR o.data->'cart'->'checkout'->>$5=$3)"#, tenant, snapshot as &[&str], id, channel, selection)
+    let Some(channel) = channel else {
+        return Ok(sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM orders o WHERE o.tenant=$1 AND (o.data #>> $2::text[]=$3 OR o.data->'cart'->'checkout'->>$4=$3)"#,
+            tenant,
+            snapshot as &[&str],
+            id,
+            selection
+        )
         .fetch_one(tx)
-        .await?)
+        .await?);
+    };
+    let carts: Vec<String> = sqlx::query_scalar!(
+        "SELECT o.cart_id FROM orders o WHERE o.tenant=$1 AND (o.data #>> $2::text[]=$3 OR o.data->'cart'->'checkout'->>$4=$3)",
+        tenant,
+        snapshot as &[&str],
+        id,
+        selection
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    crate::ports::carts()?
+        .count_in_channel(tx, tenant, &carts, channel)
+        .await
 }
 
 /// Orders of the last `days` days of all shops outside `excluded`.
@@ -99,4 +119,28 @@ pub async fn receipt_identity(
             .fetch_optional(&a.db)
             .await?,
     )
+}
+
+/// Subset of `(tenant, order_id)` pairs that currently exist in `orders`.
+pub async fn existing_pairs(
+    conn: &mut PgConnection,
+    tenants: &[String],
+    ids: &[String],
+) -> Result<Vec<(String, String)>> {
+    if tenants.is_empty() || ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(sqlx::query!(
+        r#"SELECT o.tenant AS "tenant!", o.id AS "id!"
+           FROM orders o
+           JOIN unnest($1::text[], $2::text[]) AS p(tenant, id)
+             ON o.tenant = p.tenant AND o.id = p.id"#,
+        tenants,
+        ids
+    )
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .map(|r| (r.tenant, r.id))
+    .collect())
 }

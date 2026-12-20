@@ -17,11 +17,7 @@ pub struct Totals {
 
 /// The platform totals inside the caller's read snapshot.
 pub async fn totals(conn: &mut PgConnection, days: i64) -> Result<Totals> {
-    let shops = sqlx::query!(
-        r#"SELECT (SELECT count(*) FROM tenants t WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id)) AS "shops!",array(SELECT tenant FROM shop_environments) AS "sandboxes!",now()::text AS "generated!""#
-    )
-    .fetch_one(&mut *conn)
-    .await?;
+    let shops = veyndo_core::store::tenants::live_totals(&mut *conn).await?;
     let sandboxes = shops.sandboxes;
     Ok(Totals {
         shops: shops.shops,
@@ -42,11 +38,7 @@ pub async fn totals(conn: &mut PgConnection, days: i64) -> Result<Totals> {
 
 /// The tenants of all sandboxes, on the caller's connection.
 async fn sandboxes(conn: &mut PgConnection) -> Result<Vec<String>> {
-    Ok(
-        sqlx::query_scalar!(r#"SELECT tenant AS "tenant!" FROM shop_environments"#)
-            .fetch_all(conn)
-            .await?,
-    )
+    veyndo_core::store::tenants::sandbox_ids(conn).await
 }
 
 /// Recorded, simulated and confirmed captured amounts of one currency, as decimal text.
@@ -92,15 +84,16 @@ pub async fn shops(
     limit: i64,
     days: i64,
 ) -> Result<Vec<ShopRow>> {
-    let shops = sqlx::query!(
-        r#"SELECT t.id,t.name,t.status,t.status_revision,t.created_at::text AS "created!",(SELECT count(*) FROM sales_channels WHERE tenant=t.id AND coalesce((data->>'active')::boolean,true)) AS "channels!" FROM tenants t WHERE t.id>$1 AND (strpos(lower(t.name),lower($2))>0 OR strpos(t.id,lower($2))>0) AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) ORDER BY t.id LIMIT $3"#,
-        after,
-        search,
-        limit
+    let shops = veyndo_core::store::tenants::live_page(&a.db, after, search, limit).await?;
+    let ids: Vec<String> = shops.iter().map(|s| s.id.clone()).collect();
+    let channels_vec = sqlx::query!(
+        r#"SELECT tenant, count(*) AS "count!" FROM sales_channels WHERE tenant=ANY($1) AND coalesce((data->>'active')::boolean,true) GROUP BY tenant"#,
+        &ids
     )
     .fetch_all(&a.db)
     .await?;
-    let ids: Vec<String> = shops.iter().map(|s| s.id.clone()).collect();
+    let channels: std::collections::HashMap<String, i64> =
+        channels_vec.into_iter().map(|r| (r.tenant, r.count)).collect();
     let products: std::collections::HashMap<String, i64> =
         veyndo_catalog::store::shop_reads::count_by_shop(a, &ids)
             .await?
@@ -123,7 +116,7 @@ pub async fn shops(
                 orders: held.orders,
                 apps: held.apps,
                 sources: held.sources,
-                channels: s.channels,
+                channels: channels.get(&s.id).copied().unwrap_or(0),
                 id: s.id,
                 name: s.name,
                 status: s.status,
@@ -143,23 +136,20 @@ pub struct LiveShop {
 
 /// Up to `limit` live shops (sandboxes excluded) by ID.
 pub async fn live_shops(a: &State, limit: i64) -> Result<Vec<LiveShop>> {
-    Ok(sqlx::query_as!(
-        LiveShop,
-        r#"SELECT id,name,status FROM tenants t WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) ORDER BY id LIMIT $1"#,
-        limit
-    )
-    .fetch_all(&a.db)
-    .await?)
+    Ok(veyndo_core::store::tenants::live_list(&a.db, limit)
+        .await?
+        .into_iter()
+        .map(|s| LiveShop {
+            id: s.id,
+            name: s.name,
+            status: s.status,
+        })
+        .collect())
 }
 
 /// The name of a live shop; none for an unknown shop or a sandbox.
 pub async fn live_name(a: &State, id: &str) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT name FROM tenants t WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id)",
-        id
-    )
-    .fetch_optional(&a.db)
-    .await?)
+    veyndo_core::store::tenants::live_name(&a.db, id).await
 }
 
 /// The order count of one day.

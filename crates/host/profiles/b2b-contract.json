@@ -1,0 +1,13 @@
+{
+  "id": "b2b-contract",
+  "version": "1.0.0",
+  "title": "Geschäftskunden mit Vertrag",
+  "capabilities": [
+    { "id": "catalog.resources", "version": "^1.0.0" },
+    { "id": "pricing.quote", "version": "^1.0.0" },
+    { "id": "checkout.purchase", "version": "^1.2.0" },
+    { "id": "orders.fulfilment", "version": "^1.0.0" },
+    { "id": "payments.settlement", "version": "^1.0.0" }
+  ],
+  "parameters": { "organizationProcurement": true, "derivedFrom": ["D02", "D07"] }
+}

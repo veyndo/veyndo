@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT COALESCE(bool_or(period_closed), false) AS \"closed!\"\n            FROM public.kernel_meter_readings\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "closed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "61cc3433899e57de6208aa50f9e42b315127457b69306760b9327a121510c5fe"
+}

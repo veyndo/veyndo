@@ -55,6 +55,34 @@ impl PricingApi<'_> {
             .request(Method::GET, "/store-api/currencies", &[], options)
             .await
     }
+    /// `POST /api/merchant/commerce/metering/rate` · permission `orders.write`
+    pub async fn post_merchant_commerce_metering_rate(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/metering/rate",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/metering/record` · permission `orders.write`
+    pub async fn post_merchant_commerce_metering_record(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/metering/record",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/currencies/price-jobs` · permission `catalog.write`
     pub async fn post_merchant_currencies_price_jobs(
         &self,

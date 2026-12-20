@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", agreement_id AS \"agreement_id!\", amendment_seq AS \"amendment_seq!\",\n                   delta_dag AS \"delta_dag!\", delta_ledger AS \"delta_ledger!\",\n                   state AS \"state!\", proposer_principal_id AS \"proposer_principal_id!\",\n                   approved_by_principal_id, digest AS \"digest!\",\n                   idempotency_key AS \"idempotency_key!\"\n            FROM public.kernel_amendments\n            WHERE tenant = $1 AND agreement_id = $2\n            ORDER BY amendment_seq\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agreement_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "amendment_seq!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "amendment_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "delta_dag!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "delta_dag"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "delta_ledger!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "delta_ledger"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "proposer_principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "proposer_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "approved_by_principal_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "approved_by_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "digest"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "idempotency_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "idempotency_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "7b6e6c9adf10b0278b137b78dce065d5afae828bff463a8c4db091a76418fd22"
+}

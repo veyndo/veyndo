@@ -33,6 +33,16 @@ class PricingApi:
         """`GET /store-api/currencies`."""
         return self._transport.request("GET", "/store-api/currencies", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_metering_rate(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/metering/rate`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/metering/rate", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_metering_record(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/metering/record`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/metering/record", {}, body=body, query=query, headers=headers)
+
     def post_merchant_currencies_price_jobs(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/currencies/price-jobs`. Permission `catalog.write`."""

@@ -263,6 +263,89 @@ pub fn csv(
     out
 }
 
+/// One beneficiary share inside a multi-provider commercial transaction (C08/C09).
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BeneficiaryShare {
+    pub party_id: String,
+    pub role: String,
+    pub obligation_id: String,
+    pub share_minor: i64,
+    pub provider_verified: bool,
+}
+
+/// Currency-scoped split of a transaction across multiple executing/beneficiary providers (C08/C09).
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SettlementSplit {
+    pub currency: String,
+    pub currency_scale: i16,
+    pub gross_minor: i64,
+    pub shares: Vec<BeneficiaryShare>,
+}
+
+impl SettlementSplit {
+    /// Validates currency bounds, non-negative shares and exact conservation of every minor unit.
+    pub fn validate(&self) -> Result<()> {
+        if !currency(&self.currency, self.currency_scale) || self.gross_minor < 0 || self.shares.is_empty() {
+            return Err(bad("Invalid settlement split"));
+        }
+        let mut sum: i64 = 0;
+        for share in &self.shares {
+            if share.party_id.trim().is_empty() || share.share_minor < 0 {
+                return Err(bad("Invalid beneficiary share"));
+            }
+            sum = sum
+                .checked_add(share.share_minor)
+                .ok_or_else(|| bad("Settlement split overflow"))?;
+        }
+        if sum != self.gross_minor {
+            return Err(bad("Beneficiary shares do not sum to gross transaction amount"));
+        }
+        Ok(())
+    }
+
+    /// Every real payout requires an approved/verified provider account (C09).
+    pub fn release_payout(&self, party_id: &str) -> Result<i64> {
+        self.validate()?;
+        let share = self
+            .shares
+            .iter()
+            .find(|s| s.party_id == party_id)
+            .ok_or_else(|| bad("Unknown beneficiary party"))?;
+        if !share.provider_verified {
+            return Err(veyndo_core::conflict(
+                "Payout refused: beneficiary provider is not verified",
+            ));
+        }
+        Ok(share.share_minor)
+    }
+
+    /// Proportional refund split conserving exact minor units across all beneficiaries.
+    pub fn split_refund(&self, refund_minor: i64) -> Result<Vec<(String, i64)>> {
+        self.validate()?;
+        if refund_minor < 0 || refund_minor > self.gross_minor {
+            return Err(bad("Refund exceeds gross settlement amount"));
+        }
+        if self.gross_minor == 0 || refund_minor == 0 {
+            return Ok(self.shares.iter().map(|s| (s.party_id.clone(), 0)).collect());
+        }
+        let mut out = Vec::with_capacity(self.shares.len());
+        let mut allocated: i64 = 0;
+        for (idx, share) in self.shares.iter().enumerate() {
+            let part = if idx + 1 == self.shares.len() {
+                refund_minor - allocated
+            } else {
+                ((i128::from(refund_minor) * i128::from(share.share_minor))
+                    / i128::from(self.gross_minor)) as i64
+            };
+            allocated += part;
+            out.push((share.party_id.clone(), part));
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,5 +412,42 @@ mod tests {
             (t.gross_minor, t.fee_minor, t.net_minor, t.count),
             (9920, 290, 9630, 2)
         );
+    }
+
+    #[test]
+    fn multi_provider_split_conserves_cents_gates_unverified_payouts_and_splits_refunds() {
+        let split = SettlementSplit {
+            currency: "EUR".into(),
+            currency_scale: 2,
+            gross_minor: 10000,
+            shares: vec![
+                BeneficiaryShare {
+                    party_id: "seller-a".into(),
+                    role: "executor".into(),
+                    obligation_id: "ob-1".into(),
+                    share_minor: 7500,
+                    provider_verified: true,
+                },
+                BeneficiaryShare {
+                    party_id: "platform".into(),
+                    role: "commission".into(),
+                    obligation_id: "ob-fee".into(),
+                    share_minor: 1500,
+                    provider_verified: true,
+                },
+                BeneficiaryShare {
+                    party_id: "installer-b".into(),
+                    role: "service".into(),
+                    obligation_id: "ob-2".into(),
+                    share_minor: 1000,
+                    provider_verified: false,
+                },
+            ],
+        };
+        assert_eq!(split.release_payout("seller-a").unwrap(), 7500);
+        assert!(split.release_payout("installer-b").is_err());
+        let refund = split.split_refund(3333).unwrap();
+        let sum: i64 = refund.iter().map(|(_, a)| *a).sum();
+        assert_eq!(sum, 3333);
     }
 }

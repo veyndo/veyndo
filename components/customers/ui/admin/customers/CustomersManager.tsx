@@ -1,4 +1,5 @@
 /** CRM list and editable customer profile with linked order history. */
+import "../../../../../frontend/src/admin/styles/creation.css";
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 import type { GridCriteria } from "../../../../../frontend/src/shared/grid/types";
 import CoreExtensions from "../../../../../frontend/src/shared/apps/CoreExtensions";
@@ -13,7 +14,7 @@ import {
   Notice,
   Select,
 } from "../../../../../frontend/src/kit/ui";
-import CustomerCreate from "./CustomerCreate";
+import CustomerCreate from "../../../../../frontend/src/shared/customer/CustomerCreate";
 import { useAdminCreationText } from "../../../../../frontend/src/shared/i18n/admin-creation-i18n";
 import CustomerDirectory from "./CustomerDirectory";
 import GuestContact from "./GuestContact";

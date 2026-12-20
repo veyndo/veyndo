@@ -6,8 +6,8 @@ use veyndo_sdk::v1::{
 };
 use veyndo_sdk::{Auth, Client, ClientOptions, Error, ProblemKind, RequestOptions, collect_pages};
 
-fn expect_api(
-    result: Result<Value, Error>,
+fn expect_api<T: std::fmt::Debug>(
+    result: Result<T, Error>,
     status: u16,
     kind: &ProblemKind,
 ) -> veyndo_sdk::ApiError {
@@ -128,7 +128,7 @@ async fn store_checks(store: &Client) {
         ..CatalogSearchInput::default()
     };
     let found = store.mcp().call(&input).await.unwrap();
-    assert_eq!(found["elements"].as_array().unwrap().len(), 2);
+    assert_eq!(found.extra["elements"].as_array().unwrap().len(), 2);
     let invalid = CatalogSearchInput {
         limit: Some(0),
         ..CatalogSearchInput::default()
@@ -187,7 +187,9 @@ async fn credential_checks(anonymous: &Client, suffix: &str) {
         limit: Some(5),
         ..MerchantProductsInput::default()
     };
-    assert!(integration.mcp().call(&input).await.unwrap()["elements"].is_array());
+    assert!(
+        integration.mcp().call(&input).await.unwrap().extra["elements"].is_array()
+    );
     let query = MerchantProductsListQuery {
         limit: Some(5),
         sort: Some("-price".into()),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conversations c SET turn_owner=NULL,turn_until=NULL WHERE c.tenant=ANY($1) AND EXISTS(SELECT 1 FROM tasks k WHERE k.tenant=c.tenant AND k.id=c.turn_owner AND k.run_state='cancelled')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f7c5cb2b6ac4d0e223b760f92359b64e45b544aa3b2c61c3e9a5cfa35802f73e"
+}

@@ -68,7 +68,11 @@ it.each([
             lastName: "Customer",
           },
         },
-        "/store-api/checkout/options": { countries: ["DE"], payments: [] },
+        "/store-api/checkout/options": {
+          countries: ["DE"],
+          payments: [],
+          disabledModules: noCart ? ["b2b"] : [],
+        },
         "/store-api/account/downloads": { elements: [] },
         "/store-api/account/orders": {
           elements: [
@@ -122,6 +126,11 @@ it.each([
     expect(await screen.findByText(/C-UNIT/)).toBeInTheDocument();
 
     expect(await screen.findByText(/RAC-OWNED/)).toBeInTheDocument();
+    const purchasing = screen.queryByRole("button", {
+      name: /Company purchasing/,
+    });
+    if (noCart) expect(purchasing).toBeNull();
+    else expect(purchasing).toBeVisible();
     expect(localStorage.getItem("rac-customer:unit-shop")).toBeNull();
     expect(localStorage.getItem("undefined")).toBeNull();
     expect(onCart).toHaveBeenCalledWith(

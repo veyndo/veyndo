@@ -45,6 +45,7 @@ pub(super) async fn apply(
     match entity {
  "role"=>Ok(Json(auth::roles::invoke(&a,&h,"team.role.save",&json!({"id":id,"revision":revision,"data":data})).await?)),
  "b2bCompany" | "b2bUnit" => {
+  crate::project::require(&h, "b2b")?;
   // Replay configuration only. Current employees/catalog, quotes and budget allocations are never rewound.
   let args=if entity=="b2bUnit" {json!({"id":id,"revision":revision,"data":data,"companyId":snapshot.company_id,"parentId":snapshot.parent_id})} else {json!({"id":id,"revision":revision,"data":data})};
   Ok(Json(Box::pin(b2b::restore_configuration(&a,&h,if entity=="b2bCompany" {"company.save"} else {"unit.save"},&args)).await?))

@@ -171,20 +171,46 @@ impl ScopedPool {
         } else {
             &self.pool
         };
-        let ticket = self.ticket(&scope)?;
-        crate::request_cost::note_transaction();
-        let statement = begin_statement(scope, read_only)?;
-        let waiting = crate::pool_metrics::wait(if std::ptr::eq(pool, &self.pool) {
+        let label = if std::ptr::eq(pool, &self.pool) {
             "primary"
         } else {
             "system"
-        });
-        let begun = pool.begin_with(sqlx::AssertSqlSafe(statement)).await;
-        waiting.finish(&begun);
-        let mut tx = begun?;
-        // Bound parameters keep bearer scope tickets out of pg_stat_activity query text.
-        crate::store::bind_ticket(&mut tx, ticket).await?;
-        Ok(tx)
+        };
+        let ticket = self.ticket(&scope)?;
+        crate::request_cost::note_transaction();
+        let statement = begin_statement(scope, read_only)?;
+        let mut last_err = None;
+        for attempt in 0..3u64 {
+            let waiting = crate::pool_metrics::wait(label);
+            let begun = pool.begin_with(sqlx::AssertSqlSafe(statement.clone())).await;
+            waiting.finish(&begun);
+            match begun {
+                Ok(mut tx) => match crate::store::bind_ticket(&mut tx, ticket.clone()).await {
+                    Ok(()) => return Ok(tx),
+                    Err(err) if attempt < 2 && is_transient_begin_error(&err) => {
+                        last_err = Some(err);
+                        tokio::time::sleep(std::time::Duration::from_millis(15 * (attempt + 1))).await;
+                    }
+                    Err(err) => return Err(err),
+                },
+                Err(err) if attempt < 2 && is_transient_begin_error(&err) => {
+                    last_err = Some(err);
+                    tokio::time::sleep(std::time::Duration::from_millis(15 * (attempt + 1))).await;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Err(last_err.unwrap_or(Error::PoolTimedOut))
+    }
+}
+
+fn is_transient_begin_error(error: &Error) -> bool {
+    match error {
+        Error::Io(_) | Error::PoolTimedOut | Error::Protocol(_) => true,
+        Error::Database(db_err) => db_err
+            .code()
+            .is_some_and(|code| matches!(code.as_ref(), "57P01" | "57P02" | "57P03" | "53300" | "08006")),
+        _ => false,
     }
 }
 fn begin_statement(scope: Scope, read_only: bool) -> Result<String, Error> {

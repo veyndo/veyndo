@@ -3,7 +3,9 @@ mod account;
 mod agents;
 mod apps;
 mod catalog;
+mod eis;
 mod failure;
+mod models;
 mod output;
 mod profile;
 mod sandbox;
@@ -84,6 +86,15 @@ enum Command {
     /// Agent tooling
     #[command(subcommand)]
     Agent(agents::AgentCommand),
+    /// Modular business models: TaskSpec planning, tool discovery, compilation and release status
+    #[command(subcommand)]
+    Model(models::ModelCommand),
+    /// Ring-0 Economic Instruction Set (EIS v1) verbs, ActionSpace, and Wasm evaluator discovery
+    #[command(subcommand)]
+    Eis(eis::EisCommand),
+    /// Portable secret-free & PII-free handover bundle export and import across instances
+    #[command(subcommand)]
+    Handover(eis::HandoverCommand),
     /// Print the MCP endpoint and client configuration, or bridge MCP over stdio
     Mcp(agents::Mcp),
     /// Print a shell completion script
@@ -179,6 +190,9 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::App(command) => apps::run(&run, command).await,
         Command::Ops(command) => agents::ops(&run, command).await,
         Command::Agent(command) => agents::agent(&run, command),
+        Command::Model(command) => models::run_command(&run, command).await,
+        Command::Eis(command) => eis::run_command(&run, command).await,
+        Command::Handover(command) => eis::run_handover_command(&run, command).await,
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,
         Command::Completions { .. } => Ok(()),
     }
@@ -234,6 +248,8 @@ mod tests {
             "sandbox",
             "app",
             "ops",
+            "model",
+            "eis",
             "mcp",
             "completions",
         ] {

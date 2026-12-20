@@ -1,9 +1,9 @@
 //! Checkout-owned immutable customer and address records; future account edits cannot rewrite an order.
+use crate::ports::accounts;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::view;
 use veyndo_core::{Error, Result, StatusCode, uid};
-use veyndo_customers::store::purchase_customers::share_snapshot;
 use veyndo_shop::domain::defaults::decode;
 use veyndo_shop::store::settings::basis;
 use veyndo_shop::types::cart::StoredCart;
@@ -27,7 +27,8 @@ pub async fn snapshot(
     selected: &CheckoutSelection,
 ) -> Result<Value> {
     let customer = if let Some(id) = &c.data.customer_id {
-        let r = share_snapshot(&mut *conn, &c.tenant, id)
+        let r = accounts()?
+            .share_snapshot(&mut *conn, &c.tenant, id)
             .await?
             .ok_or(Error(
                 StatusCode::UNAUTHORIZED,

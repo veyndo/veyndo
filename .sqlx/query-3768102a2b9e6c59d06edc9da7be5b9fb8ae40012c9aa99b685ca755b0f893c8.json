@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT event_id AS \"event_id!\" FROM (\n            SELECT event_id FROM knowledge_receipts WHERE event_id = ANY($1)\n            UNION SELECT last_event AS event_id FROM observed_pairs WHERE last_event = ANY($1)\n            UNION SELECT event_id FROM pair_evidence WHERE event_id = ANY($1)\n        ) refs",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "event_id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3768102a2b9e6c59d06edc9da7be5b9fb8ae40012c9aa99b685ca755b0f893c8"
+}

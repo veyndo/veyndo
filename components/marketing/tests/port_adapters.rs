@@ -66,6 +66,7 @@ impl ConfigurationHost for AdmitAll {
         &'a self,
         _: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         _: &'a str,
+        _: &'a veyndo_core::RequestContext,
         _: &'a str,
         _: &'a Value,
         _: bool,

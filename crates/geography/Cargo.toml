@@ -1,0 +1,14 @@
+[package]
+name = "veyndo-geography"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Country catalogue and regional admission shared by local projects and shop settings"
+
+[features]
+service = ["dep:veyndo-core"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+veyndo-core = { path = "../../components/core", optional = true }

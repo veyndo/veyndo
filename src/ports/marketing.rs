@@ -228,6 +228,16 @@ impl Records for AutomationRecords {
             ])
         })
     }
+    fn company_override_count<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        channel: &'a str,
+    ) -> PortFuture<'a, i64> {
+        Box::pin(veyndo_orders::store::staging::company_override_count(
+            conn, tenant, channel,
+        ))
+    }
     fn active_apps<'a>(&'a self, a: &'a State, tenant: &'a str) -> PortFuture<'a, Vec<ActiveApp>> {
         Box::pin(async move {
             Ok(active_packages::active(a, tenant)

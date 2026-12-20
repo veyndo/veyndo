@@ -1,5 +1,6 @@
 //! Leased catalogue translation runs: job leases and failures, keyset product reads with their translations, reviewed translation items and the jobs reviewed work steps start.
 use serde_json::Value;
+use sqlx::PgConnection;
 use veyndo_core::{Result, State};
 
 /// The state of a translation job a work step started.
@@ -64,7 +65,11 @@ pub async fn interrupt_expired(a: &State) -> Result<()> {
 
 /// Leases the oldest runnable job of an active shop.
 pub async fn lease_job(a: &State, lease: &str) -> Result<Option<Job>> {
-    Ok(sqlx::query_as!(Job, "UPDATE translation_jobs SET status='processing',lease=$1,lease_until=now()+interval '15 minutes' WHERE (tenant,id)=(SELECT tenant,id FROM translation_jobs WHERE (status='queued' OR (status='processing' AND run_task IS NULL AND lease_until<now())) AND EXISTS(SELECT 1 FROM tenants t WHERE t.id=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=translation_jobs.tenant),translation_jobs.tenant) AND t.status='active') ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING tenant,id,source_locale,target_locale,choice,overwrite,cursor,highwater,total,processed,product_ids,run_task", lease).fetch_optional(&a.db).await?)
+    let active = veyndo_core::store::tenants::active_scope_ids(&a.db).await?;
+    if active.is_empty() {
+        return Ok(None);
+    }
+    Ok(sqlx::query_as!(Job, "UPDATE translation_jobs SET status='processing',lease=$1,lease_until=now()+interval '15 minutes' WHERE (tenant,id)=(SELECT tenant,id FROM translation_jobs WHERE (status='queued' OR (status='processing' AND run_task IS NULL AND lease_until<now())) AND tenant=ANY($2) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING tenant,id,source_locale,target_locale,choice,overwrite,cursor,highwater,total,processed,product_ids,run_task", lease, &active).fetch_optional(&a.db).await?)
 }
 
 /// Fails the leased job with an error message.
@@ -137,4 +142,33 @@ pub async fn link_job(c: &mut sqlx::PgConnection, t: &str, job: &str, task: &str
     .execute(&mut *c)
     .await?;
     Ok(())
+}
+
+/// Resets or cancels queued/processing/failed translation jobs linked to `run_task`.
+pub async fn requeue_task_jobs(
+    c: &mut PgConnection,
+    t: &str,
+    task: &str,
+    status: &str,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE translation_jobs SET status=$3,error=NULL,error_code=NULL,lease=NULL,lease_until=NULL WHERE tenant=$1 AND run_task=$2 AND status IN ('queued','processing','failed')",
+        t,
+        task,
+        status
+    )
+    .execute(&mut *c)
+    .await?;
+    Ok(())
+}
+
+/// Whether `run_task` has any translation job in a terminal state (`ready`/`failed`/`cancelled`).
+pub async fn has_finished_task_job(a: &State, t: &str, task: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM translation_jobs WHERE tenant=$1 AND run_task=$2 AND status IN ('ready','failed','cancelled')) AS "done!""#,
+        t,
+        task
+    )
+    .fetch_one(&a.db)
+    .await?)
 }

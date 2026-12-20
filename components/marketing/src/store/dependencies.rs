@@ -117,7 +117,7 @@ pub async fn inspect(
                 ),
                 (
                     "company_settings",
-                    channel_settings::company_override_count(conn, t, id).await?,
+                    records()?.company_override_count(conn, t, id).await?,
                 ),
                 (
                     "channel_settings",

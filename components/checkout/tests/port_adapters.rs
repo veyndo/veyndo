@@ -42,6 +42,9 @@ type Tx<'a, 'c> = &'a mut sqlx::Transaction<'c, sqlx::Postgres>;
 struct PlainShop;
 
 impl Quotes for PlainShop {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
     fn products<'a>(
         &'a self,
         _: &'a str,
@@ -112,15 +115,6 @@ impl Purchase for PlainShop {
         };
         Box::pin(async move { answer })
     }
-    fn methods_locked<'a, 'c: 'a>(
-        &'a self,
-        _: Tx<'a, 'c>,
-        _: &'a StoredCart,
-        _: &'a str,
-        settings: Settings,
-    ) -> PortFuture<'a, Settings> {
-        Box::pin(async move { Ok(settings) })
-    }
     fn register_locked<'a, 'c: 'a>(
         &'a self,
         _: Tx<'a, 'c>,
@@ -159,13 +153,6 @@ impl Purchase for PlainShop {
     ) -> Result<()> {
         Ok(())
     }
-    fn provider_ready(&self, _: &str, payment_method: &str) -> Result<()> {
-        if payment_method == "invoice" {
-            Ok(())
-        } else {
-            Err(bad("provider not configured"))
-        }
-    }
     fn bind_order<'a, 'c: 'a>(
         &'a self,
         _: Tx<'a, 'c>,
@@ -180,16 +167,6 @@ impl Purchase for PlainShop {
         _: &'a RequestContext,
         _: &'a StoredCart,
         _: &'a mut Value,
-    ) -> PortFuture<'a, ()> {
-        Box::pin(async { Ok(()) })
-    }
-    fn prepare_payment<'a, 'c: 'a>(
-        &'a self,
-        _: Tx<'a, 'c>,
-        _: &'a StoredCart,
-        _: &'a mut Value,
-        _: i64,
-        _: Option<&'a str>,
     ) -> PortFuture<'a, ()> {
         Box::pin(async { Ok(()) })
     }
@@ -215,13 +192,24 @@ fn checkout_ports_answer_without_the_server() {
     let purchase = PlainShop;
     assert!(ready(purchase.prepare(&stored, false)).is_ok());
     assert!(ready(purchase.prepare(&stored, true)).is_err());
-    assert!(purchase.provider_ready("shop-a", "invoice").is_ok());
-    assert!(purchase.provider_ready("shop-a", "card").is_err());
+    assert!(veyndo_checkout::ports::PurchaseRecords::payments(&purchase).is_none());
     assert!(purchase.approve(&(), "digest", 100).is_err());
 }
 
 /// A shop without apps: an empty policy digest.
 impl veyndo_checkout::ports::PurchaseRecords for PlainShop {
+    fn payments(&self) -> Option<&dyn veyndo_checkout::ports::PurchasePayments> {
+        None
+    }
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
+    fn stock(&self) -> &dyn veyndo_checkout::ports::Stock {
+        self
+    }
+    fn downloads(&self) -> &dyn veyndo_checkout::ports::Downloads {
+        self
+    }
     fn policy_digest<'a>(
         &'a self,
         _: &'a mut sqlx::PgConnection,
@@ -231,14 +219,25 @@ impl veyndo_checkout::ports::PurchaseRecords for PlainShop {
     }
 }
 
-/// No buyer session is known to this shop.
-impl veyndo_payments::ports::Buyers for PlainShop {
-    fn session_customer<'a>(
+impl veyndo_checkout::ports::Stock for PlainShop {
+    fn reserve<'a>(
         &'a self,
         _: &'a mut sqlx::PgConnection,
         _: &'a str,
         _: &'a str,
-    ) -> PortFuture<'a, Option<String>> {
-        Box::pin(async { Ok(None) })
+        _: &'a [Item],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async { Err(bad("no stock in this shop")) })
+    }
+}
+impl veyndo_checkout::ports::Downloads for PlainShop {
+    fn grant<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: &'a [String],
+        _: &'a str,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async { Err(bad("no downloads in this shop")) })
     }
 }

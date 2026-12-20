@@ -228,7 +228,7 @@ mod tests {
     }
     #[test]
     fn buyer_protocol_cannot_offer_or_self_grant_merchant_authority() {
-        assert!(operation("quote.request").is_ok());
+        assert_eq!(operation("quote.request").is_ok(), cfg!(feature = "b2b"));
         for name in [
             "quote.offer",
             "approval.decide",

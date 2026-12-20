@@ -87,6 +87,11 @@ u=admin('catalog.save',{'unitId':'it','revision':u['revision'],'productIds':['la
 c=call('/store-api/checkout/cart',{},bh);bh['sw-context-token']=c['token'];c=employee('select',{'unitId':'it','revision':c['revision'],'purchaseOrder':'PO-456'})
 assert [p['id']for p in call('/store-api/product',{},bh)['elements']]==['lamp']
 assert call('/store-api/product',{'search':'chair'},bh)['elements']==[]
+assert [p['id'] for p in call('/store-api/product',{'ids':['chair','lamp'],'limit':1},bh)['elements']]==['lamp']
+u=admin('catalog.save',{'unitId':'it','revision':u['revision'],'productIds':[]})
+for criteria in [{},{'search':'lamp'},{'ids':['lamp'],'b2bUnit':'forged'},{'category':'lighting'}]:
+    assert call('/store-api/product',criteria,bh)['elements']==[]
+call('/store-api/product/lamp',h=bh,status=404)
 # A catalog selecting one SKU must not leak sibling options through the family detail.
 variant=call('/api/merchant/products/lamp',h=mh)
 for key in ['id','channels']:variant.pop(key,None)
@@ -96,6 +101,7 @@ visible=call('/api/merchant/products',variant,mh)['id']
 variant['catalog'].update({'options':{'size':'L'},'productNumber':'B2B-L-'+suffix})
 hidden=call('/api/merchant/products',variant,mh)['id']
 u=admin('catalog.save',{'unitId':'it','revision':u['revision'],'productIds':[visible]})
+assert [p['id'] for p in call('/store-api/product',{},bh)['elements']]==['lamp']
 family=call('/store-api/product/lamp',h=bh)
 assert visible in [p['id']for p in family['variants']] and hidden not in [p['id']for p in family['variants']]
 call('/store-api/product/'+hidden,h=bh,status=404)

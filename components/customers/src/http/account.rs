@@ -15,7 +15,7 @@ use veyndo_identity::domain::credentials::{
 };
 use veyndo_marketing::service::channels;
 use veyndo_pricing::customer::{Address, Contact};
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings;
 

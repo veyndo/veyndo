@@ -13,7 +13,10 @@ export interface Inputs0 {
   "merchant.currencies.jobs": JsonValue;
   "merchant.currencies.job": { id: string };
   "privacy.policy": JsonValue;
-  "privacy.consent": { choices: JsonValue; policyVersion: string };
+  "privacy.consent": {
+    choices: Record<string, boolean>;
+    policyVersion: string;
+  };
   "legal.accept": {
     digitalImmediate: boolean;
     policyVersion: string;

@@ -1,0 +1,35 @@
+package veyndo:kernel@1.0.0;
+
+interface evaluator {
+    record priced-line {
+        line-id: string,
+        unit: string,
+        unit-minor: s64,
+        quantity: u64,
+        total-minor: s64,
+        tax-bps: u32,
+        tax-minor: s64,
+    }
+
+    record evaluation-result {
+        accepted: bool,
+        reason-code: string,
+        lines: list<priced-line>,
+        currency: string,
+        total-minor: s64,
+        tax-minor: s64,
+    }
+
+    evaluate-line: func(
+        selection-key: string,
+        unit-minor: s64,
+        quantity: u64,
+        usage-units: u64,
+        tax-bps: u32,
+        currency: string,
+    ) -> evaluation-result;
+}
+
+world valuation-port {
+    export evaluator;
+}

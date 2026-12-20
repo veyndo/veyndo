@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO order_settlement_splits(\n             tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties\n           ) VALUES($1, $2, $3, $4, $5, $6, $7)\n           ON CONFLICT (tenant, order_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int2",
+        "Int8",
+        "Jsonb",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "acac684e42c1f79e32dff33fc7dc1363c7e9d7673045d23e9f26f236f6aa39cd"
+}

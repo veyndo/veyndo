@@ -1,14 +1,15 @@
 /** Independent settings workspace: grouped navigation, explicit dirty-draft guards and native API forms. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { useAdminCreationText } from "../../../../../frontend/src/shared/i18n/admin-creation-i18n";
-import B2BSettings from "./B2BSettings";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+
 import { useB2BText } from "../../../../../frontend/src/shared/i18n/b2b-i18n";
 import { useCurrencyText } from "../../../../../frontend/src/shared/i18n/currency-i18n";
 import { useCrmText } from "../../../../../frontend/src/shared/i18n/crm-i18n";
 import LegalSettings from "../legal/LegalSettings";
 import { useLegalText } from "../../../../../frontend/src/shared/i18n/legal-i18n";
 import CustomerGroupsSettings from "./CustomerGroupsSettings";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
@@ -32,6 +33,9 @@ type Area =
   | "currencies"
   | "customerGroups"
   | "legal";
+const B2BSettings = import.meta.env.VEYNDO_WITHOUT_B2B
+  ? null
+  : lazy(() => import("./B2BSettings"));
 export default function SettingsWorkspace({
   request,
   rights,
@@ -62,7 +66,7 @@ export default function SettingsWorkspace({
   const { c: ct } = useCurrencyText();
   const { r } = useCrmText();
   const { l } = useLegalText();
-  const [area, setArea] = useState<Area>(() => {
+  const [requestedArea, setArea] = useState<Area>(() => {
     const requested = new URLSearchParams(location.search).get("settings");
     return [
       "b2b",
@@ -79,6 +83,17 @@ export default function SettingsWorkspace({
       ? (requested as Area)
       : "masterData";
   });
+  const access = useRead<{ disabledModules?: string[] }>(
+    request,
+    "/api/auth/access",
+    { staleMs: 30_000 },
+  );
+  const purchasing =
+    !!B2BSettings &&
+    !!access.data &&
+    !access.data.disabledModules?.includes("b2b");
+  const area =
+    requestedArea === "b2b" && !purchasing ? "masterData" : requestedArea;
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const navigate = (action: () => void) => {
@@ -144,7 +159,10 @@ export default function SettingsWorkspace({
       ids: ["languages", "countries", "currencies", "taxes"],
     },
     { label: n("checkout"), ids: ["shipping", "payment"] },
-    { label: n("customers"), ids: ["customerGroups", "b2b"] },
+    {
+      label: n("customers"),
+      ids: purchasing ? ["customerGroups", "b2b"] : ["customerGroups"],
+    },
   ];
   const selectArea = (next: Area) => {
     if (area === next) return;
@@ -289,12 +307,16 @@ export default function SettingsWorkspace({
         </nav>
         <div className="settings-body">
           {area === "b2b" ? (
-            <B2BSettings
-              request={request}
-              canWrite={rights.includes("settings.write")}
-              onDirty={setDirty}
-              onCompanies={rights.includes("b2b.read") ? onB2B : undefined}
-            />
+            B2BSettings && (
+              <Suspense fallback={<div role="status" aria-busy="true" />}>
+                <B2BSettings
+                  request={request}
+                  canWrite={rights.includes("settings.write")}
+                  onDirty={setDirty}
+                  onCompanies={rights.includes("b2b.read") ? onB2B : undefined}
+                />
+              </Suspense>
+            )
           ) : area === "masterData" ? (
             <MasterDataSettings
               request={request}

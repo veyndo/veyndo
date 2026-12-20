@@ -62,7 +62,7 @@ async fn page(
     }
     marketing::admit_product(a, &h, id).await?;
     let island = storefront_islands::product_summary(a, &h, id).await;
-    let html = tokio::fs::read_to_string("frontend/dist/index.html")
+    let html = tokio::fs::read_to_string(crate::project::web_root().join("index.html"))
         .await
         .map_err(|_| {
             Error(

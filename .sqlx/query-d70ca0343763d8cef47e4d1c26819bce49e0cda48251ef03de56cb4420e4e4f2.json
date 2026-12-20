@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_evaluator_registry\n            SET status = 'retired', revision = revision + 1\n            WHERE tenant = $1 AND port_id = $2 AND version = $3\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d70ca0343763d8cef47e4d1c26819bce49e0cda48251ef03de56cb4420e4e4f2"
+}

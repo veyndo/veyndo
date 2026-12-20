@@ -7,6 +7,7 @@ pub(crate) use veyndo_app_platform::domain::configuration_selection::Selection;
 use veyndo_app_platform::service::configuration_selection as resolver;
 use veyndo_core::Result;
 use veyndo_shop::types::cart::StoredCart;
+#[cfg(feature = "b2b")]
 pub(crate) async fn resolve_selection(
     a: &App,
     t: &str,
