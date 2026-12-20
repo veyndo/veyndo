@@ -2132,8 +2132,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "d7aadc71639426b9d9f10f3d93489fe6c20742053626ff60d05fe8d6a4c12829",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "de54b141ae50023756de23d3a185f735554922cb5568f7f71ad49ebfad58cc84",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -4002,8 +4002,8 @@
     },
     "components/inventory/src/domain/allocations.rs": {
       "status": "unproved",
-      "sha256": "c998738e09b08cdaee891fa53258909a69a891857babd54aa3d8b58b841f9548",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "aa1a33996187d9db2ede9b94d9a89cf5216021c974498d20b48e5a2bb4e291e3",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/inventory/src/domain/lines.rs": {
       "status": "reviewed-binding",
@@ -4047,8 +4047,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "6b7401d97cb1dbe65061b3f11c07deebcea1e00d59d0a157c7280f2973350129",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "cb138a787923d1512e63a42b80ee01b713f14d00ea2d86209a7608de92cb8591",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -5122,8 +5122,8 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "b7ceffc124799613ffed5053285b7733d17ca6927a3e665cc4a15cb1988ab72e",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "d41f711369ddf2cf9562f4dcefba9682d64663ea9cc1041b67d9fc092c0fddbb",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5497,8 +5497,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "7da50574162cd37832fe438168e366b649889b835cdc14de8cdb9b7819533b18",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "a1caf4367af1df3d02d9758a51aa91716f3373e43b6f1999b840908c36872914",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -8887,8 +8887,8 @@
     },
     "src/api_v1/replay.rs": {
       "status": "unproved",
-      "sha256": "e18ec56f091b025c621db39c2812f9124cfe3ba4b8c6b71d09d3b06f2d3d7fce",
-      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+      "sha256": "4e3c8897ec828df8d57b1c5b4e1f8d279f7d62093db6ffcf1c8b07471b38c083",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/api_v1/request.rs": {
       "status": "unproved",
@@ -9977,8 +9977,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "d1f9d77a257858f8105a911e170dcc5a7587b7f9411ed1ef9226db746f039793",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "e3b77af147659b75ffc0cc95a25404779dc407310fd0710127c4137957ef1363",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10217,8 +10217,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "491950e2d2d94aea44382d53a5b58038af5a309aaa9412ac8f9332e0ce5f0fe3",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "253c1cf7ed265635b11b4a9114b0ead4ff10f2ba60a769d1bed7ac81f21abf24",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10372,8 +10372,8 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "92455327e0bb5131d3eb7d15ddca5df9d824a9b77978c30b406ff38eb05d3dcd",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "5e371390f27116f0c14ebd88101cb461ea80fa65f9c83fc37dd1b9dffe2abc8e",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/outbox.rs": {
       "status": "unproved",
@@ -10822,8 +10822,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "8c93c2c7b82433fba9f527b0838274c9f70d112465bc1f4c45115baf493fc305",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "d822148c18588890607b37e1da6b91cc7354fbb8fb7eb7cfdad869c0db49e19c",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10887,8 +10887,8 @@
     },
     "src/store/process.rs": {
       "status": "unproved",
-      "sha256": "e07dcac7c7f28986cfab6a5600f2904ba32c9add88013adc7194d946b5b0da39",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "742bf0de0e446edd7b1e8f4761e678ba257587bf32386bcccaec2ad34bde3cff",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/store/provision.rs": {
       "status": "unproved",
@@ -11165,6 +11165,10 @@
       "sha256": "ca041077db758ac5d7290392b193660bcff4d44ea539887ef88a26b1060e2454",
       "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
+    "components/core/migrations/0023-conditional-scope-grants.sql": {
+      "sha256": "242884ae49d871121c0f12b406b2f3a739c09c6402bb8cbacf48a87627425f77",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11264,6 +11268,10 @@
     "components/pricing/migrations/0016-usage-metering.sql": {
       "sha256": "c03c270fcdcb0c0f9c8fa3d339d5403383736ae877645b5605b8b370896cdd8f",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "components/pricing/migrations/0022-immutable-ratings.sql": {
+      "sha256": "c76f30fec684afa467cb74d1a549a618560a8d4c7d668c59dc6109a6b1d9c5cd",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/shop/migrations/0001-baseline.sql": {
       "sha256": "b9130a35ddc6c7743725812ecbdd4a65994ed9b60401a4d0f9104c5d017e5e16",
@@ -11458,8 +11466,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "813d636e685c5153e7cfff15392dd1ecc8b9187707bd59d83bfdc46a44f02012",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "cb38a01b076dabda23dbf203ac4079a4269bb191037bed3ca376d058e3685658",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -11598,8 +11606,8 @@
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
     "scripts/components.py": {
-      "sha256": "160901df3c2d59d69d66743598271515d4eb893b81b040a49cafbd9f5f76da8a",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "4a0e8c738e051365d12c74eaf7b62cc6cfa3cece2058cc01383d79f640c1e3b9",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",
@@ -11662,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "bcf2f230f439583bde44353a21e37014456acd798aa68bb6b7896dfd03b5a06d",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "8fdd4061915c007d52301cbb1507192bdb877f48a22fb26b29ea3705f6b1adf0",
+      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
