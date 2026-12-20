@@ -188,7 +188,7 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 | **EIS v1 & Native Operations** | **14** universal EIS v1 verbs + **260** typed native operations | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
 | **Generated Client SDKs** | **76** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
 | **PostgreSQL & SQLx Integrity** | **3,099** schema statements, **1,876** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
-| **Frontend Build & Localization** | **1,259** modules, **237** Vitest files (`1,368` tests), `7,280` EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
+| **Frontend Build & Localization** | **1,259** modules, **237** Vitest files (`1,369` tests, 75.38% lines), `format:check`, `7,280` EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
 | **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` stays `Blocked` on stale `sourceTreeSha` until re-certified) | [`docs/status.md`](docs/status.md) |
 
 ---

@@ -348,7 +348,12 @@ const text = {
   },
   channels: {
     agent: { en: "Agent", de: "Agent", fr: "Agent", es: "Agente" },
-    storefront: { en: "Storefront", de: "Storefront", fr: "Boutique", es: "Tienda" },
+    storefront: {
+      en: "Storefront",
+      de: "Storefront",
+      fr: "Boutique",
+      es: "Tienda",
+    },
     admin: { en: "Admin", de: "Admin", fr: "Admin", es: "Admin" },
     embed: { en: "Embed", de: "Einbettung", fr: "Intégré", es: "Incrustado" },
   },

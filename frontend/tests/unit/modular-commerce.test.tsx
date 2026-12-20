@@ -1,5 +1,11 @@
 /** Modular commerce storefront parts, embeddable custom elements, deterministic CommerceFlow and Veyndo Admin UI. */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   CommerceFlow,
@@ -60,8 +66,20 @@ describe("modular commerce UI surfaces", () => {
           resourceKey="desk-a"
           title="Atelier A"
           slots={[
-            { id: "s1", label: "09:00", remaining: 2, total: 4, selected: false },
-            { id: "s2", label: "11:00", remaining: 0, total: 4, selected: false },
+            {
+              id: "s1",
+              label: "09:00",
+              remaining: 2,
+              total: 4,
+              selected: false,
+            },
+            {
+              id: "s2",
+              label: "11:00",
+              remaining: 0,
+              total: 4,
+              selected: false,
+            },
           ]}
           onSelect={onSelect}
         />
@@ -69,7 +87,13 @@ describe("modular commerce UI surfaces", () => {
           locale="de-DE"
           holderLabel="Kunde 1"
           entitlements={[
-            { id: "e1", subjectLabel: "Pro API", state: "active", usedCount: 1, maxUses: 5 },
+            {
+              id: "e1",
+              subjectLabel: "Pro API",
+              state: "active",
+              usedCount: 1,
+              maxUses: 5,
+            },
           ]}
           onOpen={onOpen}
         />
@@ -92,7 +116,10 @@ describe("modular commerce UI surfaces", () => {
     expect(screen.getByText("Freikontingent: 20 m3")).toBeTruthy();
 
     fireEvent.click(screen.getByText("In den Warenkorb"));
-    expect(onAddToCart).toHaveBeenCalledWith({ productId: "mess-1", quantity: 1 });
+    expect(onAddToCart).toHaveBeenCalledWith({
+      productId: "mess-1",
+      quantity: 1,
+    });
   });
 
   it("mounts embeddable custom web elements and <veyndo-commerce-flow>", async () => {
@@ -121,10 +148,16 @@ describe("modular commerce UI surfaces", () => {
       }),
     );
     const added = vi.fn();
-    bundleEl.addEventListener(addToCartEvent, (e) => added((e as CustomEvent).detail));
+    bundleEl.addEventListener(addToCartEvent, (e) =>
+      added((e as CustomEvent).detail),
+    );
     document.body.appendChild(bundleEl);
-    await waitFor(() => expect(bundleEl.textContent).toContain("External Combo"));
-    fireEvent.click(within(bundleEl).getByRole("button", { name: "Add to cart" }));
+    await waitFor(() =>
+      expect(bundleEl.textContent).toContain("External Combo"),
+    );
+    fireEvent.click(
+      within(bundleEl).getByRole("button", { name: "Add to cart" }),
+    );
     expect(added).toHaveBeenCalledWith({ productId: "ext-1", quantity: 1 });
     document.body.removeChild(bundleEl);
 
@@ -139,7 +172,9 @@ describe("modular commerce UI surfaces", () => {
       }),
     );
     const picked = vi.fn();
-    slotEl.addEventListener(selectEvent, (e) => picked((e as CustomEvent).detail));
+    slotEl.addEventListener(selectEvent, (e) =>
+      picked((e as CustomEvent).detail),
+    );
     document.body.appendChild(slotEl);
     await waitFor(() => expect(slotEl.textContent).toContain("Cargo Bike"));
     fireEvent.click(slotEl.querySelector("button")!);
@@ -186,7 +221,9 @@ describe("modular commerce UI surfaces", () => {
                 capability: "pricing.metering",
                 goal: "Verbrauch erfassen",
                 state: "open",
-                allowedActions: [{ id: "act-rate", operation: "commerce.metering.rate" }],
+                allowedActions: [
+                  { id: "act-rate", operation: "commerce.metering.rate" },
+                ],
               },
             ],
           }}
@@ -211,13 +248,17 @@ describe("modular commerce UI surfaces", () => {
               id: "orders.manage_obligations",
               module: "orders",
               pattern: "EntitlementList",
-              actions: [{ id: "grant", operation: "commerce.entitlements.grant" }],
+              actions: [
+                { id: "grant", operation: "commerce.entitlements.grant" },
+              ],
             },
           ],
         };
       }
       if (path.startsWith("/api/merchant/commerce/tools/discover")) {
-        return { tools: [{ name: "commerce.reconcile", description: "Reconcile" }] };
+        return {
+          tools: [{ name: "commerce.reconcile", description: "Reconcile" }],
+        };
       }
       if (path === "/api/merchant/commerce/design/plan") {
         return {
@@ -226,7 +267,10 @@ describe("modular commerce UI surfaces", () => {
               id: "editorial",
               label: "Editorial Commerce",
               rhythm: "generous-asymmetrical",
-              tokens: { displayFont: "Instrument Serif", contrastRatioBody: 7.2 },
+              tokens: {
+                displayFont: "Instrument Serif",
+                contrastRatioBody: 7.2,
+              },
             },
             {
               id: "utilitarian",
@@ -250,9 +294,25 @@ describe("modular commerce UI surfaces", () => {
       }
       if (path === "/api/merchant/commerce/overview") {
         return {
-          models: [{ modelId: "nordmess-bundle", version: "1.0.0", compiledDigest: "deadbeefcafe01" }],
-          agreements: [{ agreementId: "agr-nm-1", modelId: "nordmess-bundle", modelVersion: "1.0.0", status: "open", openObligations: 1 }],
-          pools: [{ resourceKey: "montage-team-a", totalCapacity: 6, unit: "slot" }],
+          models: [
+            {
+              modelId: "nordmess-bundle",
+              version: "1.0.0",
+              compiledDigest: "deadbeefcafe01",
+            },
+          ],
+          agreements: [
+            {
+              agreementId: "agr-nm-1",
+              modelId: "nordmess-bundle",
+              modelVersion: "1.0.0",
+              status: "open",
+              openObligations: 1,
+            },
+          ],
+          pools: [
+            { resourceKey: "montage-team-a", totalCapacity: 6, unit: "slot" },
+          ],
           entitlements: [],
           rentals: [],
           splits: [],
@@ -260,7 +320,9 @@ describe("modular commerce UI surfaces", () => {
         };
       }
       if (path === "/mcp") {
-        return { result: { isError: false, content: [{ text: "{\"id\":\"ent-mcp-1\"}" }] } };
+        return {
+          result: { isError: false, content: [{ text: '{"id":"ent-mcp-1"}' }] },
+        };
       }
       if (path === "/api/merchant/commerce/models/compile") {
         return { rootId: "nordmess-custom", digest: "customdigest1234" };
@@ -277,35 +339,76 @@ describe("modular commerce UI surfaces", () => {
       </LocaleProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Generate TaskSpec plan|TaskSpec-Plan erzeugen/i }));
-    await waitFor(() => expect(screen.getByText(/orders\.manage_obligations/)).toBeTruthy());
-
-    fireEvent.click(screen.getByRole("button", { name: /Discover permitted tools|Zulässige Werkzeuge finden/i }));
-    await waitFor(() => expect(screen.getByText("commerce.reconcile")).toBeTruthy());
-
-    fireEvent.click(screen.getByRole("button", { name: /Generate 3 brand directions|3 Design-Richtungen erzeugen/i }));
-    await waitFor(() => expect(screen.getByText("Editorial Commerce")).toBeTruthy());
-    expect(request).toHaveBeenCalledWith(
-      "/api/merchant/commerce/design/plan",
-      { profileId: "combined-messdienst", brandName: "NordMess" },
-    );
-    expect(request).toHaveBeenCalledWith("/api/merchant/commerce/tasks/combined-messdienst/storefront");
-
-    fireEvent.click(screen.getByRole("button", { name: /Upsert capacity pool|Kapazitäts-Pool speichern/i }));
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith("/api/merchant/commerce/capacity/pools", {
-        resourceKey: "sensor-kit",
-        totalCapacity: 4,
-        unit: "unit",
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Generate TaskSpec plan|TaskSpec-Plan erzeugen/i,
       }),
     );
+    await waitFor(() =>
+      expect(screen.getByText(/orders\.manage_obligations/)).toBeTruthy(),
+    );
 
-    await waitFor(() => expect(screen.getAllByText("nordmess-bundle").length).toBeGreaterThan(0));
-    const applyBtns = screen.getAllByRole("button", { name: /Load into workbench|Übernehmen/i });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Discover permitted tools|Zulässige Werkzeuge finden/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("commerce.reconcile")).toBeTruthy(),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Generate 3 brand directions|3 Design-Richtungen erzeugen/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Editorial Commerce")).toBeTruthy(),
+    );
+    expect(request).toHaveBeenCalledWith("/api/merchant/commerce/design/plan", {
+      profileId: "combined-messdienst",
+      brandName: "NordMess",
+    });
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/tasks/combined-messdienst/storefront",
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Upsert capacity pool|Kapazitäts-Pool speichern/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/capacity/pools",
+        {
+          resourceKey: "sensor-kit",
+          totalCapacity: 4,
+          unit: "unit",
+        },
+      ),
+    );
+
+    await waitFor(() =>
+      expect(screen.getAllByText("nordmess-bundle").length).toBeGreaterThan(0),
+    );
+    const applyBtns = screen.getAllByRole("button", {
+      name: /Load into workbench|Übernehmen/i,
+    });
     fireEvent.click(applyBtns[1]!);
-    expect((screen.getByLabelText(/Capacity resource key|Kapazitäts-Ressource/i) as HTMLInputElement).value).toBe("montage-team-a");
+    expect(
+      (
+        screen.getByLabelText(
+          /Capacity resource key|Kapazitäts-Ressource/i,
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("montage-team-a");
 
-    fireEvent.click(screen.getByRole("button", { name: /Execute via MCP|Über MCP ausführen/i }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Execute via MCP|Über MCP ausführen/i,
+      }),
+    );
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
         "/mcp",
@@ -313,12 +416,114 @@ describe("modular commerce UI surfaces", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Compile & persist custom JSON|Eigenes JSON kompilieren & speichern/i }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Compile & persist custom JSON|Eigenes JSON kompilieren & speichern/i,
+      }),
+    );
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
         "/api/merchant/commerce/models/compile",
         expect.objectContaining({ rootId: "nordmess-custom" }),
       ),
+    );
+  });
+
+  it("exercises metering, entitlement, rental, split and error states in ModularCommerceManager", async () => {
+    let failNext = false;
+    const request = vi.fn(async (path: string) => {
+      if (failNext) {
+        failNext = false;
+        throw new Error("Simulated backend refusal");
+      }
+      if (path === "/api/merchant/commerce/overview") {
+        return {
+          models: [],
+          agreements: [],
+          pools: [],
+          entitlements: [],
+          rentals: [],
+          splits: [],
+          periodRatings: [],
+        };
+      }
+      if (path === "/api/merchant/commerce/metering/rate") {
+        return { totalUnits: 150, rated: { totalMinor: 750 } };
+      }
+      if (path === "/api/merchant/commerce/entitlements") {
+        return { id: "ent-1", state: "active" };
+      }
+      if (path === "/api/merchant/commerce/rentals") {
+        return { id: "rent-1", revision: 1 };
+      }
+      if (path === "/api/merchant/commerce/rentals/transition") {
+        return { rental: { id: "rent-1", state: "handed_over" } };
+      }
+      if (path === "/api/merchant/commerce/splits") {
+        return { revision: 1 };
+      }
+      if (path === "/api/merchant/commerce/splits/release") {
+        return { released: true };
+      }
+      return { ok: true };
+    });
+
+    render(
+      <LocaleProvider>
+        <ModularCommerceManager request={request as never} />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Record & rate Messdienst period|Messwert erfassen & bewerten/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/metering/rate",
+        expect.objectContaining({ subscriptionId: "sub-1" }),
+      ),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Grant access pass|Zugangsrecht erteilen/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/ent-1 \(active\)/)).toBeTruthy(),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Create & handover rental|Miete anlegen & übergeben/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/rent-1 \(handed_over\)/)).toBeTruthy(),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Record split & verify payout|Multi-Party Split & Payout freigeben/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/splits/release",
+        expect.objectContaining({ orderId: "ord-1" }),
+      ),
+    );
+
+    failNext = true;
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Reconcile obligations|Pflichten abgleichen/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Simulated backend refusal")).toBeTruthy(),
     );
   });
 });

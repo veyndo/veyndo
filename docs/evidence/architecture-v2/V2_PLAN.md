@@ -1,6 +1,6 @@
 # Veyndo · Business Models as Software
 
-[Fortschritt](CHECKLIST.md) · [Technische Umsetzung](UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Nachweise](progress.json)
+[Fortschritt](../../plans/agent-commerce/CHECKLIST.md) · [Technische Umsetzung](../../plans/agent-commerce/UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Nachweise](../../plans/agent-commerce/progress.json)
 
 **Ziel vom 17. Dezember 2026** · Jede Software kann ein Geschäftsmodell bekommen und es wechseln, ohne ihre eigenen Daten, Nutzer oder Oberflächen neu aufzubauen. Ein vollständiger Shop entsteht über dieselben öffentlichen Verträge, die einem fremden Entwickler zur Verfügung stehen. Ein Geschäftsmodell kann selbst Bestandteil eines anderen Modells sein.
 

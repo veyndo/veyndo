@@ -16,26 +16,29 @@ Summary of reproducible evidence for Masterplan V3 (`feature/modular-commerce-01
 ## Consolidated Branch Verification (local PG 17.11, debug binary)
 
 - All local G1–G4 suites (`kernel_invariants.py`, `model_algebra.py`, `eis_contract_suite.py`, `recovery_and_release.py`, `glass_browser_suite.py`, `architecture_counterexamples.py`), `schema_baseline.py` (3,099 statements), `schema_upgrade.py` from `fd460e03` (5/5 checks), frontend `localization`/`architecture`/`vitest` (237 files, 1,368 tests)/`build`, and fail-closed `PSP_WEBHOOK_SECRET` check (`503`) pass.
-- **Uncontended 30s `veyndo-load` smoke** ([`load-smoke-consolidated.json`](load-smoke-consolidated.json), `SEED_DEMO=true`, 33.27 req/s achieved, 0.00% errors, `unique-order-ids` passed):
+- **Uncontended 60s release-binary `normal` benchmark** ([`load-release-normal-60s.json`](load-release-normal-60s.json), `target/release/veyndo` + `target/release/veyndo-load`, `SEED_DEMO=true`, `MERCHANT_TOKEN`, `--scale 0.5`, **154.57 req/s** achieved, **0.00% errors**, `unique-order-ids` passed, `PASS within SLOs, thresholds and correctness`):
 
   | Endpoint | Samples | p95 ms | SLO p95 ms | p99 ms | SLO p99 ms |
   | --- | ---: | ---: | ---: | ---: | ---: |
-  | `navigation` | 103 | 9.0 | 40.0 | 13.1 | 80.0 |
-  | `navigation-root` | 33 | 10.7 | — | 11.8 | — |
-  | `product-list` | 192 | 8.6 | 50.0 | 19.4 | 100.0 |
-  | `category-page` | 165 | 14.5 | 50.0 | 23.1 | 100.0 |
-  | `search` | 146 | 13.1 | 120.0 | 15.3 | 250.0 |
-  | `product-detail` | 252 | 18.5 | 60.0 | 23.3 | 120.0 |
-  | `cart-create` | 107 | 19.4 | — | 21.2 | — |
-  | `cart-change` | 59 | 26.3 | 60.0 | 29.8 | 120.0 |
-  | `cart-add` | 107 | 31.4 | 60.0 | 32.9 | 120.0 |
-  | `order-place` | 48 | 38.6 | 150.0 | 46.0 | 300.0 |
+  | `product-list` | 1,975 | 2.4 | 50.0 | 3.8 | 100.0 |
+  | `navigation-root` | 255 | 2.7 | — | 3.7 | — |
+  | `navigation` | 913 | 3.1 | 40.0 | 4.4 | 80.0 |
+  | `category-page` | 1,529 | 3.8 | 50.0 | 6.2 | 100.0 |
+  | `product-detail` | 2,472 | 4.3 | 60.0 | 8.0 | 120.0 |
+  | `merchant-products` | 21 | 4.8 | 120.0 | 6.5 | 250.0 |
+  | `search` | 1,782 | 5.7 | 120.0 | 7.3 | 250.0 |
+  | `cart-create` | 289 | 8.2 | — | 10.7 | — |
+  | `cart-change` | 153 | 15.4 | 60.0 | 19.6 | 120.0 |
+  | `merchant-overview` | 19 | 16.4 | 150.0 | 16.4 | 300.0 |
+  | `cart-add` | 289 | 17.7 | 60.0 | 21.7 | 120.0 |
+  | `merchant-orders` | 19 | 24.6 | 120.0 | 24.6 | 250.0 |
+  | `order-place` | 136 | 25.9 | 150.0 | 31.9 | 300.0 |
 
-  Note: Earlier `10–11 ms` in `g0-baseline.json` measured `fairnessP95Ms`, not `order-place` endpoint latency.
+  Note: At `--scale 1.0` (312 req/s from a single loopback IP `127.0.0.1`), the unmodified tenant rate limiter cleanly enforced HTTP `429` above ~200 req/s (0 business/5xx errors, `shutdown_requests_drained`). Earlier `10–11 ms` in `g0-baseline.json` measured `fairnessP95Ms`, not `order-place` endpoint latency. Also see the debug-binary 30s smoke record [`load-smoke-consolidated.json`](load-smoke-consolidated.json).
 
 ## Explicitly Open External Evidence Gaps
 
 1. **External PSP sandbox certification** (Stripe/PayPal live sandbox credentials not configured; local `PspSandboxServer` used in `recovery_and_release.py`).
 2. **External UI build sandbox** (local browser iframe `origin="null"` isolation verified; remote E2B cloud build sandbox not configured).
-3. **Full release-binary sustained load soak** (current consolidated JSON uses a debug binary and `builtin-demo` dataset).
-4. **Green GitHub Actions `verify.yml` run** and PR merge to `main`, followed by re-certifying `release-ledger.json`.
+3. **Multi-IP / cloud M-L-XL load soak** (local release benchmark uses `builtin-demo` dataset on single-host macOS + PostgreSQL 17.11; `import` scenario skipped without `ImportRequests`).
+4. **Full nightly/dispatch `verify.yml` run (`frontend` + `native`)** and re-certifying `release-ledger.json` once external proofs complete.

@@ -23,7 +23,12 @@ export const entitlementList = definePart({
   config: z.object({
     holderLabel: z.string().min(1).max(200).default("account"),
   }),
-  Component: function EntitlementList({ locale: language, holderLabel, entitlements, onOpen }) {
+  Component: function EntitlementList({
+    locale: language,
+    holderLabel,
+    entitlements,
+    onOpen,
+  }) {
     const t = storefrontText(language);
     const stateLabel = (s: z.infer<typeof entitlementSchema>["state"]) => {
       if (s === "active") return t("activeState");
@@ -44,7 +49,10 @@ export const entitlementList = definePart({
                 <strong>{item.subjectLabel}</strong>
                 {item.maxUses !== undefined && (
                   <small>
-                    {t("usesRemaining", { used: item.usedCount, max: item.maxUses })}
+                    {t("usesRemaining", {
+                      used: item.usedCount,
+                      max: item.maxUses,
+                    })}
                   </small>
                 )}
               </div>

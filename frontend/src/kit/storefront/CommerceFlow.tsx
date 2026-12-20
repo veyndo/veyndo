@@ -44,10 +44,15 @@ export function CommerceFlow({
   tenant: string;
   locale: string;
   initialBundle?: StorefrontTaskBundle;
-  onSelectAction?: (task: StorefrontTaskItem, action: StorefrontTaskAction) => unknown;
+  onSelectAction?: (
+    task: StorefrontTaskItem,
+    action: StorefrontTaskAction,
+  ) => unknown;
 }) {
   const t = storefrontText(locale);
-  const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(initialBundle);
+  const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(
+    initialBundle,
+  );
   const [error, setError] = useState("");
   const [lastSelected, setLastSelected] = useState("");
 
@@ -100,7 +105,9 @@ export function CommerceFlow({
       capability: b.pattern,
       goal: b.taskId,
       state: "ready",
-      allowedActions: b.operation ? [{ id: b.blockId || b.taskId, operation: b.operation }] : [],
+      allowedActions: b.operation
+        ? [{ id: b.blockId || b.taskId, operation: b.operation }]
+        : [],
     }));
 
   return (
@@ -119,16 +126,25 @@ export function CommerceFlow({
             <article key={task.id} className="vy-sf-flow-step">
               <header>
                 <strong>{task.goal}</strong>
-                <span className="vy-sf-badge">{t("stepState", { state: task.state })}</span>
+                <span className="vy-sf-badge">
+                  {t("stepState", { state: task.state })}
+                </span>
               </header>
               <small>{task.capability}</small>
               {actions.length > 0 && (
-                <div className="vy-sf-flow-actions" aria-label={t("taskActions")}>
+                <div
+                  className="vy-sf-flow-actions"
+                  aria-label={t("taskActions")}
+                >
                   {actions.map((act) => (
                     <Button
                       key={act.id}
                       type="button"
-                      tone={lastSelected === `${task.id}:${act.id}` ? "primary" : "secondary"}
+                      tone={
+                        lastSelected === `${task.id}:${act.id}`
+                          ? "primary"
+                          : "secondary"
+                      }
                       onClick={() => {
                         setLastSelected(`${task.id}:${act.id}`);
                         onSelectAction?.(task, act);

@@ -185,19 +185,9 @@ const words = {
     "Oferta combinada",
   ],
   oneTime: ["One-time", "Einmalig", "Unique", "Único"],
-  recurring: [
-    "Recurring",
-    "Wiederkehrend",
-    "Récurrent",
-    "Recurrente",
-  ],
+  recurring: ["Recurring", "Wiederkehrend", "Récurrent", "Recurrente"],
   rentalKind: ["Rental", "Miete", "Location", "Alquiler"],
-  meteredKind: [
-    "Metered usage",
-    "Nach Verbrauch",
-    "À l’usage",
-    "Por consumo",
-  ],
+  meteredKind: ["Metered usage", "Nach Verbrauch", "À l’usage", "Por consumo"],
   physicalKind: ["Physical", "Physisch", "Physique", "Físico"],
   digitalKind: ["Digital", "Digital", "Numérique", "Digital"],
   reserveSlot: [
@@ -248,8 +238,18 @@ const words = {
     "Parcours commercial déterministe",
     "Flujo comercial determinista",
   ],
-  taskActions: ["Allowed actions", "Zulässige Aktionen", "Actions autorisées", "Acciones permitidas"],
-  stepState: ["State: {state}", "Status: {state}", "État : {state}", "Estado: {state}"],
+  taskActions: [
+    "Allowed actions",
+    "Zulässige Aktionen",
+    "Actions autorisées",
+    "Acciones permitidas",
+  ],
+  stepState: [
+    "State: {state}",
+    "Status: {state}",
+    "État : {state}",
+    "Estado: {state}",
+  ],
   loadFlowFailed: [
     "Unable to load commerce flow",
     "Geschäftsablauf konnte nicht geladen werden",

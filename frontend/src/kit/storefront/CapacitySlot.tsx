@@ -24,7 +24,13 @@ export const capacitySlot = definePart({
   config: z.object({
     resourceKey: z.string().min(1).max(200),
   }),
-  Component: function CapacitySlot({ locale: language, resourceKey, title, slots, onSelect }) {
+  Component: function CapacitySlot({
+    locale: language,
+    resourceKey,
+    title,
+    slots,
+    onSelect,
+  }) {
     const t = storefrontText(language);
     return (
       <section className="vy-sf-slots" aria-label={title}>
@@ -41,13 +47,20 @@ export const capacitySlot = definePart({
               data-selected={slot.selected || undefined}
             >
               <strong>{slot.label}</strong>
-              <small>{t("slotsRemaining", { remaining: slot.remaining, total: slot.total })}</small>
+              <small>
+                {t("slotsRemaining", {
+                  remaining: slot.remaining,
+                  total: slot.total,
+                })}
+              </small>
               {onSelect && (
                 <Button
                   type="button"
                   tone={slot.selected ? "primary" : "secondary"}
                   disabled={slot.remaining === 0}
-                  onClick={() => onSelect({ group: resourceKey, value: slot.id })}
+                  onClick={() =>
+                    onSelect({ group: resourceKey, value: slot.id })
+                  }
                 >
                   {t("reserveSlot")}
                 </Button>
