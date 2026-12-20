@@ -339,7 +339,15 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
             };
         };
         let url = format!("{}/v1/psp/dispatch", base.trim_end_matches('/'));
-        let secret = std::env::var("PSP_WEBHOOK_SECRET").unwrap_or_else(|_| "psp-sandbox-secret".into());
+        let secret = match require_secret_env("PSP_WEBHOOK_SECRET") {
+            Ok(s) => s,
+            Err(err) => {
+                return EffectOutcome::Failed {
+                    reason: err.1,
+                    retryable: false,
+                };
+            }
+        };
         let body = serde_json::to_vec(&json!({
             "effectId": effect.id,
             "tenant": effect.tenant,
@@ -539,9 +547,23 @@ pub(crate) struct PspWebhookReq {
     unit: Option<String>,
 }
 
-fn glass_signing_secret(a: &App) -> String {
+fn require_secret_value(name: &str, value: Option<String>) -> Result<String> {
+    match value {
+        Some(v) if !v.trim().is_empty() => Ok(v),
+        _ => Err(Error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            format!("{name} is not configured"),
+        )),
+    }
+}
+
+fn require_secret_env(name: &str) -> Result<String> {
+    require_secret_value(name, std::env::var(name).ok())
+}
+
+fn glass_signing_secret(a: &App) -> Result<String> {
     let _ = a;
-    std::env::var("PLATFORM_SECRET_KEY").unwrap_or_else(|_| "veyndo-glass-signing-secret-2026".into())
+    require_secret_env("PLATFORM_SECRET_KEY")
 }
 
 fn enforce_operator_role(h: &RequestContext, explicit_role: Option<&str>) -> Result<String> {
@@ -567,7 +589,7 @@ async fn finish_build_run_with_bundle(
     run_id: &str,
     input: ExperienceGenerationInput,
 ) -> Result<Json<Value>> {
-    let secret = glass_signing_secret(a);
+    let secret = glass_signing_secret(a)?;
     let mut tx = a.core.db.begin().await?;
     let bundle = match synthesize_experience_bundle(&input, &secret) {
         Ok(b) => b,
@@ -905,7 +927,7 @@ async fn glass_upgrade_sdk_http(
         audit_report,
         signature: row.signature.clone(),
     };
-    let secret = glass_signing_secret(&a);
+    let secret = glass_signing_secret(&a)?;
     let upgraded = upgrade_bundle_sdk_preserving_locks(
         &current_bundle,
         &t,
@@ -1097,7 +1119,7 @@ async fn glass_handover_export_http(
     let deployments = list_active_deployments(&mut *tx, &t).await?;
     tx.commit().await?;
 
-    let secret = glass_signing_secret(&a);
+    let secret = glass_signing_secret(&a)?;
     let bundle = build_signed_handover_bundle(
         serde_json::to_value(&project_lock).unwrap_or(Value::Null),
         model_locks
@@ -1138,7 +1160,7 @@ async fn glass_handover_import_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let actor = enforce_operator_role(&h, None)?;
-    let secret = glass_signing_secret(&a);
+    let secret = glass_signing_secret(&a)?;
     verify_signed_handover_bundle(&bundle, &secret).map_err(bad)?;
 
     let store = crate::modular_commerce::kernel_store_for_app(&a);
@@ -1322,7 +1344,7 @@ async fn ops_psp_webhook_core(
     raw: &[u8],
 ) -> Result<Json<Value>> {
     let sig_header = req_header(h, "x-psp-signature").unwrap_or("");
-    let secret = std::env::var("PSP_WEBHOOK_SECRET").unwrap_or_else(|_| "psp-sandbox-secret".into());
+    let secret = require_secret_env("PSP_WEBHOOK_SECRET")?;
     verify_psp_hmac(&secret, sig_header, raw)?;
     let ev: PspWebhookReq = serde_json::from_slice(raw)
         .map_err(|e| bad(format!("invalid PSP webhook JSON payload: {e}")))?;

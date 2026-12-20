@@ -4,13 +4,13 @@
 
 **Business Models as Software — Composable Commerce Kernel, Storefront, Studio & Agentic Runtime**
 
-[![Masterplan V3](https://img.shields.io/badge/Masterplan_V3-Phase_0_Active-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
+[![Masterplan V3](https://img.shields.io/badge/Masterplan_V3-5%2F5_Gates_Local-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
 [![Architecture Pivot](https://img.shields.io/badge/ADR--001-7--Atom_Microkernel-0369a1?style=flat-square)](docs/adr/0001-atomic-economy-microkernel.md)
-[![Current Status](https://img.shields.io/badge/Release_Status-Unverified_(V3_Pivot)-b45309?style=flat-square)](docs/status.md)
+[![Current Status](https://img.shields.io/badge/Release_Status-Blocked_(CI_%26_External_Proofs)-b45309?style=flat-square)](docs/status.md)
 [![Rust + React + Postgres 17](https://img.shields.io/badge/Stack-Rust_%C2%B7_React_%C2%B7_PostgreSQL_17-334155?style=flat-square)](docs/architecture.md)
 [![License: VSUL 1.0](https://img.shields.io/badge/License-Veyndo_Sustainable_Use_1.0-475569?style=flat-square)](LICENSE)
 
-[Documentation](docs/README.md) · [Current Status](docs/status.md) · [Masterplan V3](docs/plans/agent-commerce/MASTERPLAN.md) · [CLI & SDKs](docs/sdks.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
+[Documentation](docs/README.md) · [Current Status](docs/status.md) · [Masterplan V3](docs/plans/agent-commerce/MASTERPLAN.md) · [V3 Evidence](docs/evidence/architecture-v3/README.md) · [CLI & SDKs](docs/sdks.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
 
 </div>
 
@@ -27,7 +27,7 @@ flowchart LR
     C --> M["Versioned Model Compiler<br/>Recursive Sub-Models · Cycle Guard · Frozen Agreements"]
     M --> CH1["Storefront & Embed<br/>#commerce-flow + Web Components"]
     M --> CH2["Veyndo Studio<br/>Generated TaskSpec + Brand/WCAG UI"]
-    M --> CH3["Agents, CLI & SDKs<br/>246 MCP Tools · TS / Python / Rust"]
+    M --> CH3["Agents, CLI & SDKs<br/>14 EIS v1 Verbs · 260 Native Tools · TS / Python / Rust"]
 ```
 
 ---
@@ -101,9 +101,9 @@ Read the complete deep dive in [**Modular Business Models (`docs/modular-busines
 
 - **Recursive & Upgrade-Safe Composition:** Compose models out of sub-models with cycle detection, parameter bindings, and versioned snapshots (`business_model_agreements`). Existing customer obligations stay fulfilled on their original terms while new contracts adopt updated rules; premature provider retirement is rejected (`409`).
 - **One Contract (`TaskSpec`), Four Channels:** Modules publish states, permitted transitions, roles, schemas, and EN/DE/ES/FR labels once in `TaskSpec`. Storefront (`#commerce-flow`), embeddable Web Components (`<veyndo-commerce-flow>`), Veyndo Studio (`#merchant`), and agent tool execution stay strictly synchronized on server-side permissions.
-- **Zero-LLM Checkout, Guarded Agents:** The entire purchase, inventory locking, and payout path runs deterministically in Rust + PostgreSQL. AI agents operate via `POST /mcp` (`246` native tools), filtered upfront with `commerce.tools.discover`, bounded by delegation scopes, approval gates, and spend limits.
-- **Multi-Tenant PostgreSQL Isolation by Default:** Every domain table enforces `FORCE ROW LEVEL SECURITY` (`authenticated_scope` / `core_tenant_scope`), forward-only upgrades (`0002+`), and secret-free tenant handover (`POST /api/merchant/commerce/handover/export` & `handover/import`).
-- **Three Zero-Drift Client SDKs & Rust CLI:** Generated directly from the compiled operation registry and OpenAPI 3.1 contracts (`73` generated files across TypeScript, Python, and Rust, plus `veyndo-cli`).
+- **Zero-LLM Checkout, Guarded Agents:** The entire purchase, inventory locking, and payout path runs deterministically in Rust + PostgreSQL. AI agents operate via `POST /mcp` (`14` universal EIS v1 verbs + `260` native tools), filtered upfront via `ActionSpace` and `commerce.tools.discover`, bounded by delegation scopes, approval gates, and spend limits.
+- **Multi-Tenant PostgreSQL Isolation by Default:** Every domain table enforces `FORCE ROW LEVEL SECURITY` (`authenticated_scope` / `core_tenant_scope`), forward-only upgrades (`0002+`), conditional subset scope grants (`core/0023`), immutable rated usage periods (`pricing/0022`), fail-closed webhook/Glass signing secrets (`PLATFORM_SECRET_KEY`, `PSP_WEBHOOK_SECRET`), and secret-free tenant handover (`POST /api/merchant/commerce/handover/export` & `handover/import`).
+- **Three Zero-Drift Client SDKs & Rust CLI:** Generated directly from the compiled operation registry and OpenAPI 3.1 contracts (`76` generated files across TypeScript, Python, and Rust, plus `veyndo-cli`).
 
 ---
 
@@ -133,7 +133,7 @@ veyndo login --email owner@shop.example --password-stdin < .pwd
 veyndo model plan combined-messdienst storefront
 veyndo model plan marketplace admin
 
-# Discover only goal-relevant permitted tools without loading 246 schemas
+# Discover only goal-relevant permitted tools without loading all 260 schemas
 veyndo model discover entitlement
 
 # Compile a recursive custom business model bundle & verify server release readiness
@@ -182,14 +182,14 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 
 | Metric / Verification Area | Verified Count / Outcome | Source / Command |
 | --- | --- | --- |
-| **Masterplan V3 Status** | **0 / 5** phases certified (`Unverified`; prior V2 claim withdrawn under ADR-001) | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
-| **Modular Rust Components** | **22** components (`1,680` Rust source files, `220` PostgreSQL tables, `58/58` foreign accesses triaged) | [`python3 scripts/components.py`](docs/module-contracts.md) |
-| **HTTP API & Authorization** | **537** route/method pairs, **398** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
-| **Native Operations & MCP** | **246** typed legacy operations frozen under Stopp #3 ahead of EIS v1 | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
-| **Generated Client SDKs** | **73** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
-| **PostgreSQL & SQLx Integrity** | **2,884** schema statements, **1,735** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
-| **Frontend Build & Localization** | Vitest suites, EN/DE/ES/FR localization gate, `tsc` + Vite build | `npm --prefix frontend test` |
-| **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` reports honest `Unverified` / blocks stale evidence) | [`docs/status.md`](docs/status.md) |
+| **Masterplan V3 Status** | **5 / 5** gates certified locally on `feedd15e`; consolidated tree awaits CI + external proofs (`Blocked` fail-closed) | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
+| **Modular Rust Components** | **22** components (`1,706` Rust source files, `241` PostgreSQL tables, `32` Cat-B foreign reads, `0` foreign writes) | [`python3 scripts/components.py`](docs/module-contracts.md) |
+| **HTTP API & Authorization** | **566** route/method pairs, **422** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
+| **EIS v1 & Native Operations** | **14** universal EIS v1 verbs + **260** typed native operations | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
+| **Generated Client SDKs** | **76** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
+| **PostgreSQL & SQLx Integrity** | **3,099** schema statements, **1,876** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
+| **Frontend Build & Localization** | **1,259** modules, **237** Vitest files (`1,368` tests), `7,280` EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
+| **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` stays `Blocked` on stale `sourceTreeSha` until re-certified) | [`docs/status.md`](docs/status.md) |
 
 ---
 
@@ -201,7 +201,7 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 | [`components/`](components/) | 22 composable domain components (`catalog`, `inventory`, `pricing`, `checkout`, `orders`, `payments`, `b2b`, `customers`, `identity`, `studio`, `apps`, `shipping`, `pos`, `core`, …) with per-component PostgreSQL migrations and Studio UI screens |
 | [`src/`](src/) | Main Rust runtime entry (`main.rs`), HTTP/Storefront/Admin/UCP/MCP routing (`routes.rs`, `modular_commerce.rs`), checkout coordinator (`checkout/`), auth & capability admission |
 | [`extensions/`](extensions/) | Rust connector runtime (`services/connector-runtime/`, `services/connectors/`), bundled provider crates (`apps/email/`, `apps/stripe/`, …), WIT/WASM guest app contracts, generated operation contracts |
-| [`frontend/`](frontend/) | Storefront shell (`src/storefront/`), Veyndo Studio shell (`src/admin/`), `TaskSpec` UI & custom element kit (`src/kit/storefront/`), 236 Vitest suites, EN/DE/ES/FR localization gate |
+| [`frontend/`](frontend/) | Storefront shell (`src/storefront/`), Veyndo Studio shell (`src/admin/`), Glass host & controlled renderer (`src/shared/glass/`), `TaskSpec` UI & custom element kit (`src/kit/storefront/`), 237 Vitest suites, EN/DE/ES/FR localization gate |
 | [`sdks/`](sdks/) | Generated TypeScript, Python, and Rust SDK packages (`veyndo-sdk`) + production CLI (`veyndo-cli`) |
 | [`proof/`](proof/) | Lean formal verification proofs covering core commerce invariants |
 | [`docs/`](docs/) | Handbook, modular business models guide, API/GraphQL/CLI/SDK references, plans, and dated technical evidence |
@@ -213,7 +213,7 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 - **Start & Modular Commerce:** [Handbook Index](docs/README.md) · [Modular Business Models Guide](docs/modular-business-models.md) · [Quickstart](docs/quickstart.md)
 - **Architecture & Contracts:** [Architecture](docs/architecture.md) · [Production Architecture](docs/production-architecture.md) · [Source Map](docs/source-map.md) · [Module Contracts](docs/module-contracts.md) · [Rust Services & Migrations](docs/rust-services.md)
 - **Agents, UI & Extensions:** [Agentic Commerce](docs/agentic-commerce.md) · [Agentic Component UI](docs/agentic-component-ui.md) · [App Platform](docs/app-platform.md) · [Design System](docs/design-system.md)
-- **Verification & Evidence:** [Current Status](docs/status.md) · [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
+- **Verification & Evidence:** [Current Status](docs/status.md) · [V3 Evidence Index](docs/evidence/architecture-v3/README.md) · [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
 
 ---
 

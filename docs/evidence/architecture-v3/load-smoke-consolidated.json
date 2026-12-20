@@ -1,0 +1,262 @@
+{
+  "schema": "veyndo-load-result/1",
+  "runId": "6b4d42b0-7b31-4fae-bdeb-32d3f1ed8c86",
+  "startedAt": "2026-12-20T11:24:29.009942+00:00",
+  "harness": {
+    "version": "0.5.0",
+    "commit": null
+  },
+  "target": {
+    "baseUrl": "http://127.0.0.1:56393",
+    "environment": "local"
+  },
+  "server": {
+    "commit": null,
+    "version": "0.5.0"
+  },
+  "datasetId": "builtin-demo-nord-atelier-v1",
+  "dataset": {
+    "id": "builtin-demo-nord-atelier-v1",
+    "size": "demo",
+    "description": "Local stand-in until the r1-data M/L/XL datasets land: the bundled Nord Atelier fashion demo (SEED_DEMO), 12 products, 8 categories, the scarf as hot SKU and the local bootstrap MERCHANT_TOKEN"
+  },
+  "profile": {
+    "name": "smoke",
+    "description": "Local smoke: every scenario at a few arrivals per second for 30 seconds",
+    "durationSeconds": 30,
+    "scale": 1.0,
+    "seed": 1
+  },
+  "elapsedSeconds": 29.99,
+  "endpoints": {
+    "cart-add": {
+      "p50Ms": 25.99,
+      "p95Ms": 31.45,
+      "p99Ms": 32.93,
+      "maxMs": 34.21,
+      "meanMs": 25.35,
+      "samples": 107,
+      "ok": 107,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "cart-change": {
+      "p50Ms": 20.66,
+      "p95Ms": 26.28,
+      "p99Ms": 29.76,
+      "maxMs": 29.76,
+      "meanMs": 20.49,
+      "samples": 59,
+      "ok": 59,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "cart-create": {
+      "p50Ms": 13.35,
+      "p95Ms": 19.41,
+      "p99Ms": 21.16,
+      "maxMs": 22.45,
+      "meanMs": 13.37,
+      "samples": 107,
+      "ok": 107,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "category-page": {
+      "p50Ms": 4.21,
+      "p95Ms": 14.51,
+      "p99Ms": 23.07,
+      "maxMs": 23.22,
+      "meanMs": 5.83,
+      "samples": 165,
+      "ok": 165,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "navigation": {
+      "p50Ms": 4.35,
+      "p95Ms": 8.96,
+      "p99Ms": 13.13,
+      "maxMs": 15.45,
+      "meanMs": 4.84,
+      "samples": 103,
+      "ok": 103,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "navigation-root": {
+      "p50Ms": 3.15,
+      "p95Ms": 10.67,
+      "p99Ms": 11.79,
+      "maxMs": 11.79,
+      "meanMs": 4.29,
+      "samples": 33,
+      "ok": 33,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "order-place": {
+      "p50Ms": 30.7,
+      "p95Ms": 38.6,
+      "p99Ms": 46.05,
+      "maxMs": 46.05,
+      "meanMs": 30.85,
+      "samples": 48,
+      "ok": 48,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "product-detail": {
+      "p50Ms": 4.33,
+      "p95Ms": 18.52,
+      "p99Ms": 23.29,
+      "maxMs": 27.74,
+      "meanMs": 6.58,
+      "samples": 252,
+      "ok": 252,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "product-list": {
+      "p50Ms": 4.33,
+      "p95Ms": 8.61,
+      "p99Ms": 19.42,
+      "maxMs": 21.95,
+      "meanMs": 4.84,
+      "samples": 192,
+      "ok": 192,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    },
+    "search": {
+      "p50Ms": 8.15,
+      "p95Ms": 13.09,
+      "p99Ms": 15.32,
+      "maxMs": 15.73,
+      "meanMs": 7.97,
+      "samples": 146,
+      "ok": 146,
+      "errors": 0,
+      "errorRate": 0.0,
+      "expectsRefusals": false
+    }
+  },
+  "errors": {},
+  "rates": {
+    "offeredPerSecond": 34.0,
+    "issuedPerSecond": 33.27,
+    "achievedPerSecond": 33.27,
+    "generatorSaturated": false,
+    "unfinishedAtEnd": 0,
+    "streams": [
+      {
+        "scenario": "browse",
+        "description": "Storefront browsing: product list (50 items), category page and product detail",
+        "plannedArrivals": 600.0,
+        "issued": 609,
+        "dropped": 0,
+        "succeeded": 609,
+        "failed": 0,
+        "unfinished": 0,
+        "offeredPerSecond": 20.0,
+        "issuedPerSecond": 20.3,
+        "achievedPerSecond": 20.3,
+        "startLagP99Ms": 3.87,
+        "startLagMaxMs": 4.04
+      },
+      {
+        "scenario": "search",
+        "description": "Catalog search; half of the queries also filter by category, the closest existing facet filter",
+        "plannedArrivals": 150.0,
+        "issued": 146,
+        "dropped": 0,
+        "succeeded": 146,
+        "failed": 0,
+        "unfinished": 0,
+        "offeredPerSecond": 5.0,
+        "issuedPerSecond": 4.87,
+        "achievedPerSecond": 4.87,
+        "startLagP99Ms": 3.87,
+        "startLagMaxMs": 4.01
+      },
+      {
+        "scenario": "navigation",
+        "description": "Category navigation: one level below a random dataset category (?parentId=, the bounded subtree read) and, less often, the channel navigation from the root",
+        "plannedArrivals": 150.0,
+        "issued": 136,
+        "dropped": 0,
+        "succeeded": 136,
+        "failed": 0,
+        "unfinished": 0,
+        "offeredPerSecond": 5.0,
+        "issuedPerSecond": 4.53,
+        "achievedPerSecond": 4.53,
+        "startLagP99Ms": 3.88,
+        "startLagMaxMs": 3.92
+      },
+      {
+        "scenario": "cart",
+        "description": "New cart, add a random product, change its quantity with the cart revision",
+        "plannedArrivals": 60.0,
+        "issued": 59,
+        "dropped": 0,
+        "succeeded": 59,
+        "failed": 0,
+        "unfinished": 0,
+        "offeredPerSecond": 2.0,
+        "issuedPerSecond": 1.97,
+        "achievedPerSecond": 1.97,
+        "startLagP99Ms": 3.91,
+        "startLagMaxMs": 3.91
+      },
+      {
+        "scenario": "checkout",
+        "description": "New cart, add a random product, place the order with the simulated payment and an idempotency key",
+        "plannedArrivals": 60.0,
+        "issued": 48,
+        "dropped": 0,
+        "succeeded": 48,
+        "failed": 0,
+        "unfinished": 0,
+        "offeredPerSecond": 2.0,
+        "issuedPerSecond": 1.6,
+        "achievedPerSecond": 1.6,
+        "startLagP99Ms": 3.77,
+        "startLagMaxMs": 3.77
+      }
+    ]
+  },
+  "skipped": [
+    {
+      "scenario": "merchant",
+      "reason": "dataset builtin-demo-nord-atelier-v1 lacks MerchantToken"
+    },
+    {
+      "scenario": "import",
+      "reason": "dataset builtin-demo-nord-atelier-v1 lacks MerchantToken"
+    }
+  ],
+  "hooks": [],
+  "correctness": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "unique-order-ids",
+        "passed": true,
+        "distinct": 48,
+        "orders": 48
+      }
+    ]
+  },
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "note": "Local uncontended 30s smoke benchmark on consolidated V3+V2 tree with fail-closed secrets (debug binary, not production sizing)."
+}

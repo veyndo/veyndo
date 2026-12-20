@@ -55,7 +55,7 @@ def render():
     for title, (directory, suffixes) in GROUPS.items():
         lines += ['## ' + title, '', '| Module | Responsibility |', '|---|---|']
         for path in sorted((ROOT / directory).rglob('*')):
-            if not path.is_file() or path.suffix not in suffixes or '__pycache__' in path.parts or 'target' in path.parts:
+            if not path.is_file() or path.suffix not in suffixes or '__pycache__' in path.parts or 'target' in path.parts or 'dist' in path.parts or 'node_modules' in path.parts:
                 continue
             relative = path.relative_to(ROOT).as_posix()
             summary = responsibility(path).replace('|', '\\|')
