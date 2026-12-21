@@ -10278,7 +10278,7 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "9cfd24de5e273beb87ed93d7d7aa6d1a7ecb7d08c4bf875d98aeb27b28a3c739",
-      "review": "P0 A1 VEYNDO_STRICT_KERNEL_ONLY fail-closed gate and kernel obligations in exec_reconcile_order"
+      "review": "P4 ADM2 DynamicModelWorkspace merged with strict kernel mode"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "9ad694eebc513b7db0d72b0e78a68efbb2d31648c0439f2d08c41ce82d6d7be9",
-      "review": "P0 A1 VEYNDO_STRICT_KERNEL_ONLY fail-closed gate and kernel obligations in exec_reconcile_order"
+      "sha256": "46fd9002349b1726fbf492ce771b291b927e71d69cad792277ac22f55b2ccfac",
+      "review": "P4 ADM2 DynamicModelWorkspace merged with strict kernel mode"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
