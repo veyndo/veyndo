@@ -311,5 +311,36 @@ class WorkspaceCoverage(unittest.TestCase):
                 'components/pricing/src/domain/money.rs', 'extensions/apps/example/src/lib.rs'])
 
 
+class BuildProjectServerFlags(unittest.TestCase):
+    def test_compile_server_always_requests_commerce_feature_for_reduced_builds(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import build_project
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'target' / 'debug').mkdir(parents=True)
+            exe = root / 'target' / 'debug' / 'veyndo'
+            exe.write_text('bin')
+            lock = root / 'project.lock.json'
+            calls = []
+            def fake_run(cmd, cwd=None, check=False):
+                calls.append(list(cmd))
+            def fake_read(binary, *args):
+                if args[0] == '--project-lock':
+                    return json.dumps({'lock': {'selected': {'modules': ['core.a', 'pos']}}})
+                return json.dumps(['core.a'])
+            with patch.object(build_project, 'ROOT', root), \
+                 patch.object(build_project, 'optional_modules', return_value={'pos', 'b2b'}), \
+                 patch.object(build_project, 'read', side_effect=fake_read), \
+                 patch.object(build_project.subprocess, 'run', side_effect=fake_run):
+                selected = build_project.compile_server(root / 'veyndo.json', root / 'out', lock)
+            self.assertEqual(selected, ['core.a', 'pos'])
+            reduced = calls[1]
+            self.assertIn('--no-default-features', reduced)
+            features = reduced[reduced.index('--features') + 1].split(',')
+            self.assertIn('commerce', features)
+            self.assertIn('pos', features)
+            self.assertNotIn('b2b', features)
+
+
 if __name__ == '__main__':
     unittest.main()

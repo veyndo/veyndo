@@ -57,11 +57,10 @@ def compile_server(source, binary, lock):
         unsupported = native - selected - optional
         if unsupported:
             raise ValueError(f'Server cannot yet omit {sorted(unsupported)}')
-        features = ['veyndo-modules/' + name for name in sorted(selected - native)]
+        features = ['commerce']
+        features.extend('veyndo-modules/' + name for name in sorted(selected - native))
         features.extend(sorted(selected & optional))
-        flags = ['--no-default-features']
-        if features:
-            flags.extend(['--features', ','.join(features)])
+        flags = ['--no-default-features', '--features', ','.join(features)]
         try:
             subprocess.run(command + flags, cwd=ROOT, check=True)
             shutil.copy2(executable, binary)
