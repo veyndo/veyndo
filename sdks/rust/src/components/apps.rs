@@ -147,6 +147,21 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `GET /api/apps/{id}/capability-contracts` · permission `apps.read`
+    pub async fn get_apps_by_id_capability_contracts(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/apps/{id}/capability-contracts",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/apps/{id}/credentials` · permission `apps.manage`
     pub async fn get_apps_by_id_credentials(
         &self,
@@ -263,6 +278,15 @@ impl AppsApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `GET /api/apps/capability-inventory` · permission `apps.read`
+    pub async fn get_apps_capability_inventory(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/apps/capability-inventory", &[], options)
             .await
     }
     /// `GET /api/apps/surfaces` · permission `catalog.read`
@@ -662,6 +686,20 @@ impl AppsApi<'_> {
                 Method::POST,
                 "/api/apps/{id}/surfaces/{surface}/grant",
                 &[("id", id), ("surface", surface)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage`
+    pub async fn post_apps_capability_contracts_to_manifest_action(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/apps/capability-contracts/to-manifest-action",
+                &[],
                 options,
             )
             .await

@@ -48,6 +48,10 @@ export class AppsApi {
   getAppsByIdActivity(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/apps/{id}/activity", params, options);
   }
+  /** `GET /api/apps/{id}/capability-contracts` · permission `apps.read` */
+  getAppsByIdCapabilityContracts(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/apps/{id}/capability-contracts", params, options);
+  }
   /** `GET /api/apps/{id}/credentials` · permission `apps.manage` */
   getAppsByIdCredentials(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/apps/{id}/credentials", params, options);
@@ -79,6 +83,10 @@ export class AppsApi {
   /** `GET /api/apps/{id}/settings` · permission `apps.manage` */
   getAppsByIdSettings(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/apps/{id}/settings", params, options);
+  }
+  /** `GET /api/apps/capability-inventory` · permission `apps.read` */
+  getAppsCapabilityInventory(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/apps/capability-inventory", {}, options);
   }
   /** `GET /api/apps/surfaces` · permission `catalog.read` */
   getAppsSurfaces(options?: RequestOptions): Promise<JsonValue> {
@@ -211,6 +219,10 @@ export class AppsApi {
   /** `POST /api/apps/{id}/surfaces/{surface}/grant` · permission `read` */
   postAppsByIdSurfacesBySurfaceGrant(params: { "id": string; "surface": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/{id}/surfaces/{surface}/grant", params, options);
+  }
+  /** `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage` */
+  postAppsCapabilityContractsToManifestAction(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/apps/capability-contracts/to-manifest-action", {}, options);
   }
   /** `POST /api/apps/review` · permission `apps.manage` */
   postAppsReview(options?: RequestOptions): Promise<JsonValue> {

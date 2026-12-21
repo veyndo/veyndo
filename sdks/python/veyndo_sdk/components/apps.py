@@ -63,6 +63,11 @@ class AppsApi:
         """`GET /api/apps/{id}/activity`. Permission `apps.manage`."""
         return self._transport.request("GET", "/api/apps/{id}/activity", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_apps_by_id_capability_contracts(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/apps/{id}/capability-contracts`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/apps/{id}/capability-contracts", {"id": id}, body=body, query=query, headers=headers)
+
     def get_apps_by_id_credentials(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/apps/{id}/credentials`. Permission `apps.manage`."""
@@ -102,6 +107,11 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/apps/{id}/settings`. Permission `apps.manage`."""
         return self._transport.request("GET", "/api/apps/{id}/settings", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_apps_capability_inventory(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/apps/capability-inventory`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/apps/capability-inventory", {}, body=body, query=query, headers=headers)
 
     def get_apps_surfaces(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -267,6 +277,11 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/apps/{id}/surfaces/{surface}/grant`. Permission `read`."""
         return self._transport.request("POST", "/api/apps/{id}/surfaces/{surface}/grant", {"id": id, "surface": surface}, body=body, query=query, headers=headers)
+
+    def post_apps_capability_contracts_to_manifest_action(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/apps/capability-contracts/to-manifest-action`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/apps/capability-contracts/to-manifest-action", {}, body=body, query=query, headers=headers)
 
     def post_apps_review(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

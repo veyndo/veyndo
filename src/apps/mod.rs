@@ -1,5 +1,6 @@
 //! Versioned app packages: managed data, UI slots, agent tools and isolated service calls.
 mod approval;
+pub(crate) mod capability_contract_bridge;
 mod record_import;
 pub(crate) use record_import::{import_record, inspect_import_record};
 mod asset_surfaces;

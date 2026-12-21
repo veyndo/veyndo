@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "a48e3b90bde5021443d7b9ca33690852a88f86254cdd1fe7b6308b3074729b2b",
+    "contractHash": "5fb58a114c180d6d21911478b6fa31c8256e07ec9dd7244238b43f4b7020103b",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -143,6 +143,8 @@
       "POST /api/agent/apps/search",
       "GET /api/apps",
       "POST /api/apps",
+      "POST /api/apps/capability-contracts/to-manifest-action",
+      "GET /api/apps/capability-inventory",
       "POST /api/apps/review",
       "GET /api/apps/surfaces",
       "GET /api/apps/{app}/entities/{entity}/{record}/history",
@@ -151,6 +153,7 @@
       "PUT /api/apps/{id}",
       "POST /api/apps/{id}/actions/{action}",
       "GET /api/apps/{id}/activity",
+      "GET /api/apps/{id}/capability-contracts",
       "POST /api/apps/{id}/core/asset_upload",
       "POST /api/apps/{id}/core/document_upload",
       "POST /api/apps/{id}/core/{operation}",
@@ -1752,7 +1755,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "4167e57ee0b5bbe8faa42ae4c8582cd4324a2324c30b5bd79e01d59717fdd9d9",
+    "sourceHash": "374fd37128b4a082f0f8b2da0941befba85356f305ffbc0272d68cf472bbd3ea",
     "studio": [],
     "surfaces": [],
     "tables": [
