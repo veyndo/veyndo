@@ -78,8 +78,9 @@ def set_limits(tenant, overrides, plan='standard'):
         f"ON CONFLICT(tenant) DO UPDATE SET plan=excluded.plan,overrides=excluded.overrides,revision=tenant_rate_limits.revision+1;")
 
 
-def budget_leases():
-    return int(sql("SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND expires_at>now();")[0])
+def budget_lease_ids():
+    raw = sql("SELECT coalesce(string_agg(id, ',' ORDER BY id), '') FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND expires_at>now();")[0]
+    return {item for item in raw.split(',') if item}
 
 
 def live_replicas():
@@ -304,11 +305,15 @@ class Balancer:
 
 set_limits('workshop', {}, 'enterprise')
 drain = {'SHUTDOWN_DRAIN_DELAY_MS': '1500', 'SHUTDOWN_TIMEOUT_SECS': '20', 'RATE_LIMITS': 'observe'}
+baseline_leases = budget_lease_ids()
 first = start('shutdown-first', drain)
+first_leases = budget_lease_ids() - baseline_leases
 second = start('shutdown-second', drain)
+second_leases = budget_lease_ids() - baseline_leases - first_leases
 balancer = Balancer([first[2], second[2]])
 try:
     assert live_replicas() == 2
+    assert len(first_leases) == 1 and len(second_leases) == 1, (first_leases, second_leases)
     stop_at = time.monotonic() + 7
     statuses = []
     lock = threading.Lock()
@@ -326,8 +331,6 @@ try:
         futures = [pool.submit(shopper) for _ in range(8)]
         time.sleep(2)
         before = balancer.served[first[2]]
-        # Earlier suites on this database may still hold unexpired budget leases; count the change only.
-        budget_before = budget_leases()
         first[0].terminate()
         code = first[0].wait(timeout=40)
         for future in futures:
@@ -340,8 +343,10 @@ try:
     assert not balancer.failures, balancer.failures[:5]
     assert statuses and set(statuses) == {200}, {s: statuses.count(s) for s in set(statuses)}
     assert live_replicas() == 1, 'the stopped replica released its registration'
-    budget = budget_leases()
-    assert budget == budget_before - 1, (budget_before, budget)
+    remaining_leases = budget_lease_ids()
+    # Check the stopped replica's exact lease ID so unrelated expiring leases from earlier suites cannot flake.
+    assert first_leases.isdisjoint(remaining_leases), (first_leases, remaining_leases)
+    assert second_leases <= remaining_leases, (second_leases, remaining_leases)
     check(f'graceful shutdown under load: {len(statuses)} requests, 0 failed; SIGTERM replica drained and released its leases')
 finally:
     balancer.close()
