@@ -1,4 +1,4 @@
-"""Reject skipped V4 phases, tampered gate SHA-256 digests, unwithdrawn V2 claims, and missing V3 archive."""
+"""Reject skipped V5 phases, missing anti-shortcut proof fields, test-only callers, tampered SHA-256 digests, unwithdrawn V2 claims, and missing V3/V4 archives."""
 from pathlib import Path
 import copy
 import hashlib
@@ -11,17 +11,21 @@ plan = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plan)
 
 
-class MasterplanV4Tests(unittest.TestCase):
+class MasterplanV5Tests(unittest.TestCase):
     def setUp(self):
         self.phases = plan.read_plan()
         self.proof = 'docs/evidence/architecture-v2/README.md'
         self.sha = hashlib.sha256((plan.ROOT / self.proof).read_bytes()).hexdigest()
-        self.commit = '4d5ef8ad7bb737d8a00baca83b67b1e1a74a7d70'
+        self.commit = 'e14448e1121f9339f1313e442ec26e2ecf0dbcde'
         self.record = dict(
             gain='fixture',
+            existingOwner='src/project.rs',
+            productionCaller='src/bootstrap.rs',
             implementation='src/project.rs',
-            caller='src/bootstrap.rs',
             proof=self.proof,
+            realVerification='cargo test -p veyndo --bin veyndo project::',
+            negativeControl='rejects altered lock hash',
+            honestScope='fixture only; no live PSP/LLM/E2B claims',
         )
         self.gate_record = dict(
             self.record,
@@ -30,10 +34,11 @@ class MasterplanV4Tests(unittest.TestCase):
             proofSha256=self.sha,
         )
         self.state = dict(
-            version=4,
+            version=5,
             baselineCommit=self.commit,
             v2HistoricalWithdrawn=True,
             v3FrozenArchive='docs/evidence/architecture-v3/v3-progress.json',
+            v4FrozenArchive='docs/evidence/architecture-v4/v4-progress.json',
             gates={},
             current={},
             blocker=None,
@@ -65,10 +70,32 @@ class MasterplanV4Tests(unittest.TestCase):
             )
         self.assertIsNone(plan.validate(self.phases, self.state))
 
+    def test_anti_shortcut_proof_fields_reject_half_baked_claims(self):
+        missing_owner = copy.deepcopy(self.state)
+        bad_rec = dict(self.record)
+        bad_rec.pop('existingOwner')
+        missing_owner['current']['P0_CI_CONTRACT_SYNC'] = bad_rec
+        with self.assertRaisesRegex(ValueError, 'missing existingOwner'):
+            plan.validate(self.phases, missing_owner)
+
+        missing_neg = copy.deepcopy(self.state)
+        bad_rec2 = dict(self.record, negativeControl='   ')
+        missing_neg['current']['P0_CI_CONTRACT_SYNC'] = bad_rec2
+        with self.assertRaisesRegex(ValueError, 'missing negativeControl'):
+            plan.validate(self.phases, missing_neg)
+
+        test_caller = copy.deepcopy(self.state)
+        test_caller['current']['P0_CI_CONTRACT_SYNC'] = dict(
+            self.record,
+            productionCaller='frontend/tests/unit/headless-glass.test.tsx',
+        )
+        with self.assertRaisesRegex(ValueError, 'cannot be a test file'):
+            plan.validate(self.phases, test_caller)
+
     def test_tampered_and_skipped_claims_fail_closed(self):
         skipped = copy.deepcopy(self.state)
         skipped['gates']['P1'] = dict(
-            gate='V4_G1',
+            gate='V5_G1',
             delivered=dict.fromkeys(self.phases['P1']['items'], self.record),
             integrated=self.gate_record,
             remaining=[],
@@ -79,7 +106,7 @@ class MasterplanV4Tests(unittest.TestCase):
         bad_sha = copy.deepcopy(self.state)
         bad_gate = dict(self.gate_record, proofSha256='0' * 64)
         bad_sha['gates']['P0'] = dict(
-            gate='V4_G0',
+            gate='V5_G0',
             delivered=dict.fromkeys(self.phases['P0']['items'], self.record),
             integrated=bad_gate,
             remaining=[],
@@ -92,10 +119,10 @@ class MasterplanV4Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'withdrawn'):
             plan.validate(self.phases, unwithdrawn)
 
-        missing_archive = copy.deepcopy(self.state)
-        missing_archive['v3FrozenArchive'] = 'docs/evidence/architecture-v3/does-not-exist.json'
-        with self.assertRaisesRegex(ValueError, 'Missing V3 archive'):
-            plan.validate(self.phases, missing_archive)
+        missing_v4 = copy.deepcopy(self.state)
+        missing_v4['v4FrozenArchive'] = 'docs/evidence/architecture-v4/does-not-exist.json'
+        with self.assertRaisesRegex(ValueError, 'Missing archive'):
+            plan.validate(self.phases, missing_v4)
 
 
 if __name__ == '__main__':

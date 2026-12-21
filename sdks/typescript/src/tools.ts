@@ -21,8 +21,11 @@ export interface TeamRolesInput {
 export interface TeamRolesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -46,8 +49,11 @@ export interface TeamRoleSaveInput {
 export interface TeamRoleSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -71,8 +77,11 @@ export interface TeamRoleDependenciesInput {
 export interface TeamRoleDependenciesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -96,8 +105,11 @@ export interface TeamRoleDeleteInput {
 export interface TeamRoleDeleteOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -435,8 +447,11 @@ export interface MerchantProductsInput {
 /** Output of `merchant.products`. */
 export interface MerchantProductsOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -450,8 +465,11 @@ export interface MerchantProductCreateInput {
 /** Output of `merchant.product.create`. */
 export interface MerchantProductCreateOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -475,8 +493,11 @@ export interface MerchantCategoriesInput {
 /** Output of `merchant.categories`. */
 export interface MerchantCategoriesOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -509,8 +530,11 @@ export interface MerchantCategoryCreateInput {
 /** Output of `merchant.category.create`. */
 export interface MerchantCategoryCreateOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -543,8 +567,11 @@ export interface MerchantCategorySaveInput {
 /** Output of `merchant.category.save`. */
 export interface MerchantCategorySaveOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -558,8 +585,11 @@ export interface MerchantProductContentInput {
 /** Output of `merchant.product.content`. */
 export interface MerchantProductContentOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -574,8 +604,11 @@ export interface MerchantProductSaveInput {
 /** Output of `merchant.product.save`. */
 export interface MerchantProductSaveOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -589,8 +622,11 @@ export interface MerchantProductAssetsInput {
 /** Output of `merchant.product.assets`. */
 export interface MerchantProductAssetsOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -627,8 +663,11 @@ export interface CatalogSearchInput {
 /** Output of `catalog.search`. */
 export interface CatalogSearchOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -644,8 +683,11 @@ export interface CatalogDetailInput {
 /** Output of `catalog.detail`. */
 export interface CatalogDetailOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -678,8 +720,11 @@ export interface CatalogFactsInput {
 /** Output of `catalog.facts`. */
 export interface CatalogFactsOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -697,8 +742,11 @@ export interface CatalogLookupInput {
 /** Output of `catalog.lookup`. */
 export interface CatalogLookupOutput {
   "categories"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "products"?: Array<JsonValue>;
   "revision"?: number;
   [key: string]: unknown;
@@ -942,8 +990,11 @@ export interface MerchantCustomerGroupsInput {
 export interface MerchantCustomerGroupsOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1007,7 +1058,10 @@ export interface MerchantDeliverySplitInput {
 
 /** Output of `merchant.delivery.split`. */
 export interface MerchantDeliverySplitOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1311,8 +1365,11 @@ export interface MerchantCustomerAddressesInput {
 export interface MerchantCustomerAddressesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1331,8 +1388,11 @@ export interface MerchantCustomerAddressSaveInput {
 export interface MerchantCustomerAddressSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1348,8 +1408,11 @@ export interface MerchantCustomerAddressDeleteInput {
 export interface MerchantCustomerAddressDeleteOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1371,8 +1434,11 @@ export interface MerchantCustomersInput {
 export interface MerchantCustomersOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1386,8 +1452,11 @@ export interface MerchantCustomerInput {
 export interface MerchantCustomerOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1402,8 +1471,11 @@ export interface MerchantCustomerSaveInput {
 export interface MerchantCustomerSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1419,8 +1491,11 @@ export interface MerchantCustomerLookupInput {
 export interface MerchantCustomerLookupOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1434,7 +1509,10 @@ export interface AccountOrdersInput {
 
 /** Output of `account.orders`. */
 export interface AccountOrdersOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1454,7 +1532,10 @@ export interface AccountReorderInput {
 
 /** Output of `account.reorder`. */
 export interface AccountReorderOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1471,8 +1552,11 @@ export interface AccountProfileInput {
 export interface AccountProfileOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1485,8 +1569,11 @@ export interface MerchantCustomerCreationInput {
 export interface MerchantCustomerCreationOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1506,8 +1593,11 @@ export interface MerchantCustomerCreateInput {
 export interface MerchantCustomerCreateOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
+  "elements"?: Array<JsonValue>;
   "email"?: string;
+  "hasMore"?: boolean;
   "id"?: string | null;
+  "nextCursor"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1582,7 +1672,10 @@ export interface MerchantOrderInput {
 
 /** Output of `merchant.order`. */
 export interface MerchantOrderOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1606,7 +1699,10 @@ export interface MerchantOrderTransitionInput {
 
 /** Output of `merchant.order.transition`. */
 export interface MerchantOrderTransitionOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1624,7 +1720,10 @@ export interface MerchantOrderNoteInput {
 
 /** Output of `merchant.order.note`. */
 export interface MerchantOrderNoteOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1640,7 +1739,10 @@ export interface MerchantReceiptsInput {
 
 /** Output of `merchant.receipts`. */
 export interface MerchantReceiptsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1662,7 +1764,10 @@ export interface MerchantReceiptCreateInput {
 
 /** Output of `merchant.receipt.create`. */
 export interface MerchantReceiptCreateOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1690,7 +1795,10 @@ export interface MerchantOrdersInput {
 
 /** Output of `merchant.orders`. */
 export interface MerchantOrdersOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1707,7 +1815,10 @@ export interface MerchantOrderContextInput {
 
 /** Output of `merchant.order.context`. */
 export interface MerchantOrderContextOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1735,7 +1846,10 @@ export interface MerchantOrderReviewInput {
 
 /** Output of `merchant.order.review`. */
 export interface MerchantOrderReviewOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1761,7 +1875,10 @@ export interface MerchantOrderCompleteInput {
 
 /** Output of `merchant.order.complete`. */
 export interface MerchantOrderCompleteOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
+  "nextCursor"?: string | null;
   "orderNumber"?: string;
   "orders"?: Array<JsonValue>;
   "receipts"?: Array<JsonValue>;
@@ -1923,8 +2040,11 @@ export interface CheckoutPaymentMethodsInput {
 
 /** Output of `checkout.payment.methods`. */
 export interface CheckoutPaymentMethodsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -1941,8 +2061,11 @@ export interface CheckoutPaymentMethodRevokeInput {
 
 /** Output of `checkout.payment.method.revoke`. */
 export interface CheckoutPaymentMethodRevokeOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -1957,8 +2080,11 @@ export interface CheckoutPaymentInstructionsInput {
 
 /** Output of `checkout.payment.instructions`. */
 export interface CheckoutPaymentInstructionsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -1973,8 +2099,11 @@ export interface MerchantPaymentInstructionsInput {
 
 /** Output of `merchant.payment.instructions`. */
 export interface MerchantPaymentInstructionsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -1995,8 +2124,11 @@ export interface MerchantPaymentInput {
 
 /** Output of `merchant.payment`. */
 export interface MerchantPaymentOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -2011,8 +2143,11 @@ export interface MerchantPaymentDetailsInput {
 
 /** Output of `merchant.payment.details`. */
 export interface MerchantPaymentDetailsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -2026,8 +2161,11 @@ export interface MerchantPaymentProvidersInput {
 
 /** Output of `merchant.payment.providers`. */
 export interface MerchantPaymentProvidersOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -2048,8 +2186,11 @@ export interface MerchantPaymentOnboardingInput {
 
 /** Output of `merchant.payment.onboarding`. */
 export interface MerchantPaymentOnboardingOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "methods"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
@@ -3717,8 +3858,11 @@ export interface DeveloperArchiveInput {
 
 /** Output of `developer.archive`. */
 export interface DeveloperArchiveOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -3732,8 +3876,11 @@ export interface DeveloperBuildsInput {
 
 /** Output of `developer.builds`. */
 export interface DeveloperBuildsOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -3751,8 +3898,11 @@ export interface DeveloperImportInput {
 
 /** Output of `developer.import`. */
 export interface DeveloperImportOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -3769,8 +3919,11 @@ export interface DeveloperStageInput {
 
 /** Output of `developer.stage`. */
 export interface DeveloperStageOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -3804,8 +3957,11 @@ export interface DeveloperTaskInput {
 
 /** Output of `developer.task`. */
 export interface DeveloperTaskOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4161,8 +4317,11 @@ export interface MerchantRunCreateInput {
 
 /** Output of `merchant.run.create`. */
 export interface MerchantRunCreateOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4201,8 +4360,11 @@ export interface MerchantRunStatusInput {
 
 /** Output of `merchant.run.status`. */
 export interface MerchantRunStatusOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4241,8 +4403,11 @@ export interface MerchantRunExplainInput {
 
 /** Output of `merchant.run.explain`. */
 export interface MerchantRunExplainOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4281,8 +4446,11 @@ export interface MerchantRunCancelInput {
 
 /** Output of `merchant.run.cancel`. */
 export interface MerchantRunCancelOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4321,8 +4489,11 @@ export interface MerchantRunResumeInput {
 
 /** Output of `merchant.run.resume`. */
 export interface MerchantRunResumeOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4358,8 +4529,11 @@ export interface MerchantScenarioCreateInput {
 
 /** Output of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4374,8 +4548,11 @@ export interface MerchantScenarioStatusInput {
 
 /** Output of `merchant.scenario.status`. */
 export interface MerchantScenarioStatusOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4389,8 +4566,11 @@ export interface MerchantScenarioListInput {
 
 /** Output of `merchant.scenario.list`. */
 export interface MerchantScenarioListOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4404,8 +4584,11 @@ export interface MerchantScenarioReadinessInput {
 
 /** Output of `merchant.scenario.readiness`. */
 export interface MerchantScenarioReadinessOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4421,8 +4604,11 @@ export interface MerchantScenarioStockInput {
 
 /** Output of `merchant.scenario.stock`. */
 export interface MerchantScenarioStockOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4436,8 +4622,11 @@ export interface MerchantScenarioAttacksInput {
 
 /** Output of `merchant.scenario.attacks`. */
 export interface MerchantScenarioAttacksOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4451,8 +4640,11 @@ export interface MerchantScenarioProbeInput {
 
 /** Output of `merchant.scenario.probe`. */
 export interface MerchantScenarioProbeOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4466,8 +4658,11 @@ export interface MerchantAgentsStatusInput {
 
 /** Output of `merchant.agents.status`. */
 export interface MerchantAgentsStatusOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;
@@ -4484,8 +4679,11 @@ export interface MerchantAgentsControlInput {
 
 /** Output of `merchant.agents.control`. */
 export interface MerchantAgentsControlOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
   "id"?: string;
   "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
   "runId"?: string;
   "runs"?: Array<JsonValue>;
   "state"?: string;

@@ -1587,12 +1587,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1641,12 +1659,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1687,12 +1723,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1762,12 +1816,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1800,12 +1872,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1842,12 +1932,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1887,12 +1995,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -1921,16 +2047,37 @@
       },
       "AccountOrdersOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -1973,16 +2120,37 @@
       },
       "AccountReorderOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -2009,12 +2177,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -2041,12 +2227,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -2110,12 +2314,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"

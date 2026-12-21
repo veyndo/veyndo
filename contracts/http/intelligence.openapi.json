@@ -3527,16 +3527,37 @@
       },
       "MerchantRunCreateOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -3667,16 +3688,37 @@
       },
       "MerchantRunStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -3807,16 +3849,37 @@
       },
       "MerchantRunExplainOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -3949,16 +4012,37 @@
       },
       "MerchantRunCancelOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4091,16 +4175,37 @@
       },
       "MerchantRunResumeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4219,16 +4324,37 @@
       },
       "MerchantScenarioCreateOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4256,16 +4382,37 @@
       },
       "MerchantScenarioStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4284,16 +4431,37 @@
       },
       "MerchantScenarioListOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4312,16 +4480,37 @@
       },
       "MerchantScenarioReadinessOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4353,16 +4542,37 @@
       },
       "MerchantScenarioStockOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4381,16 +4591,37 @@
       },
       "MerchantScenarioAttacksOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4409,16 +4640,37 @@
       },
       "MerchantScenarioProbeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4437,16 +4689,37 @@
       },
       "MerchantAgentsStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4484,16 +4757,37 @@
       },
       "MerchantAgentsControlOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {

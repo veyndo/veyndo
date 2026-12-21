@@ -11719,8 +11719,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d1c2794d75008cd88b24a0c48b724e346c5a1a03bb785b06487c2f9ddfc39165",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "42821bc15fbc27cd28a852b6101b93271d58d5934984dc52558d5c95ebd018c9",
+      "review": "Unified Masterplan V5, anti-shortcut validator, operation/module contract sync, and TrustedHostShell activeDigestRef fix"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

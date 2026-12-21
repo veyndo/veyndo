@@ -737,12 +737,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"

@@ -4562,16 +4562,37 @@
       },
       "DeveloperArchiveOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4591,16 +4612,37 @@
       },
       "DeveloperBuildsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4638,16 +4680,37 @@
       },
       "DeveloperImportOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4681,16 +4744,37 @@
       },
       "DeveloperStageOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -4777,16 +4861,37 @@
       },
       "DeveloperTaskOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {

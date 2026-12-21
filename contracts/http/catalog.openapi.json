@@ -3487,15 +3487,39 @@
       "MerchantProductsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3520,15 +3544,39 @@
       "MerchantProductCreateOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3575,15 +3623,39 @@
       "MerchantCategoriesOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3661,15 +3733,39 @@
       "MerchantCategoryCreateOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3749,15 +3845,39 @@
       "MerchantCategorySaveOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3782,15 +3902,39 @@
       "MerchantProductContentOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3819,15 +3963,39 @@
       "MerchantProductSaveOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3852,15 +4020,39 @@
       "MerchantProductAssetsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3955,15 +4147,39 @@
       "CatalogSearchOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -3997,15 +4213,39 @@
       "CatalogDetailOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -4080,15 +4320,39 @@
       "CatalogFactsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -4129,15 +4393,39 @@
       "CatalogLookupOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
