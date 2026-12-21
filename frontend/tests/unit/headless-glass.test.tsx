@@ -104,4 +104,144 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     const space = await bridge.inspectActionSpace({ agreementId: "agr-1" });
     expect(space).toBeDefined();
   });
+
+  it("queues veyndo.studio.propose safely without auto-applying and ignores untrusted sources", async () => {
+    const request = vi.fn(async (path: string) => {
+      if (path.includes("/glass/active")) {
+        return {
+          active: true,
+          activeDigest: "art-studio-1",
+          html: "<!doctype html><html><body><p>Studio</p></body></html>",
+        };
+      }
+      return {};
+    });
+    const onStudioProposal = vi.fn();
+
+    render(
+      <LocaleProvider>
+        <TrustedHostShell
+          request={request}
+          tenant="demo"
+          mode="merchant"
+          onStudioProposal={onStudioProposal}
+        />
+      </LocaleProvider>,
+    );
+
+    const frame = (await screen.findByTestId(
+      "isolated-glass-iframe",
+    )) as HTMLIFrameElement;
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: window,
+        data: {
+          type: "veyndo.studio.propose",
+          region: "headline",
+          instruction: "Should be ignored",
+        },
+      }),
+    );
+    expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        data: {
+          type: "veyndo.studio.propose",
+          region: "  headline  ",
+          instruction: "  Tighten hero cards  ",
+        },
+      }),
+    );
+
+    const banner = await screen.findByTestId("studio-proposal-banner");
+    expect(banner.textContent).toContain("Tighten hero cards");
+    expect(banner.textContent).toContain("headline");
+    expect(onStudioProposal).not.toHaveBeenCalled();
+    expect(
+      request.mock.calls.some(([path]) => String(path).includes("/promote")),
+    ).toBe(false);
+
+    fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
+    expect(onStudioProposal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        region: "headline",
+        instruction: "Tighten hero cards",
+        activeDigest: "art-studio-1",
+      }),
+    );
+    expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+  });
+
+  it("renders structured inputs from action defaults inside ControlledWorkspaceRenderer", async () => {
+    const request = vi.fn(async (path: string) => {
+      if (path.startsWith("/api/merchant/commerce/eis/action-space")) {
+        return {
+          tenant: "demo",
+          principalId: "@self",
+          projectLockDigest: "lock-2",
+          actions: [
+            {
+              actionId: "quote_slot",
+              verb: "request_quote",
+              title: "Request Quote",
+              description: "Price a window",
+              mcpToolName: "eis.request_quote",
+              inputSchema: {},
+              riskLevel: "write",
+              requiresConfirmation: false,
+              requiresMandateApproval: false,
+              permitted: true,
+              executable: true,
+              defaults: { quantity: 2, acceptTerms: true },
+              expectedReceiptFields: ["operation"],
+            },
+          ],
+          blockedActions: [],
+          evaluators: [],
+          mcpTools: [],
+        };
+      }
+      if (path === "/api/merchant/commerce/eis/execute") {
+        return {
+          operation: "request_quote",
+          revision: 1,
+          tenant: "demo",
+          actor: "@self",
+          idempotencyKey: "hl-2",
+          affectedIds: [],
+          events: [],
+          nextActions: [],
+          result: { totalMinor: 2500 },
+        };
+      }
+      return {};
+    });
+
+    render(
+      <LocaleProvider>
+        <ControlledWorkspaceRenderer request={request} />
+      </LocaleProvider>,
+    );
+
+    const qtyInput = (await screen.findByLabelText(
+      "Quantity",
+    )) as HTMLInputElement;
+    fireEvent.change(qtyInput, { target: { value: "5" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Execute Verb|Verb ausführen/i }),
+    );
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/eis/execute",
+        expect.objectContaining({
+          verb: "request_quote",
+          args: { quantity: 5, acceptTerms: true },
+        }),
+        "POST",
+      ),
+    );
+  });
 });
