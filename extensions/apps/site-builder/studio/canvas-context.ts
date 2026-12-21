@@ -5,6 +5,7 @@ import type { SiteProduct } from "../Renderer";
 import type { Designer } from "./useDesigner";
 import type { ShopperFinding, ShopperRun } from "./shopper-findings";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
+import type { OfferCommitmentLineInput } from "./section-library";
 
 export type CanvasControls = {
   d: Designer;
@@ -24,6 +25,8 @@ export type CanvasControls = {
   setScrub: (scrub: { id: string; value: number } | null) => void;
   /** True in a sandbox (prepare tests); false on the live shop (start and read them out). */
   sandbox: boolean;
+  /** Optional backend-compiled `offerPlan.lines` attached to the active model page so the palette inserts real parts without guessing. */
+  offerPlanLines?: OfferCommitmentLineInput[];
   /** The last shopper check of the draft and the findings it yields for the page as it is now. */
   shopper: {
     run: ShopperRun | null;

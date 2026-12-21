@@ -15,7 +15,12 @@ import { useInteractionText } from "./interaction-i18n";
 import { newPartRef, partWords, siteParts } from "../site-parts";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
-import { presetBlocks, presetCommands, presets } from "./section-library";
+import {
+  offerPlanBlocks,
+  presetBlocks,
+  presetCommands,
+  presets,
+} from "./section-library";
 import { cinematicElements } from "../cinematic/elements";
 import {
   useCinematicText,
@@ -209,6 +214,29 @@ export default function BlockPalette({
                   <Icon name="spark" size={15} />
                 </button>
               ))}
+          </div>
+        </>
+      )}
+      {canvas?.offerPlanLines && canvas.offerPlanLines.length > 0 && (
+        <>
+          <h3 className="designer-palette-section">{t("offerSections")}</h3>
+          <div className="designer-palette-grid">
+            <button
+              className="designer-element-card is-experience"
+              disabled={disabled}
+              onClick={() =>
+                addPreset(
+                  offerPlanBlocks(canvas.offerPlanLines ?? [], mainLocale),
+                )
+              }
+            >
+              <BlockPreview kind="products" />
+              <span>
+                <strong>{t("offerSections")}</strong>
+                <small>{t("offerSectionsHint")}</small>
+              </span>
+              <Icon name="spark" size={15} />
+            </button>
           </div>
         </>
       )}

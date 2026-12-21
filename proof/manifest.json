@@ -3727,8 +3727,8 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "a280e959c46b8f959168a34c9c9a4012c464bd696566feb45f836646ee11777e",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "3a0a3ed6d9e6ec97825c23d5cdd119a9a14a60179948712bc04d9df75bd5fc73",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -5167,8 +5167,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "5c11423be11a5d6824b70d66a03ff48537d0f6b1edb66c5f4d0471ad303a56e0",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "bbb9bf984a5a8e2df3816bccc8e248a6e2defbd22cc2e30fa50b4a206cf00f5b",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -6782,8 +6782,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "f875213bd91cc68570a47274ccd5721964f5e65cfdde76936b4222402cf51c71",
-      "review": "P0 A1 capacity and metering writes through kernel first"
+      "sha256": "d2df05ff0d7d3ae98e3db8c36a07332e9902778d97b9323c57dc209569f74154",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "4e0113692ab21196d1c6ac63cdcc4db0985fced66cb980c159de353d25511d95",
-      "review": "P0 A1 capacity and metering writes through kernel first"
+      "sha256": "79cef0a08d5cb34c4b7561416f3ab800c1d426819d74f558504d5113c9e5c788",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11504,8 +11504,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "c6bda56da788e8d21fc89f7a2f16b64c84a744cbb8581403a83427f855a519aa",
-      "review": "P0 A1 capacity and metering writes through kernel first"
+      "sha256": "371b075585eac7f9d3cda4284df7f647df7d95407f65d7312cea285f78c5c3bc",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c70a61f7e3464a3c2922fc2a54fef83927ac5c1bcd10cacd7c841632a4e363fb",
-      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
+      "sha256": "9e4413a95e85f534b7c8f257342557382fa860015fbe8a74b64f69bbedb1b755",
+      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

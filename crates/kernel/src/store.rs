@@ -1804,7 +1804,8 @@ impl PgKernelStore {
         Ok(())
     }
 
-    async fn post_ledger_in_conn(
+    /// Atom 6: Post a strictly conserved double-entry LedgerTransaction inside an active tenant connection.
+    pub async fn post_ledger_in_conn(
         conn: &mut PgConnection,
         ledger_tx: &LedgerTransaction,
     ) -> Result<(), KernelError> {

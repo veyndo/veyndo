@@ -988,6 +988,10 @@ async fn list_capacity(
 async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> Result<Value> {
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?;
     let stored = order_store::grant_entitlement(
         &mut tx,
         t,
@@ -1002,7 +1006,21 @@ async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> R
     )
     .await?;
     tx.commit().await?;
-    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "authority".into(),
+            json!(if kernel_agr.is_some() {
+                "kernel"
+            } else {
+                "projection_only_no_kernel_agreement"
+            }),
+        );
+        if let Some(agr) = kernel_agr {
+            obj.insert("kernelAgreementId".into(), json!(agr.id));
+        }
+    }
+    Ok(val)
 }
 
 async fn grant_entitlement(
@@ -1114,6 +1132,10 @@ async fn list_holder_entitlements(
 async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?;
     let rental = order_store::create_rental(
         &mut tx,
         t,
@@ -1125,7 +1147,21 @@ async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Va
     )
     .await?;
     tx.commit().await?;
-    serde_json::to_value(rental).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(rental).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "authority".into(),
+            json!(if kernel_agr.is_some() {
+                "kernel"
+            } else {
+                "projection_only_no_kernel_agreement"
+            }),
+        );
+        if let Some(agr) = kernel_agr {
+            obj.insert("kernelAgreementId".into(), json!(agr.id));
+        }
+    }
+    Ok(val)
 }
 
 async fn create_rental(
@@ -1149,18 +1185,21 @@ async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> R
     )
     .await?;
     let mut capacity_released = false;
+    let mut kernel_released = false;
     if matches!(req.action.as_str(), "return_clean" | "close")
         && let Some(alloc_id) = rental.allocation_id.as_deref()
     {
-        let _ = PgKernelStore::release_allocation_in_conn(&mut tx, t, alloc_id)
+        kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, alloc_id)
             .await
-            .map_err(map_kernel_err)?;
+            .map_err(map_kernel_err)?
+            .is_some();
         capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
     }
     tx.commit().await?;
     Ok(json!({
         "rental": rental,
         "capacityReleased": capacity_released,
+        "authority": if kernel_released { "kernel" } else { "projection_only_no_kernel_allocation" },
     }))
 }
 
@@ -1262,11 +1301,222 @@ async fn rate_metering(
     Ok(Json(exec_rate_metering(&a, &t, req).await?))
 }
 
+fn build_split_ledger_tx(
+    tenant: &str,
+    agreement_id: &str,
+    order_id: &str,
+    split: &SettlementSplit,
+) -> Result<Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>> {
+    split.validate()?;
+    let positive: Vec<_> = split.shares.iter().filter(|s| s.share_minor > 0).collect();
+    if split.gross_minor == 0 || positive.is_empty() {
+        return Ok(None);
+    }
+    let escrow_id = format!("acct:escrow:{agreement_id}:{}", split.currency);
+    let mut accounts = vec![KernelLedgerAccount {
+        tenant: tenant.into(),
+        id: escrow_id.clone(),
+        agreement_id: Some(agreement_id.into()),
+        holder_ref: "escrow".into(),
+        account_kind: "escrow".into(),
+        unit: split.currency.clone(),
+        balance_minor: 0,
+        revision: 1,
+    }];
+    let mut entries = vec![KernelLedgerEntry::debit(
+        escrow_id,
+        split.currency.clone(),
+        split.gross_minor,
+    )];
+    for share in positive {
+        let acct_id = format!("acct:party:{}:{}", share.party_id, split.currency);
+        accounts.push(KernelLedgerAccount {
+            tenant: tenant.into(),
+            id: acct_id.clone(),
+            agreement_id: Some(agreement_id.into()),
+            holder_ref: share.party_id.clone(),
+            account_kind: "payable".into(),
+            unit: split.currency.clone(),
+            balance_minor: 0,
+            revision: 1,
+        });
+        entries.push(KernelLedgerEntry::credit(
+            acct_id,
+            split.currency.clone(),
+            share.share_minor,
+        ));
+    }
+    let tx = KernelLedgerTransaction {
+        tenant: tenant.into(),
+        id: format!("ltx:split:{agreement_id}:{order_id}"),
+        agreement_id: Some(agreement_id.into()),
+        idempotency_key: format!("split:{agreement_id}:{order_id}"),
+        description: format!("Settlement split for {order_id}"),
+        reversals_tx_id: None,
+        entries,
+    };
+    tx.verify_conservation().map_err(map_kernel_err)?;
+    Ok(Some((accounts, tx)))
+}
+
+fn build_payout_ledger_tx(
+    tenant: &str,
+    agreement_id: &str,
+    order_id: &str,
+    currency: &str,
+    party_id: &str,
+    released_minor: i64,
+    revision: i64,
+) -> Result<Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>> {
+    if released_minor <= 0 {
+        return Ok(None);
+    }
+    let party_acct = format!("acct:party:{party_id}:{currency}");
+    let settled_acct = format!("acct:settled:{party_id}:{currency}");
+    let accounts = vec![
+        KernelLedgerAccount {
+            tenant: tenant.into(),
+            id: party_acct.clone(),
+            agreement_id: Some(agreement_id.into()),
+            holder_ref: party_id.into(),
+            account_kind: "payable".into(),
+            unit: currency.into(),
+            balance_minor: 0,
+            revision: 1,
+        },
+        KernelLedgerAccount {
+            tenant: tenant.into(),
+            id: settled_acct.clone(),
+            agreement_id: Some(agreement_id.into()),
+            holder_ref: party_id.into(),
+            account_kind: "settled".into(),
+            unit: currency.into(),
+            balance_minor: 0,
+            revision: 1,
+        },
+    ];
+    let tx = KernelLedgerTransaction {
+        tenant: tenant.into(),
+        id: format!("ltx:payout:{agreement_id}:{party_id}:{revision}"),
+        agreement_id: Some(agreement_id.into()),
+        idempotency_key: format!("payout:{agreement_id}:{order_id}:{party_id}:{revision}"),
+        description: format!("Beneficiary payout release for {party_id}"),
+        reversals_tx_id: None,
+        entries: vec![
+            KernelLedgerEntry::debit(party_acct, currency, released_minor),
+            KernelLedgerEntry::credit(settled_acct, currency, released_minor),
+        ],
+    };
+    tx.verify_conservation().map_err(map_kernel_err)?;
+    Ok(Some((accounts, tx)))
+}
+
+fn build_refund_split_ledger_tx(
+    tenant: &str,
+    agreement_id: &str,
+    order_id: &str,
+    currency: &str,
+    revision: i64,
+    parts: &[(String, i64)],
+) -> Result<Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>> {
+    let positive: Vec<_> = parts.iter().filter(|(_, amt)| *amt > 0).collect();
+    let total: i64 = positive.iter().try_fold(0_i64, |acc, (_, amt)| {
+        acc.checked_add(*amt)
+            .ok_or_else(|| bad("Refund split ledger overflow"))
+    })?;
+    if total <= 0 || positive.is_empty() {
+        return Ok(None);
+    }
+    let escrow_id = format!("acct:escrow:{agreement_id}:{currency}");
+    let mut accounts = vec![KernelLedgerAccount {
+        tenant: tenant.into(),
+        id: escrow_id.clone(),
+        agreement_id: Some(agreement_id.into()),
+        holder_ref: "escrow".into(),
+        account_kind: "escrow".into(),
+        unit: currency.into(),
+        balance_minor: 0,
+        revision: 1,
+    }];
+    let mut entries = Vec::with_capacity(positive.len() + 1);
+    for (party_id, amt) in positive {
+        let acct_id = format!("acct:party:{party_id}:{currency}");
+        accounts.push(KernelLedgerAccount {
+            tenant: tenant.into(),
+            id: acct_id.clone(),
+            agreement_id: Some(agreement_id.into()),
+            holder_ref: party_id.clone(),
+            account_kind: "payable".into(),
+            unit: currency.into(),
+            balance_minor: 0,
+            revision: 1,
+        });
+        entries.push(KernelLedgerEntry::debit(acct_id, currency, *amt));
+    }
+    entries.push(KernelLedgerEntry::credit(escrow_id, currency, total));
+    let tx = KernelLedgerTransaction {
+        tenant: tenant.into(),
+        id: format!("ltx:refund:{agreement_id}:{order_id}:{revision}"),
+        agreement_id: Some(agreement_id.into()),
+        idempotency_key: format!("refund:{agreement_id}:{order_id}:{revision}"),
+        description: format!("Proportional refund split for {order_id}"),
+        reversals_tx_id: Some(format!("ltx:split:{agreement_id}:{order_id}")),
+        entries,
+    };
+    tx.verify_conservation().map_err(map_kernel_err)?;
+    Ok(Some((accounts, tx)))
+}
+
+async fn post_accounts_and_tx_in_conn(
+    conn: &mut sqlx::PgConnection,
+    bundle: Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>,
+) -> Result<Option<String>> {
+    let Some((accounts, ledger_tx)) = bundle else {
+        return Ok(None);
+    };
+    for acct in &accounts {
+        PgKernelStore::ensure_ledger_account_in_conn(&mut *conn, acct)
+            .await
+            .map_err(map_kernel_err)?;
+    }
+    PgKernelStore::post_ledger_in_conn(&mut *conn, &ledger_tx)
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(Some(ledger_tx.id))
+}
+
 async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?;
+    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
+        let bundle = build_split_ledger_tx(t, &agr.id, &req.order_id, &req.split)?;
+        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
+    } else {
+        None
+    };
     let stored = split_store::record_split(&mut tx, t, &req.order_id, &req.split).await?;
     tx.commit().await?;
-    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "authority".into(),
+            json!(if kernel_agr.is_some() {
+                "kernel"
+            } else {
+                "projection_only_no_kernel_agreement"
+            }),
+        );
+        if let Some(agr) = kernel_agr {
+            obj.insert("kernelAgreementId".into(), json!(agr.id));
+        }
+        if let Some(tx_id) = kernel_tx_id {
+            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
+        }
+    }
+    Ok(val)
 }
 
 async fn record_split(
@@ -1280,11 +1530,43 @@ async fn record_split(
 
 async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let released_minor =
+    let (currency, released_minor) =
         split_store::release_party_payout(&mut tx, t, &req.order_id, &req.party_id, req.revision)
             .await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?;
+    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
+        let bundle = build_payout_ledger_tx(
+            t,
+            &agr.id,
+            &req.order_id,
+            &currency,
+            &req.party_id,
+            released_minor,
+            req.revision,
+        )?;
+        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
+    } else {
+        None
+    };
     tx.commit().await?;
-    Ok(json!({"orderId": req.order_id, "partyId": req.party_id, "releasedMinor": released_minor}))
+    let mut out = json!({
+        "orderId": req.order_id,
+        "partyId": req.party_id,
+        "releasedMinor": released_minor,
+        "authority": if kernel_agr.is_some() { "kernel" } else { "projection_only_no_kernel_agreement" },
+    });
+    if let Some(obj) = out.as_object_mut() {
+        if let Some(agr) = kernel_agr {
+            obj.insert("kernelAgreementId".into(), json!(agr.id));
+        }
+        if let Some(tx_id) = kernel_tx_id {
+            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
+        }
+    }
+    Ok(out)
 }
 
 async fn release_payout(
@@ -1298,11 +1580,42 @@ async fn release_payout(
 
 async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let parts =
+    let (currency, parts) =
         split_store::record_refund_split(&mut tx, t, &req.order_id, req.refund_minor, req.revision)
             .await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?;
+    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
+        let bundle = build_refund_split_ledger_tx(
+            t,
+            &agr.id,
+            &req.order_id,
+            &currency,
+            req.revision,
+            &parts,
+        )?;
+        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
+    } else {
+        None
+    };
     tx.commit().await?;
-    Ok(json!({"orderId": req.order_id, "refundMinor": req.refund_minor, "parts": parts}))
+    let mut out = json!({
+        "orderId": req.order_id,
+        "refundMinor": req.refund_minor,
+        "parts": parts,
+        "authority": if kernel_agr.is_some() { "kernel" } else { "projection_only_no_kernel_agreement" },
+    });
+    if let Some(obj) = out.as_object_mut() {
+        if let Some(agr) = kernel_agr {
+            obj.insert("kernelAgreementId".into(), json!(agr.id));
+        }
+        if let Some(tx_id) = kernel_tx_id {
+            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
+        }
+    }
+    Ok(out)
 }
 
 async fn refund_split(
@@ -4650,6 +4963,67 @@ mod strangler_tests {
                 .m3_conflicts
                 .iter()
                 .any(|c| c.code == "missing_capability")
+        );
+    }
+
+    #[test]
+    fn split_payout_and_refund_ledger_transactions_strictly_conserve_value() {
+        use super::{build_payout_ledger_tx, build_refund_split_ledger_tx, build_split_ledger_tx};
+        use veyndo_payments::domain::payouts::{BeneficiaryShare, SettlementSplit};
+
+        let split = SettlementSplit {
+            currency: "EUR".into(),
+            currency_scale: 2,
+            gross_minor: 1000,
+            shares: vec![
+                BeneficiaryShare {
+                    party_id: "merchant".into(),
+                    role: "seller".into(),
+                    obligation_id: "ob-deliver".into(),
+                    share_minor: 850,
+                    provider_verified: true,
+                },
+                BeneficiaryShare {
+                    party_id: "platform".into(),
+                    role: "marketplace".into(),
+                    obligation_id: "ob-fee".into(),
+                    share_minor: 150,
+                    provider_verified: true,
+                },
+            ],
+        };
+        let (accts, tx) = build_split_ledger_tx("shop-a", "agr-1", "ord-1", &split)
+            .unwrap()
+            .expect("non-zero split tx");
+        assert_eq!(accts.len(), 3);
+        tx.verify_conservation().expect("split conserved");
+
+        let (p_accts, p_tx) =
+            build_payout_ledger_tx("shop-a", "agr-1", "ord-1", "EUR", "merchant", 850, 1)
+                .unwrap()
+                .expect("non-zero payout tx");
+        assert_eq!(p_accts.len(), 2);
+        p_tx.verify_conservation().expect("payout conserved");
+
+        let parts = vec![("merchant".to_string(), 425), ("platform".to_string(), 75)];
+        let (r_accts, r_tx) =
+            build_refund_split_ledger_tx("shop-a", "agr-1", "ord-1", "EUR", 2, &parts)
+                .unwrap()
+                .expect("non-zero refund tx");
+        assert_eq!(r_accts.len(), 3);
+        assert_eq!(
+            r_tx.reversals_tx_id.as_deref(),
+            Some("ltx:split:agr-1:ord-1")
+        );
+        r_tx.verify_conservation().expect("refund conserved");
+
+        let mut unbalanced = split;
+        unbalanced.shares[0].share_minor = 800;
+        assert!(build_split_ledger_tx("shop-a", "agr-1", "ord-1", &unbalanced).is_err());
+        assert!(
+            build_payout_ledger_tx("shop-a", "agr-1", "ord-1", "EUR", "merchant", 0, 1)
+                .unwrap()
+                .is_none()
         );
     }
 }

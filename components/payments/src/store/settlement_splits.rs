@@ -56,13 +56,14 @@ pub async fn record_split(
 }
 
 /// Release a payout to `party_id` only if `provider_verified` is true and it has not already been released.
+/// Returns `(currency, released_minor)`.
 pub async fn release_party_payout(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
     party_id: &str,
     revision: i64,
-) -> Result<i64> {
+) -> Result<(String, i64)> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
         r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
@@ -106,17 +107,18 @@ pub async fn release_party_payout(
     .execute(&mut *tx)
     .await?;
 
-    Ok(amount)
+    Ok((row.currency, amount))
 }
 
 /// Allocate and record a proportional refund split across all beneficiaries without losing a cent.
+/// Returns `(currency, refund_parts)`.
 pub async fn record_refund_split(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
     refund_minor: i64,
     revision: i64,
-) -> Result<Vec<(String, i64)>> {
+) -> Result<(String, Vec<(String, i64)>)> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
         r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
@@ -139,8 +141,9 @@ pub async fn record_refund_split(
         return Err(conflict("Refund exceeds remaining gross settlement amount"));
     }
 
+    let currency = row.currency;
     let split = SettlementSplit {
-        currency: row.currency,
+        currency: currency.clone(),
         currency_scale: row.currency_scale,
         gross_minor: row.gross_minor,
         shares: serde_json::from_value(row.shares).map_err(|e| bad(e.to_string()))?,
@@ -159,7 +162,7 @@ pub async fn record_refund_split(
     .execute(&mut *tx)
     .await?;
 
-    Ok(parts)
+    Ok((currency, parts))
 }
 
 /// List recent multi-party settlement splits for `tenant`.
