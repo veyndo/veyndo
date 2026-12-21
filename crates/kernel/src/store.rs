@@ -508,15 +508,17 @@ impl PgKernelStore {
         Err(last_err)
     }
 
-    /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool.
-    pub async fn upsert_resource_pool(&self, pool: &ResourcePool) -> Result<(), KernelError> {
+    /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool inside an active transaction.
+    pub async fn upsert_resource_pool_in_conn(
+        conn: &mut PgConnection,
+        pool: &ResourcePool,
+    ) -> Result<(), KernelError> {
         pool.resource.validate()?;
         if pool.capacity < 0 {
             return Err(KernelError::validation(
                 "resource pool capacity must be >= 0",
             ));
         }
-        let mut tx = self.begin_tenant_tx(&pool.tenant).await?;
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit)
@@ -534,9 +536,16 @@ impl PgKernelStore {
             pool.capacity,
             pool.unit
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("upsert resource pool failed: {e}")))?;
+        Ok(())
+    }
+
+    /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool.
+    pub async fn upsert_resource_pool(&self, pool: &ResourcePool) -> Result<(), KernelError> {
+        let mut tx = self.begin_tenant_tx(&pool.tenant).await?;
+        Self::upsert_resource_pool_in_conn(&mut tx, pool).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit resource pool failed: {e}")))?;
@@ -590,11 +599,12 @@ impl PgKernelStore {
         }
     }
 
-    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry.
+    /// Atom 2: Reserve scarce capacity atomically inside an active tenant transaction using a caller-specified `alloc_id`.
     #[allow(clippy::too_many_arguments)]
-    pub async fn reserve_allocation(
-        &self,
+    pub async fn reserve_allocation_with_id_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
+        alloc_id: &str,
         pool_id: &str,
         holder_principal_id: &str,
         quantity: i64,
@@ -608,7 +618,6 @@ impl PgKernelStore {
         if idempotency_key.trim().is_empty() {
             return Err(KernelError::validation("idempotency_key required"));
         }
-        let mut tx = self.begin_tenant_tx(tenant).await?;
 
         if let Some(existing) = sqlx::query!(
             r#"
@@ -624,7 +633,7 @@ impl PgKernelStore {
             tenant,
             idempotency_key
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lookup allocation idempotency failed: {e}")))?
         {
@@ -633,9 +642,6 @@ impl PgKernelStore {
                 _ => None,
             };
             let state = parse_allocation_state(&existing.state)?;
-            tx.commit()
-                .await
-                .map_err(|e| KernelError::internal(format!("commit idempotent alloc failed: {e}")))?;
             return Ok(Allocation {
                 tenant: tenant.to_string(),
                 id: existing.id,
@@ -661,7 +667,7 @@ impl PgKernelStore {
             tenant,
             pool_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lock pool failed: {e}")))?
         .ok_or_else(|| KernelError::validation(format!("resource pool '{pool_id}' not found")))?;
@@ -671,9 +677,14 @@ impl PgKernelStore {
             None => (None, None),
         };
 
-        let active_used =
-            Self::active_pool_utilization(&mut tx, tenant, pool_id, slot_start_secs, slot_end_secs)
-                .await?;
+        let active_used = Self::active_pool_utilization(
+            &mut *conn,
+            tenant,
+            pool_id,
+            slot_start_secs,
+            slot_end_secs,
+        )
+        .await?;
 
         if active_used.saturating_add(quantity) > capacity {
             return Err(KernelError::conflict(format!(
@@ -681,7 +692,6 @@ impl PgKernelStore {
             )));
         }
 
-        let alloc_id = uuid::Uuid::new_v4().to_string();
         let inserted = sqlx::query!(
             r#"
             INSERT INTO public.kernel_allocations (
@@ -709,17 +719,13 @@ impl PgKernelStore {
             idempotency_key,
             ttl_seconds
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert allocation failed: {e}")))?;
 
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit reserve allocation failed: {e}")))?;
-
         Ok(Allocation {
             tenant: tenant.to_string(),
-            id: alloc_id,
+            id: alloc_id.to_string(),
             pool_id: pool_id.to_string(),
             holder_principal_id: holder_principal_id.to_string(),
             agreement_id: None,
@@ -730,6 +736,38 @@ impl PgKernelStore {
             expires_at_epoch_secs: inserted.expires_at_secs,
             revision: 1,
         })
+    }
+
+    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn reserve_allocation(
+        &self,
+        tenant: &str,
+        pool_id: &str,
+        holder_principal_id: &str,
+        quantity: i64,
+        ttl_seconds: i64,
+        slot: Option<TimeWindow>,
+        idempotency_key: &str,
+    ) -> Result<Allocation, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let alloc_id = uuid::Uuid::new_v4().to_string();
+        let alloc = Self::reserve_allocation_with_id_in_conn(
+            &mut tx,
+            tenant,
+            &alloc_id,
+            pool_id,
+            holder_principal_id,
+            quantity,
+            ttl_seconds,
+            slot,
+            idempotency_key,
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit reserve allocation failed: {e}")))?;
+        Ok(alloc)
     }
 
     /// Atom 2: Query `(capacity, active_used)` honoring logical hold expiration without any worker.
@@ -768,14 +806,13 @@ impl PgKernelStore {
         Ok((capacity, used))
     }
 
-    /// Atom 2: Release a held or committed allocation back to the pool.
-    pub async fn release_allocation(
-        &self,
+    /// Atom 2: Release a held or committed allocation inside an active tenant transaction.
+    pub async fn release_allocation_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         allocation_id: &str,
-    ) -> Result<Allocation, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let row = sqlx::query!(
+    ) -> Result<Option<Allocation>, KernelError> {
+        let Some(row) = sqlx::query!(
             r#"
             UPDATE public.kernel_allocations
             SET state = 'released', revision = revision + 1
@@ -791,18 +828,17 @@ impl PgKernelStore {
             tenant,
             allocation_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("release allocation failed: {e}")))?
-        .ok_or_else(|| KernelError::validation(format!("allocation '{allocation_id}' not found")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit release allocation failed: {e}")))?;
+        else {
+            return Ok(None);
+        };
         let window = match (row.slot_start_secs, row.slot_end_secs) {
             (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
             _ => None,
         };
-        Ok(Allocation {
+        Ok(Some(Allocation {
             tenant: tenant.to_string(),
             id: row.id,
             pool_id: row.pool_id,
@@ -814,7 +850,25 @@ impl PgKernelStore {
             idempotency_key: row.idempotency_key,
             expires_at_epoch_secs: row.expires_at_secs,
             revision: row.revision,
-        })
+        }))
+    }
+
+    /// Atom 2: Release a held or committed allocation back to the pool.
+    pub async fn release_allocation(
+        &self,
+        tenant: &str,
+        allocation_id: &str,
+    ) -> Result<Allocation, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let alloc = Self::release_allocation_in_conn(&mut tx, tenant, allocation_id)
+            .await?
+            .ok_or_else(|| {
+                KernelError::validation(format!("allocation '{allocation_id}' not found"))
+            })?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit release allocation failed: {e}")))?;
+        Ok(alloc)
     }
 
     /// Atom 3: Register evaluator metadata and content digest in PostgreSQL.
@@ -2381,14 +2435,16 @@ impl PgKernelStore {
         Ok(res)
     }
 
-    /// Atom 7: Deduplicated usage reading per `(tenant, agreement, period, idempotency_key)`.
-    pub async fn record_meter_reading(&self, reading: &MeterReading) -> Result<bool, KernelError> {
+    /// Atom 7: Deduplicated usage reading inside an active tenant transaction.
+    pub async fn record_meter_reading_in_conn(
+        conn: &mut PgConnection,
+        reading: &MeterReading,
+    ) -> Result<bool, KernelError> {
         if reading.quantity < 0 {
             return Err(KernelError::validation(
                 "meter quantity must be non-negative",
             ));
         }
-        let mut tx = self.begin_tenant_tx(&reading.tenant).await?;
         let already_closed = sqlx::query_scalar!(
             r#"
             SELECT COALESCE(bool_or(period_closed), false) AS "closed!"
@@ -2399,7 +2455,7 @@ impl PgKernelStore {
             reading.agreement_id,
             reading.period_key
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("check closed meter period failed: {e}")))?;
         if already_closed {
@@ -2427,13 +2483,20 @@ impl PgKernelStore {
             reading.unit,
             reading.idempotency_key
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert meter reading failed: {e}")))?;
+        Ok(inserted.is_some())
+    }
+
+    /// Atom 7: Deduplicated usage reading per `(tenant, agreement, period, idempotency_key)`.
+    pub async fn record_meter_reading(&self, reading: &MeterReading) -> Result<bool, KernelError> {
+        let mut tx = self.begin_tenant_tx(&reading.tenant).await?;
+        let created = Self::record_meter_reading_in_conn(&mut tx, reading).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit meter reading failed: {e}")))?;
-        Ok(inserted.is_some())
+        Ok(created)
     }
 
     /// Count total attestations persisted for an agreement (used to prove zero duplicate effects).
