@@ -1,5 +1,11 @@
 # Changelog
 
+## V4 foundation · 21 December 2026
+
+- [PR #565](https://github.com/veyndo/veyndo/pull/565) introduced model-based fulfilment, agreement parity reporting and digest-bound Glass audits.
+- [PR #566](https://github.com/veyndo/veyndo/pull/566) repaired integration suites and added an order state index. See the [P0 test record](docs/evidence/architecture-v4/p0-foundation.md) for what was rerun locally and the [release status](docs/status.md) for remaining checks.
+- The [prototype tour](https://veyndo.github.io/veyndo/#prototype) compares the sale and rental paths with Chromium captures of the modular React storefront.
+
 ## Nightly repair, third round
 
 - Personal agent limits in the shopper account accept decimal amounts again: typing "75.50" no

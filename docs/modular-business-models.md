@@ -1,17 +1,23 @@
-# Modular Business Models (*Business Models as Software*)
+# Modular business models
 
-**Veyndo turns business models into composable, versioned, database-backed software modules.** Instead of branching a monolithic e-commerce codebase for every pricing, booking, rental, subscription, metering, or marketplace variation, developers, merchants, and AI agents assemble business models declaratively from shared domain primitives—and immediately operate them across Storefront, Embeddable Web Components, Veyndo Studio, SDKs, CLI, and native MCP.
+A model combines capabilities with parameters. For example, the same kit can leave the warehouse as a sale or a loan. The physical commitment changes, while portal access and billing can remain independent. [Compare the two screens](https://veyndo.github.io/veyndo/#prototype).
 
-> [!NOTE]
-> The same public contracts (`CapabilityModule`, `TaskSpec`, `ModelDefinition`, OpenAPI/MCP operations) power both the full bundled Veyndo Shop (`22` components) and minimal single-purpose integrations embedding only the needed primitives into an external application.
+![How the two commitments differ](assets/readme/v4-agreement.svg)
 
----
+## Read the rental path in the code
+
+1. The [rental profile](../crates/host/profiles/rental.json) declares `allocationMode: time_window` and `fulfilmentMode: loan_and_return`.
+2. The [server](../src/modular_commerce.rs) returns capabilities and parameters through `GET /store-api/commerce/models`.
+3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) reads the selected model. For a loan it includes the start and end of the selected slot. Otherwise the physical commitment is delivery.
+4. The example cart also contains access and a reserved slot. The page still assembles these lines itself. Changing the profile does not synthesize a complete application.
+
+For the accepted scope see [P0 implementation and tests](evidence/architecture-v4/p0-foundation.md). The [V4 checklist](plans/agent-commerce/CHECKLIST.md) separates planned capability discovery, generated UX and autonomous development from implemented work.
 
 ## 1. Architecture: Five Layers from Neutral Kernel to Channels
 
 ```mermaid
 flowchart TB
-    L5["Experiences — Storefront (#commerce-flow), Embed Web Components, Veyndo Studio, CLI, SDKs (TS/Py/Rust), 246 MCP Tools"]
+    L5["Experiences — Storefront (#commerce-flow), Embed Web Components, Veyndo Studio, CLI, SDKs (TS/Py/Rust), MCP"]
     L4["Business Models — Versioned ModelDefinition, Recursive Sub-Models, Parameter Bindings, Agreement Snapshots"]
     L3["Capabilities — 22 Composable Components (pricing, inventory, orders, payments, checkout, catalog, b2b, ...)"]
     L2["Primitives — SubjectRef, OfferLineRef, CapacityPool/Allocation, UsageMeter, Entitlement, Rental, SettlementSplit"]
@@ -53,9 +59,9 @@ Every business model composes the same transactional building blocks in PostgreS
 
 All twelve verified business-model families run through the exact same declarative planner (`crates/host/src/profile.rs` and `crates/host/profiles/*.json`) with **zero hardcoded model switches**:
 
-### Core & Derived Business Model Matrix (`36/36` Verified Traces)
+### Reference profiles and historical channel traces
 
-| Family | Profile ID | Source | Key Primitives Used | Channels Verified |
+| Family | Profile ID | Source | Key Primitives Used | Reference channels |
 | --- | --- | --- | --- | --- |
 | **D02** Physical Goods | `physical-goods` | `crates/host/src/profile.rs` | `catalog.resources`, `inventory.reservations`, `checkout.purchase`, `payments.settlement`, `shipping.delivery` | Agent, Storefront, Admin |
 | **D03** Digital Access | `digital-access` | `crates/host/src/profile.rs` | `pricing.quote`, `checkout.purchase`, `orders.fulfilment` (entitlements), `payments.settlement` | Agent, Storefront, Admin |
@@ -80,20 +86,20 @@ When a merchant links a new sub-model or upgrades a provider, open obligations s
 
 ## 4. Generated UIs: Storefront, Web Components & Studio Console
 
-Each capability module publishes its workflow contract once as a **`TaskSpec`** (`crates/host/src/tasks.rs`), complete with states, transitions, required permissions, and full EN/DE/ES/FR translations. From a single `TaskSpec`:
+| Surface | What the prototype does | What still requires design |
+| --- | --- | --- |
+| Storefront | Renders offers, time slots, entitlements and usage with reusable React parts. | The page still decides how to combine controls and which lines to submit. |
+| Studio | Selects a profile and channel, compiles a task plan and inspects actions. | A generated task plan is only one part of an operator workspace. |
+| Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
+| Glass | Generates action controls and a receipt view. New or upgraded bundles start as `unverified_static`. | A matching browser audit is required. Custom layouts and full journey generation remain V4 goals. |
 
-1. **Storefront Modular Flow (`?shop=<tenant>#commerce-flow`)** renders interactive offer bundles (`OfferBundle`), live capacity slot pickers (`CapacitySlot`), customer entitlements (`EntitlementList`), metered tariffs (`UsageMeter`), and guided step flows (`CommerceFlow`) directly into the storefront cart and checkout:
+The [task compiler](../crates/host/src/action_space.rs) maps known capabilities to patterns. For an unknown capability its default task asks to inspect the available actions. A dynamically discovered operation can therefore work for an agent before a customer-facing form exists.
 
-   ![Veyndo Storefront Modular Business Models Hub](assets/readme/showcase-storefront-modular-flow.png)
+### Browser captures · 21 December 2026
 
-2. **Embeddable Custom Elements (`<veyndo-commerce-flow>` & Siblings)** ship in `frontend/dist/mcp/storefront-parts.js` (`<veyndo-offer-bundle>`, `<veyndo-capacity-slot>`, `<veyndo-entitlement-list>`, `<veyndo-usage-meter>`, `<veyndo-commerce-flow>`) so any external storefront or web application can host interactive Veyndo business models without rewriting host chrome.
+[Sale](assets/readme/v4-sale.png) · [Rental](assets/readme/v4-rental.png) · [Mobile](assets/readme/v4-mobile.png) · [Studio in German](assets/readme/v4-studio.png)
 
-3. **Veyndo Studio (`#merchant` -> Business Models / *Geschäftsmodelle*)** gives operators one workspace to switch profiles/channels, inspect generated `TaskSpec` plans, compile linked sub-models or custom recursive `ModelDefinition` JSON bundles directly in PostgreSQL, browse persisted models/agreements/pools/entitlements/rentals/splits/period ratings (`GET /api/merchant/commerce/overview`) with one-click workbench selection, check release gates, discover permitted tools by keyword, generate 3 WCAG-verified Brand Directions, and execute live PostgreSQL operations:
-
-   ![Veyndo Studio Business Models & TaskSpec Console](assets/readme/showcase-studio-business-models.png)
-   ![Veyndo Studio PostgreSQL Overview & Custom JSON Compiler](assets/readme/showcase-studio-overview-compiler.png)
-
----
+These are Chromium renders of the storefront page and Studio manager at [ab46468b](https://github.com/veyndo/veyndo/commit/ab46468b) with sample inputs. The Studio example uses the modular UI test fixture. The sample amounts illustrate rendering only. No payment, stock change or release approval occurred. [Initial capture](https://github.com/veyndo/veyndo/actions/runs/50750909043) · [Profile switch and Studio capture](https://github.com/veyndo/veyndo/actions/runs/50751145360)
 
 ## 5. Developer Workflows: CLI, Native MCP & Typed SDKs
 
@@ -109,7 +115,7 @@ veyndo login --email owner@shop.example --password-stdin < .pwd
 veyndo model plan combined-messdienst storefront
 veyndo model plan marketplace admin
 
-# Discover only goal-relevant permitted tools without loading 246 schemas upfront
+# Discover only goal-relevant permitted tools without loading every schema upfront
 veyndo model discover entitlement
 veyndo model discover splits
 
@@ -122,7 +128,7 @@ veyndo model release-status
 
 ### Goal-Based MCP Discovery (`POST /mcp`)
 
-Instead of overwhelming an agent context window with all `246` tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
+Instead of overwhelming an agent context window with all tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
 
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
 

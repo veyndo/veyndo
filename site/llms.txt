@@ -4,6 +4,9 @@
 > local LLMs and partial MCP/UCP adapters.
 
 ## Start
+- [V4 prototype](https://veyndo.github.io/veyndo/#prototype): Compare sale and rental captures with sample data.
+- [Model compilation and UI scope](https://veyndo.github.io/veyndo/docs/modular-business-models.html)
+- [V4 release status](https://veyndo.github.io/veyndo/docs/status.html)
 - [Overview](https://www.veyndo.ai/)
 - [Measured local performance](https://www.veyndo.ai/docs/benchmarks.html)
 - [Local quickstart](https://www.veyndo.ai/docs/quickstart.html)

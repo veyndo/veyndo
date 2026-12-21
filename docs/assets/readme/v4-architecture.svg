@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="582" viewBox="0 0 1040 582" role="img" aria-labelledby="title desc">
+<title id="title">How a model becomes an agreement</title><desc id="desc">The compiler fixes a model version. Clients request allowed actions. The kernel records agreements and queues external work.</desc>
+<rect width="1040" height="582" rx="22" fill="#101e36"/>
+<g font-family="Arial, Helvetica, sans-serif"><text x="36" y="52" font-weight="700" font-size="30" fill="#fff">How a model becomes an agreement</text>
+<g transform="translate(32 82)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">01</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Compose</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Profile + modules</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Capabilities, typed inputs and versioned ports</text></g>
+<g transform="translate(32 179)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">02</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Compile</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">ModelLock</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Resolve dependencies and pin the selected rules</text></g>
+<g transform="translate(32 276)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">03</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Interact</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Storefront · Studio · agent</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Ask which actions this principal may perform</text></g>
+<g transform="translate(32 373)">
+<rect width="976" height="85" rx="12" fill="#124659"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">04</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Commit</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Economic kernel</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Record the agreement, obligations and ledger in PostgreSQL</text></g>
+<g transform="translate(32 470)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">05</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Reconcile</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">External providers</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Dispatch queued work and confirm its outcome</text></g>
+</g></svg>

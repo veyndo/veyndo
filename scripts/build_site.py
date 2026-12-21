@@ -209,8 +209,8 @@ def build():
             'title': html.escape(title),
             'description': html.escape(description, quote=True),
             'canonical': url,
-            'image': BASE + ('docs/assets/apps/product-guide-cart-review-20261111.jpg' if filename == 'index.html'
-                             else 'docs/assets/apps/product-guide-merchant-live-20261111.jpg'),
+            'image': BASE + ('docs/assets/readme/v4-rental.png' if filename == 'index.html'
+                             else 'docs/assets/readme/v4-architecture.svg'),
             'schema': json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'),
             'content': content,
             'root': '' if path.parent == Path('.') else os.path.relpath('.', path.parent) + '/',
