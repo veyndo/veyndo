@@ -8952,8 +8952,8 @@
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "ffaf8a882fe75a679e6206952a9c869f46b07b89c94735ece7278885972a7239",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "8d65c1d2e88ceb0f3f840b8ecc127f208828384c68e611d2cc9fd63f097818df",
+      "review": "P1 entity.workflow contracts and live M3 resolve_capabilities wiring"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "f332b1ff2af7b67f7c9def6cc79d2ad57a675cfcbe06cca52022f6a11a722ac2",
-      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
+      "sha256": "f483fdd8a51aed1944ddcbd6a3e553dcba79a606bba9ccf7d2bd7cfe195d1a66",
+      "review": "P1 entity.workflow contracts and live M3 resolve_capabilities wiring"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d2885819211b52d0e5dbefcd3396e2a8f40a24688f98d527e9a4ed24e3c14257",
-      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
+      "sha256": "f5753b613d8d462657c7d06b59545adb83d7a570b2701cca460ca7d92d13d238",
+      "review": "P1 entity.workflow contracts and live M3 resolve_capabilities wiring"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

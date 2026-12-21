@@ -1352,13 +1352,112 @@ fn filter_relevant_app_contracts(
         .collect()
 }
 
+struct ResolvedSurfaceResult {
+    plan: SurfacePlan,
+    resolution_mode: &'static str,
+    app_contract_count: usize,
+    m3_plan_digest: Option<String>,
+    m3_resolved_order: Vec<String>,
+    m3_conflicts: Vec<veyndo_host::capability_contract::ResolutionConflict>,
+}
+
+fn resolve_contracts_with_m3(
+    profile: &BusinessModelProfile,
+    channel: SurfaceChannel,
+    contracts: Vec<veyndo_host::capability_contract::CapabilityContract>,
+) -> Result<ResolvedSurfaceResult> {
+    use veyndo_host::capability_contract::{
+        CapabilityRegistry, ResolutionConflict, resolve_capabilities,
+    };
+    let profile_plan = compile_surface_plan(profile, channel, &[]).map_err(bad)?;
+    if contracts.is_empty() {
+        return Ok(ResolvedSurfaceResult {
+            plan: profile_plan,
+            resolution_mode: "profile_heuristic",
+            app_contract_count: 0,
+            m3_plan_digest: None,
+            m3_resolved_order: Vec::new(),
+            m3_conflicts: Vec::new(),
+        });
+    }
+    let mut registry = CapabilityRegistry::default();
+    let mut reg_conflicts = Vec::new();
+    let mut requested_ids = BTreeSet::new();
+    for c in contracts {
+        requested_ids.insert(c.id.clone());
+        if let Err(err) = registry.register(c) {
+            reg_conflicts.push(ResolutionConflict {
+                code: "duplicate_capability".into(),
+                capability_id: String::new(),
+                message: err,
+            });
+        }
+    }
+    let requested_refs: Vec<(&str, &str)> =
+        requested_ids.iter().map(|id| (id.as_str(), "*")).collect();
+    let resolved = resolve_capabilities(&registry, &requested_refs, &BTreeMap::new());
+    let m3 = match resolved {
+        Ok(plan) if reg_conflicts.is_empty() => plan,
+        Ok(_) => {
+            return Ok(ResolvedSurfaceResult {
+                plan: profile_plan,
+                resolution_mode: "m3_conflict_fallback",
+                app_contract_count: 0,
+                m3_plan_digest: None,
+                m3_resolved_order: Vec::new(),
+                m3_conflicts: reg_conflicts,
+            });
+        }
+        Err(mut conflicts) => {
+            reg_conflicts.append(&mut conflicts);
+            return Ok(ResolvedSurfaceResult {
+                plan: profile_plan,
+                resolution_mode: "m3_conflict_fallback",
+                app_contract_count: 0,
+                m3_plan_digest: None,
+                m3_resolved_order: Vec::new(),
+                m3_conflicts: reg_conflicts,
+            });
+        }
+    };
+    let ordered_contracts: Vec<_> = m3
+        .order
+        .iter()
+        .filter_map(|id| {
+            let sel = m3.selected.get(id)?;
+            registry.get(id, &sel.provider_id).cloned()
+        })
+        .collect();
+    let contract_plan = compile_surface_plan_from_contracts(
+        &profile.id,
+        &profile.version,
+        channel,
+        &ordered_contracts,
+        &[],
+    )
+    .map_err(bad)?;
+    let (plan, base_mode, count) = merge_contract_and_profile_plans(profile_plan, contract_plan);
+    let mode = if base_mode == "contracts_plus_profile" {
+        "m3_contracts_plus_profile"
+    } else {
+        base_mode
+    };
+    Ok(ResolvedSurfaceResult {
+        plan,
+        resolution_mode: mode,
+        app_contract_count: count,
+        m3_plan_digest: Some(m3.plan_digest),
+        m3_resolved_order: m3.order,
+        m3_conflicts: Vec::new(),
+    })
+}
+
 async fn resolve_surface_plan_with_apps(
     a: &App,
     t: &str,
     profile: &BusinessModelProfile,
     channel: SurfaceChannel,
-) -> Result<(SurfacePlan, &'static str, usize)> {
-    let profile_plan = compile_surface_plan(profile, channel, &[]).map_err(bad)?;
+) -> Result<ResolvedSurfaceResult> {
     let manifests =
         crate::apps::capability_contract_bridge::load_active_tenant_manifests(a, t).await?;
     let inventory = crate::apps::capability_contract_bridge::build_inventory(&manifests);
@@ -1370,21 +1469,7 @@ async fn resolve_surface_plan_with_apps(
             .flat_map(|report| report.contracts)
             .collect(),
     );
-    if contracts.is_empty() {
-        return Ok((profile_plan, "profile_heuristic", 0));
-    }
-    let contract_plan = compile_surface_plan_from_contracts(
-        &profile.id,
-        &profile.version,
-        channel,
-        &contracts,
-        &[],
-    )
-    .map_err(bad)?;
-    Ok(merge_contract_and_profile_plans(
-        profile_plan,
-        contract_plan,
-    ))
+    resolve_contracts_with_m3(profile, channel, contracts)
 }
 
 async fn plan_tasks_http(
@@ -1395,12 +1480,17 @@ async fn plan_tasks_http(
     let t = merchant(&a, &h)?;
     let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
     let ch = parse_channel(&channel)?;
-    let (plan, resolution_mode, app_contract_count) =
-        resolve_surface_plan_with_apps(&a, &t, &profile, ch).await?;
-    let mut val = serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?;
+    let resolved = resolve_surface_plan_with_apps(&a, &t, &profile, ch).await?;
+    let mut val = serde_json::to_value(resolved.plan).map_err(|e| bad(e.to_string()))?;
     if let Some(obj) = val.as_object_mut() {
-        obj.insert("resolutionMode".into(), json!(resolution_mode));
-        obj.insert("appContractCount".into(), json!(app_contract_count));
+        obj.insert("resolutionMode".into(), json!(resolved.resolution_mode));
+        obj.insert(
+            "appContractCount".into(),
+            json!(resolved.app_contract_count),
+        );
+        obj.insert("m3PlanDigest".into(), json!(resolved.m3_plan_digest));
+        obj.insert("m3ResolvedOrder".into(), json!(resolved.m3_resolved_order));
+        obj.insert("m3Conflicts".into(), json!(resolved.m3_conflicts));
     }
     Ok(Json(val))
 }
@@ -1616,9 +1706,9 @@ async fn design_plan_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
-    let (surface, resolution_mode, app_contract_count) =
+    let resolved =
         resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
-    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&resolved.plan).map_err(bad)?;
     let directions = propose_three_directions(&req.brand_name).map_err(bad)?;
     let audits: Vec<_> = directions
         .iter()
@@ -1628,8 +1718,11 @@ async fn design_plan_http(
         "siteMap": site_map,
         "directions": directions,
         "audits": audits,
-        "resolutionMode": resolution_mode,
-        "appContractCount": app_contract_count,
+        "resolutionMode": resolved.resolution_mode,
+        "appContractCount": resolved.app_contract_count,
+        "m3PlanDigest": resolved.m3_plan_digest,
+        "m3ResolvedOrder": resolved.m3_resolved_order,
+        "m3Conflicts": resolved.m3_conflicts,
     })))
 }
 
@@ -1659,9 +1752,9 @@ async fn design_publish_http(
     for (region, patch) in &req.region_patches {
         apply_scoped_region_patch(&mut selected, region, patch).map_err(bad)?;
     }
-    let (surface, resolution_mode, app_contract_count) =
+    let resolved =
         resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
-    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&resolved.plan).map_err(bad)?;
     let audit = audit_direction(&site_map, &selected);
     let perms = BTreeSet::from(["storefront.publish".to_string()]);
     let published = publish_site(&profile, &selected, &perms).map_err(bad)?;
@@ -1669,8 +1762,11 @@ async fn design_publish_http(
         "published": published,
         "audit": audit,
         "direction": selected,
-        "resolutionMode": resolution_mode,
-        "appContractCount": app_contract_count,
+        "resolutionMode": resolved.resolution_mode,
+        "appContractCount": resolved.app_contract_count,
+        "m3PlanDigest": resolved.m3_plan_digest,
+        "m3ResolvedOrder": resolved.m3_resolved_order,
+        "m3Conflicts": resolved.m3_conflicts,
     })))
 }
 
@@ -4379,5 +4475,74 @@ mod strangler_tests {
             "loan_and_return"
         );
         assert_eq!(summary["offerPlan"]["lines"][0]["period"], "month");
+    }
+
+    #[test]
+    fn m3_live_resolver_orders_dependencies_and_surfaces_conflicts() {
+        use super::resolve_contracts_with_m3;
+        use crate::apps::capability_contract_bridge::manifest_to_capability_report_with_state;
+        use veyndo_app_model::manifest::Manifest;
+        use veyndo_host::capability_contract::CapabilityDependency;
+
+        let erp: Manifest =
+            serde_json::from_str(include_str!("../extensions/apps/erp-handoff/manifest.json"))
+                .unwrap();
+        let mut contracts = manifest_to_capability_report_with_state(&erp, true).contracts;
+        let dep_id = contracts[0].id.clone();
+        contracts[1].dependencies.push(CapabilityDependency {
+            capability_id: dep_id.clone(),
+            version_req: "^0.2.0".into(),
+            optional: false,
+        });
+        let dependent_id = contracts[1].id.clone();
+        let profile = load_builtin_profile("physical-goods").unwrap();
+        let ok =
+            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, contracts.clone()).unwrap();
+        assert_eq!(
+            ok.resolution_mode, "m3_contracts_plus_profile",
+            "unexpected conflicts: {:?}",
+            ok.m3_conflicts
+        );
+        assert!(ok.m3_plan_digest.is_some());
+        assert!(ok.m3_conflicts.is_empty());
+        let pos_dep = ok
+            .m3_resolved_order
+            .iter()
+            .position(|id| id == &dep_id)
+            .unwrap();
+        let pos_parent = ok
+            .m3_resolved_order
+            .iter()
+            .position(|id| id == &dependent_id)
+            .unwrap();
+        assert!(pos_dep < pos_parent);
+
+        let mut bad_semver = contracts.clone();
+        bad_semver[1].dependencies[0].version_req = "^1.0.0".into();
+        let ver_conflict =
+            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, bad_semver).unwrap();
+        assert_eq!(ver_conflict.resolution_mode, "m3_conflict_fallback");
+        assert!(
+            ver_conflict
+                .m3_conflicts
+                .iter()
+                .any(|c| c.code == "version_conflict")
+        );
+
+        contracts[1].dependencies.push(CapabilityDependency {
+            capability_id: "missing.capability".into(),
+            version_req: "^1.0.0".into(),
+            optional: false,
+        });
+        let conflict =
+            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, contracts).unwrap();
+        assert_eq!(conflict.resolution_mode, "m3_conflict_fallback");
+        assert!(conflict.m3_plan_digest.is_none());
+        assert!(
+            conflict
+                .m3_conflicts
+                .iter()
+                .any(|c| c.code == "missing_capability")
+        );
     }
 }

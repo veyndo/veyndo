@@ -359,6 +359,104 @@ fn build_action_contracts(
     out
 }
 
+fn build_entity_workflow_contracts(
+    manifest: &Manifest,
+    runtime: RuntimeKind,
+    channels: &[SurfaceChannel],
+    base_locales: &BTreeMap<String, BTreeMap<String, String>>,
+    tests: &CapabilityTestSuite,
+    gaps: &mut Vec<String>,
+) -> Vec<CapabilityContract> {
+    let mut out = Vec::new();
+    for entity in &manifest.entities {
+        let Some(wf) = &entity.workflow else {
+            continue;
+        };
+        let mut states_set = BTreeSet::new();
+        states_set.insert(wf.initial.clone());
+        let mut transitions = Vec::with_capacity(wf.transitions.len());
+        for tr in &wf.transitions {
+            states_set.insert(tr.from.clone());
+            states_set.insert(tr.to.clone());
+            let action = format!("{}_to_{}", tr.from, tr.to);
+            transitions.push(StateTransition {
+                operation: format!("app.{}.workflow.{}.{}", manifest.id, entity.name, action),
+                action,
+                label_key: "title".into(),
+                from_states: vec![tr.from.clone()],
+                to_state: tr.to.clone(),
+                requires_approval: false,
+            });
+        }
+        let mut wf_tests = tests.clone();
+        if !wf.immutable_fields.is_empty() {
+            wf_tests.invariants.push(format!(
+                "immutable fields on {}: {}",
+                entity.name,
+                wf.immutable_fields.join(", ")
+            ));
+        }
+        let cap_id = format!("app.{}.workflow.{}", manifest.id, entity.name);
+        let contract = CapabilityContract {
+            id: cap_id.clone(),
+            version: manifest.version.clone(),
+            provider_id: manifest.id.clone(),
+            runtime,
+            ring: CompositionRing::Verticals.label().into(),
+            function: format!("Entity {} workflow ({})", entity.name, manifest.id),
+            eis_verb: None,
+            inputs: json!({
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "statusField": {"type": "string", "const": wf.field}
+                }
+            }),
+            outputs: json!({
+                "type": "object",
+                "properties": {
+                    "state": {"type": "string"}
+                }
+            }),
+            preconditions: manifest
+                .permissions
+                .iter()
+                .map(|p| format!("permission:{p}"))
+                .collect(),
+            states: states_set.into_iter().collect(),
+            initial_state: wf.initial.clone(),
+            transitions,
+            permissions: manifest.permissions.clone(),
+            dependencies: vec![],
+            ui_requirements: UiRequirements {
+                channels: channels.to_vec(),
+                pattern: "lifecycle_timeline".into(),
+                required_controls: vec![],
+                locales: base_locales.clone(),
+            },
+            events: manifest.events.clone(),
+            compensation: CompensationContract {
+                supported: false,
+                action: None,
+                from_states: vec![],
+                to_state: None,
+                side_effects: vec![],
+            },
+            cost_model: CostModel {
+                compute_class: "low".into(),
+                estimated_latency_ms: 25,
+                external_fee_mode: "none".into(),
+            },
+            tests: wf_tests,
+        };
+        match contract.validate() {
+            Ok(()) => out.push(contract),
+            Err(err) => gaps.push(format!("validation_failed:{cap_id}:{err}")),
+        }
+    }
+    out
+}
+
 /// Map one real native App `Manifest` and its activation state into atomic validated `CapabilityContract`s while reporting every gap explicitly.
 pub fn manifest_to_capability_report_with_state(
     manifest: &Manifest,
@@ -375,10 +473,14 @@ pub fn manifest_to_capability_report_with_state(
     let tests = collect_tests(manifest, &mut gaps);
     let mut contracts =
         build_lifecycle_contracts(manifest, runtime, &channels, &locales, &tests, &mut gaps);
+    contracts.extend(build_entity_workflow_contracts(
+        manifest, runtime, &channels, &locales, &tests, &mut gaps,
+    ));
     contracts.extend(build_action_contracts(
         manifest, runtime, &channels, &locales, &tests, &mut gaps,
     ));
-    if manifest.lifecycles.is_empty() && manifest.actions.is_empty() {
+    let has_workflow = manifest.entities.iter().any(|e| e.workflow.is_some());
+    if manifest.lifecycles.is_empty() && manifest.actions.is_empty() && !has_workflow {
         gaps.push("no_actions_or_lifecycles_declared".into());
     }
     ManifestContractReport {
@@ -625,6 +727,21 @@ mod tests {
                 .iter()
                 .any(|g| g.starts_with("missing_locale:"))
         );
+
+        // Real entity.workflow mapping (returns_workspace entries workflow + immutable order_id invariant).
+        let returns = inv
+            .apps
+            .iter()
+            .find(|a| a.app_id == "returns_workspace")
+            .expect("returns_workspace present");
+        let wf = returns
+            .contracts
+            .iter()
+            .find(|c| c.id == "app.returns_workspace.workflow.entries")
+            .expect("workflow contract emitted");
+        assert_eq!(wf.initial_state, "new");
+        assert_eq!(wf.transitions.len(), 4);
+        assert!(wf.tests.invariants.iter().any(|i| i.contains("order_id")));
     }
 
     #[test]
