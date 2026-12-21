@@ -389,6 +389,18 @@ const words = {
     "Ajouter une section",
     "Añadir sección",
   ],
+  offerSections: [
+    "Insert offer sections",
+    "Angebotsbereiche einfügen",
+    "Insérer les sections de l'offre",
+    "Insertar secciones de oferta",
+  ],
+  offerSectionsHint: [
+    "Built from the compiled model offerPlan",
+    "Aus dem kompilierten Modell-offerPlan erzeugt",
+    "Généré à partir de l'offerPlan compilé du modèle",
+    "Generado desde el offerPlan compilado del modelo",
+  ],
   remove: ["Remove", "Entfernen", "Retirer", "Quitar"],
   up: ["Move up", "Nach oben", "Monter", "Subir"],
   down: ["Move down", "Nach unten", "Descendre", "Bajar"],
