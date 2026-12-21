@@ -292,13 +292,9 @@ pub async fn completed_work(
     task: &str,
     actor: &str,
 ) -> Result<Option<(Value, Option<Value>)>> {
-    let Some(scope) = veyndo_core::store::environments::resolve_preview_access(&mut *c, t).await?
-    else {
+    let Some(scope) = veyndo_core::store::environments::preview_scope(&mut *c, t).await? else {
         return Ok(None);
     };
-    if scope.parent.is_none() {
-        return Ok(None);
-    }
     let preview_ok = scope.preview_owner.is_none()
         || (scope.preview_owner.as_deref() == Some(actor) && scope.preview_valid == Some(true));
     if !preview_ok {

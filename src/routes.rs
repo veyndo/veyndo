@@ -423,12 +423,13 @@ fn layered(a: App) -> Router {
             accounts::browser::apply,
         ))
         .layer(axum::middleware::from_fn(performance::delivery::classify))
+        // Process health has no shop or identity dependency, including on minimal builds,
+        // while still enforcing host-to-tenant resolution and unknown-shop checks.
+        .route("/health", get(health))
         .layer(axum::middleware::from_fn_with_state(
             a.clone(),
             shop_domains::resolve,
         ))
-        // Process health has no shop or identity dependency, including on minimal builds.
-        .route("/health", get(health))
         .layer(performance::delivery::compression())
         .layer(axum::middleware::from_fn(security_headers::apply))
         .layer(axum::middleware::from_fn(brand_redirect::apply))

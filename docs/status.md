@@ -14,16 +14,19 @@ describe what changed.
 | What changed in this release | [Release notes](current-release.md) |
 | Which page owns a topic | [Handbook index](README.md) |
 
-Updated 20 December 2026.
+Updated 21 December 2026.
 
 ## Release state
 
-Branch `feature/modular-commerce-01` carries the **consolidated Masterplan V3
-architecture** (`9954bbe0`, merging local V3 `fd460e03` with remote V2 `866d32ee`
-while preserving both histories on `backup/v3-local-fd460e03` and
-`backup/v2-remote-866d32ee`). Follow-up commits harden Docker compile-time inputs
-(`e50e7d7f`), `source_inventory.py` determinism (`dist`/`node_modules` excluded),
-and fail-closed secret handling in `src/glass_ops.rs`.
+Branch `main` carries the **consolidated Masterplan V3 architecture**
+(PR #561 `9306d197`, merging local V3 `fd460e03` with remote V2 `866d32ee` in
+`9954bbe0` while preserving both histories on `backup/v3-local-fd460e03` and
+`backup/v2-remote-866d32ee`), followed by PR #562 (`3f8d61b4`: documentation
+links, Prettier formatting, component gallery, `orders` UI coverage test, and
+60s release-binary `normal` benchmark) and PR #563 (`4d5ef8ad`: full workspace
+and `sdks/cli` `rustfmt`/`clippy` cleanup keeping `too-many-lines-threshold =
+150`, plus overflow-safe `±300s` PSP HMAC replay-window hardening and
+`psp_hmac_tests`).
 
 The 5/5 local V3 gates (`G0`–`G4`, `A1`–`A5`) were recorded on `feedd15e`;
 [`docs/evidence/architecture-v3/release-ledger.json`](evidence/architecture-v3/release-ledger.json)
@@ -58,13 +61,21 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   guards (`outbox/retention.rs`, `store/process.rs`).
 - **Fail-closed Glass & PSP secrets.** `src/glass_ops.rs` rejects missing or empty
   `PLATFORM_SECRET_KEY` and `PSP_WEBHOOK_SECRET` with HTTP `503` (verified by
-  negative control even with the legacy hardcoded HMAC).
+  negative control even with the legacy hardcoded HMAC) and enforces an
+  overflow-safe `±300s` replay window via `now_secs.abs_diff(ts_val) > 300`
+  (HTTP `401`, covered by `glass_ops::psp_hmac_tests`).
+- **Signed-scope RLS & health host checks.** `src/routes.rs` keeps `/health`
+  outside auth/route gating while placing it under `shop_domains::resolve` so
+  mismatched `Host`/`x-tenant` (`400`) and unknown shop hosts (`404`) fail
+  closed; `veyndo_core::store::environments::preview_scope` lets
+  `work_tasks::completed_work` read `shop_environments` without joining parent
+  `tenants` under forced RLS.
 - **Exact money & proofs.** Prices and ledger entries operate in exact integer
   minor units with deferred PostgreSQL conservation triggers; 74 Lean commerce
   rules bind domain logic ([proof coverage](proof-coverage.md),
   [domain inventory](formal-coverage.md)).
 - **Frontend.** 1,259 modules, 7,280 EN/DE/FR/ES localization keys, 237 Vitest
-  suites (1,368 tests), `tsc --noEmit` + three Vite builds.
+  suites (1,369 tests), `tsc --noEmit` + three Vite builds.
 
 ## Verified locally on the consolidated branch
 
@@ -102,10 +113,14 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
 
 ## Open before release certification & Layer 2A/2B
 
-- **Full nightly/dispatch `verify.yml` (`frontend` + `native`):** `main` (`9306d197`)
-  passed quick `Verify prototype` and `Verify and publish Rust migration service`;
-  `Publish documentation` broken-link fix, Prettier formatting and `orders` UI
-  coverage floor fix ship in the follow-up PR.
+- **Full nightly/dispatch `verify.yml` (`native` matrix):** `main` (`4d5ef8ad`)
+  passed all five push workflows (`Verify prototype`, `Publish documentation`,
+  `Verify and publish Rust migration service`, `Production smoke`, `Publish
+  tested local preview image`). On dispatch run `50736060628`, `admission` and
+  `frontend` passed; the two failures in `native_checks (signed)` (`/health`
+  host-mismatch middleware order) and `native_checks (pooler)` (`completed_work`
+  `JOIN tenants` under `TEST_SIGNED_SCOPE=1`) are fixed in this branch and awaiting
+  a fresh full `verify.yml` dispatch after merge.
 - **External PSP sandbox certification:** No live Stripe/PayPal sandbox
   credentials are present in this environment; `recovery_and_release.py` tests
   against a local HTTP `PspSandboxServer`.

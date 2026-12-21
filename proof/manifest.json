@@ -2817,8 +2817,8 @@
     },
     "components/core/src/store/environments.rs": {
       "status": "unproved",
-      "sha256": "747734437c566ccfd93634f71a80fc48d0d796cf21baeaabe6100857d8c0412c",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "5df78e3b08aebf0f19fc64fd3ab5974a62763822f0773b6a26baf2b78ecf0918",
+      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
     },
     "components/core/src/store/environments_write.rs": {
       "status": "unproved",
@@ -3977,8 +3977,8 @@
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
-      "sha256": "3df16054289c4a43cdb0365e1744b942976cc0fefd18c11b752b5d744c603bcf",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "b3713466df281a3863ee070babb6b0125b3d2d2f5c89ed570b9272c092e37709",
+      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
     },
     "components/intelligence/src/store/workspace.rs": {
       "status": "unproved",
@@ -10822,8 +10822,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "071ec23c186d33380c178f0a1d1239c5bc2a393561ff101ff6bd65ac00a8ee16",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "4efda3489333824b5cca284e2494233b7be933b31a7e2a584aead73c9699b0ab",
+      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -11670,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8c9a5dba94fd5255e319faa0ffc7d280767563dca15cec9921a2225d9ef6be60",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "8a8b716ed26c5476482f2cfec9819e77c15c3d0f68a15a01990dde4460bc545a",
+      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
