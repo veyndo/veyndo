@@ -43,6 +43,8 @@ export default function DesignerInspector({
   scopeKey,
   onViewport,
   initialReference,
+  initialProposal,
+  onProposalConsumed,
   breakpoint = "base",
   onOpenPage,
   onShoppers,
@@ -54,6 +56,12 @@ export default function DesignerInspector({
   onWidth: (value: number) => void;
   scopeKey: string;
   initialReference?: string;
+  initialProposal?: {
+    region: string;
+    instruction: string;
+    activeDigest?: string | null;
+  };
+  onProposalConsumed?: () => void;
   onViewport: (device: "desktop" | "mobile") => void;
   setup?: ReactNode;
   d: Designer;
@@ -160,11 +168,13 @@ export default function DesignerInspector({
           <details
             className="designer-alternatives"
             hidden={mode !== "agent"}
-            open={!d.draft || !!initialReference}
+            open={!d.draft || !!initialReference || !!initialProposal}
           >
             <summary>{x("alternatives")}</summary>
             <DesignAgent
               initialReference={initialReference}
+              initialProposal={initialProposal}
+              onProposalConsumed={onProposalConsumed}
               key={scopeKey}
               request={request}
               page={d.draft}

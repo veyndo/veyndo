@@ -6,6 +6,7 @@ import {
   ControlledWorkspaceRenderer,
   derivePatternsFromTasks,
   TrustedHostShell,
+  type StudioProposal,
 } from "../../../../../frontend/src/shared/glass";
 import {
   useModularText,
@@ -148,9 +149,11 @@ const DEFAULT_CUSTOM_MODEL = JSON.stringify(
 export default function ModularCommerceManager({
   request,
   headers,
+  onStudioProposal,
 }: {
   request: RequestFn;
   headers?: Record<string, string>;
+  onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const { m, profileName, channelName } = useModularText();
   const [profile, setProfile] = useState<string>("combined-messdienst");
@@ -1045,6 +1048,7 @@ export default function ModularCommerceManager({
         tenant={headers?.["x-tenant"] ?? ""}
         surface="admin"
         mode="merchant"
+        onStudioProposal={onStudioProposal}
       />
     </div>
   );

@@ -17,6 +17,8 @@ export default function DesignRoute() {
     workspaceName,
     access,
     designReference,
+    designProposal,
+    setDesignProposal,
     selectTab,
     refreshEnvironments,
     setEnvironment,
@@ -35,6 +37,17 @@ export default function DesignRoute() {
           ? designReference.url
           : undefined
       }
+      initialProposal={
+        designProposal?.workspace === workspace &&
+        designProposal.environment === (environment || undefined)
+          ? {
+              region: designProposal.region,
+              instruction: designProposal.instruction,
+              activeDigest: designProposal.activeDigest ?? null,
+            }
+          : undefined
+      }
+      onProposalConsumed={() => setDesignProposal(undefined)}
       onEnvironments={() => selectTab("environments")}
       onTest={(channel) => void openScenarios(channel)}
       onSandbox={async (id, current) => {

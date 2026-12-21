@@ -3114,7 +3114,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "e03d49fd73b7786665a8f58dc718880415a55fe723d2039c92eafef9715dc4cd",
+    "sourceHash": "9472059273005a5fb9b3dc21e65743dadddeb6cab885c9a8be7790fa61bf47d7",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4291,7 +4291,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "09298d6b1db48235507f92e5db18783c3834fb9901071f8c63d65f924949e6e1",
+    "sourceHash": "6aa3f33ffb957bc361dd0e5a87fcb689c09952a62e7b5c23711b4008985e11b6",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
