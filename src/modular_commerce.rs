@@ -1073,6 +1073,31 @@ fn merge_contract_and_profile_plans(
     )
 }
 
+fn filter_relevant_app_contracts(
+    profile: &BusinessModelProfile,
+    contracts: Vec<veyndo_host::capability_contract::CapabilityContract>,
+) -> Vec<veyndo_host::capability_contract::CapabilityContract> {
+    let bound_apps: BTreeSet<&str> = profile
+        .parameters
+        .get("boundApps")
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let cap_ids: BTreeSet<&str> = profile.capabilities.iter().map(|c| c.id.as_str()).collect();
+    let cap_prefixes: BTreeSet<&str> = cap_ids
+        .iter()
+        .filter_map(|id| id.split('.').next())
+        .collect();
+    contracts
+        .into_iter()
+        .filter(|c| {
+            bound_apps.contains(c.provider_id.as_str())
+                || cap_ids.contains(c.id.as_str())
+                || cap_prefixes.contains(c.provider_id.as_str())
+        })
+        .collect()
+}
+
 async fn resolve_surface_plan_with_apps(
     a: &App,
     t: &str,
@@ -1080,15 +1105,17 @@ async fn resolve_surface_plan_with_apps(
     channel: SurfaceChannel,
 ) -> Result<(SurfacePlan, &'static str, usize)> {
     let profile_plan = compile_surface_plan(profile, channel, &[]).map_err(bad)?;
-    let manifests = crate::apps::capability_contract_bridge::load_tenant_manifests(a, t)
-        .await
-        .unwrap_or_default();
+    let manifests =
+        crate::apps::capability_contract_bridge::load_active_tenant_manifests(a, t).await?;
     let inventory = crate::apps::capability_contract_bridge::build_inventory(&manifests);
-    let contracts: Vec<_> = inventory
-        .apps
-        .into_iter()
-        .flat_map(|report| report.contracts)
-        .collect();
+    let contracts = filter_relevant_app_contracts(
+        profile,
+        inventory
+            .apps
+            .into_iter()
+            .flat_map(|report| report.contracts)
+            .collect(),
+    );
     if contracts.is_empty() {
         return Ok((profile_plan, "profile_heuristic", 0));
     }
@@ -1138,6 +1165,104 @@ async fn storefront_tasks_http(
     ))
 }
 
+fn collect_commitments_from_value(
+    val: Option<&Value>,
+    out: &mut Vec<veyndo_host::profile::CommitmentSpec>,
+    seen: &mut BTreeSet<String>,
+) -> Result<()> {
+    let Some(raw) = val else { return Ok(()) };
+    if raw.is_null() {
+        return Ok(());
+    }
+    let parsed: Vec<veyndo_host::profile::CommitmentSpec> = serde_json::from_value(raw.clone())
+        .map_err(|e| bad(format!("invalid commitments: {e}")))?;
+    for c in parsed {
+        if seen.insert(c.line_id.clone()) {
+            out.push(c);
+        }
+    }
+    Ok(())
+}
+
+fn custom_model_summary_json(
+    stored: &[order_store::StoredModelDefinition],
+    row: &order_store::StoredModelDefinition,
+) -> Value {
+    match build_custom_profile_from_stored(stored, &row.model_id) {
+        Ok(Some(p)) => {
+            let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
+            let offer_plan = p.compile_offer_plan().ok();
+            json!({
+                "id": p.id,
+                "title": p.title,
+                "version": p.version,
+                "source": "custom",
+                "digest": row.compiled_digest,
+                "capabilities": capabilities,
+                "commitments": p.commitments,
+                "parameters": p.parameters,
+                "offerPlan": offer_plan,
+            })
+        }
+        Ok(None) | Err(_) => {
+            let capabilities: Vec<String> = row
+                .definition
+                .get("entries")
+                .and_then(Value::as_array)
+                .map(|entries| {
+                    entries
+                        .iter()
+                        .filter_map(|e| e.get("capability").and_then(Value::as_str))
+                        .map(str::to_string)
+                        .collect::<BTreeSet<_>>()
+                        .into_iter()
+                        .collect()
+                })
+                .unwrap_or_default();
+            let parameters = row
+                .definition
+                .get("values")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let mut commitments = Vec::new();
+            let mut seen_lines = BTreeSet::new();
+            let _ = collect_commitments_from_value(
+                row.definition
+                    .get("values")
+                    .and_then(|v| v.get("commitments")),
+                &mut commitments,
+                &mut seen_lines,
+            );
+            let authority = if commitments.is_empty() {
+                "undeclared"
+            } else {
+                "declared_model"
+            };
+            let requires_catalog_product = commitments
+                .iter()
+                .any(|c| c.resource_type == "catalog_product");
+            json!({
+                "id": row.model_id,
+                "title": row.model_id,
+                "version": row.version,
+                "source": "custom",
+                "digest": row.compiled_digest,
+                "capabilities": capabilities,
+                "commitments": commitments,
+                "parameters": parameters,
+                "offerPlan": {
+                    "profileId": row.model_id,
+                    "profileVersion": row.version,
+                    "authority": authority,
+                    "requiresCatalogProduct": requires_catalog_product,
+                    "lines": commitments,
+                },
+            })
+        }
+    }
+}
+
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let mut tx = a.core.db.begin().await?;
@@ -1145,17 +1270,9 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     tx.commit().await?;
     let mut list = Vec::new();
     let mut seen = BTreeSet::new();
-    for m in stored {
+    for m in &stored {
         if seen.insert(m.model_id.clone()) {
-            list.push(json!({
-                "id": m.model_id,
-                "title": m.model_id,
-                "version": m.version,
-                "source": "custom",
-                "digest": m.compiled_digest,
-                "capabilities": [],
-                "parameters": {},
-            }));
+            list.push(custom_model_summary_json(&stored, m));
         }
     }
     for id in [
@@ -1177,13 +1294,16 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
             && let Ok(p) = load_builtin_profile(id)
         {
             let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
+            let offer_plan = p.compile_offer_plan().map_err(bad)?;
             list.push(json!({
                 "id": p.id,
                 "title": p.title,
                 "version": p.version,
                 "source": "builtin",
                 "capabilities": capabilities,
+                "commitments": p.commitments,
                 "parameters": p.parameters,
+                "offerPlan": offer_plan,
             }));
         }
     }
@@ -1568,6 +1688,74 @@ async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Resu
     })))
 }
 
+fn build_custom_profile_from_stored(
+    defs: &[order_store::StoredModelDefinition],
+    id: &str,
+) -> Result<Option<BusinessModelProfile>> {
+    if !defs.iter().any(|d| d.model_id == id) {
+        return Ok(None);
+    }
+    let mut reg = ModelRegistry::default();
+    let mut root_values = std::collections::BTreeMap::new();
+    for row in defs {
+        let def: ModelDefinition =
+            serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
+        if row.model_id == id && root_values.is_empty() {
+            root_values = def.values.clone();
+        }
+        reg.register(def).map_err(bad)?;
+    }
+    let compiled = reg.compile(id, "*").map_err(bad)?;
+    let mut cap_reqs: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
+    for entry in compiled.entries.values() {
+        cap_reqs
+            .entry(entry.capability.clone())
+            .or_insert_with(|| entry.version.clone());
+    }
+    let capabilities = cap_reqs
+        .into_iter()
+        .map(|(cap_id, version)| veyndo_host::plan::Requirement {
+            id: cap_id,
+            version,
+            provider: None,
+        })
+        .collect();
+    let mut commitments = Vec::new();
+    let mut seen_lines = BTreeSet::new();
+    collect_commitments_from_value(
+        root_values.get("commitments"),
+        &mut commitments,
+        &mut seen_lines,
+    )?;
+    for bindings in compiled.parameter_bindings.values() {
+        collect_commitments_from_value(
+            bindings.get("commitments"),
+            &mut commitments,
+            &mut seen_lines,
+        )?;
+    }
+    let mut parameters = root_values;
+    parameters.insert(
+        "compiledDigest".into(),
+        Value::String(compiled.digest.clone()),
+    );
+    parameters.insert(
+        "bindings".into(),
+        serde_json::to_value(&compiled.parameter_bindings).unwrap_or(Value::Null),
+    );
+    let custom = BusinessModelProfile {
+        id: compiled.root_id,
+        version: compiled.root_version,
+        title: id.into(),
+        capabilities,
+        commitments,
+        parameters,
+    };
+    custom.validate().map_err(bad)?;
+    Ok(Some(custom))
+}
+
 async fn resolve_profile_for_tenant(
     db: &veyndo_runtime::scoped_pool::ScopedPool,
     tenant_id: &str,
@@ -1577,47 +1765,7 @@ async fn resolve_profile_for_tenant(
     let defs = order_store::list_model_definitions(&mut tx, tenant_id).await?;
     tx.commit().await?;
 
-    if defs.iter().any(|d| d.model_id == id) {
-        let mut reg = ModelRegistry::default();
-        for row in &defs {
-            let def: ModelDefinition =
-                serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
-            reg.register(def).map_err(bad)?;
-        }
-        let compiled = reg.compile(id, "*").map_err(bad)?;
-        let mut cap_reqs: std::collections::BTreeMap<String, String> =
-            std::collections::BTreeMap::new();
-        for entry in compiled.entries.values() {
-            cap_reqs
-                .entry(entry.capability.clone())
-                .or_insert_with(|| entry.version.clone());
-        }
-        let capabilities = cap_reqs
-            .into_iter()
-            .map(|(cap_id, version)| veyndo_host::plan::Requirement {
-                id: cap_id,
-                version,
-                provider: None,
-            })
-            .collect();
-        let parameters = std::collections::BTreeMap::from([
-            (
-                "compiledDigest".into(),
-                Value::String(compiled.digest.clone()),
-            ),
-            (
-                "bindings".into(),
-                serde_json::to_value(&compiled.parameter_bindings).unwrap_or(Value::Null),
-            ),
-        ]);
-        let custom = BusinessModelProfile {
-            id: compiled.root_id,
-            version: compiled.root_version,
-            title: id.into(),
-            capabilities,
-            parameters,
-        };
-        custom.validate().map_err(bad)?;
+    if let Some(custom) = build_custom_profile_from_stored(&defs, id)? {
         return Ok(custom);
     }
 
@@ -3874,5 +4022,82 @@ mod strangler_tests {
         assert_eq!(count_contracts, 1);
         assert_eq!(merged.tasks[0].pattern, "comparison_table");
         assert_eq!(merged.tasks.len(), base.tasks.len());
+    }
+
+    #[test]
+    fn filter_relevant_app_contracts_excludes_unrelated_apps_and_honors_bound_apps() {
+        use super::filter_relevant_app_contracts;
+        use crate::apps::capability_contract_bridge::manifest_to_capability_report_with_state;
+        use serde_json::json;
+        use veyndo_app_model::manifest::Manifest;
+
+        let erp: Manifest =
+            serde_json::from_str(include_str!("../extensions/apps/erp-handoff/manifest.json"))
+                .unwrap();
+        let marketing: Manifest = serde_json::from_str(include_str!(
+            "../extensions/apps/order-alerts/manifest.json"
+        ))
+        .unwrap();
+        let mut all = manifest_to_capability_report_with_state(&erp, true).contracts;
+        all.extend(manifest_to_capability_report_with_state(&marketing, true).contracts);
+        assert_eq!(all.len(), 6);
+
+        let rental = load_builtin_profile("rental").unwrap();
+        assert!(filter_relevant_app_contracts(&rental, all.clone()).is_empty());
+
+        let mut bound_rental = rental;
+        bound_rental
+            .parameters
+            .insert("boundApps".into(), json!(["erp_handoff"]));
+        let matched = filter_relevant_app_contracts(&bound_rental, all);
+        assert_eq!(matched.len(), 5);
+        assert!(matched.iter().all(|c| c.provider_id == "erp_handoff"));
+    }
+
+    #[test]
+    fn custom_model_summary_exposes_real_capabilities_commitments_and_offer_plan() {
+        use super::custom_model_summary_json;
+        use serde_json::json;
+        use veyndo_orders::store::commerce_models::StoredModelDefinition;
+
+        let stored = vec![StoredModelDefinition {
+            model_id: "fleet-lease".into(),
+            version: "1.0.0".into(),
+            compiled_digest: "deadbeef".into(),
+            definition: json!({
+                "id": "fleet-lease",
+                "version": "1.0.0",
+                "parameters": {},
+                "values": {
+                    "boundApps": ["erp_handoff"],
+                    "commitments": [{
+                        "lineId": "lease-term",
+                        "commitment": "loan_and_return",
+                        "charge": "recurring",
+                        "period": "month",
+                        "timing": "advance",
+                        "resourceType": "capacity_window",
+                        "requiresSlot": true
+                    }]
+                },
+                "entries": [{
+                    "kind": "capability",
+                    "entryId": "cap-inv",
+                    "capability": "inventory.reservations",
+                    "version": "^1.0.0"
+                }],
+                "exports": []
+            }),
+        }];
+        let summary = custom_model_summary_json(&stored, &stored[0]);
+        assert_eq!(summary["capabilities"], json!(["inventory.reservations"]));
+        assert_eq!(summary["parameters"]["boundApps"], json!(["erp_handoff"]));
+        assert_eq!(summary["offerPlan"]["authority"], "declared_model");
+        assert_eq!(summary["offerPlan"]["requiresCatalogProduct"], false);
+        assert_eq!(
+            summary["offerPlan"]["lines"][0]["commitment"],
+            "loan_and_return"
+        );
+        assert_eq!(summary["offerPlan"]["lines"][0]["period"], "month");
     }
 }

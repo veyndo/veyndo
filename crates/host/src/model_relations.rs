@@ -545,8 +545,11 @@ fn build_semantic_relations(
 }
 
 pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
+    // Sort canonically by profile id so independent model compositions are order-invariant.
+    let mut ordered: Vec<&BusinessModelProfile> = subset.to_vec();
+    ordered.sort_by(|a, b| a.id.cmp(&b.id));
     let mut param_owners: BTreeMap<&str, (&str, &Value)> = BTreeMap::new();
-    for p in subset {
+    for p in &ordered {
         for (k, v) in p.runtime_parameters() {
             if let Some((owner, prev)) = param_owners.get(k)
                 && prev != &v
@@ -562,7 +565,7 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
     let mut reg = ModelRegistry::default();
     let mut entries = Vec::new();
     let mut exports = Vec::new();
-    for (idx, p) in subset.iter().enumerate() {
+    for p in &ordered {
         let model_entries: Vec<ModelEntry> = p
             .capabilities
             .iter()
@@ -586,6 +589,11 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
             },
         );
         model_values.insert("profileId".into(), Value::String(p.id.clone()));
+        if !p.commitments.is_empty() {
+            let val = serde_json::to_value(&p.commitments).map_err(|e| e.to_string())?;
+            model_params.insert("commitments".into(), infer_param_spec(&val));
+            model_values.insert("commitments".into(), val);
+        }
         for (k, v) in p.runtime_parameters() {
             model_params.insert(k.to_string(), infer_param_spec(v));
             model_values.insert(k.to_string(), v.clone());
@@ -598,7 +606,7 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
             entries: model_entries,
             exports: vec![],
         })?;
-        let ns = format!("m{idx}");
+        let ns = format!("m:{}", p.id);
         entries.push(ModelEntry::SubModel {
             instance_id: ns.clone(),
             model_id: p.id.clone(),
@@ -958,6 +966,46 @@ mod tests {
         assert_eq!(life.lifecycles_passed, 286);
         assert_eq!(life.reversals_verified, 286);
         assert_eq!(life.rejected_incompatible, 0);
+
+        // Order invariance: independent compositions yield the exact same digest regardless of argument order.
+        let messdienst = BusinessModelProfile::from_json(BASE_PROFILE_JSONS[2]).unwrap();
+        assert_eq!(
+            compile_subset(&[&rental, &messdienst]).unwrap().digest,
+            compile_subset(&[&messdienst, &rental]).unwrap().digest
+        );
+
+        // 12/12 distinct single-profile task lists AND channel-specific tasks across all 4 channels.
+        let sf_lists: BTreeSet<Vec<String>> = profiles
+            .iter()
+            .map(|p| {
+                crate::action_space::task_specs_for_profile(
+                    p,
+                    crate::tasks::SurfaceChannel::Storefront,
+                )
+                .unwrap()
+                .into_iter()
+                .map(|t| t.id)
+                .collect()
+            })
+            .collect();
+        assert_eq!(sf_lists.len(), 12);
+
+        let per_channel: BTreeSet<Vec<String>> = [
+            crate::tasks::SurfaceChannel::Storefront,
+            crate::tasks::SurfaceChannel::Admin,
+            crate::tasks::SurfaceChannel::Agent,
+            crate::tasks::SurfaceChannel::Embed,
+        ]
+        .into_iter()
+        .map(|ch| {
+            crate::action_space::task_specs_for_profile(&rental, ch)
+                .unwrap()
+                .into_iter()
+                .map(|t| t.id)
+                .collect()
+        })
+        .collect();
+        assert_eq!(per_channel.len(), 4);
     }
 
     #[test]

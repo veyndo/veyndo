@@ -25,6 +25,8 @@ pub struct ManifestContractReport {
     pub version: String,
     pub runtime: String,
     pub ring: String,
+    #[serde(default)]
+    pub active: bool,
     pub permissions: Vec<String>,
     pub events: Vec<String>,
     pub surfaces: Vec<String>,
@@ -263,105 +265,105 @@ fn build_lifecycle_contracts(
     out
 }
 
-fn build_action_contract(
+fn build_action_contracts(
     manifest: &Manifest,
     runtime: RuntimeKind,
     channels: &[SurfaceChannel],
     base_locales: &BTreeMap<String, BTreeMap<String, String>>,
     tests: &CapabilityTestSuite,
     gaps: &mut Vec<String>,
-) -> Option<CapabilityContract> {
-    if manifest.actions.is_empty() {
-        return None;
-    }
-    let mut perms: BTreeSet<String> = manifest.permissions.iter().cloned().collect();
-    let mut input_props = serde_json::Map::new();
-    let mut output_props = serde_json::Map::new();
-    let mut transitions = Vec::new();
+) -> Vec<CapabilityContract> {
+    let mut out = Vec::with_capacity(manifest.actions.len());
     for act in &manifest.actions {
+        let mut perms: BTreeSet<String> = manifest.permissions.iter().cloned().collect();
         for p in &act.required_permissions {
             perms.insert(p.clone());
         }
         if let Some(p) = &act.permission {
             perms.insert(p.clone());
         }
-        input_props.insert(act.name.clone(), act.input_schema.clone());
-        if let Some(out_schema) = &act.output_schema {
-            output_props.insert(act.name.clone(), out_schema.clone());
+        let cap_id = format!("app.{}.{}", manifest.id, act.name);
+        let function = if act.description.trim().is_empty() {
+            primary_function(manifest)
+        } else {
+            act.description.clone()
+        };
+        let outputs = act
+            .output_schema
+            .clone()
+            .unwrap_or_else(|| json!({"type": "object"}));
+        let contract = CapabilityContract {
+            id: cap_id.clone(),
+            version: manifest.version.clone(),
+            provider_id: manifest.id.clone(),
+            runtime,
+            ring: CompositionRing::Verticals.label().into(),
+            function,
+            eis_verb: None,
+            inputs: act.input_schema.clone(),
+            outputs,
+            preconditions: perms.iter().map(|p| format!("permission:{p}")).collect(),
+            states: vec!["ready".into(), "executed".into()],
+            initial_state: "ready".into(),
+            transitions: vec![StateTransition {
+                action: act.name.clone(),
+                operation: cap_id.clone(),
+                label_key: "title".into(),
+                from_states: vec!["ready".into()],
+                to_state: "executed".into(),
+                requires_approval: !act.read_only && !act.public,
+            }],
+            permissions: perms.into_iter().collect(),
+            dependencies: vec![],
+            ui_requirements: UiRequirements {
+                channels: channels.to_vec(),
+                pattern: manifest
+                    .category
+                    .clone()
+                    .unwrap_or_else(|| "process".into()),
+                required_controls: vec![],
+                locales: base_locales.clone(),
+            },
+            events: manifest.events.clone(),
+            compensation: CompensationContract {
+                supported: false,
+                action: None,
+                from_states: vec![],
+                to_state: None,
+                side_effects: vec![],
+            },
+            cost_model: CostModel {
+                compute_class: if runtime == RuntimeKind::ExternalAdapter {
+                    "external".into()
+                } else {
+                    "low".into()
+                },
+                estimated_latency_ms: if runtime == RuntimeKind::ExternalAdapter {
+                    120
+                } else {
+                    25
+                },
+                external_fee_mode: if manifest.payment_provider.is_some() {
+                    "provider".into()
+                } else {
+                    "none".into()
+                },
+            },
+            tests: tests.clone(),
+        };
+        match contract.validate() {
+            Ok(()) => out.push(contract),
+            Err(err) => gaps.push(format!("validation_failed:{cap_id}:{err}")),
         }
-        transitions.push(StateTransition {
-            action: act.name.clone(),
-            operation: format!("app.{}.{}", manifest.id, act.name),
-            label_key: "title".into(),
-            from_states: vec!["ready".into()],
-            to_state: "executed".into(),
-            requires_approval: !act.read_only && !act.public,
-        });
     }
-    let cap_id = format!("app.{}", manifest.id);
-    let contract = CapabilityContract {
-        id: cap_id.clone(),
-        version: manifest.version.clone(),
-        provider_id: manifest.id.clone(),
-        runtime,
-        ring: CompositionRing::Verticals.label().into(),
-        function: primary_function(manifest),
-        eis_verb: None,
-        inputs: json!({"type": "object", "properties": Value::Object(input_props)}),
-        outputs: json!({"type": "object", "properties": Value::Object(output_props)}),
-        preconditions: perms.iter().map(|p| format!("permission:{p}")).collect(),
-        states: vec!["ready".into(), "executed".into()],
-        initial_state: "ready".into(),
-        transitions,
-        permissions: perms.into_iter().collect(),
-        dependencies: vec![],
-        ui_requirements: UiRequirements {
-            channels: channels.to_vec(),
-            pattern: manifest
-                .category
-                .clone()
-                .unwrap_or_else(|| "process".into()),
-            required_controls: vec![],
-            locales: base_locales.clone(),
-        },
-        events: manifest.events.clone(),
-        compensation: CompensationContract {
-            supported: false,
-            action: None,
-            from_states: vec![],
-            to_state: None,
-            side_effects: vec![],
-        },
-        cost_model: CostModel {
-            compute_class: if runtime == RuntimeKind::ExternalAdapter {
-                "external".into()
-            } else {
-                "low".into()
-            },
-            estimated_latency_ms: if runtime == RuntimeKind::ExternalAdapter {
-                120
-            } else {
-                25
-            },
-            external_fee_mode: if manifest.payment_provider.is_some() {
-                "provider".into()
-            } else {
-                "none".into()
-            },
-        },
-        tests: tests.clone(),
-    };
-    match contract.validate() {
-        Ok(()) => Some(contract),
-        Err(err) => {
-            gaps.push(format!("validation_failed:{cap_id}:{err}"));
-            None
-        }
-    }
+    out
 }
 
-/// Map one real native App `Manifest` into validated `CapabilityContract`s while reporting every gap explicitly.
-pub fn manifest_to_capability_report(manifest: &Manifest) -> ManifestContractReport {
+/// Map one real native App `Manifest` and its activation state into atomic validated `CapabilityContract`s while reporting every gap explicitly.
+pub fn manifest_to_capability_report_with_state(
+    manifest: &Manifest,
+    active: bool,
+) -> ManifestContractReport {
     let mut gaps = Vec::new();
     let runtime = map_runtime(&manifest.runtime, &mut gaps);
     let locales = normalized_locales(
@@ -373,11 +375,9 @@ pub fn manifest_to_capability_report(manifest: &Manifest) -> ManifestContractRep
     let tests = collect_tests(manifest, &mut gaps);
     let mut contracts =
         build_lifecycle_contracts(manifest, runtime, &channels, &locales, &tests, &mut gaps);
-    if let Some(action_contract) =
-        build_action_contract(manifest, runtime, &channels, &locales, &tests, &mut gaps)
-    {
-        contracts.push(action_contract);
-    }
+    contracts.extend(build_action_contracts(
+        manifest, runtime, &channels, &locales, &tests, &mut gaps,
+    ));
     if manifest.lifecycles.is_empty() && manifest.actions.is_empty() {
         gaps.push("no_actions_or_lifecycles_declared".into());
     }
@@ -386,6 +386,7 @@ pub fn manifest_to_capability_report(manifest: &Manifest) -> ManifestContractRep
         version: manifest.version.clone(),
         runtime: manifest.runtime.clone(),
         ring: CompositionRing::Verticals.label().into(),
+        active,
         permissions: manifest.permissions.clone(),
         events: manifest.events.clone(),
         surfaces: manifest
@@ -427,14 +428,14 @@ pub fn contract_to_manifest_action(
     })
 }
 
-/// Build a cross-app capability inventory and flag duplicate capability IDs provided by more than one app.
-pub fn build_inventory(manifests: &[Manifest]) -> CapabilityInventoryReport {
+/// Build a cross-app capability inventory preserving activation state and flagging duplicate capability IDs.
+pub fn build_inventory_with_state(manifests: &[(Manifest, bool)]) -> CapabilityInventoryReport {
     let mut apps = Vec::with_capacity(manifests.len());
     let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut total_contracts = 0usize;
     let mut total_gaps = 0usize;
-    for manifest in manifests {
-        let report = manifest_to_capability_report(manifest);
+    for (manifest, active) in manifests {
+        let report = manifest_to_capability_report_with_state(manifest, *active);
         total_contracts += report.contracts.len();
         total_gaps += report.unmapped_gaps.len();
         for c in &report.contracts {
@@ -457,23 +458,44 @@ pub fn build_inventory(manifests: &[Manifest]) -> CapabilityInventoryReport {
     }
 }
 
-pub(crate) async fn load_tenant_manifests(a: &App, t: &str) -> Result<Vec<Manifest>> {
+/// Build a cross-app capability inventory assuming all provided manifests are active.
+pub fn build_inventory(manifests: &[Manifest]) -> CapabilityInventoryReport {
+    let entries: Vec<(Manifest, bool)> = manifests.iter().cloned().map(|m| (m, true)).collect();
+    build_inventory_with_state(&entries)
+}
+
+/// Exclude inactive apps so runtime planning only considers enabled tenant packages.
+pub fn filter_active_manifests(entries: Vec<(Manifest, bool)>) -> Vec<Manifest> {
+    entries
+        .into_iter()
+        .filter_map(|(manifest, active)| active.then_some(manifest))
+        .collect()
+}
+
+pub(crate) async fn load_all_tenant_manifests(a: &App, t: &str) -> Result<Vec<(Manifest, bool)>> {
     let rows = veyndo_app_platform::store::app_host_reads::packages(a, t).await?;
     let mut manifests = Vec::new();
     for row in rows {
-        if let Some(raw) = row.get("manifest")
-            && let Ok(m) = serde_json::from_value::<Manifest>(raw.clone())
-        {
-            manifests.push(m);
+        let active = row.get("active").and_then(Value::as_bool).unwrap_or(false);
+        if let Some(raw) = row.get("manifest") {
+            let m: Manifest = serde_json::from_value(raw.clone())
+                .map_err(|e| bad(format!("invalid installed app manifest: {e}")))?;
+            manifests.push((m, active));
         }
     }
     Ok(manifests)
 }
 
+pub(crate) async fn load_active_tenant_manifests(a: &App, t: &str) -> Result<Vec<Manifest>> {
+    Ok(filter_active_manifests(
+        load_all_tenant_manifests(a, t).await?,
+    ))
+}
+
 async fn capability_inventory_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let manifests = load_tenant_manifests(&a, &t).await?;
-    let report = build_inventory(&manifests);
+    let manifests = load_all_tenant_manifests(&a, &t).await?;
+    let report = build_inventory_with_state(&manifests);
     Ok(Json(
         serde_json::to_value(report).map_err(|e| bad(e.to_string()))?,
     ))
@@ -485,14 +507,17 @@ async fn app_capability_contracts_http(
     Path(id): Path<String>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let manifests = load_tenant_manifests(&a, &t).await?;
-    let manifest = manifests.into_iter().find(|m| m.id == id).ok_or_else(|| {
-        Error(
-            axum::http::StatusCode::NOT_FOUND,
-            "App not installed".into(),
-        )
-    })?;
-    let report = manifest_to_capability_report(&manifest);
+    let manifests = load_all_tenant_manifests(&a, &t).await?;
+    let (manifest, active) = manifests
+        .into_iter()
+        .find(|(m, _)| m.id == id)
+        .ok_or_else(|| {
+            Error(
+                axum::http::StatusCode::NOT_FOUND,
+                "App not installed".into(),
+            )
+        })?;
+    let report = manifest_to_capability_report_with_state(&manifest, active);
     Ok(Json(
         serde_json::to_value(report).map_err(|e| bad(e.to_string()))?,
     ))
@@ -552,7 +577,19 @@ mod tests {
         }
         assert!(manifests.len() >= 35, "got {}", manifests.len());
         let inv = build_inventory(&manifests);
-        assert!(inv.total_contracts >= 30, "got {}", inv.total_contracts);
+        assert!(inv.total_contracts >= 100, "got {}", inv.total_contracts);
+
+        let erp = inv
+            .apps
+            .iter()
+            .find(|a| a.app_id == "erp_handoff")
+            .expect("erp_handoff present");
+        assert_eq!(erp.contracts.len(), 5);
+        assert!(
+            erp.contracts
+                .iter()
+                .all(|c| c.id.starts_with("app.erp_handoff."))
+        );
 
         // Reverse direction works on a real converted manifest contract (furniture_configurator).
         let furn = inv
@@ -560,7 +597,7 @@ mod tests {
             .iter()
             .find(|a| a.app_id == "furniture_configurator")
             .expect("furniture_configurator present");
-        assert!(!furn.contracts.is_empty());
+        assert_eq!(furn.contracts.len(), 4);
         let action = contract_to_manifest_action(&furn.contracts[0]).unwrap();
         assert!(action.mcp == Some(true));
         assert_eq!(action.input_schema["type"], "object");
@@ -591,13 +628,13 @@ mod tests {
     }
 
     #[test]
-    fn inv1_negative_controls_missing_locale_and_duplicate_detection() {
+    fn inv1_negative_controls_missing_locale_inactive_and_duplicate_detection() {
         let mut missing_es: Manifest = serde_json::from_str(include_str!(
             "../../extensions/apps/order-alerts/manifest.json"
         ))
         .unwrap();
         missing_es.name.remove("es");
-        let report = manifest_to_capability_report(&missing_es);
+        let report = manifest_to_capability_report_with_state(&missing_es, true);
         assert!(report.contracts.is_empty());
         assert!(
             report
@@ -610,7 +647,13 @@ mod tests {
             "../../extensions/apps/order-alerts/manifest.json"
         ))
         .unwrap();
-        let inv = build_inventory(&[a.clone(), a]);
-        assert!(inv.duplicate_capabilities.contains_key("app.order_alerts"));
+        let inv = build_inventory(&[a.clone(), a.clone()]);
+        assert!(
+            inv.duplicate_capabilities
+                .contains_key("app.order_alerts.support_received")
+        );
+
+        let active_only = filter_active_manifests(vec![(a.clone(), true), (a, false)]);
+        assert_eq!(active_only.len(), 1);
     }
 }

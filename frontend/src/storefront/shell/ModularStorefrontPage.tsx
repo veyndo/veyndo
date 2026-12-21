@@ -1,4 +1,4 @@
-/** Storefront modular business-model hub: loads live tenant models, derives commitments/widgets strictly from declared capabilities and parameters, and submits real offers to cart. */
+/** Storefront modular business-model hub: loads live tenant models and consumes backend-compiled `offerPlan` commitments verbatim without frontend heuristics. */
 import { useCallback, useEffect, useState } from "react";
 import {
   capacitySlot,
@@ -13,12 +13,52 @@ import { TrustedHostShell } from "../../shared/glass";
 import { shopApi, type Cart } from "../../shared/api/shop-api";
 import { useStorefront } from "./StorefrontContext";
 
+export type CommitmentKindName =
+  | "deliver"
+  | "loan_and_return"
+  | "reserve_window"
+  | "grant_access"
+  | "provide_service"
+  | "meter_usage"
+  | "split_settlement"
+  | "quote_agreement";
+
+export type CommitmentChargeName = "once" | "recurring" | "usage" | "milestone";
+
+export type CommitmentSpec = {
+  lineId: string;
+  commitment: CommitmentKindName;
+  charge: CommitmentChargeName;
+  period?: string;
+  timing?: "advance" | "arrears";
+  resourceType:
+    | "catalog_product"
+    | "capacity_window"
+    | "entitlement"
+    | "service_milestone"
+    | "meter"
+    | "agreement"
+    | "none";
+  resourceKey?: string;
+  requiresSlot?: boolean;
+};
+
+export type CompiledOfferPlan = {
+  profileId: string;
+  profileVersion: string;
+  authority: "declared_model" | "undeclared";
+  requiresCatalogProduct: boolean;
+  lines: CommitmentSpec[];
+};
+
 export type ModelSummary = {
   id: string;
   title: string;
   source: string;
   capabilities?: string[];
+  commitments?: CommitmentSpec[];
   parameters?: Record<string, unknown>;
+  offerPlan?: CompiledOfferPlan | null;
 };
 
 export type DeclaredSlot = {
@@ -52,11 +92,47 @@ type MeteringParams = {
   ratedCharge: number;
 };
 
-export type DerivedCommitmentLine = {
-  id: string;
-  kind: "primary" | "capacity" | "entitlement";
-  commitment: "deliver" | "loan_and_return" | "reserve_window" | "grant_access";
-  charge: "once" | "recurring";
+export type OfferCartItemPayload = {
+  referencedId: string;
+  quantity: number;
+  offer: {
+    lineId: string;
+    offerId: string;
+    offerVersion: number;
+    subject: {
+      tenant: string;
+      source: string;
+      resourceType: string;
+      id: string;
+      version: string;
+    };
+    commitment:
+      | {
+          kind:
+            | "deliver"
+            | "grant_access"
+            | "reserve_window"
+            | "loan_and_return"
+            | "process_usage";
+        }
+      | { kind: "custom"; code: string };
+    charge:
+      | { kind: "once" }
+      | { kind: "recurring"; period: string; timing: "advance" | "arrears" }
+      | {
+          kind: "metered";
+          unit: string;
+          included: number;
+          timing: "advance" | "arrears";
+        };
+    term?: { startEpochSecs: number; endEpochSecs: number };
+  };
+};
+
+export type OfferBuildResult = {
+  items: OfferCartItemPayload[];
+  blockedReason?:
+    "undeclaredOffer" | "slotRequiredForCart" | "catalogProductRequired";
 };
 
 function readSlots(model?: ModelSummary): DeclaredSlot[] {
@@ -89,57 +165,180 @@ function readMetering(model?: ModelSummary): MeteringParams | null {
   return null;
 }
 
-/** Purely derives offer lines from declared capabilities and parameters without matching profile names. */
-export function deriveOfferCommitments(
-  model: ModelSummary | undefined,
-  hasSelectedSlot: boolean,
-): DerivedCommitmentLine[] {
-  if (!model) return [];
-  const caps = new Set(model.capabilities ?? []);
-  const params = model.parameters ?? {};
-  const fulfilmentMode =
-    typeof params.fulfilmentMode === "string" ? params.fulfilmentMode : "";
-  const isRental = fulfilmentMode === "loan_and_return";
-  const hasCapacity =
-    caps.has("inventory.reservations") ||
-    params.allocationMode === "time_window";
-  const hasShipping = caps.has("shipping.delivery");
-  const hasEntitlement =
-    typeof params.entitlementScope === "string" ||
-    typeof params.billingCycle === "string" ||
-    (caps.has("orders.fulfilment") && !hasShipping && !hasCapacity);
-  const hasPrimary =
-    isRental ||
-    hasShipping ||
-    caps.has("catalog.resources") ||
-    (caps.has("orders.fulfilment") && !hasEntitlement);
+function buildSubjectRef(
+  line: CommitmentSpec,
+  modelId: string,
+  tenant: string,
+  primaryProductId: string | undefined,
+  reservedAllocationId: string,
+  resourceKey: string,
+  metering: MeteringParams | null,
+) {
+  switch (line.resourceType) {
+    case "catalog_product":
+      return {
+        tenant,
+        source: "catalog",
+        resourceType: "product",
+        id: primaryProductId ?? "",
+        version: "1",
+      };
+    case "capacity_window":
+      return {
+        tenant,
+        source: "inventory",
+        resourceType: "window",
+        id: reservedAllocationId
+          ? `alloc:${reservedAllocationId}`
+          : (line.resourceKey ?? resourceKey),
+        version: "1",
+      };
+    case "entitlement":
+      return {
+        tenant,
+        source: "orders",
+        resourceType: "entitlement",
+        id: line.resourceKey ?? `ent-${modelId}-${line.lineId}`,
+        version: "1",
+      };
+    case "meter":
+      return {
+        tenant,
+        source: "orders",
+        resourceType: "meter",
+        id: line.resourceKey ?? metering?.periodKey ?? `meter-${modelId}`,
+        version: "1",
+      };
+    case "service_milestone":
+      return {
+        tenant,
+        source: "orders",
+        resourceType: "service_milestone",
+        id: line.resourceKey ?? line.lineId,
+        version: "1",
+      };
+    case "agreement":
+      return {
+        tenant,
+        source: "orders",
+        resourceType: "agreement",
+        id: line.resourceKey ?? `agr-${modelId}`,
+        version: "1",
+      };
+    default:
+      return {
+        tenant,
+        source: "orders",
+        resourceType: "item",
+        id: line.resourceKey ?? line.lineId,
+        version: "1",
+      };
+  }
+}
 
-  const lines: DerivedCommitmentLine[] = [];
-  if (hasPrimary) {
-    lines.push({
-      id: `line-primary-${model.id}`,
-      kind: "primary",
-      commitment: isRental ? "loan_and_return" : "deliver",
-      charge: "once",
+/** Translates a backend-compiled `offerPlan` verbatim into cart `OfferLineRef` payloads without guessing missing terms. */
+export function buildOfferCartItems(
+  model: ModelSummary | undefined,
+  tenant: string,
+  primaryProductId: string | undefined,
+  activeSlot: DeclaredSlot | undefined,
+  reservedAllocationId: string,
+  metering: MeteringParams | null,
+): OfferBuildResult {
+  const plan = model?.offerPlan;
+  if (
+    !model ||
+    !plan ||
+    plan.authority !== "declared_model" ||
+    plan.lines.length === 0
+  ) {
+    return { items: [], blockedReason: "undeclaredOffer" };
+  }
+  const fallbackResourceKey =
+    typeof model.parameters?.resourceKey === "string"
+      ? model.parameters.resourceKey
+      : model.id;
+  const items: OfferCartItemPayload[] = [];
+  for (const line of plan.lines) {
+    const needsCatalog = line.resourceType === "catalog_product";
+    if (needsCatalog && !primaryProductId) {
+      return { items: [], blockedReason: "catalogProductRequired" };
+    }
+    const needsTerm =
+      line.requiresSlot ||
+      line.commitment === "reserve_window" ||
+      line.commitment === "loan_and_return";
+    if (needsTerm && !activeSlot) {
+      return { items: [], blockedReason: "slotRequiredForCart" };
+    }
+    let charge: OfferCartItemPayload["offer"]["charge"];
+    if (line.charge === "recurring") {
+      if (
+        !line.period ||
+        (line.timing !== "advance" && line.timing !== "arrears")
+      ) {
+        return { items: [], blockedReason: "undeclaredOffer" };
+      }
+      charge = {
+        kind: "recurring",
+        period: line.period,
+        timing: line.timing,
+      };
+    } else if (line.charge === "usage") {
+      if (line.timing !== "advance" && line.timing !== "arrears") {
+        return { items: [], blockedReason: "undeclaredOffer" };
+      }
+      charge = {
+        kind: "metered",
+        unit: metering?.unit ?? line.resourceKey ?? "unit",
+        included: metering?.included ?? 0,
+        timing: line.timing,
+      };
+    } else {
+      // Backend ChargeKind represents both single and milestone settlements as `once`.
+      charge = { kind: "once" };
+    }
+    const commitment: OfferCartItemPayload["offer"]["commitment"] =
+      line.commitment === "meter_usage"
+        ? { kind: "process_usage" }
+        : line.commitment === "provide_service" ||
+            line.commitment === "split_settlement" ||
+            line.commitment === "quote_agreement"
+          ? { kind: "custom", code: line.commitment }
+          : { kind: line.commitment };
+    const subject = buildSubjectRef(
+      line,
+      model.id,
+      tenant,
+      primaryProductId,
+      reservedAllocationId,
+      fallbackResourceKey,
+      metering,
+    );
+    items.push({
+      referencedId: needsCatalog
+        ? (primaryProductId as string)
+        : (line.resourceKey ?? subject.id),
+      quantity: 1,
+      offer: {
+        lineId: activeSlot ? `${line.lineId}-${activeSlot.id}` : line.lineId,
+        offerId: model.id,
+        offerVersion: 1,
+        subject,
+        commitment,
+        charge,
+        ...(needsTerm && activeSlot
+          ? {
+              term: {
+                startEpochSecs: activeSlot.startsAt,
+                endEpochSecs: activeSlot.endsAt,
+              },
+            }
+          : {}),
+      },
     });
   }
-  if (hasCapacity && hasSelectedSlot) {
-    lines.push({
-      id: `line-cap-${model.id}`,
-      kind: "capacity",
-      commitment: "reserve_window",
-      charge: "once",
-    });
-  }
-  if (hasEntitlement) {
-    lines.push({
-      id: `line-ent-${model.id}`,
-      kind: "entitlement",
-      commitment: "grant_access",
-      charge: "recurring",
-    });
-  }
-  return lines;
+  return { items };
 }
 
 export default function ModularStorefrontPage({
@@ -164,9 +363,15 @@ export default function ModularStorefrontPage({
   const activeModel = models.find((m) => m.id === profile) ?? models[0];
   const activeProfileId = activeModel?.id ?? profile;
   const activeCaps = new Set(activeModel?.capabilities ?? []);
+  const activeOfferPlan = activeModel?.offerPlan ?? null;
+  const offerLines =
+    activeOfferPlan?.authority === "declared_model"
+      ? activeOfferPlan.lines
+      : [];
   const hasCapacity =
     activeCaps.has("inventory.reservations") ||
-    activeModel?.parameters?.allocationMode === "time_window";
+    activeModel?.parameters?.allocationMode === "time_window" ||
+    offerLines.some((l) => l.requiresSlot || l.commitment === "reserve_window");
   const declaredSlots = readSlots(activeModel);
   const activeSlot =
     declaredSlots.find((s) => s.id === selectedSlot) ?? declaredSlots[0];
@@ -175,7 +380,6 @@ export default function ModularStorefrontPage({
       ? activeModel.parameters.resourceKey
       : activeProfileId;
   const metering = readMetering(activeModel);
-  const commitmentLines = deriveOfferCommitments(activeModel, !!activeSlot);
 
   const loadCapacity = useCallback(async () => {
     if (!hasCapacity || !resourceKey) {
@@ -291,8 +495,19 @@ export default function ModularStorefrontPage({
     }
   }
 
-  async function addDerivedOfferToCart() {
-    if (!primaryProduct || !activeModel || commitmentLines.length === 0) return;
+  async function addOfferToCart() {
+    const built = buildOfferCartItems(
+      activeModel,
+      shopTenant,
+      primaryProduct?.id,
+      activeSlot,
+      reservedAllocationId,
+      metering,
+    );
+    if (built.items.length === 0) {
+      setStatusNote(t(built.blockedReason ?? "undeclaredOffer"));
+      return;
+    }
     setBusy(true);
     try {
       const current =
@@ -300,90 +515,16 @@ export default function ModularStorefrontPage({
         (await shopApi<Cart>("/store-api/checkout/cart", {
           session: localStorage.getItem("rac-session") || "storefront",
         }));
-      const items = commitmentLines.map((line) => {
-        if (line.kind === "capacity" && activeSlot) {
-          return {
-            referencedId: primaryProduct.id,
-            quantity: 1,
-            offer: {
-              lineId: `${line.id}-${activeSlot.id}`,
-              offerId: activeModel.id,
-              offerVersion: 1,
-              subject: {
-                tenant: shopTenant,
-                source: "inventory",
-                resourceType: "window",
-                id: reservedAllocationId
-                  ? `alloc:${reservedAllocationId}`
-                  : resourceKey,
-                version: "1",
-              },
-              commitment: { kind: line.commitment },
-              charge: { kind: line.charge },
-              term: {
-                startEpochSecs: activeSlot.startsAt,
-                endEpochSecs: activeSlot.endsAt,
-              },
-            },
-          };
-        }
-        if (line.kind === "entitlement") {
-          return {
-            referencedId: primaryProduct.id,
-            quantity: 1,
-            offer: {
-              lineId: line.id,
-              offerId: activeModel.id,
-              offerVersion: 1,
-              subject: {
-                tenant: shopTenant,
-                source: "orders",
-                resourceType: "entitlement",
-                id: `ent-${activeModel.id}`,
-                version: "1",
-              },
-              commitment: { kind: line.commitment },
-              charge: { kind: "recurring", period: "month", timing: "advance" },
-            },
-          };
-        }
-        return {
-          referencedId: primaryProduct.id,
-          quantity: 1,
-          offer: {
-            lineId: line.id,
-            offerId: activeModel.id,
-            offerVersion: 1,
-            subject: {
-              tenant: shopTenant,
-              source: "catalog",
-              resourceType: "product",
-              id: primaryProduct.id,
-              version: "1",
-            },
-            commitment: { kind: line.commitment },
-            charge: { kind: line.charge },
-            ...(line.commitment === "loan_and_return" && activeSlot
-              ? {
-                  term: {
-                    startEpochSecs: activeSlot.startsAt,
-                    endEpochSecs: activeSlot.endsAt,
-                  },
-                }
-              : {}),
-          },
-        };
-      });
       const nextCart = await shopApi<Cart>(
         "/store-api/checkout/cart/line-item",
-        { items },
+        { items: built.items },
         current.token,
       );
       save(nextCart);
       setStatusNote(
         t("bundleAddedStatus", {
-          count: items.length,
-          slot: activeSlot?.label ?? activeModel.id,
+          count: built.items.length,
+          slot: activeSlot?.label ?? activeModel?.id ?? activeProfileId,
         }),
       );
       openBag();
@@ -418,28 +559,55 @@ export default function ModularStorefrontPage({
         {statusNote && <Notice tone="neutral">{statusNote}</Notice>}
       </section>
 
-      {activeModel && commitmentLines.length > 0 && (
+      {activeModel && offerLines.length === 0 && (
+        <Notice tone="neutral">{t("undeclaredOffer")}</Notice>
+      )}
+
+      {activeModel && offerLines.length > 0 && (
         <OfferPart
           locale={locale}
-          bundleId={primaryProduct?.id ?? activeModel.id}
-          title={primaryProduct?.name ?? activeModel.title}
+          bundleId={
+            activeOfferPlan?.requiresCatalogProduct && primaryProduct
+              ? primaryProduct.id
+              : activeModel.id
+          }
+          title={
+            activeOfferPlan?.requiresCatalogProduct && primaryProduct
+              ? primaryProduct.name
+              : activeModel.title
+          }
           currency={currency}
-          totalPrice={primaryProduct?.price ?? 0}
-          lines={commitmentLines.map((line) => ({
-            id: line.id,
+          totalPrice={
+            activeOfferPlan?.requiresCatalogProduct
+              ? (primaryProduct?.price ?? 0)
+              : 0
+          }
+          lines={offerLines.map((line) => ({
+            id: line.lineId,
             label:
-              line.kind === "capacity" && activeSlot
+              line.resourceType === "capacity_window" && activeSlot
                 ? `${t("reserveSlot")} (${activeSlot.label})`
-                : line.kind === "entitlement"
+                : line.resourceType === "entitlement"
                   ? t("digitalKind")
-                  : (primaryProduct?.name ?? t("physicalKind")),
+                  : line.resourceType === "meter"
+                    ? t("usageMeter")
+                    : line.resourceType === "service_milestone"
+                      ? t("serviceKind")
+                      : line.resourceType === "agreement"
+                        ? t("quoteKind")
+                        : line.resourceType === "catalog_product"
+                          ? (primaryProduct?.name ?? t("physicalKind"))
+                          : (line.resourceKey ?? line.lineId),
             commitment: line.commitment,
             charge: line.charge,
-            price: line.kind === "primary" ? (primaryProduct?.price ?? 0) : 0,
+            price:
+              line.resourceType === "catalog_product"
+                ? (primaryProduct?.price ?? 0)
+                : 0,
             currency,
           }))}
           onAddToCart={() => {
-            if (!busy) void addDerivedOfferToCart();
+            if (!busy) void addOfferToCart();
           }}
         />
       )}
@@ -506,7 +674,7 @@ export default function ModularStorefrontPage({
               action.operation === "checkout.complete" ||
               action.operation === "cart.offer"
             ) {
-              await addDerivedOfferToCart();
+              await addOfferToCart();
               return;
             }
             setStatusNote(

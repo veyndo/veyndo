@@ -21,7 +21,7 @@ import {
 } from "../../src/kit/storefront";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
-import { deriveOfferCommitments } from "../../src/storefront/shell/ModularStorefrontPage";
+import { buildOfferCartItems } from "../../src/storefront/shell/ModularStorefrontPage";
 
 describe("modular commerce UI surfaces", () => {
   it("renders all four modular storefront parts cleanly in EN and DE without raw leakage", () => {
@@ -528,69 +528,211 @@ describe("modular commerce UI surfaces", () => {
     );
   });
 
-  it("derives storefront offer commitments strictly from capabilities and parameters", () => {
-    expect(deriveOfferCommitments(undefined, false)).toEqual([]);
+  it("builds cart OfferLineRef payloads strictly from backend-compiled offerPlan without guessing", () => {
+    expect(
+      buildOfferCartItems(undefined, "demo", undefined, undefined, "", null),
+    ).toEqual({ items: [], blockedReason: "undeclaredOffer" });
 
     expect(
-      deriveOfferCommitments(
+      buildOfferCartItems(
         {
-          id: "model-alpha",
-          title: "Alpha",
-          source: "tenant",
-          capabilities: [
-            "catalog.resources",
-            "shipping.delivery",
-            "payments.settlement",
+          id: "undeclared-custom",
+          title: "Undeclared",
+          source: "custom",
+          offerPlan: {
+            profileId: "undeclared-custom",
+            profileVersion: "1.0.0",
+            authority: "undeclared",
+            requiresCatalogProduct: false,
+            lines: [],
+          },
+        },
+        "demo",
+        "prod-1",
+        undefined,
+        "",
+        null,
+      ),
+    ).toEqual({ items: [], blockedReason: "undeclaredOffer" });
+
+    const rentalModel = {
+      id: "rental",
+      title: "Rental",
+      source: "builtin",
+      parameters: { resourceKey: "bike-pool" },
+      offerPlan: {
+        profileId: "rental",
+        profileVersion: "1.0.0",
+        authority: "declared_model" as const,
+        requiresCatalogProduct: false,
+        lines: [
+          {
+            lineId: "bike-loan",
+            commitment: "loan_and_return" as const,
+            charge: "once" as const,
+            resourceType: "capacity_window" as const,
+            requiresSlot: true,
+          },
+        ],
+      },
+    };
+    expect(
+      buildOfferCartItems(rentalModel, "demo", undefined, undefined, "", null),
+    ).toEqual({ items: [], blockedReason: "slotRequiredForCart" });
+
+    const nonCatalogBuilt = buildOfferCartItems(
+      rentalModel,
+      "demo",
+      undefined,
+      { id: "slot-1", label: "Mon", startsAt: 100, endsAt: 200 },
+      "alloc-9",
+      null,
+    );
+    expect(nonCatalogBuilt.blockedReason).toBeUndefined();
+    expect(nonCatalogBuilt.items).toHaveLength(1);
+    expect(nonCatalogBuilt.items[0]?.referencedId).toBe("alloc:alloc-9");
+    expect(nonCatalogBuilt.items[0]?.offer.commitment).toEqual({
+      kind: "loan_and_return",
+    });
+    expect(nonCatalogBuilt.items[0]?.offer.term).toEqual({
+      startEpochSecs: 100,
+      endEpochSecs: 200,
+    });
+
+    const explicitRecurring = buildOfferCartItems(
+      {
+        id: "membership-access",
+        title: "Membership",
+        source: "builtin",
+        offerPlan: {
+          profileId: "membership-access",
+          profileVersion: "1.0.0",
+          authority: "declared_model",
+          requiresCatalogProduct: false,
+          lines: [
+            {
+              lineId: "member-annual",
+              commitment: "grant_access",
+              charge: "recurring",
+              period: "year",
+              timing: "arrears",
+              resourceType: "entitlement",
+              resourceKey: "member_tier",
+            },
           ],
-          parameters: {},
         },
-        true,
-      ).map((l) => l.commitment),
-    ).toEqual(["deliver"]);
+      },
+      "demo",
+      undefined,
+      undefined,
+      "",
+      null,
+    );
+    expect(explicitRecurring.items[0]?.offer.charge).toEqual({
+      kind: "recurring",
+      period: "year",
+      timing: "arrears",
+    });
 
-    expect(
-      deriveOfferCommitments(
-        {
-          id: "model-beta",
-          title: "Beta",
-          source: "tenant",
-          capabilities: ["inventory.reservations", "orders.fulfilment"],
-          parameters: {
-            allocationMode: "time_window",
-            fulfilmentMode: "loan_and_return",
+    const missingTerms = buildOfferCartItems(
+      {
+        id: "bad-recurring",
+        title: "Bad",
+        source: "custom",
+        offerPlan: {
+          profileId: "bad-recurring",
+          profileVersion: "1.0.0",
+          authority: "declared_model",
+          requiresCatalogProduct: false,
+          lines: [
+            {
+              lineId: "sub",
+              commitment: "grant_access",
+              charge: "recurring",
+              resourceType: "entitlement",
+            },
+          ],
+        },
+      },
+      "demo",
+      undefined,
+      undefined,
+      "",
+      null,
+    );
+    expect(missingTerms).toEqual({
+      items: [],
+      blockedReason: "undeclaredOffer",
+    });
+
+    const goodsModel = {
+      id: "physical-goods",
+      title: "Goods",
+      source: "builtin",
+      offerPlan: {
+        profileId: "physical-goods",
+        profileVersion: "1.0.0",
+        authority: "declared_model" as const,
+        requiresCatalogProduct: true,
+        lines: [
+          {
+            lineId: "item",
+            commitment: "deliver" as const,
+            charge: "once" as const,
+            resourceType: "catalog_product" as const,
           },
-        },
-        true,
-      ).map((l) => l.commitment),
-    ).toEqual(["loan_and_return", "reserve_window"]);
-
+        ],
+      },
+    };
     expect(
-      deriveOfferCommitments(
-        {
-          id: "model-beta",
-          title: "Beta",
-          source: "tenant",
-          capabilities: ["inventory.reservations", "orders.fulfilment"],
-          parameters: {
-            allocationMode: "time_window",
-            fulfilmentMode: "loan_and_return",
-          },
-        },
-        false,
-      ).map((l) => l.commitment),
-    ).toEqual(["loan_and_return"]);
-
+      buildOfferCartItems(goodsModel, "demo", undefined, undefined, "", null),
+    ).toEqual({ items: [], blockedReason: "catalogProductRequired" });
     expect(
-      deriveOfferCommitments(
-        {
-          id: "model-gamma",
-          title: "Gamma",
-          source: "tenant",
-          capabilities: ["pricing.quote", "orders.fulfilment"],
-          parameters: { entitlementScope: "member_tier" },
+      buildOfferCartItems(goodsModel, "demo", "sku-1", undefined, "", null)
+        .items[0]?.referencedId,
+    ).toBe("sku-1");
+
+    const usageBuilt = buildOfferCartItems(
+      {
+        id: "usage-billing",
+        title: "Usage",
+        source: "builtin",
+        offerPlan: {
+          profileId: "usage-billing",
+          profileVersion: "1.0.0",
+          authority: "declared_model",
+          requiresCatalogProduct: false,
+          lines: [
+            {
+              lineId: "usage-meter",
+              commitment: "meter_usage",
+              charge: "usage",
+              timing: "arrears",
+              resourceType: "meter",
+            },
+          ],
         },
-        false,
-      ).map((l) => ({ commitment: l.commitment, charge: l.charge })),
-    ).toEqual([{ commitment: "grant_access", charge: "recurring" }]);
+      },
+      "demo",
+      undefined,
+      undefined,
+      "",
+      {
+        periodKey: "2026-12",
+        unit: "kWh",
+        consumed: 14,
+        included: 10,
+        ratedCharge: 4,
+      },
+    );
+    expect(usageBuilt.items[0]?.offer.commitment).toEqual({
+      kind: "process_usage",
+    });
+    expect(usageBuilt.items[0]?.offer.charge).toEqual({
+      kind: "metered",
+      unit: "kWh",
+      included: 10,
+      timing: "arrears",
+    });
   });
 });

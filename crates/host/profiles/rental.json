@@ -3,14 +3,38 @@
   "version": "1.0.0",
   "title": "Miete und Überlassung",
   "capabilities": [
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "inventory.reservations", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "inventory.reservations",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
   ],
   "parameters": {
     "allocationMode": "time_window",
     "fulfilmentMode": "loan_and_return"
-  }
+  },
+  "commitments": [
+    {
+      "lineId": "asset-loan",
+      "commitment": "loan_and_return",
+      "charge": "once",
+      "resourceType": "capacity_window",
+      "requiresSlot": true
+    }
+  ]
 }

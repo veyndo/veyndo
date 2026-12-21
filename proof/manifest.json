@@ -6577,8 +6577,8 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "e043371b9ccbee86a7cdbade721c3b763cf44654daf7da7b36d0a47517c8c654",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "682218d677988c8598b2e71b94340c9a9cebe48cecd8941c81330cb298117ae2",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
@@ -6672,8 +6672,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "4576cba2c63ad1b6f8307adc1356536495772c6b6f7af118fc5833336c793d41",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "b9adca8fd7c184f22f4678ba6c0e7732f32c9449c4c1a1ee62ff6b053104447d",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -6697,8 +6697,8 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "b690af82701b2a0d36d25080f1db1fab26395a85a5e6aa5e9f15591d7bf19de0",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "29be51c33595eabaf57b6e97eeaaf87d977937adf398efd8804a314ffe3c4fd6",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
@@ -8952,8 +8952,8 @@
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "fc97baed80b00bb642dbc7a83ac752aaefc4139f5ebddffb3c7a37428dfacd17",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "ffaf8a882fe75a679e6206952a9c869f46b07b89c94735ece7278885972a7239",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "09450d306a35b1ed62661a7bc600463914fbce490ed808df40df123ae3aee486",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "bc5f202f34756998942f3ee7701c5bcda7ee543ba6b5ae1c8a27d20ffa2ebc61",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "93a2b698cfdb58c534b9bd1b2fd14192926b74d0e2db77cc74c1e7ac997a48f5",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "9a16d9c45599efa3857409e95796288ef62dcef216a150ce6db1154953f6c359",
+      "review": "P0 semantic offerPlan and atomic active app contracts"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

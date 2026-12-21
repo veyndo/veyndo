@@ -3,14 +3,62 @@
   "version": "1.0.0",
   "title": "Kombinierte Geschäftsmodelle",
   "capabilities": [
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "inventory.reservations", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "inventory.reservations",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
   ],
   "parameters": {
     "allocationMode": "time_window",
     "fulfilmentMode": "loan_and_return"
-  }
+  },
+  "commitments": [
+    {
+      "lineId": "device-loan",
+      "commitment": "loan_and_return",
+      "charge": "once",
+      "resourceType": "capacity_window",
+      "requiresSlot": true
+    },
+    {
+      "lineId": "install-slot",
+      "commitment": "reserve_window",
+      "charge": "once",
+      "resourceType": "capacity_window",
+      "requiresSlot": true
+    },
+    {
+      "lineId": "energy-meter",
+      "commitment": "meter_usage",
+      "charge": "usage",
+      "timing": "arrears",
+      "resourceType": "meter",
+      "requiresSlot": false
+    },
+    {
+      "lineId": "portal-access",
+      "commitment": "grant_access",
+      "charge": "recurring",
+      "period": "month",
+      "timing": "advance",
+      "resourceType": "entitlement",
+      "requiresSlot": false
+    }
+  ]
 }
