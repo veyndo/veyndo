@@ -135,6 +135,9 @@ pub enum ChargeKind {
         included: u64,
         timing: ChargeTiming,
     },
+    Milestone {
+        schedule: String,
+    },
 }
 
 impl ChargeKind {
@@ -146,6 +149,9 @@ impl ChargeKind {
             }
             Self::Metered { unit, .. } if unit.trim().is_empty() => {
                 Err(ValidationError::new("metered charge requires a unit"))
+            }
+            Self::Milestone { schedule } if schedule.trim().is_empty() => {
+                Err(ValidationError::new("milestone charge requires a schedule"))
             }
             _ => Ok(()),
         }
@@ -333,5 +339,20 @@ mod tests {
             term: None,
         };
         assert!(missing_window.validate().is_err());
+
+        let milestone = ChargeKind::Milestone {
+            schedule: "acceptance".into(),
+        };
+        milestone.validate().unwrap();
+        let encoded = serde_json::to_value(&milestone).unwrap();
+        assert_eq!(encoded["kind"], "milestone");
+        assert_eq!(encoded["schedule"], "acceptance");
+        assert!(
+            ChargeKind::Milestone {
+                schedule: "  ".into()
+            }
+            .validate()
+            .is_err()
+        );
     }
 }

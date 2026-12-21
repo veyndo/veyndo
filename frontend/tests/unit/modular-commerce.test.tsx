@@ -780,5 +780,38 @@ describe("modular commerce UI surfaces", () => {
       startEpochSecs: slot!.startsAt,
       endEpochSecs: slot!.endsAt,
     });
+
+    const serviceBuilt = buildOfferCartItems(
+      {
+        id: "services",
+        title: "Services",
+        source: "builtin",
+        capabilities: ["orders.fulfilment"],
+        parameters: { deliveryMode: "milestone_service" },
+        offerPlan: {
+          profileId: "services",
+          profileVersion: "1.0.0",
+          authority: "declared_model",
+          requiresCatalogProduct: false,
+          lines: [
+            {
+              lineId: "service-milestone",
+              commitment: "provide_service",
+              charge: "milestone",
+              resourceType: "service_milestone",
+            },
+          ],
+        },
+      },
+      "demo",
+      undefined,
+      undefined,
+      "",
+      null,
+    );
+    expect(serviceBuilt.items[0]?.offer.charge).toEqual({
+      kind: "milestone",
+      schedule: "acceptance",
+    });
   });
 });
