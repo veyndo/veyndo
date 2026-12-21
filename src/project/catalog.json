@@ -1226,7 +1226,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8df17af25d8fc8cd09c47cad150f3e6e0dfc8447d00bc09722328aa09ed9bfe2",
+    "sourceHash": "67e73a56927b7c3ac4bb208b41938618726b6ee3f4cfb46aee9565f3f5588585",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1747,7 +1747,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "014ffbe79c2a7fe6bb984b020252e4951a750dc142cf38fe3f2bc30812c57f97",
+    "sourceHash": "f55380f56082a79ad2b7c5dd1ac5124a7757e219c5883394063696bcf8e431dc",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2541,7 +2541,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "c1ab7b1afa906254cf05a6c4d08780ed257cc806da7b633f6515222e3ec557f0",
+    "sourceHash": "0805bfcafff75433b5ae9423d657a2840cd1be0410f743d9762546b68f26ce01",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",

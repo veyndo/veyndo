@@ -1,6 +1,6 @@
 # Architecture V3 Evidence Index
 
-Summary of reproducible evidence for Masterplan V3 (`feature/modular-commerce-01`) and honest tracking of what remains open after consolidating V3 (`fd460e03`) with remote V2 (`866d32ee`) in `9954bbe0`.
+Summary of reproducible evidence for Masterplan V3 (`main`) and honest tracking of what remains open after consolidating V3 (`fd460e03`) with remote V2 (`866d32ee`) in `9954bbe0` (PR #561 `9306d197`, followed by PR #562 `3f8d61b4` and PR #563 `4d5ef8ad`).
 
 ## Frozen Gate Evidence (recorded on `feedd15e`)
 
@@ -13,9 +13,10 @@ Summary of reproducible evidence for Masterplan V3 (`feature/modular-commerce-01
 | G4 | Glass platform, A4 browser isolation, A5 CAS rollback, replica lag fallback, cold restore, local PSP sandbox | [`g4-glass.md`](g4-glass.md) · [`g4-recovery.md`](g4-recovery.md) |
 | Ledger | Pinned to `feedd15e`; `veyndo-host --release-check` intentionally returns `Blocked` on the consolidated tree | [`release-ledger.json`](release-ledger.json) |
 
-## Consolidated Branch Verification (local PG 17.11, debug binary)
+## Consolidated `main` Verification (local PG 17.11 & CI)
 
-- All local G1–G4 suites (`kernel_invariants.py`, `model_algebra.py`, `eis_contract_suite.py`, `recovery_and_release.py`, `glass_browser_suite.py`, `architecture_counterexamples.py`), `schema_baseline.py` (3,099 statements), `schema_upgrade.py` from `fd460e03` (5/5 checks), frontend `localization`/`architecture`/`vitest` (237 files, 1,368 tests)/`build`, and fail-closed `PSP_WEBHOOK_SECRET` check (`503`) pass.
+- All local G1–G4 suites (`kernel_invariants.py`, `model_algebra.py`, `eis_contract_suite.py`, `recovery_and_release.py`, `glass_browser_suite.py`, `architecture_counterexamples.py`), `schema_baseline.py` (3,099 statements), `schema_upgrade.py` from `fd460e03` (5/5 checks), frontend `localization`/`architecture`/`vitest` (237 files, 1,369 tests, 75.38% lines)/`build`, full workspace + `sdks/cli` `rustfmt`/`clippy` (keeping `too-many-lines-threshold = 150`), fail-closed `PSP_WEBHOOK_SECRET` check (`503`), and overflow-safe `±300s` PSP HMAC replay-window verification (`glass_ops::psp_hmac_tests`) pass.
+- On `main` (`4d5ef8ad`), all five push workflows passed (`Verify prototype`, `Publish documentation`, `Verify and publish Rust migration service`, `Production smoke`, `Publish tested local preview image`). On dispatch run `50736060628`, `admission` and `frontend` passed; fixes for `native_checks (signed)` (`/health` under `shop_domains::resolve`) and `native_checks (pooler)` (`preview_scope` without `JOIN tenants` under `TEST_SIGNED_SCOPE=1`) are included in the follow-up PR and verified on PG 17.11.
 - **Uncontended 60s release-binary `normal` benchmark** ([`load-release-normal-60s.json`](load-release-normal-60s.json), `target/release/veyndo` + `target/release/veyndo-load`, `SEED_DEMO=true`, `MERCHANT_TOKEN`, `--scale 0.5`, **154.57 req/s** achieved, **0.00% errors**, `unique-order-ids` passed, `PASS within SLOs, thresholds and correctness`):
 
   | Endpoint | Samples | p95 ms | SLO p95 ms | p99 ms | SLO p99 ms |
@@ -41,4 +42,4 @@ Summary of reproducible evidence for Masterplan V3 (`feature/modular-commerce-01
 1. **External PSP sandbox certification** (Stripe/PayPal live sandbox credentials not configured; local `PspSandboxServer` used in `recovery_and_release.py`).
 2. **External UI build sandbox** (local browser iframe `origin="null"` isolation verified; remote E2B cloud build sandbox not configured).
 3. **Multi-IP / cloud M-L-XL load soak** (local release benchmark uses `builtin-demo` dataset on single-host macOS + PostgreSQL 17.11; `import` scenario skipped without `ImportRequests`).
-4. **Full nightly/dispatch `verify.yml` run (`frontend` + `native`)** and re-certifying `release-ledger.json` once external proofs complete.
+4. **Full nightly/dispatch `verify.yml` run (`native_checks` matrix)** turning green after merging the `signed`/`pooler` fixes, and re-certifying `release-ledger.json` once external proofs complete.

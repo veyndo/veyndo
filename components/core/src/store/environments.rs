@@ -89,6 +89,29 @@ pub async fn resolve_preview_access<'e>(
     .await?)
 }
 
+/// Environment-local preview ownership without reading the parent `tenants` row under forced RLS.
+pub struct PreviewScopeRow {
+    pub live_tenant: String,
+    pub preview_owner: Option<String>,
+    pub preview_valid: Option<bool>,
+}
+
+/// Reads a private or personal preview environment row owned by `tenant`.
+pub async fn preview_scope(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+) -> Result<Option<PreviewScopeRow>> {
+    Ok(sqlx::query_as!(
+        PreviewScopeRow,
+        r#"SELECT live_tenant, preview_owner, preview_until>statement_timestamp() AS preview_valid
+           FROM shop_environments
+           WHERE tenant=$1"#,
+        tenant
+    )
+    .fetch_optional(conn)
+    .await?)
+}
+
 /// Non-preview private environments of a live shop, newest first.
 pub struct PrivateEnvironment {
     pub tenant: String,
