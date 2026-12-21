@@ -558,6 +558,32 @@ pub async fn list_active_deployments(
     .await?)
 }
 
+pub async fn update_artifact_audit(
+    conn: &mut PgConnection,
+    tenant: &str,
+    digest: &str,
+    audit_report: &Value,
+) -> Result<Option<GlassArtifactRow>> {
+    Ok(sqlx::query_as!(
+        GlassArtifactRow,
+        r#"
+        UPDATE public.glass_experience_artifacts
+        SET audit_report = $3
+        WHERE tenant = $1 AND digest = $2
+        RETURNING
+            tenant, digest, build_run_id, project_lock_digest, model_lock_digest,
+            contract_digest, sdk_version, surface, direction_id,
+            locked_regions, source_files, sbom, audit_report, signature,
+            created_at::text AS "created_at!"
+        "#,
+        tenant,
+        digest,
+        audit_report
+    )
+    .fetch_optional(conn)
+    .await?)
+}
+
 pub async fn count_verified_artifacts(conn: &mut PgConnection, tenant: &str) -> Result<i64> {
     Ok(sqlx::query_scalar!(
         r#"

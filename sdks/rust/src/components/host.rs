@@ -132,6 +132,20 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/models/matrix-summary` · permission `orders.read`
+    pub async fn get_merchant_commerce_models_matrix_summary(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/models/matrix-summary",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/ops/replica-read` · permission `orders.read`
     pub async fn get_merchant_commerce_ops_replica_read(
         &self,
@@ -458,6 +472,36 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/glass/artifacts/{digest}/audit` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_artifacts_by_digest_audit(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/artifacts/{digest}/audit",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_artifacts_by_digest_studio_edit(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/artifacts/{digest}/studio-edit",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk` · permission `channels.manage`
     pub async fn post_merchant_commerce_glass_artifacts_by_digest_upgrade_sdk(
         &self,
@@ -469,6 +513,20 @@ impl HostApi<'_> {
                 Method::POST,
                 "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
                 &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/glass/custom` · permission `channels.manage`
+    pub async fn post_merchant_commerce_glass_custom(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/glass/custom",
+                &[],
                 options,
             )
             .await
@@ -595,6 +653,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/models/compile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/models/relations/validate` · permission `orders.write`
+    pub async fn post_merchant_commerce_models_relations_validate(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/models/relations/validate",
                 &[],
                 options,
             )

@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ControlledWorkspaceRenderer,
+  PATTERN_IDS,
+  PatternSurfaceRenderer,
   TrustedHostShell,
 } from "../../src/shared/glass";
 import { createHeadlessEisBridge, formatMinorUnits } from "../../src/kit/api";
@@ -243,5 +245,42 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         "POST",
       ),
     );
+  });
+
+  it("renders all 36 domain-agnostic UI patterns without business-model branches", () => {
+    expect(PATTERN_IDS).toHaveLength(36);
+    const onExecute = vi.fn();
+    render(
+      <LocaleProvider>
+        <PatternSurfaceRenderer
+          patterns={PATTERN_IDS}
+          actions={[
+            {
+              actionId: "hold_slot",
+              verb: "reserve_allocation",
+              title: "Reserve slot",
+              description: "Hold capacity window",
+              mcpToolName: "eis.reserve_allocation",
+              inputSchema: {},
+              riskLevel: "write",
+              requiresConfirmation: false,
+              requiresMandateApproval: false,
+              permitted: true,
+              executable: true,
+              defaults: {},
+              expectedReceiptFields: [],
+            },
+          ]}
+          events={["allocation.held"]}
+          onExecute={onExecute}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByTestId("pattern-surface-renderer")).toBeTruthy();
+    expect(document.querySelectorAll("[data-pattern-id]").length).toBe(36);
+    expect(screen.getAllByText("allocation.held")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "+" }));
+    expect(screen.getByText(/Quantity: 2|Menge: 2/)).toBeTruthy();
   });
 });

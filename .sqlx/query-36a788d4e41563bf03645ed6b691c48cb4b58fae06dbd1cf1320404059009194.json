@@ -1,0 +1,193 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.glass_experience_artifacts\n        SET audit_report = $3\n        WHERE tenant = $1 AND digest = $2\n        RETURNING\n            tenant, digest, build_run_id, project_lock_digest, model_lock_digest,\n            contract_digest, sdk_version, surface, direction_id,\n            locked_regions, source_files, sbom, audit_report, signature,\n            created_at::text AS \"created_at!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "digest"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "build_run_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "build_run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "project_lock_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "project_lock_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "model_lock_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "model_lock_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "contract_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "contract_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sdk_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "sdk_version"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "surface",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "direction_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "direction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "locked_regions",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "locked_regions"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "source_files",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "source_files"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "sbom",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "sbom"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "audit_report",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "audit_report"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "signature",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "glass_experience_artifacts",
+            "name": "signature"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "36a788d4e41563bf03645ed6b691c48cb4b58fae06dbd1cf1320404059009194"
+}

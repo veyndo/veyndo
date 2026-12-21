@@ -1,0 +1,143 @@
+//! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3).
+use crate::foundation::{App, merchant};
+use axum::Json;
+use axum::Router;
+use axum::extract::State;
+use axum::routing::{get, post};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use std::sync::OnceLock;
+use veyndo_core::{RequestContext, Result, bad};
+use veyndo_host::autonomous_dev::{ExecutableSpec, compile_goal_spec};
+use veyndo_host::autonomous_opt::{ExperimentMetrics, OptimizationMandate, evaluate_experiment};
+use veyndo_host::capability_contract::CapabilityContract;
+use veyndo_host::model_relations::{BASE_PROFILE_JSONS, RelationGraph, compile_subset};
+use veyndo_host::profile::BusinessModelProfile;
+use veyndo_identity::route_policy::SecureRoutes;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ValidateRelationsReq {
+    graph: RelationGraph,
+    #[serde(default)]
+    active_conditions: BTreeSet<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EvaluateExperimentReq {
+    baseline: ExperimentMetrics,
+    variant: ExperimentMetrics,
+    mandate: OptimizationMandate,
+}
+
+fn cached_matrix_summary() -> &'static Value {
+    static SUMMARY: OnceLock<Value> = OnceLock::new();
+    SUMMARY.get_or_init(|| {
+        let profiles: Vec<BusinessModelProfile> = BASE_PROFILE_JSONS
+            .iter()
+            .filter_map(|raw| serde_json::from_str(raw).ok())
+            .collect();
+        let total = (1usize << profiles.len()) - 1;
+        let mut compiled = 0usize;
+        let mut conflicts = 0usize;
+        for mask in 1..=total {
+            let subset: Vec<&BusinessModelProfile> = profiles
+                .iter()
+                .enumerate()
+                .filter_map(|(i, p)| ((mask >> i) & 1 == 1).then_some(p))
+                .collect();
+            match compile_subset(&subset) {
+                Ok(_) => compiled += 1,
+                Err(_) => conflicts += 1,
+            }
+        }
+        json!({
+            "profileCount": profiles.len(),
+            "totalSubsets": total,
+            "compiled": compiled,
+            "conflicts": conflicts,
+        })
+    })
+}
+
+async fn matrix_summary_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    Ok(Json(cached_matrix_summary().clone()))
+}
+
+async fn validate_relations_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ValidateRelationsReq>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    req.graph.validate().map_err(bad)?;
+    let schedule = req.graph.schedule(&req.active_conditions).map_err(bad)?;
+    Ok(Json(json!({ "valid": true, "schedule": schedule })))
+}
+
+async fn validate_capability_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(contract): Json<CapabilityContract>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    contract.validate().map_err(bad)?;
+    Ok(Json(json!({
+        "valid": true,
+        "id": contract.id,
+        "version": contract.version,
+        "digest": contract.digest(),
+    })))
+}
+
+async fn compile_spec_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(spec): Json<ExecutableSpec>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let compiled = compile_goal_spec(spec).map_err(bad)?;
+    Ok(Json(json!({ "spec": compiled })))
+}
+
+async fn evaluate_experiment_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<EvaluateExperimentReq>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let outcome = evaluate_experiment(&req.baseline, &req.variant, &req.mandate);
+    Ok(Json(json!({ "outcome": outcome })))
+}
+
+pub(crate) fn router() -> Router<App> {
+    Router::new()
+        .secure_route(
+            "/api/merchant/commerce/models/matrix-summary",
+            &[("GET", "orders.read")],
+            get(matrix_summary_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/models/relations/validate",
+            &[("POST", "orders.write")],
+            post(validate_relations_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capabilities/validate",
+            &[("POST", "settings.read")],
+            post(validate_capability_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/specs/compile",
+            &[("POST", "settings.read")],
+            post(compile_spec_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/optimization/evaluate",
+            &[("POST", "orders.read")],
+            post(evaluate_experiment_http),
+        )
+}

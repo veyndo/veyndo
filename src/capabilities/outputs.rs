@@ -171,37 +171,48 @@ fn automation_catalog() -> Value {
 }
 
 fn catalog_result() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
     json!({"type":"object","properties":{
         "id":{"type":"string"},"revision":{"type":"integer","minimum":0},
-        "products":{"type":"array"},"categories":{"type":"array"},"items":{"type":"array"}
+        "products":objects,"categories":objects,"items":objects,"elements":objects,
+        "hasMore":{"type":"boolean"},"nextCursor":{"type":["string","null"]}
     }})
 }
 
 fn order_result() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
     json!({"type":"object","properties":{
         "id":{"type":"string"},"orderNumber":{"type":"string"},"state":{"type":"string"},
-        "revision":{"type":"integer","minimum":0},"orders":{"type":"array"},"receipts":{"type":"array"}
+        "revision":{"type":"integer","minimum":0},
+        "elements":objects,"hasMore":{"type":"boolean"},"nextCursor":{"type":["string","null"]},
+        "orders":objects,"receipts":objects
     }})
 }
 
 fn payment_result() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
     json!({"type":"object","properties":{
         "id":{"type":"string"},"state":{"type":"string"},"status":{"type":"string"},
-        "methods":{"type":"array"},"providers":{"type":"array"},"settlement":{"type":"object"}
+        "methods":objects,"providers":objects,"elements":objects,"settlement":{"type":"object"},
+        "hasMore":{"type":"boolean"},"nextCursor":{"type":["string","null"]}
     }})
 }
 
 fn party_result() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
     json!({"type":"object","properties":{
         "id":{"type":["string","null"]},"email":{"type":"string"},"roles":{"type":"array"},
-        "customers":{"type":"array"},"addresses":{"type":["array","object"]}
+        "customers":objects,"elements":objects,"addresses":{"type":["array","object"]},
+        "hasMore":{"type":"boolean"},"nextCursor":{"type":["string","null"]}
     }})
 }
 
 fn run_result() -> Value {
+    let objects = json!({"type":"array","items":{"type":"object"}});
     json!({"type":"object","properties":{
         "id":{"type":"string"},"runId":{"type":"string"},"status":{"type":"string"},
-        "state":{"type":"string"},"runs":{"type":"array"},"items":{"type":"array"}
+        "state":{"type":"string"},"runs":objects,"items":objects,"elements":objects,
+        "hasMore":{"type":"boolean"},"nextCursor":{"type":["string","null"]}
     }})
 }
 

@@ -58,6 +58,11 @@ class HostApi:
         """`GET /api/merchant/commerce/glass/runs/{id}`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_models_matrix_summary(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/models/matrix-summary`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/models/matrix-summary", {}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_ops_replica_read(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/ops/replica-read`. Permission `orders.read`."""
@@ -178,10 +183,25 @@ class HostApi:
         """`POST /api/merchant/commerce/eis/verbs/{verb}`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/eis/verbs/{verb}", {"verb": verb}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_glass_artifacts_by_digest_audit(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/artifacts/{digest}/audit`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/audit", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_artifacts_by_digest_studio_edit(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/studio-edit", {"digest": digest}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_glass_artifacts_by_digest_upgrade_sdk(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk`. Permission `channels.manage`."""
         return self._transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_glass_custom(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/glass/custom`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/glass/custom", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_glass_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -227,6 +247,11 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_models_relations_validate(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/models/relations/validate`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/models/relations/validate", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_ops_psp_webhook(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

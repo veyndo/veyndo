@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-direction="__DIR_ID__">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__BRAND__ - __DIR_LABEL__</title>
+<style>
+__STYLES__
+</style>
+</head>
+<body>
+<header class="vy-topbar">
+  <div class="vy-topbar-inner">
+    <div class="vy-brand-mark">
+      <span class="vy-brand-glyph" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3h4v10H3zM9 3h4v6H9z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span>__BRAND__</span>
+    </div>
+    <div class="vy-pills">
+      <span class="vy-pill">__SURFACE__</span>
+      <span class="vy-pill">__MODEL_ID__</span>
+      <span class="vy-pill">SDK v__SDK_VERSION__</span>
+      <span class="vy-pill vy-status"><i id="status-dot" class="vy-dot"></i><span id="status-label">Ready</span></span>
+    </div>
+  </div>
+</header>
+<div class="vy-shell" data-direction="__DIR_ID__" data-model="__MODEL_ID__" data-sdk="__SDK_VERSION__">
+  <section class="vy-hero">
+    <div class="vy-hero-copy">
+      <div>
+        <p class="vy-eyebrow">__DIR_LABEL__ · __RHYTHM__</p>
+        <h1>__BRAND__</h1>
+      </div>
+      <div id="locked-brand-hero" data-locked-region="brandHero">__CUSTOM_HERO__</div>
+      <p id="direction-meta" class="vy-meta"><span>__DIR_LABEL__ (__RHYTHM__)</span><span>·</span><span>Isolated sandbox · zero external egress</span></p>
+    </div>
+    <div class="vy-kpis" aria-label="Live surface summary">
+      <article class="vy-kpi"><small>Available actions</small><strong id="kpi-actions">0</strong><span>Live EIS capabilities</span></article>
+      <article class="vy-kpi"><small>Protected regions</small><strong>1</strong><span>@veyndo:locked intact</span></article>
+      <article class="vy-kpi"><small>Direction</small><strong>__DIR_ID__</strong><span>__RHYTHM__</span></article>
+      <article class="vy-kpi"><small>Last total</small><strong id="kpi-total">—</strong><span id="kpi-agreement">No active agreement</span></article>
+    </div>
+  </section>
+  <section class="vy-workspace">
+    <main id="actions-root" class="vy-panel" aria-label="EIS Action Surface"></main>
+    <aside class="vy-panel" aria-label="Verified Receipt Output">
+      <div class="vy-panel-head"><h2>Server Receipt</h2><span id="receipt-badge" class="vy-pill">Awaiting</span></div>
+      <div id="receipt-summary" class="vy-receipt-summary"><div class="vy-empty">Execute an action on the left to observe live quotes, agreements, obligations, and balanced ledger entries.</div></div>
+      <details class="vy-details" open><summary>Raw JSON receipt</summary><pre id="receipt-out" data-testid="glass-receipt">Awaiting action...</pre></details>
+    </aside>
+  </section>
+</div>
+<form id="studio-bar" class="vy-studio-dock" data-studio-prompt="true">
+  <input id="studio-input" type="text" placeholder="Describe a layout edit (e.g. tighten cards or change headline)..." aria-label="Studio design prompt" />
+  <small>@veyndo:locked safe</small>
+  <button class="vy-btn" type="submit">Propose edit</button>
+</form>
+<script type="application/json" id="vy-actions">__ACTIONS_JSON__</script>
+<script>
+__SCRIPT__
+</script>
+</body>
+</html>
