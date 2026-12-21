@@ -28,12 +28,16 @@ use veyndo_inventory::store::allocations as cap_store;
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::allocation::{
     ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
+    TimeWindow as KernelTimeWindow,
 };
 use veyndo_kernel::binding::{
     ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
 };
-use veyndo_kernel::effects::{Attestation as KernelAttestation, DeterministicEffectAdapter};
+use veyndo_kernel::effects::{
+    Attestation as KernelAttestation, DeterministicEffectAdapter,
+    MeterReading as KernelMeterReading,
+};
 use veyndo_kernel::eis::{
     EisExecutionTrace, all_eis_verbs, build_action_space_report, execute_eis_verb_traced,
     normalize_eis_verb_name, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
@@ -845,11 +849,33 @@ async fn retire_check(
 
 async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let pool_id = format!("pool:{}", req.resource_key);
+    PgKernelStore::upsert_resource_pool_in_conn(
+        &mut tx,
+        &KernelResourcePool {
+            tenant: t.into(),
+            id: pool_id.clone(),
+            resource: KernelResourceRef {
+                owner: "merchant".into(),
+                kind: "capacity".into(),
+                id: req.resource_key.clone(),
+                rev: 1,
+            },
+            capacity: i64::from(req.total_capacity),
+            unit: req.unit.clone(),
+        },
+    )
+    .await
+    .map_err(map_kernel_err)?;
     cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
     tx.commit().await?;
-    Ok(
-        json!({"resourceKey": req.resource_key, "totalCapacity": req.total_capacity, "unit": req.unit}),
-    )
+    Ok(json!({
+        "resourceKey": req.resource_key,
+        "totalCapacity": req.total_capacity,
+        "unit": req.unit,
+        "authority": "kernel",
+        "kernelPoolId": pool_id,
+    }))
 }
 
 async fn upsert_pool(
@@ -864,6 +890,34 @@ async fn upsert_pool(
 async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<Value> {
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
+    let slot = KernelTimeWindow::new(req.starts_at, req.ends_at).map_err(map_kernel_err)?;
+    PgKernelStore::upsert_principal_in_conn(
+        &mut tx,
+        &KernelPrincipal {
+            tenant: t.into(),
+            id: "principal:merchant".into(),
+            party_ref: "merchant".into(),
+            display_kind: "merchant".into(),
+            active: true,
+            revision: 1,
+        },
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    let pool_id = format!("pool:{}", req.resource_key);
+    let kernel_alloc = PgKernelStore::reserve_allocation_with_id_in_conn(
+        &mut tx,
+        t,
+        &id,
+        &pool_id,
+        "principal:merchant",
+        i64::from(req.quantity),
+        365 * 86_400,
+        Some(slot),
+        &id,
+    )
+    .await
+    .map_err(map_kernel_err)?;
     let alloc = cap_store::reserve_window(
         &mut tx,
         t,
@@ -876,7 +930,12 @@ async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<V
     )
     .await?;
     tx.commit().await?;
-    serde_json::to_value(alloc).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(alloc).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert("authority".into(), json!("kernel"));
+        obj.insert("kernelAllocationId".into(), json!(kernel_alloc.id));
+    }
+    Ok(val)
 }
 
 async fn reserve_capacity(
@@ -890,9 +949,17 @@ async fn reserve_capacity(
 
 async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, &req.id)
+        .await
+        .map_err(map_kernel_err)?
+        .is_some();
     let released = cap_store::release_window(&mut tx, t, &req.id).await?;
     tx.commit().await?;
-    Ok(json!({"id": req.id, "released": released}))
+    Ok(json!({
+        "id": req.id,
+        "released": released || kernel_released,
+        "authority": if kernel_released { "kernel" } else { "legacy_unmigrated" },
+    }))
 }
 
 async fn release_capacity(
@@ -1085,6 +1152,9 @@ async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> R
     if matches!(req.action.as_str(), "return_clean" | "close")
         && let Some(alloc_id) = rental.allocation_id.as_deref()
     {
+        let _ = PgKernelStore::release_allocation_in_conn(&mut tx, t, alloc_id)
+            .await
+            .map_err(map_kernel_err)?;
         capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
     }
     tx.commit().await?;
@@ -1105,6 +1175,32 @@ async fn transition_rental(
 
 async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.subscription_id)
+            .await
+            .map_err(map_kernel_err)?;
+    let kernel_recorded = if let Some(agr) = kernel_agr {
+        let reading_id = format!("mtr_{}_{}", agr.id, req.external_event_id);
+        PgKernelStore::record_meter_reading_in_conn(
+            &mut tx,
+            &KernelMeterReading {
+                tenant: t.into(),
+                id: reading_id,
+                agreement_id: agr.id,
+                period_key: req.period_key.clone(),
+                meter_key: req.source.clone(),
+                quantity: req.quantity,
+                unit: req.meter_unit.clone(),
+                idempotency_key: req.external_event_id.clone(),
+                period_closed: false,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+        true
+    } else {
+        false
+    };
     let res = meter_store::record_measurement(
         &mut tx,
         t,
@@ -1117,7 +1213,18 @@ async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<V
     )
     .await?;
     tx.commit().await?;
-    serde_json::to_value(res).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(res).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "authority".into(),
+            json!(if kernel_recorded {
+                "kernel"
+            } else {
+                "projection_only_no_kernel_agreement"
+            }),
+        );
+    }
+    Ok(val)
 }
 
 async fn record_metering(
