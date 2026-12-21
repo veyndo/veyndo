@@ -534,6 +534,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/surface_channels.rs](../crates/host/src/surface_channels.rs) | Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05). |
 | [crates/host/src/tasks.rs](../crates/host/src/tasks.rs) | Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05). |
 | [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
+| [crates/host/src/ui_generator.rs](../crates/host/src/ui_generator.rs) | Semantic task contracts (UI1), 36-pattern domain-agnostic interaction library (UI2), full 4-surface app generator (UI3), and manual-preserving incremental adaptation (UI7). |
 | [crates/kernel/src/algebra.rs](../crates/kernel/src/algebra.rs) | Ring-0 algebraic model compiler: typed units, disjoint submodel graph union, cycle rejection, and full canonical digests. |
 | [crates/kernel/src/allocation.rs](../crates/kernel/src/allocation.rs) | Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant. |
 | [crates/kernel/src/binding.rs](../crates/kernel/src/binding.rs) | Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots. |
