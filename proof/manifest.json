@@ -6627,8 +6627,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "5b1127457463672e2afe90ba061e177466fe980422d2541dc546c2180d280a2a",
-      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
+      "sha256": "96607f4d09047a2f91471651ace148ac64c94f3ddc7ca5e0550df7d7d74820e8",
+      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6699,6 +6699,11 @@
       "status": "unproved",
       "sha256": "e99baa49ca1c0fa110ee898c07de6a9ed0fed5475c4945bf5b04235f4164cf43",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "crates/host/src/ui_generator.rs": {
+      "status": "unproved",
+      "sha256": "57ee6b3f17c9f78b5d14fac343a06ff5518d41a9ffacc7a78aec673cc0ad5bb7",
+      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
@@ -11684,8 +11689,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "61436addcaaea371d62944e8bdd279290518a57aec31e4d0da20404415af0a98",
-      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
+      "sha256": "642267ac72bbfc56731da143ae82c98dbe597c5cccdcfa34a5fa9bb981cdaeb9",
+      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

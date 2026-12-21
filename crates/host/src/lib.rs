@@ -22,6 +22,7 @@ pub mod registry;
 pub mod surface_channels;
 pub mod tasks;
 pub mod templates;
+pub mod ui_generator;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
