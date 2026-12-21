@@ -319,6 +319,12 @@ const words = {
     "Un produit du catalogue est requis pour cette offre.",
     "Se requiere un producto del catálogo para esta oferta.",
   ],
+  catalogProductSelect: [
+    "Catalog product",
+    "Katalogprodukt",
+    "Produit du catalogue",
+    "Producto del catálogo",
+  ],
   customSlotStart: [
     "Start",
     "Start",

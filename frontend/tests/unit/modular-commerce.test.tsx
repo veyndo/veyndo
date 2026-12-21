@@ -24,6 +24,7 @@ import ModularCommerceManager from "../../../components/orders/ui/admin/modular/
 import {
   buildOfferCartItems,
   parseCustomTimeWindow,
+  resolveCatalogProduct,
 } from "../../src/storefront/shell/ModularStorefrontPage";
 
 describe("modular commerce UI surfaces", () => {
@@ -813,5 +814,43 @@ describe("modular commerce UI surfaces", () => {
       kind: "milestone",
       schedule: "acceptance",
     });
+  });
+
+  it("resolves catalog products by explicit choice or declared resourceKey before falling back", () => {
+    const items = [
+      { id: "p-1", product_number: "SKU-1", name: "Alpha", price: 10 },
+      { id: "p-2", product_number: "SKU-2", name: "Beta", price: 25 },
+    ];
+    const model = {
+      id: "retail",
+      title: "Retail",
+      source: "builtin",
+      offerPlan: {
+        profileId: "retail",
+        profileVersion: "1.0.0",
+        authority: "declared_model" as const,
+        requiresCatalogProduct: true,
+        lines: [
+          {
+            lineId: "goods",
+            commitment: "deliver" as const,
+            charge: "once" as const,
+            resourceType: "catalog_product" as const,
+            resourceKey: "SKU-2",
+          },
+        ],
+      },
+    };
+    expect(resolveCatalogProduct(model, items, "")?.id).toBe("p-2");
+    expect(resolveCatalogProduct(model, items, "p-1")?.id).toBe("p-1");
+    expect(resolveCatalogProduct(model, items, "missing")?.id).toBe("p-2");
+    expect(
+      resolveCatalogProduct(
+        { id: "plain", title: "Plain", source: "builtin" },
+        items,
+        "",
+      )?.id,
+    ).toBe("p-1");
+    expect(resolveCatalogProduct(model, [], "")).toBeUndefined();
   });
 });
