@@ -34,10 +34,18 @@ and PR #564 (`7d54dd0c`: `/health` host-resolution order and forced-RLS
 Active roadmap pivoted to **[Masterplan V4](plans/agent-commerce/MASTERPLAN.md)**
 (`P0`–`P6`: autonomous model synthesis, functional & creative UI generation,
 autonomous module authoring, and closed-loop optimization; no new hardcoded
-business models). On `P0`, 3 of 4 items are implemented
-([`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md)): honest
-digest-bound Glass audit summaries, explicit agreement parity/authority reporting,
-and declarative `fulfilmentMode` storefront routing.
+business models). All implementation modules and unit-test evidence for `P0`–`P6`
+are now merged on `main` (PRs #565–#576: [`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md),
+[`p1-capability-contracts.md`](evidence/architecture-v4/p1-capability-contracts.md),
+[`p2-model-composition.md`](evidence/architecture-v4/p2-model-composition.md)
+with the `derivedFrom` fix restoring `4,095 / 4,095` compilations and
+`286 / 286` lifecycles, [`p3-functional-ui.md`](evidence/architecture-v4/p3-functional-ui.md),
+[`p4-glass-studio.md`](evidence/architecture-v4/p4-glass-studio.md) with the
+upgraded Glass renderer and `TrustedHostShell` handoff,
+[`p5-autonomous-dev.md`](evidence/architecture-v4/p5-autonomous-dev.md), and
+[`p6-optimization-benchmark.md`](evidence/architecture-v4/p6-optimization-benchmark.md)).
+In `docs/plans/agent-commerce/progress.json`, 3 of 4 `P0` items are promoted
+while `P1`–`P6` await `V4_G0` (full `verify.yml` CI green on `main`).
 
 The 5/5 local V3 gates (`G0`–`G4`, `A1`–`A5`) remain archived under
 [`docs/evidence/architecture-v3/`](evidence/architecture-v3/README.md)

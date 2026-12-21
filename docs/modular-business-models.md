@@ -8,12 +8,12 @@ A model combines capabilities with parameters. For example, the same kit can lea
 
 [Open the fleet marketplace](https://veyndo.github.io/veyndo/?models=1712#prototype). Rental, subscription, usage billing, a negotiated deal and marketplace settlement form five separate commitments. Switch between Customer, Operator and AI agent to see illustrative tasks. Source shows the real version ranges declared by each profile.
 
-Add a B2B contract. The [matrix implementation](../crates/host/src/model_relations.rs) compares parameters by name across the selected profiles. B2B declares `derivedFrom` as `[D02, D07]` while marketplace and negotiated deal declare `[D02, D13]`. This is a conflict in metadata. Whether the buyer should be allowed to make that purchase is a separate policy question.
+Add a B2B contract. Previously (at `3cac04cd`), the [matrix implementation](../crates/host/src/model_relations.rs) compared `derivedFrom` ancestry metadata as a competing business parameter, rejecting `3,584` of `4,095` selections (`511` compiled, `168 / 286` lifecycles passed). [PR #573](https://github.com/veyndo/veyndo/pull/573) separated provenance via `BusinessModelProfile::runtime_parameters()`. Genuine business-parameter conflicts (such as conflicting `allocationMode`) still reject explicitly.
 
-| Host matrix at 3cac04cd | Accepted | Rejected before execution |
+| Host matrix after PR #573 (`ed370db1`) | Accepted | Rejected before execution |
 | --- | ---: | ---: |
-| 4,095 non-empty profile selections | 511 compiled | 3,584 parameter conflicts |
-| 66 pairs and 220 triples | 168 lifecycle checks passed | 118 incompatible |
+| 4,095 non-empty profile selections | 4,095 compiled | 0 false conflicts |
+| 66 pairs and 220 triples | 286 lifecycle checks passed | 0 false rejections |
 
 The browser compares parameters locally. The Rust [lifecycle suite](evidence/architecture-v4/p2-model-composition.md) also checks binding, retirement protection, settlement and retirement. It does not execute all larger combinations against live providers. The [capability resolver](evidence/architecture-v4/p1-capability-contracts.md) separately checks provider versions, dependencies and swap compatibility.
 
@@ -104,7 +104,7 @@ When a merchant links a new sub-model or upgrades a provider, open obligations s
 | Storefront | Renders offers, time slots, entitlements and usage with reusable React parts. | The page still decides how to combine controls and which lines to submit. |
 | Studio | Selects a profile and channel, compiles a task plan and inspects actions. | A generated task plan is only one part of an operator workspace. |
 | Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
-| Glass | Generates action controls and a receipt view. New or upgraded bundles start as `unverified_static`. | A matching browser audit is required. Custom layouts and full journey generation remain V4 goals. |
+| Glass | Generates direction-differentiated standalone HTML/TSX (`editorial`, `utilitarian`, `expressive`), KPI summary cards, schema-driven forms, and a docked `veyndo.studio.propose` handoff (`TrustedHostShell`). New or upgraded bundles start as `unverified_static`. | Live headless Playwright/Axe + independent vision QA runs and full container sandbox authoring remain open runtime proofs. |
 
 The [task compiler](../crates/host/src/action_space.rs) maps known capabilities to patterns. For an unknown capability its default task asks to inspect the available actions. A dynamically discovered operation can therefore work for an agent before a customer-facing form exists.
 
