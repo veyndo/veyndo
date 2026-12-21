@@ -1652,6 +1652,59 @@
         ]
       }
     },
+    "/api/apps/capability-contracts/merge-action": {
+      "post": {
+        "operationId": "postAppsCapabilityContractsMergeAction",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "apps.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/apps/capability-contracts/to-manifest-action": {
       "post": {
         "operationId": "postAppsCapabilityContractsToManifestAction",
@@ -1834,6 +1887,49 @@
         },
         "x-veyndo-source": "src/apps/surfaces.rs",
         "x-veyndo-permission": "catalog.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/apps/system-index": {
+      "get": {
+        "operationId": "getAppsSystemIndex",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-permission": "apps.read",
         "security": [
           {
             "personalSession": []

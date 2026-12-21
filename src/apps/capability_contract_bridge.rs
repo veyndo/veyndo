@@ -24,6 +24,7 @@ pub struct ManifestContractReport {
     pub app_id: String,
     pub version: String,
     pub runtime: String,
+    pub substrate: String,
     pub ring: String,
     #[serde(default)]
     pub active: bool,
@@ -34,14 +35,40 @@ pub struct ManifestContractReport {
     pub unmapped_gaps: Vec<String>,
 }
 
-/// Cross-app capability inventory for a tenant (V5 INV2), surfacing duplicate capability providers.
+/// Cross-app capability inventory for a tenant (V5 INV2), surfacing duplicate capability providers and substrate breakdown.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityInventoryReport {
     pub apps: Vec<ManifestContractReport>,
     pub duplicate_capabilities: BTreeMap<String, Vec<String>>,
+    pub substrate_counts: BTreeMap<String, usize>,
     pub total_contracts: usize,
     pub total_gaps: usize,
+}
+
+/// Machine-readable overview uniting tenant app contracts and native Rust operations (V5 INV2).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemOperationsIndex {
+    pub inventory: CapabilityInventoryReport,
+    pub native_operations_count: usize,
+    pub native_operations: Vec<Value>,
+}
+
+/// Classify a manifest into one of the four V5 extension substrates (`declarative`, `wasm`, `service`, `native`).
+pub fn classify_substrate(manifest: &Manifest) -> &'static str {
+    if manifest.runtime == "service" {
+        "service"
+    } else if manifest.runtime == "wasm"
+        || manifest
+            .configuration
+            .as_ref()
+            .is_some_and(|c| !c.wasm_source.trim().is_empty())
+    {
+        "wasm"
+    } else {
+        "declarative"
+    }
 }
 
 fn normalized_locales(
@@ -487,6 +514,7 @@ pub fn manifest_to_capability_report_with_state(
         app_id: manifest.id.clone(),
         version: manifest.version.clone(),
         runtime: manifest.runtime.clone(),
+        substrate: classify_substrate(manifest).into(),
         ring: CompositionRing::Verticals.label().into(),
         active,
         permissions: manifest.permissions.clone(),
@@ -530,14 +558,58 @@ pub fn contract_to_manifest_action(
     })
 }
 
-/// Build a cross-app capability inventory preserving activation state and flagging duplicate capability IDs.
+/// Preserve merchant-customized action fields when re-projecting a contract action into Visual App Studio (V5 APP3).
+pub fn merge_action_preserving_human_edits(
+    existing: &Action,
+    incoming: &Action,
+) -> (Action, Vec<String>) {
+    let mut merged = incoming.clone();
+    let mut preserved = Vec::new();
+    if !existing.description.trim().is_empty() && existing.description != incoming.description {
+        merged.description = existing.description.clone();
+        preserved.push("description".into());
+    }
+    if existing.permission.is_some() && existing.permission != incoming.permission {
+        merged.permission = existing.permission.clone();
+        preserved.push("permission".into());
+    }
+    if !existing.required_permissions.is_empty()
+        && existing.required_permissions != incoming.required_permissions
+    {
+        merged.required_permissions = existing.required_permissions.clone();
+        preserved.push("requiredPermissions".into());
+    }
+    if existing.read_only != incoming.read_only {
+        merged.read_only = existing.read_only;
+        preserved.push("readOnly".into());
+    }
+    if existing.public != incoming.public {
+        merged.public = existing.public;
+        preserved.push("public".into());
+    }
+    if existing.flow_allowed != incoming.flow_allowed {
+        merged.flow_allowed = existing.flow_allowed;
+        preserved.push("flowAllowed".into());
+    }
+    if existing.mcp.is_some() && existing.mcp != incoming.mcp {
+        merged.mcp = existing.mcp;
+        preserved.push("mcp".into());
+    }
+    (merged, preserved)
+}
+
+/// Build a cross-app capability inventory preserving activation state, substrate counts and duplicate capability IDs.
 pub fn build_inventory_with_state(manifests: &[(Manifest, bool)]) -> CapabilityInventoryReport {
     let mut apps = Vec::with_capacity(manifests.len());
     let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut substrate_counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut total_contracts = 0usize;
     let mut total_gaps = 0usize;
     for (manifest, active) in manifests {
         let report = manifest_to_capability_report_with_state(manifest, *active);
+        *substrate_counts
+            .entry(report.substrate.clone())
+            .or_insert(0) += 1;
         total_contracts += report.contracts.len();
         total_gaps += report.unmapped_gaps.len();
         for c in &report.contracts {
@@ -555,8 +627,24 @@ pub fn build_inventory_with_state(manifests: &[(Manifest, bool)]) -> CapabilityI
     CapabilityInventoryReport {
         apps,
         duplicate_capabilities,
+        substrate_counts,
         total_contracts,
         total_gaps,
+    }
+}
+
+/// Build the unified tenant system index from live installed app manifests and native Rust `OPERATIONS`.
+pub fn build_system_index(manifests: &[(Manifest, bool)]) -> SystemOperationsIndex {
+    let inventory = build_inventory_with_state(manifests);
+    let native_operations: Vec<Value> = crate::capabilities::OPERATIONS
+        .iter()
+        .map(|op| op.description())
+        .collect();
+    let native_operations_count = native_operations.len();
+    SystemOperationsIndex {
+        inventory,
+        native_operations_count,
+        native_operations,
     }
 }
 
@@ -639,6 +727,39 @@ async fn contract_to_manifest_action_http(
     })))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MergeContractActionReq {
+    contract: CapabilityContract,
+    existing_action: Action,
+}
+
+async fn system_index_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let manifests = load_all_tenant_manifests(&a, &t).await?;
+    let index = build_system_index(&manifests);
+    Ok(Json(
+        serde_json::to_value(index).map_err(|e| bad(e.to_string()))?,
+    ))
+}
+
+async fn merge_contract_action_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<MergeContractActionReq>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let incoming = contract_to_manifest_action(&req.contract).map_err(bad)?;
+    let (action, preserved_fields) =
+        merge_action_preserving_human_edits(&req.existing_action, &incoming);
+    Ok(Json(json!({
+        "action": action,
+        "preservedFields": preserved_fields,
+        "capabilityId": req.contract.id,
+        "version": req.contract.version,
+    })))
+}
+
 pub(crate) fn router() -> Router<App> {
     Router::new()
         .secure_route(
@@ -647,9 +768,19 @@ pub(crate) fn router() -> Router<App> {
             get(capability_inventory_http),
         )
         .secure_route(
+            "/api/apps/system-index",
+            &[("GET", "apps.read")],
+            get(system_index_http),
+        )
+        .secure_route(
             "/api/apps/capability-contracts/to-manifest-action",
             &[("POST", "apps.manage")],
             post(contract_to_manifest_action_http),
+        )
+        .secure_route(
+            "/api/apps/capability-contracts/merge-action",
+            &[("POST", "apps.manage")],
+            post(merge_contract_action_http),
         )
         .secure_route(
             "/api/apps/{id}/capability-contracts",
@@ -772,5 +903,45 @@ mod tests {
 
         let active_only = filter_active_manifests(vec![(a.clone(), true), (a, false)]);
         assert_eq!(active_only.len(), 1);
+    }
+
+    #[test]
+    fn inv2_and_app3_system_index_substrates_and_human_edit_merge() {
+        let erp: Manifest = serde_json::from_str(include_str!(
+            "../../extensions/apps/erp-handoff/manifest.json"
+        ))
+        .unwrap();
+        let alerts: Manifest = serde_json::from_str(include_str!(
+            "../../extensions/apps/order-alerts/manifest.json"
+        ))
+        .unwrap();
+        assert_eq!(classify_substrate(&erp), "service");
+        assert_eq!(classify_substrate(&alerts), "declarative");
+
+        let index = build_system_index(&[(erp, true), (alerts.clone(), true)]);
+        assert!(
+            index.native_operations_count > 100,
+            "got {}",
+            index.native_operations_count
+        );
+        assert_eq!(index.inventory.substrate_counts.get("service"), Some(&1));
+        assert_eq!(
+            index.inventory.substrate_counts.get("declarative"),
+            Some(&1)
+        );
+
+        let report = manifest_to_capability_report_with_state(&alerts, true);
+        let incoming = contract_to_manifest_action(&report.contracts[0]).unwrap();
+        let mut human_edited = incoming.clone();
+        human_edited.description = "Merchant custom wording".into();
+        human_edited.permission = Some("orders.manage".into());
+        human_edited.read_only = true;
+        let (merged, preserved) = merge_action_preserving_human_edits(&human_edited, &incoming);
+        assert_eq!(merged.description, "Merchant custom wording");
+        assert_eq!(merged.permission.as_deref(), Some("orders.manage"));
+        assert!(merged.read_only);
+        assert!(preserved.contains(&"description".to_string()));
+        assert!(preserved.contains(&"permission".to_string()));
+        assert!(preserved.contains(&"readOnly".to_string()));
     }
 }

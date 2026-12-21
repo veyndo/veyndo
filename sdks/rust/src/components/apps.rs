@@ -295,6 +295,12 @@ impl AppsApi<'_> {
             .request(Method::GET, "/api/apps/surfaces", &[], options)
             .await
     }
+    /// `GET /api/apps/system-index` · permission `apps.read`
+    pub async fn get_apps_system_index(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/apps/system-index", &[], options)
+            .await
+    }
     /// `GET /api/developer` · permission `developer.read`
     pub async fn get_developer(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -686,6 +692,20 @@ impl AppsApi<'_> {
                 Method::POST,
                 "/api/apps/{id}/surfaces/{surface}/grant",
                 &[("id", id), ("surface", surface)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/apps/capability-contracts/merge-action` · permission `apps.manage`
+    pub async fn post_apps_capability_contracts_merge_action(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/apps/capability-contracts/merge-action",
+                &[],
                 options,
             )
             .await

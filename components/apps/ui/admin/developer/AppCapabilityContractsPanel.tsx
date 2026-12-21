@@ -23,6 +23,7 @@ type ManifestReport = {
   appId: string;
   version: string;
   runtime: string;
+  substrate?: string;
   ring: string;
   active: boolean;
   contracts: ContractSummary[];
@@ -78,6 +79,26 @@ export default function AppCapabilityContractsPanel({
     setError("");
     setStatus("");
     try {
+      const actionName = contract.id.split(".").pop() ?? "";
+      const existingAction = (manifest.actions ?? []).find(
+        (a) => a.name === actionName,
+      );
+      if (existingAction) {
+        const res = (await request(
+          "/api/apps/capability-contracts/merge-action",
+          { contract, existingAction },
+        )) as { action?: Action; preservedFields?: string[] };
+        if (!res?.action) {
+          throw new Error(contract.id);
+        }
+        onAddAction(res.action);
+        setStatus(
+          t("contractsActionMerged")
+            .replace("{name}", res.action.name)
+            .replace("{count}", String(res.preservedFields?.length ?? 0)),
+        );
+        return;
+      }
       const res = (await request(
         "/api/apps/capability-contracts/to-manifest-action",
         contract,
@@ -151,7 +172,7 @@ export default function AppCapabilityContractsPanel({
               {visibleApps.map((app) => (
                 <article key={app.appId}>
                   <small>
-                    {app.appId}@{app.version} · {app.runtime}
+                    {app.appId}@{app.version} · {app.substrate ?? app.runtime}
                   </small>
                   <span className="studio-badge">
                     {t(app.active ? "contractsActive" : "contractsInactive")}

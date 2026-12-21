@@ -137,6 +137,12 @@ export const appCapabilityWords = {
     "Action de contrat {name} ajoutée au brouillon.",
     "Acción de contrato {name} proyectada en el borrador.",
   ],
+  contractsActionMerged: [
+    "Merged contract action {name} while preserving {count} customized fields.",
+    "Vertragsaktion {name} zusammengeführt ({count} angepasste Felder erhalten).",
+    "Action de contrat {name} fusionnée ({count} champs personnalisés conservés).",
+    "Acción de contrato {name} fusionada conservando {count} campos personalizados.",
+  ],
   contractsEmpty: [
     "No installed capability contracts reported yet.",
     "Noch keine installierten Fähigkeitsverträge vorhanden.",
