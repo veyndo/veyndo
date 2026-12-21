@@ -11,10 +11,13 @@ Baseline: `main` at `e0cb67c5` (PR #568 merged P1 capability contracts; full `ve
 - **Verification:** `model_relations::tests::k1_heat_pump_lifecycle_exercises_all_eight_relation_kinds` (models hardware, installation, financing, maintenance, energy metering, conditional warranty, and installer split; verifies contradiction and cycle rejection).
 
 ### 2. `K2_COMBINATORIAL_MATRIX_HARNESS`
-- **Implementation:** `crates/host/src/model_relations.rs` (`load_base_profiles`, `evaluate_subset_matrix`, `evaluate_pair_and_triple_lifecycles`)
+- **Implementation:** `crates/host/src/model_relations.rs` (`load_base_profiles`, `evaluate_subset_matrix`, `evaluate_pair_and_triple_lifecycles`), `crates/host/src/profile.rs` (`PROVENANCE_PARAMETER_KEYS`, `runtime_parameters`)
 - **Input:** Loads all 12 existing base profiles directly from `crates/host/profiles/*.json` (zero new hardcoded business models).
-- **Coverage:** Compiles all $2^{12} - 1 = 4{,}095$ non-empty subsets through `ModelRegistry` with isolated namespaces and explicit parameter-conflict rejection (no silent overwrites), and executes agreement + obligation lifecycle checks (bind -> block retirement -> settle -> allow retirement) across all $\binom{12}{2} + \binom{12}{3} = 66 + 220 = 286$ pairs and triples with **0 invariant violations**.
-- **Verification:** `model_relations::tests::k2_all_4095_subsets_and_286_pair_triple_lifecycles_run_cleanly` (completes in 0.14s).
+- **Root-cause fix (`derivedFrom`):** Profile ancestry metadata (`derivedFrom`) is excluded from runtime parameter conflict checks via `BusinessModelProfile::runtime_parameters()`. Before the fix, 3,584 subsets clashed on `derivedFrom` (only 511/4,095 compiled and 168/286 lifecycles passed). After separating provenance from runtime rules:
+  - **4,095 / 4,095** non-empty subsets compile cleanly (**0** false conflicts).
+  - **286 / 286** pairs and triples (66 pairs + 220 triples) pass full agreement + obligation lifecycle checks (**0** invariant violations).
+  - Genuine business-parameter conflicts (e.g., `allocationMode`: `"time_window"` vs `"capacity_slot"`) still fail explicitly (`k2_genuine_business_parameter_conflict_still_rejects`).
+- **Verification:** `model_relations::tests::k2_all_4095_subsets_and_286_pair_triple_lifecycles_run_cleanly` and `k2_genuine_business_parameter_conflict_still_rejects`.
 
 ### 3. `K3_LIVE_MODEL_EVOLUTION`
 - **Implementation:** `crates/host/src/model_relations.rs` (`simulate_live_evolution`, `EvolutionDryRunReport`), reusing `ModelRegistry` and `AgreementLedger`.

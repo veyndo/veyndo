@@ -431,8 +431,8 @@ pub fn load_base_profiles() -> Check<Vec<BusinessModelProfile>> {
 fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
     let mut param_owners: BTreeMap<&str, (&str, &Value)> = BTreeMap::new();
     for p in subset {
-        for (k, v) in &p.parameters {
-            if let Some((owner, prev)) = param_owners.get(k.as_str())
+        for (k, v) in p.runtime_parameters() {
+            if let Some((owner, prev)) = param_owners.get(k)
                 && prev != &v
             {
                 return Err(format!(
@@ -440,7 +440,7 @@ fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
                     p.id
                 ));
             }
-            param_owners.insert(k.as_str(), (p.id.as_str(), v));
+            param_owners.insert(k, (p.id.as_str(), v));
         }
     }
     let mut reg = ModelRegistry::default();
@@ -781,21 +781,35 @@ mod tests {
 
         let subset_report = evaluate_subset_matrix(&profiles);
         assert_eq!(subset_report.total_subsets, 4095);
-        assert_eq!(
-            subset_report.compiled_ok + subset_report.rejected_with_conflict,
-            4095
-        );
-        assert!(subset_report.compiled_ok > 0);
-        assert!(
-            subset_report.rejected_with_conflict > 0,
-            "mutually exclusive parameter modes must reject explicitly"
-        );
+        assert_eq!(subset_report.compiled_ok, 4095);
+        assert_eq!(subset_report.rejected_with_conflict, 0);
 
         let life = evaluate_pair_and_triple_lifecycles(&profiles);
         assert_eq!(life.total_pairs, 66);
         assert_eq!(life.total_triples, 220);
         assert_eq!(life.invariant_violations, 0);
-        assert_eq!(life.lifecycles_passed + life.rejected_incompatible, 286);
+        assert_eq!(life.lifecycles_passed, 286);
+        assert_eq!(life.rejected_incompatible, 0);
+    }
+
+    #[test]
+    fn k2_genuine_business_parameter_conflict_still_rejects() {
+        let mut a = BusinessModelProfile::from_json(BASE_PROFILE_JSONS[8]).unwrap();
+        let mut b = BusinessModelProfile::from_json(BASE_PROFILE_JSONS[1]).unwrap();
+        a.parameters
+            .insert("derivedFrom".into(), serde_json::json!(["D01"]));
+        b.parameters
+            .insert("derivedFrom".into(), serde_json::json!(["D99"]));
+        // Divergent provenance alone must compile cleanly.
+        assert!(compile_subset(&[&a, &b]).is_ok());
+        // Divergent runtime business parameters must still fail explicitly.
+        b.parameters
+            .insert("allocationMode".into(), serde_json::json!("capacity_slot"));
+        let err = compile_subset(&[&a, &b]).unwrap_err();
+        assert!(
+            err.starts_with("parameter_conflict:allocationMode"),
+            "{err}"
+        );
     }
 
     #[test]

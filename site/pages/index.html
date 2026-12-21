@@ -33,15 +33,15 @@
     </div>
   </div>
   <div class="vx-browser"><button data-step="-1" aria-label="Previous selection">←</button><span id="vx-position"></span><button data-step="1" aria-label="Next selection">→</button><label><input type="checkbox" id="vx-filter"> Browse compatible only</label><a id="vx-link" href="#prototype">Link to this model ↗</a></div>
-  <p class="vx-note">12 profiles · 4,095 selections · 511 compile · 3,584 parameter conflicts. Each profile appears at most once. Browser previews illustrate tasks and compare profile parameters locally. <a href="#matrix">What the Rust tests cover ↓</a></p>
+  <p class="vx-note">12 profiles · 4,095 selections · 4,095 compile · 0 parameter conflicts. Each profile appears at most once. Browser previews illustrate tasks and compare runtime parameters (excluding <code>derivedFrom</code> ancestry). <a href="#matrix">What the Rust tests cover ↓</a></p>
   <div class="vx-links"><a href="#platform">See real screens ↓</a><a href="#model-path">Inside the kernel</a><a href="#latest">Agent experiment</a><a href="#foundation">UI generation &amp; autonomy</a></div>
 </section>
 <section id="matrix" class="vx-block">
-  <p class="vx-label">Composition / Measured on 3cac04cd</p>
+  <p class="vx-label">Composition / Fixed after 3cac04cd</p>
   <h2>Which combinations actually work?</h2>
   <div class="vx-grid">
-    <article><small>511 / 4,095 compile</small><h3>One field blocks the rest</h3><p>The Rust matrix rejects different values for a shared parameter. Here every rejection comes from <code>derivedFrom</code>, which describes profile ancestry. A clash here says nothing about whether two businesses make sense together.</p><a href="?models=1280#prototype">Try B2B + marketplace →</a></article>
-    <article><small>168 / 286 pass lifecycle checks</small><h3>Protect open agreements</h3><p>Across all pairs and triples, 118 were incompatible. The other 168 passed binding, retirement protection, settlement and retirement with zero invariant violations. Larger bundles have compile checks only in this matrix.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/model_relations.rs">Inspect the tests ↗</a></article>
+    <article><small>4,095 / 4,095 compile</small><h3>Provenance separated from runtime rules</h3><p>Previously <code>derivedFrom</code> ancestry clashed across 3,584 subsets (leaving 511 / 4,095). <code>runtime_parameters()</code> now keeps ancestry separate while genuine business-parameter conflicts still reject explicitly.</p><a href="?models=1280#prototype">Try B2B + marketplace →</a></article>
+    <article><small>286 / 286 pass lifecycle checks</small><h3>Protect open agreements</h3><p>All 66 pairs and 220 triples now pass binding, retirement protection, settlement and retirement with zero invariant violations. Larger bundles have compile checks in this matrix.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/model_relations.rs">Inspect the tests ↗</a></article>
     <article><small>3 generations / 1 business</small><h3>Change the offer mid-flight</h3><p>In a dry run, a sale evolved into sale plus rental, then added metering. Old agreements retained their provider until the last obligation settled. A new offer can coexist with earlier promises.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p2-model-composition.md">Lifecycle evidence ↗</a></article>
   </div>
   <details><summary>How eight relationships turn a bundle into a process</summary>

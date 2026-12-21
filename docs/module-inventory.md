@@ -519,6 +519,8 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/extensions.rs](../crates/host/src/extensions.rs) | Public extension contracts for app-contributed resources, decision hooks, external adapters and event continuations (E01–E04). |
 | [crates/host/src/glass.rs](../crates/host/src/glass.rs) | Generative Glass contract compiler, static AST/import security guard, @veyndo:locked preservation, SBOM signing, and secret-free portable handover (Phase 4). |
+| [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Direction-differentiated, self-contained HTML/CSS and React TSX rendering for Generative Glass bundles, integrating schema-driven task cards, dual-mode receipts, and the site-builder design prompt hook. |
+| [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA verification (UI6) reusing `glass` as the single artifact and audit owner. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
