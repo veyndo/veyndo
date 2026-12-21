@@ -136,6 +136,36 @@ export type OfferBuildResult = {
     "undeclaredOffer" | "slotRequiredForCart" | "catalogProductRequired";
 };
 
+export type CatalogProductOption = {
+  id: string;
+  product_number?: string;
+  name: string;
+  price: number;
+};
+
+/** Selects the explicit shopper choice, else a product matching a declared `catalog_product` resourceKey, else the first catalog item. */
+export function resolveCatalogProduct<T extends CatalogProductOption>(
+  model: ModelSummary | undefined,
+  products: T[],
+  selectedProductId: string,
+): T | undefined {
+  if (products.length === 0) return undefined;
+  if (selectedProductId) {
+    const picked = products.find((p) => p.id === selectedProductId);
+    if (picked) return picked;
+  }
+  const declaredKeys = (model?.offerPlan?.lines ?? [])
+    .filter((l) => l.resourceType === "catalog_product" && l.resourceKey)
+    .map((l) => l.resourceKey as string);
+  for (const key of declaredKeys) {
+    const matched = products.find(
+      (p) => p.id === key || (p.product_number && p.product_number === key),
+    );
+    if (matched) return matched;
+  }
+  return products[0];
+}
+
 export function parseCustomTimeWindow(
   startValue: string,
   endValue: string,
@@ -375,6 +405,7 @@ export default function ModularStorefrontPage({
   const [models, setModels] = useState<ModelSummary[]>([]);
   const [profile, setProfile] = useState(initialProfile);
   const [selectedSlot, setSelectedSlot] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState("");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [reservedAllocationId, setReservedAllocationId] = useState("");
@@ -479,7 +510,11 @@ export default function ModularStorefrontPage({
     return Math.max(0, poolTotal - used);
   };
 
-  const primaryProduct = products[0];
+  const primaryProduct = resolveCatalogProduct(
+    activeModel,
+    products,
+    selectedProductId,
+  );
   const OfferPart = offerBundle.Component;
   const SlotPart = capacitySlot.Component;
   const EntPart = entitlementList.Component;
@@ -580,6 +615,7 @@ export default function ModularStorefrontPage({
                 onClick={() => {
                   setProfile(item.id);
                   setSelectedSlot("");
+                  setSelectedProductId("");
                   setReservedAllocationId("");
                   location.hash = `#commerce-flow/${encodeURIComponent(item.id)}`;
                 }}
@@ -597,7 +633,23 @@ export default function ModularStorefrontPage({
       )}
 
       {activeModel && offerLines.length > 0 && (
-        <OfferPart
+        <>
+          {activeOfferPlan?.requiresCatalogProduct && products.length > 1 && (
+            <label className="vy-sf-flow-picker">
+              <span>{t("catalogProductSelect")}</span>
+              <select
+                value={primaryProduct?.id ?? ""}
+                onChange={(e) => setSelectedProductId(e.target.value)}
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.product_number ? `${p.name} (${p.product_number})` : p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <OfferPart
           locale={locale}
           bundleId={
             activeOfferPlan?.requiresCatalogProduct && primaryProduct
@@ -643,6 +695,7 @@ export default function ModularStorefrontPage({
             if (!busy) void addOfferToCart();
           }}
         />
+        </>
       )}
 
       {hasCapacity && declaredSlots.length > 0 && (
