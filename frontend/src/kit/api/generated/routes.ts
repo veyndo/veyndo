@@ -34,6 +34,10 @@ export const routeSources = {
   "POST /api/agent/tasks/{id}/apply": "src/routes.rs",
   "GET /api/apps": "src/apps/routes.rs",
   "POST /api/apps": "src/apps/routes.rs",
+  "POST /api/apps/capability-contracts/to-manifest-action":
+    "src/apps/capability_contract_bridge.rs",
+  "GET /api/apps/capability-inventory":
+    "src/apps/capability_contract_bridge.rs",
   "POST /api/apps/review": "src/apps/consent.rs",
   "GET /api/apps/surfaces": "src/apps/surfaces.rs",
   "GET /api/apps/{app}/entities/{entity}/{record}/history":
@@ -45,6 +49,8 @@ export const routeSources = {
   "PUT /api/apps/{id}": "src/apps/routes.rs",
   "POST /api/apps/{id}/actions/{action}": "src/apps/routes.rs",
   "GET /api/apps/{id}/activity": "src/apps/observability.rs",
+  "GET /api/apps/{id}/capability-contracts":
+    "src/apps/capability_contract_bridge.rs",
   "POST /api/apps/{id}/core/asset_upload": "src/apps/asset_surfaces.rs",
   "POST /api/apps/{id}/core/document_upload": "src/apps/core_documents.rs",
   "POST /api/apps/{id}/core/{operation}": "src/apps/core_callbacks.rs",

@@ -8950,6 +8950,11 @@
       "sha256": "0cca6982b9c5c0ce26bbac3cdc1487826e9a37650db021892832ab9a5b19c804",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/apps/capability_contract_bridge.rs": {
+      "status": "unproved",
+      "sha256": "fc97baed80b00bb642dbc7a83ac752aaefc4139f5ebddffb3c7a37428dfacd17",
+      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+    },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
       "sha256": "abd0f7ce9b470576dfb647a90a49a52f5575d429e9b487fb877a25cb80ccb1a8",
@@ -9077,8 +9082,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "de16353d864502b4efec93d2455db2ad04a0b99a3ac3f4443e02e19075a7ba03",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "d63542f349ebed5ffb821e8e6c3decd7592c61a69a1cbc002c04a7c7f4dd0496",
+      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9122,8 +9127,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "d03f68a6201a1f9b7c735433a1ee775d0de6b475c3dfec354d05a918a9f79369",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "30f1e16aa514790b79376425287c5c538b0aa5cac436218bb4584714f430cb73",
+      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -10272,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "776c585638d4d8de7528c79a99bfe749f9edea05588cbe697960ba59923496c3",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "09450d306a35b1ed62661a7bc600463914fbce490ed808df40df123ae3aee486",
+      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11719,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "b975e836edea4851082e4c97ba3f376df3d0d2a39b15e31ea79689e769a97161",
-      "review": "review catalog.json after EXP1 handoff"
+      "sha256": "93a2b698cfdb58c534b9bd1b2fd14192926b74d0e2db77cc74c1e7ac997a48f5",
+      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

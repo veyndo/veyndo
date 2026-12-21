@@ -38,6 +38,7 @@ pub(crate) fn app_router() -> Router<App> {
             post(packages::read),
         )
         .merge(super::webhooks::router())
+        .merge(super::capability_contract_bridge::router())
         .merge(evidence_routes::router())
         .merge(record_history::router())
         .merge(observability::router())

@@ -42,6 +42,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/api_v1/table.rs](../src/api_v1/table.rs) | The v1 route table embedded from `routes.json`: each /v1 route, the existing route it delegates to, and its query, header and concurrency rules. |
 | [src/apps/approval.rs](../src/apps/approval.rs) | Operator service authority is bound to immutable package content, never to a merchant-chosen ID; the rules live in the apps component. |
 | [src/apps/asset_surfaces.rs](../src/apps/asset_surfaces.rs) | App file uploads reuse the product asset parser/store and require the current package plus either callback consent or a surface grant. |
+| [src/apps/capability_contract_bridge.rs](../src/apps/capability_contract_bridge.rs) | Bidirectional bridge mapping real native App Manifests (`veyndo_app_model::manifest::Manifest`) to host `CapabilityContract`s (V5 INV1/INV2) without inventing fake transitions or hiding gaps. |
 | [src/apps/cart_contributions.rs](../src/apps/cart_contributions.rs) | App cart contributions are owned by the apps component; the server projects the configured cart. |
 | [src/apps/configuration_events.rs](../src/apps/configuration_events.rs) | Configuration budget and change events live in the apps component; this module keeps the short path for the cart. |
 | [src/apps/configuration_selection.rs](../src/apps/configuration_selection.rs) | Saved selections resolve in the apps component; this module adds the main language of the shop. |

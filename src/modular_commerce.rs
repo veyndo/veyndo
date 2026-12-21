@@ -20,7 +20,9 @@ use veyndo_host::design_system::{
     publish_site,
 };
 use veyndo_host::profile::BusinessModelProfile;
-use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
+use veyndo_host::tasks::{
+    SurfaceChannel, SurfacePlan, compile_surface_plan, compile_surface_plan_from_contracts,
+};
 use veyndo_host::templates::TemplateCatalog;
 use veyndo_inventory::store::allocations as cap_store;
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
@@ -1043,6 +1045,67 @@ fn exec_discover_tools(a: &App, h: &RequestContext, q: Option<&str>) -> Value {
     json!({"query": kw, "tools": matches})
 }
 
+fn merge_contract_and_profile_plans(
+    profile_plan: SurfacePlan,
+    contract_plan: SurfacePlan,
+) -> (SurfacePlan, &'static str, usize) {
+    let contract_count = contract_plan.tasks.len();
+    if contract_count == 0 {
+        return (profile_plan, "profile_heuristic", 0);
+    }
+    let mut merged = contract_plan.tasks;
+    let contract_ids: BTreeSet<String> = merged.iter().map(|t| t.id.clone()).collect();
+    for task in profile_plan.tasks {
+        if !contract_ids.contains(&task.id) {
+            merged.push(task);
+        }
+    }
+    (
+        SurfacePlan {
+            profile_id: profile_plan.profile_id,
+            profile_version: profile_plan.profile_version,
+            channel: profile_plan.channel,
+            tasks: merged,
+            missing_bindings: profile_plan.missing_bindings,
+        },
+        "contracts_plus_profile",
+        contract_count,
+    )
+}
+
+async fn resolve_surface_plan_with_apps(
+    a: &App,
+    t: &str,
+    profile: &BusinessModelProfile,
+    channel: SurfaceChannel,
+) -> Result<(SurfacePlan, &'static str, usize)> {
+    let profile_plan = compile_surface_plan(profile, channel, &[]).map_err(bad)?;
+    let manifests = crate::apps::capability_contract_bridge::load_tenant_manifests(a, t)
+        .await
+        .unwrap_or_default();
+    let inventory = crate::apps::capability_contract_bridge::build_inventory(&manifests);
+    let contracts: Vec<_> = inventory
+        .apps
+        .into_iter()
+        .flat_map(|report| report.contracts)
+        .collect();
+    if contracts.is_empty() {
+        return Ok((profile_plan, "profile_heuristic", 0));
+    }
+    let contract_plan = compile_surface_plan_from_contracts(
+        &profile.id,
+        &profile.version,
+        channel,
+        &contracts,
+        &[],
+    )
+    .map_err(bad)?;
+    Ok(merge_contract_and_profile_plans(
+        profile_plan,
+        contract_plan,
+    ))
+}
+
 async fn plan_tasks_http(
     State(a): State<App>,
     h: RequestContext,
@@ -1051,10 +1114,14 @@ async fn plan_tasks_http(
     let t = merchant(&a, &h)?;
     let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
     let ch = parse_channel(&channel)?;
-    let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
-    Ok(Json(
-        serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?,
-    ))
+    let (plan, resolution_mode, app_contract_count) =
+        resolve_surface_plan_with_apps(&a, &t, &profile, ch).await?;
+    let mut val = serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert("resolutionMode".into(), json!(resolution_mode));
+        obj.insert("appContractCount".into(), json!(app_contract_count));
+    }
+    Ok(Json(val))
 }
 
 async fn storefront_tasks_http(
@@ -1175,7 +1242,8 @@ async fn design_plan_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
-    let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let (surface, resolution_mode, app_contract_count) =
+        resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
     let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
     let directions = propose_three_directions(&req.brand_name).map_err(bad)?;
     let audits: Vec<_> = directions
@@ -1186,6 +1254,8 @@ async fn design_plan_http(
         "siteMap": site_map,
         "directions": directions,
         "audits": audits,
+        "resolutionMode": resolution_mode,
+        "appContractCount": app_contract_count,
     })))
 }
 
@@ -1215,7 +1285,8 @@ async fn design_publish_http(
     for (region, patch) in &req.region_patches {
         apply_scoped_region_patch(&mut selected, region, patch).map_err(bad)?;
     }
-    let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let (surface, resolution_mode, app_contract_count) =
+        resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
     let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
     let audit = audit_direction(&site_map, &selected);
     let perms = BTreeSet::from(["storefront.publish".to_string()]);
@@ -1224,6 +1295,8 @@ async fn design_publish_http(
         "published": published,
         "audit": audit,
         "direction": selected,
+        "resolutionMode": resolution_mode,
+        "appContractCount": app_contract_count,
     })))
 }
 
@@ -3670,7 +3743,8 @@ pub(crate) fn router() -> Router<App> {
 #[cfg(test)]
 mod strangler_tests {
     use super::{
-        DEFAULT_USERLAND_BLUEPRINT, compile_userland_blueprint_lock, load_builtin_profile,
+        DEFAULT_USERLAND_BLUEPRINT, SurfaceChannel, SurfacePlan, compile_surface_plan,
+        compile_userland_blueprint_lock, load_builtin_profile, merge_contract_and_profile_plans,
     };
 
     #[test]
@@ -3764,5 +3838,41 @@ mod strangler_tests {
                 "{id} must declare fulfilmentMode declaratively"
             );
         }
+    }
+
+    #[test]
+    fn inv3_contract_specs_override_heuristic_tasks_on_matching_id() {
+        let profile = load_builtin_profile("physical-goods").unwrap();
+        let base = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).unwrap();
+        let (unchanged, mode_none, count_none) = merge_contract_and_profile_plans(
+            base.clone(),
+            SurfacePlan {
+                profile_id: base.profile_id.clone(),
+                profile_version: base.profile_version.clone(),
+                channel: base.channel,
+                tasks: vec![],
+                missing_bindings: vec![],
+            },
+        );
+        assert_eq!(mode_none, "profile_heuristic");
+        assert_eq!(count_none, 0);
+        assert_eq!(unchanged.tasks.len(), base.tasks.len());
+
+        let mut override_task = base.tasks[0].clone();
+        override_task.pattern = "comparison_table".into();
+        let (merged, mode_contracts, count_contracts) = merge_contract_and_profile_plans(
+            base.clone(),
+            SurfacePlan {
+                profile_id: base.profile_id.clone(),
+                profile_version: base.profile_version.clone(),
+                channel: base.channel,
+                tasks: vec![override_task.clone()],
+                missing_bindings: vec![],
+            },
+        );
+        assert_eq!(mode_contracts, "contracts_plus_profile");
+        assert_eq!(count_contracts, 1);
+        assert_eq!(merged.tasks[0].pattern, "comparison_table");
+        assert_eq!(merged.tasks.len(), base.tasks.len());
     }
 }
