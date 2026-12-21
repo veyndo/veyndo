@@ -13,6 +13,17 @@ import { useAutomationText } from "../../../../../frontend/src/shared/i18n/autom
 import { useState } from "react";
 import { useConnectedText } from "../../../../../frontend/src/shared/i18n/connected-i18n";
 export type Rule = Record<string, any>;
+export type KernelLifecycleEvent = {
+  event: string;
+  verb: string;
+  group: string;
+  mutating: boolean;
+  riskLevel: string;
+  requiresConfirmation: boolean;
+  mandatoryAuthority: boolean;
+  flowsCanBypassObligations: boolean;
+  automationRole: string;
+};
 export type AutomationCatalog = {
   rules?: { id: string; name: Record<string, string>; revision: number }[];
   sourceConditions?: SourceDefinition[];
@@ -21,6 +32,11 @@ export type AutomationCatalog = {
   fields: string[];
   events: string[];
   apps: { id: string; manifest: any }[];
+  kernelLifecycleEvents?: KernelLifecycleEvent[];
+  kernelBridge?: {
+    mandatoryAuthority: string;
+    flowsCanBypassObligations: boolean;
+  };
 };
 export const newRule = (type: string): Rule =>
   type === "ruleReference"

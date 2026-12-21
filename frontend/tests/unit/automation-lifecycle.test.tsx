@@ -95,6 +95,74 @@ it("opens existing rules immediately and honors granular automation.manage for c
     screen.queryByRole("button", { name: /Eligible carts/ }),
   ).not.toBeInTheDocument();
 });
+it("displays canonical kernel lifecycle triggers and the non-bypass guarantee from the catalog", async () => {
+  const request = vi.fn(async (path: string) =>
+    path === "/api/automation"
+      ? {
+          rules: [rule],
+          flows: [],
+          channels: [channel],
+          promotions: [],
+          jobs: [],
+        }
+      : path === "/api/auth/access"
+        ? { permissions: ["automation.manage"] }
+        : path === "/store-api/context"
+          ? { mainLocale: "en-GB", availableLocales: ["en-GB"] }
+          : path === "/api/automation/catalog"
+            ? {
+                conditions: ["alwaysValid"],
+                events: ["order.placed"],
+                fields: [],
+                apps: [],
+                kernelBridge: {
+                  mandatoryAuthority: "veyndo_kernel",
+                  flowsCanBypassObligations: false,
+                },
+                kernelLifecycleEvents: [
+                  {
+                    event: "kernel.eis.bind_agreement",
+                    verb: "bind_agreement",
+                    group: "binding",
+                    mutating: true,
+                    riskLevel: "high",
+                    requiresConfirmation: true,
+                    mandatoryAuthority: true,
+                    flowsCanBypassObligations: false,
+                    automationRole: "post_commit_reaction_only",
+                  },
+                  {
+                    event: "kernel.eis.inspect_model",
+                    verb: "inspect_model",
+                    group: "read",
+                    mutating: false,
+                    riskLevel: "low",
+                    requiresConfirmation: false,
+                    mandatoryAuthority: true,
+                    flowsCanBypassObligations: false,
+                    automationRole: "read_condition_only",
+                  },
+                ],
+              }
+            : { elements: [] },
+  );
+  render(
+    <LocaleProvider>
+      <AutomationView request={request} role="custom" />
+    </LocaleProvider>,
+  );
+  await waitFor(() =>
+    expect(screen.getByText("Kernel lifecycle triggers")).toBeInTheDocument(),
+  );
+  expect(
+    screen.getByText(
+      "Flows and rules react only after committed kernel transitions and can never bypass mandatory obligations.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByText("kernel.eis.bind_agreement")).toBeInTheDocument();
+  expect(screen.getByText(/Post-commit reaction/)).toBeInTheDocument();
+  expect(screen.getByText(/Read condition/)).toBeInTheDocument();
+});
 it("checks the current Flow draft without saving or reloading and clears stale feedback", async () => {
   const user = userEvent.setup();
   const draft = {
