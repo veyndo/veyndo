@@ -1,104 +1,157 @@
-<section class="hero home-hero" id="prototype">
+<div class="vision">
+<section id="prototype" class="vx-builder">
+  <p class="vx-label">Veyndo / Programmable commerce</p>
+  <h1>Compose a business.<br><em>Run it across people and agents.</em></h1>
+  <p class="vx-copy">A shop is one possible outcome. Combine ownership, time, access, usage and partner payments. See what customers choose, what operators owe and what an agent needs to do.</p>
+  <div class="vx-presets" aria-label="Example combinations" role="group">
+    <strong>Try a combination</strong>
+    <button data-preset="6,7,9,11,12">Fleet marketplace</button>
+    <button data-preset="2,6,7,9">Connected equipment</button>
+    <button data-preset="4,5,8">Member workshop</button>
+    <button data-preset="6,10,11,12">B2B fleet + partners</button>
+    <button data-preset="3,7,9,12">Creator platform</button>
+    <button data-preset="13">Metering service</button>
+  </div>
+  <div class="vx-workbench">
+    <div>
+      <div class="vx-bar"><strong>Combine profiles</strong><button data-reset>Clear all</button></div>
+      <div class="vx-models" role="group" aria-label="Business models">
+        {{profile_buttons}}
+      </div>
+      <p class="vx-note">Each selection adds a separate line or policy. The metering service is itself a bundle. Selecting it alongside rental adds another rental.</p>
+    </div>
+    <div class="vx-preview">
+      <div class="vx-bar"><strong id="vx-name">Offer preview</strong><small>Simulation</small></div>
+      <div class="vx-views" role="group" aria-label="Explore the model">
+        <button data-lens="0" aria-pressed="true">Customer</button>
+        <button data-lens="1" aria-pressed="false">Operator</button>
+        <button data-lens="2" aria-pressed="false">AI agent</button>
+        <button data-lens="3" aria-pressed="false">Source</button>
+      </div>
+      <div id="vx-lines" aria-live="polite"></div>
+      <div id="vx-shared"></div><div id="vx-result" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="vx-browser"><button data-step="-1" aria-label="Previous selection">←</button><span id="vx-position"></span><button data-step="1" aria-label="Next selection">→</button><label><input type="checkbox" id="vx-filter"> Browse compatible only</label><a id="vx-link" href="#prototype">Link to this model ↗</a></div>
+  <p class="vx-note">12 profiles · 4,095 selections · 511 compile · 3,584 parameter conflicts. Each profile appears at most once. Browser previews illustrate tasks and compare profile parameters locally. <a href="#matrix">What the Rust tests cover ↓</a></p>
+  <div class="vx-links"><a href="#platform">See real screens ↓</a><a href="#model-path">Inside the kernel</a><a href="#latest">Agent experiment</a><a href="#foundation">UI generation &amp; autonomy</a></div>
+</section>
+<section id="matrix" class="vx-block">
+  <p class="vx-label">Composition / Measured on 3cac04cd</p>
+  <h2>Which combinations actually work?</h2>
+  <div class="vx-grid">
+    <article><small>511 / 4,095 compile</small><h3>One field blocks the rest</h3><p>The Rust matrix rejects different values for a shared parameter. Here every rejection comes from <code>derivedFrom</code>, which describes profile ancestry. A clash here says nothing about whether two businesses make sense together.</p><a href="?models=1280#prototype">Try B2B + marketplace →</a></article>
+    <article><small>168 / 286 pass lifecycle checks</small><h3>Protect open agreements</h3><p>Across all pairs and triples, 118 were incompatible. The other 168 passed binding, retirement protection, settlement and retirement with zero invariant violations. Larger bundles have compile checks only in this matrix.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/model_relations.rs">Inspect the tests ↗</a></article>
+    <article><small>3 generations / 1 business</small><h3>Change the offer mid-flight</h3><p>In a dry run, a sale evolved into sale plus rental, then added metering. Old agreements retained their provider until the last obligation settled. A new offer can coexist with earlier promises.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p2-model-composition.md">Lifecycle evidence ↗</a></article>
+  </div>
+  <details><summary>How eight relationships turn a bundle into a process</summary>
+    <p>In the heat pump test, hardware, installation, financing, maintenance, metering, warranty and installer payment belong to one lifecycle. Choose a dependency or run steps in parallel. Offer alternatives or apply a condition. Share a resource or a settlement. Set a time offset and decide what to reverse or keep after cancellation.</p>
+    <p>The scheduler checks for cycles and contradictions. The profile selector above explores membership only. Ordering, shared resources and reversals require explicit relations.</p>
+  </details>
+</section>
+<section class="vx-intro" id="first-round">
   <div>
-    <p class="eyebrow">Veyndo · V4 prototype</p>
-    <h1>One kit.<br><span>Sell it or rent it.</span></h1>
-    <p class="lead">Change the terms of a physical offer while keeping digital access and a service slot. Veyndo reads the model to decide whether the kit must come back.</p>
-    <div class="actions" data-comparison>
-      <button class="button" type="button" data-choice="sale" aria-pressed="false">Sell the kit</button>
-      <button class="button" type="button" data-choice="rental" aria-pressed="true">Rent the kit</button>
+    <p class="vx-label">Worked example / 01</p>
+    <h2>When can an agent say yes?</h2>
+    <p class="vx-copy">A buyer authorizes a single purchase up to $200. Renting speakers with setup fits. Switch on a $25 subscription and the first bill still fits, but future payments need new consent. Open the AI agent view to see the decision.</p>
+  </div>
+  <div class="vx-sim">
+    <div class="vx-bar"><strong>Build an offer</strong><small>Interactive simulation</small></div>
+    <div class="vx-options" aria-label="Offer terms" role="group">
+      <button data-term="rent" aria-pressed="true">Rental</button>
+      <button data-term="setup" aria-pressed="true">Setup visit</button>
+      <button data-term="cloud" aria-pressed="false">Subscription</button>
+      <button data-term="usage" aria-pressed="false">Pay per use</button>
     </div>
-    <p class="home-language"><a href="#model-path">How it works ↓</a> · <a href="docs/first-tour.html">Run locally</a> · <a href="docs/platform-overview.html" lang="de">Deutsch</a></p>
-  </div>
-  <div aria-live="polite">
-    <figure class="home-capture" data-screen="rental">
-      <a href="docs/assets/readme/v4-rental.png"><img src="docs/assets/readme/v4-rental.png" alt="Rental selected. The field sensor kit shows Rental and two time slots are available." fetchpriority="high"></a>
-      <figcaption><strong>Rental.</strong> The first line is a loan. Its terms include the selected start and end time.</figcaption>
-    </figure>
-    <figure class="home-capture" data-screen="sale" hidden>
-      <a href="docs/assets/readme/v4-sale.png"><img src="docs/assets/readme/v4-sale.png" alt="Physical goods selected. The first line is a one-time physical delivery."></a>
-      <figcaption><strong>Sale.</strong> The first line is delivered without a return window. The separate service slot stays in the bundle.</figcaption>
-    </figure>
-    <p class="fine">Interactive comparison of React captures · sample data · 21 Dec 2026. No orders are submitted. <a href="docs/assets/readme/v4-mobile.png">Mobile view</a> · <a href="docs/assets/readme/v4-studio.png">Studio</a></p>
-  </div>
-</section>
-<section class="section home-paths" id="model-path">
-  <h2>From offer to agreement</h2>
-  <div class="home-route-list">
-    <article><h3>01 · Compose</h3><p>Combine inventory, pricing, checkout and fulfilment. The compiler checks the inputs and pins a version of the model.</p><a href="docs/modular-business-models.html">Inspect the rental model</a></article>
-    <article><h3>02 · Choose an action</h3><p>A shopper selects a slot. An agent can discover permitted operations, request a quote and commit within its mandate.</p><a href="docs/assets/readme/v4-architecture.svg">Trace the execution path</a></article>
-    <article><h3>03 · Track the result</h3><p>The Rust kernel records obligations and balanced entries in PostgreSQL. External providers confirm their own work separately.</p><a href="docs/architecture.html">Explore the components</a></article>
+    <div class="vx-card">
+      <div class="vx-art">
+        <div><small>SONIC &nbsp; / &nbsp; 02</small><strong>Studio pair</strong><span id="vx-type">7-day rental + setup</span></div>
+        <div class="vx-pair" aria-hidden="true"><i></i><i></i></div>
+      </div>
+      <div class="vx-views" role="group" aria-label="View offer as">
+        <button data-view="buyer" aria-pressed="true">Storefront</button>
+        <button data-view="ops" aria-pressed="false">Operations</button>
+        <button data-view="agent" aria-pressed="false">AI agent</button>
+      </div>
+      <div class="vx-output" aria-live="polite" aria-atomic="true">
+        <div>Speaker pair · 7 days <b>$120</b></div><div>On-site setup <b>$60</b></div><div>Due today <b>$180</b></div>
+      </div>
+    </div>
+    <small>Toggle terms and switch views. Illustrative pricing, no orders placed.</small>
   </div>
 </section>
-<section class="section home-paths" id="foundation">
-  <h2>What changed in V4?</h2>
-  <p>Profiles now control the delivery or return decision. Agreement reads flag differences during migration. Generated Glass interfaces require a browser audit tied to the exact build.</p>
-  <p>Full verification remains open. Generating complete custom applications and developing new modules autonomously are planned work.</p>
-  <p><a href="docs/status.html">Release status</a> · <a href="https://github.com/veyndo/veyndo/blob/main/docs/plans/agent-commerce/CHECKLIST.md">V4 checklist</a> · <a href="https://github.com/veyndo/veyndo">Source on GitHub</a></p>
-</section>
-
-<section class="section home-paths" id="first-round">
-  <h2>Choose where to start</h2>
-  <div class="home-route-list">
-    <article><h3>Open a shop</h3><p>Start with a catalog, test checkout and use Studio to manage products, orders and releases.</p><a href="https://start.veyndo.ai/start">Create a shop</a></article>
-    <article><h3>Design a Storyfront</h3><p>Build an Experience with Storyfront and use Veyndo for stock, price, checkout and orders.</p><a href="https://experience.veyndo.ai/">Open Experience Studio</a></article>
-    <article><h3>Connect your own app</h3><p>Use the JavaScript SDK for buyer accounts, checkout and interactive A2UI working views in your own app.</p><a href="docs/checkout-component.html#combine-checkout-and-an-installed-mcp-app">Run Connected Shop</a> · <a href="docs/agentic-component-ui.html#compare-openui-and-a2ui">Compare OpenUI and A2UI</a> · <a href="docs/agentic-component-ui.html#open-an-a2ui-working-view-in-studio">Use A2UI in Studio</a> · <a href="docs/merchant-operations.html#use-the-signed-in-browser-with-the-sdk">Build a buyer account</a></article>
-  </div>
-</section>
-
-<section class="section home-components" id="commerce-architecture" aria-labelledby="commerce-architecture-title">
-  <div class="home-components-intro">
-    <h2 id="commerce-architecture-title">Many interfaces.<br>One shop.</h2>
-    <p>Your own storefront, Storyfront, Studio and agents all work with the same catalog, stock and orders. Use the JavaScript SDK to build your interface. Connect individual services where your project needs them.</p>
-    <div class="actions">
-      <a class="button primary" href="docs/one-shop-components.html">Explore the architecture</a>
-      <a class="button" href="docs/hosted-component-api.html">Try the SDK</a>
+<section class="vx-block" id="platform">
+  <p class="vx-label">Inside the product / 02</p>
+  <h2>See what changes on screen.</h2>
+  <p class="vx-copy">Follow the physical line in the same mixed offer. Switch from sale to rental, then open the profile editor to see where the decision comes from.</p>
+  <div class="vx-gallery" data-comparison>
+    <div class="vx-menu">
+      <button data-choice="sale" aria-pressed="false">01 &nbsp; Sell the kit</button>
+      <button data-choice="rental" aria-pressed="true">02 &nbsp; Rent the kit</button>
+      <button data-choice="studio" aria-pressed="false">03 &nbsp; Edit the profile</button>
+      <button data-choice="mobile" aria-pressed="false">04 &nbsp; Mobile checkout</button>
+      <p>V4 React components with sample responses. Select an image to open it at full resolution.</p>
+      <a href="#demo">Watch product tours ↓</a>
+    </div>
+    <div aria-live="polite">
+      <figure data-screen="sale" hidden><figcaption>A sale calls for delivery. The appointment belongs to a separate service line.</figcaption><a href="docs/assets/readme/v4-sale.png"><img src="docs/assets/readme/v4-sale.png" alt="A sale calls for delivery. The appointment belongs to a separate service line." loading="lazy"></a></figure>
+      <figure data-screen="rental"><figcaption>Rental adds a return obligation. The selected window now applies to the physical kit too.</figcaption><a href="docs/assets/readme/v4-rental.png"><img src="docs/assets/readme/v4-rental.png" alt="Rental adds a return obligation. The selected window now applies to the physical kit too." loading="lazy"></a></figure>
+      <figure data-screen="studio" hidden><figcaption>Studio exposes the parameters that define how the offer behaves.</figcaption><a href="docs/assets/readme/v4-studio.png"><img src="docs/assets/readme/v4-studio.png" alt="Studio exposes the parameters that define how the offer behaves." loading="lazy"></a></figure>
+      <figure data-screen="mobile" hidden><figcaption>The same offer on a narrow screen. Open the full capture to inspect every line.</figcaption><a href="docs/assets/readme/v4-mobile.png"><img src="docs/assets/readme/v4-mobile.png" alt="The same offer on a narrow screen. Open the full capture to inspect every line." loading="lazy"></a></figure>
     </div>
   </div>
-  <figure class="home-components-map">
-    <div class="home-components-interfaces">
-      <span>Storefront &amp; Storyfront</span>
-      <span>Studio &amp; POS</span>
-      <span>Apps &amp; agents</span>
-    </div>
-    <div class="home-components-connection">SDK over HTTP · MCP tools</div>
-    <div class="home-components-core">
-      <strong>Commerce Core</strong>
-      <span>Catalog · Pricing · Inventory · Orders</span>
-    </div>
-    <dl class="home-components-services">
-      <div><dt>Checkout &amp; Payments</dt><dd>Review, confirm and recover a purchase.</dd></div>
-      <div><dt>Apps &amp; Connectors</dt><dd>Run workflows and deliver to external systems.</dd></div>
-      <div><dt>Knowledge</dt><dd>Give interfaces and agents shop context.</dd></div>
-    </dl>
-    <figcaption>Core commits the order, stock movement and event together. That event can start a Flow for invoicing or delivery.</figcaption>
-  </figure>
 </section>
-
-<section class="section home-platform" id="platform">
-  <div class="section-heading"><h2>What you can build</h2><p>Start with the whole shop or use a component with the system you already run.</p></div>
-  <div class="home-feature-list">
-    <article><h3>A storefront and merchant workspace</h3><p>Manage a catalog, channel pricing, customers and orders in Studio. Build a storefront, run a register or import marketplace orders against shared inventory.</p><a href="docs/features.html">Explore the feature guide</a></article>
-    <article><h3>Apps inside the conversation</h3><p>Shoppers can filter an app result, choose a variant and review its price and delivery before adding it to the cart. Merchants can inspect private app data and approve a proposal in a sandbox.</p><a href="docs/product-guide-mcp-app.html">Build an interactive Product Guide</a></article>
-    <article><h3>Rules and background work</h3><p>Connect commerce events, rules and app actions in Flows. Core commits the order and stock together. Workers handle follow-up activity such as connector delivery.</p><a href="docs/automation-component.html">Explore rules and Flows</a></article>
-    <article><h3>A shop built from components</h3><p>Use the shared Rust contracts or connect independent services through HTTP and MCP. The commerce host keeps authoritative prices, inventory and orders.</p><a href="docs/one-shop-components.html">See the component map</a></article>
+<section class="vx-block" id="model-path">
+  <p class="vx-label">Architecture / 03</p>
+  <h2>Write the rules once.<br>Give each actor a different view.</h2>
+  <p class="vx-copy">The kernel can start with zero shop tables. It needs seven concepts. A <b>principal</b> acts, an <b>allocation</b> reserves something scarce and a <b>valuation</b> prices it. A <b>binding</b> fixes the deal. <b>Obligations</b> track what is owed, the <b>ledger</b> balances entries and <b>effects</b> track work outside the system.</p>
+  <a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g1-kernel.md">See the standalone kernel test ↗</a>
+  <div class="vx-grid" id="commerce-architecture">
+    <article><small>01 / Compose</small><h3>Describe the deal</h3><p>Bind an asset, a time window and a price. The compiler checks units and connections, then locks the version. An existing agreement can keep its terms when the next offer changes.</p></article>
+    <article><small>02 / Discover</small><h3>Find the next action</h3><p>The storefront reads the fulfilment mode. The agent asks which actions are available, what inputs they need and which require approval. Both start from the same model.</p></article>
+    <article><small>03 / Execute</small><h3>Keep the promises</h3><p>The Rust kernel checks authority and records obligations and balanced entries in PostgreSQL. Delivery, returns and provider confirmations can happen at different times.</p></article>
+  </div>
+  <div class="vx-links"><a href="docs/architecture.html">Explore the architecture</a><a href="docs/assets/readme/v4-architecture.svg">Open diagram ↗</a></div>
+</section>
+<section class="vx-block" id="contracts">
+  <p class="vx-label">V4 / Capability contracts</p>
+  <h2>Swap the engine. Keep the controls.</h2>
+  <p class="vx-copy">A capability describes its inputs, permissions, states, UI controls and recovery rules. That gives the system enough information to check a replacement before it takes over.</p>
+  <div class="vx-grid">
+    <article><small>Recursive composition</small><h3>Reuse a whole model</h3><p>Embed a rental twice for two devices. Each keeps its own identifiers. Explicit bindings can share a resource. The compiler rejects mismatched units and missing connections.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g2-model-algebra.md">Compiler tests ↗</a></article>
+    <article><small>Automatic resolution</small><h3>Find dependencies</h3><p>The resolver follows requirements across providers, orders dependencies and checks version ranges. A missing provider, a cycle or a layer violation produces a specific conflict.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p1-capability-contracts.md">Resolver tests ↗</a></article>
+    <article><small>Five tested pairs</small><h3>Replace a provider</h3><p>Rust and Wasm pricing returned the same amount and UI task specification. A provider demanding an extra permission and dropping recovery support failed the compatibility check.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/capability_contract.rs">Read the implementation ↗</a></article>
   </div>
 </section>
-
-<section class="section home-evidence" id="latest">
-  <div class="section-heading"><h2>Earlier hosted pilot · November 2026</h2><p>The Lumen pilot brings eight services together. The release record links the running versions, <a href="docs/status.html#hosted-pilot-earlier-release">instance checks</a> and tested shop journeys. Native and Storyfront purchases completed with PayPal Sandbox refunds.</p></div>
-  <div class="home-evidence-grid">
-    <figure class="home-capture">
-      <a href="docs/status.html#hosted-pilot-earlier-release"><img src="docs/assets/checkout/native-commerce-order-20261111.jpg" alt="Order confirmation for a simulated purchase in the native Veyndo storefront" loading="lazy"></a>
-      <figcaption><strong>One stock ledger.</strong> A native simulated purchase consumed the last unit. Storyfront showed the item as sold out after reload.</figcaption>
-    </figure>
-    <figure class="home-capture">
-      <a href="docs/status.html#hosted-pilot-earlier-release"><img src="docs/assets/apps/product-guide-sandbox-applied-20261111.jpg" alt="Studio showing a private Product Guide table and an approved change in a sandbox" loading="lazy"></a>
-      <figcaption><strong>One reviewed Studio change.</strong> A merchant applied a proposal based on a private app note in the sandbox.</figcaption>
-    </figure>
+<section class="vx-block vx-proof" id="latest">
+  <div>
+    <p class="vx-label">Recorded experiment / 04</p>
+    <h2>Could an agent buy a service it had never seen?</h2>
+    <p class="vx-copy">In a controlled test, an external agent discovered a new acoustic calibration module, made an agreement and closed the billing period. It used Veyndo’s common instruction set. The agent needed no custom integration for that service.</p>
+    <a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g3-eis.md">Inspect the test and transcript ↗</a>
   </div>
-  <p><a href="docs/status.html#hosted-pilot-earlier-release">See the variant review</a> · <a href="docs/status.html">Read the current acceptance record</a> · <a href="docs/cloud-releases.html#check-the-shared-core-and-app-worker-schema">Check shared migrations</a> · <a href="docs/components.json">View the release inventory</a></p>
+  <div class="vx-record">
+    <small>G3 / PostgreSQL test run</small>
+    <h3>Acoustic calibration</h3>
+    <div>Module discovered <b>Wasm · v1.0.0</b></div>
+    <div>Agreement <b>$53.80</b></div>
+    <div>Obligations satisfied <b>2 of 2</b></div>
+    <div>Ledger imbalance <b>$0.00</b></div>
+    <p>Internal accounting only. No live payment or physical calibration was verified.</p>
+  </div>
 </section>
-
+<section class="vx-block" id="foundation">
+  <p class="vx-label">The next step / 05</p>
+  <h2>From describing a business<br>to generating its software.</h2>
+  <p class="vx-copy">Imagine asking for a fleet rental business with a booking calendar, a dispatch desk and an agent that rebooks late returns. The goal is to generate all three from the same rules.</p>
+  <div class="vx-grid">
+    <article><small>Working prototype</small><h3>Model-driven decisions</h3><p>A registered contract can produce a UI task specification. Glass browser tests covered fleet and Wasm scenarios with zero catalog products. Existing React screens adapt to profile settings. Agents can discover new actions at runtime. Developers still design the surrounding experience.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g4-glass.md">See the browser tests ↗</a></article>
+    <article><small>In development</small><h3>Generated interfaces</h3><p>Glass aims to turn allowed actions into usable screens. A browser audit must match the generated version. A complete custom interface for every model is still a goal.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p0-foundation.md">Read the V4 evidence ↗</a></article>
+    <article><small>Research goal</small><h3>Autonomous development</h3><p>When a capability is missing, an agent could propose a module, test it in isolation and submit it for review. Today, executing a discovered module and writing a new one are separate tasks.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/plans/agent-commerce/CHECKLIST.md">Follow the roadmap ↗</a></article>
+  </div>
+  <div class="vx-links"><a href="docs/first-tour.html">Run Veyndo locally →</a><a href="docs/platform-overview.html" lang="de">Überblick auf Deutsch</a></div>
+</section>
+</div>
 <section class="section home-paths" id="merchant-flow">
   <h2>Try the workflows yourself</h2>
   <div class="home-route-list">
