@@ -3727,8 +3727,8 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "3a0a3ed6d9e6ec97825c23d5cdd119a9a14a60179948712bc04d9df75bd5fc73",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
+      "sha256": "cec255a74afb74a90f9ceea84b51288494be8aef0737ff1243f1d154bcc67734",
+      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -3747,8 +3747,8 @@
     },
     "components/intelligence/src/service/retrieval.rs": {
       "status": "unproved",
-      "sha256": "0fe5c3f463ac760d348278bb714d1f0930969047b1c9902b89f1af3f3d48a216",
-      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
+      "sha256": "4568c24485114c35f4bfd32d3e33594729895617d4c1f5aef2f47f77f9fcf946",
+      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "5327b871f89a30752655ae176af5447578f348b8bc39fab8fbdd92ded3367aa0",
-      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
+      "sha256": "57ce4aa958a6d3e94370f5c1f857095d487f241738a2e3f688916cc52a509964",
+      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -2551,7 +2551,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b880f8904dcae9503c5299aa8d85f37c6d0bb1a16cd809df62907c56e3ba2a54",
+    "sourceHash": "d6c4b8f3a923753f50f5119bbfc636222bd2c09eec4cf29ab51e9b10613ec924",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -4296,7 +4296,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6aa3f33ffb957bc361dd0e5a87fcb689c09952a62e7b5c23711b4008985e11b6",
+    "sourceHash": "3f3d81cc6b5bc57858de7b3db443028a794eb45a828772b4cec960c959489997",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

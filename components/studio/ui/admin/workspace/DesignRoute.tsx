@@ -19,6 +19,7 @@ export default function DesignRoute() {
     designReference,
     designProposal,
     setDesignProposal,
+    activeOfferPlanLines,
     selectTab,
     refreshEnvironments,
     setEnvironment,
@@ -31,6 +32,7 @@ export default function DesignRoute() {
       shopName={workspaceName}
       rights={access}
       sandbox={!!environment}
+      offerPlanLines={activeOfferPlanLines}
       initialReference={
         designReference?.workspace === workspace &&
         designReference.environment === (environment || undefined)

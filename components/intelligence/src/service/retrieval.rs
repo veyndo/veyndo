@@ -69,6 +69,16 @@ pub fn classify_source_domain(source_kind: &str) -> KnowledgeDomain {
     }
 }
 
+/// Wraps a `sources::search` result array inside a domain-tagged envelope without mutating authoritative ledgers.
+pub fn wrap_domain_result(domain: KnowledgeDomain, sources: Value) -> Value {
+    json!({
+        "domain": domain.as_str(),
+        "authoritativeLedger": domain.allows_authoritative_ledger_write(),
+        "storageOwner": "intelligence_pg_qdrant",
+        "sources": sources,
+    })
+}
+
 /// Domain-tagged persistent PG+Qdrant retrieval over the existing `sources` store.
 pub async fn retrieve_domain(
     m: Models<'_>,
@@ -77,7 +87,7 @@ pub async fn retrieve_domain(
     query: &str,
     locale: &str,
 ) -> Result<Value> {
-    let mut result = search_in(
+    let rows = search_in(
         m,
         t,
         SourceQuery {
@@ -89,15 +99,7 @@ pub async fn retrieve_domain(
         },
     )
     .await?;
-    merge(
-        &mut result,
-        json!({
-            "domain": domain.as_str(),
-            "authoritativeLedger": domain.allows_authoritative_ledger_write(),
-            "storageOwner": "intelligence_pg_qdrant",
-        }),
-    )?;
-    Ok(result)
+    Ok(wrap_domain_result(domain, rows))
 }
 
 /// Hybrid product search; the vector half needs indexed products and the reranker a free slot.
@@ -221,12 +223,22 @@ mod tests {
 
     #[test]
     fn four_knowledge_domains_stay_separated_from_authoritative_ledgers() {
+        use super::wrap_domain_result;
+        use serde_json::json;
         assert_eq!(KnowledgeDomain::ALL.len(), 4);
         for d in KnowledgeDomain::ALL {
             assert_eq!(KnowledgeDomain::parse(d.as_str()), Some(d));
             assert!(!d.allows_authoritative_ledger_write());
         }
         assert_eq!(KnowledgeDomain::parse("ledger"), None);
+        let wrapped = wrap_domain_result(
+            KnowledgeDomain::SoftwareArchitecture,
+            json!([{"sourceId": "s1:0"}]),
+        );
+        assert_eq!(wrapped["domain"], "software_architecture");
+        assert_eq!(wrapped["authoritativeLedger"], false);
+        assert_eq!(wrapped["storageOwner"], "intelligence_pg_qdrant");
+        assert_eq!(wrapped["sources"][0]["sourceId"], "s1:0");
         assert_eq!(
             classify_source_domain("manifest"),
             KnowledgeDomain::SoftwareArchitecture

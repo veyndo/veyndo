@@ -67,6 +67,7 @@ export default function DesignerView({
   onProposalConsumed,
   rights,
   sandbox,
+  offerPlanLines,
   onEnvironments,
   onTest,
   onSandbox,
@@ -481,6 +482,7 @@ export default function DesignerView({
     request,
     openPage: open,
     sandbox,
+    offerPlanLines,
     scrub,
     setScrub,
     shopper: {

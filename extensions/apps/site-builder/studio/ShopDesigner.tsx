@@ -1,6 +1,7 @@
 /** The native shop-design entry binds workspace data and content-language scope to the visual canvas. */
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { ContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
+import type { OfferCommitmentLineInput } from "./section-library";
 import useDesigner from "./useDesigner";
 import DesignerView from "./DesignerView";
 export type DesignProposalInput = {
@@ -17,6 +18,7 @@ export type Props = {
   onProposalConsumed?: () => void;
   rights: string[];
   sandbox: boolean;
+  offerPlanLines?: OfferCommitmentLineInput[];
   onEnvironments: () => void;
   onTest?: (channel: string) => void;
   onSandbox?: (id: string, current?: () => boolean) => Promise<void>;
