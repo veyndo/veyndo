@@ -1,8 +1,21 @@
 # Modular business models
 
-A model combines capabilities with parameters. For example, the same kit can leave the warehouse as a sale or a loan. The physical commitment changes, while portal access and billing can remain independent. [Compare the two screens](https://veyndo.github.io/veyndo/#prototype).
+A model combines capabilities with parameters. For example, the same kit can leave the warehouse as a sale or a loan. The physical commitment changes, while portal access and billing can remain independent. [Compare the two screens](https://veyndo.github.io/veyndo/#platform).
 
 ![How the two commitments differ](assets/readme/v4-agreement.svg)
+
+## Explore the composition matrix
+
+[Open the fleet marketplace](https://veyndo.github.io/veyndo/?models=1712#prototype). Rental, subscription, usage billing, a negotiated deal and marketplace settlement form five separate commitments. Switch between Customer, Operator and AI agent to see illustrative tasks. Source shows the real version ranges declared by each profile.
+
+Add a B2B contract. The [matrix implementation](../crates/host/src/model_relations.rs) compares parameters by name across the selected profiles. B2B declares `derivedFrom` as `[D02, D07]` while marketplace and negotiated deal declare `[D02, D13]`. This is a conflict in metadata. Whether the buyer should be allowed to make that purchase is a separate policy question.
+
+| Host matrix at 3cac04cd | Accepted | Rejected before execution |
+| --- | ---: | ---: |
+| 4,095 non-empty profile selections | 511 compiled | 3,584 parameter conflicts |
+| 66 pairs and 220 triples | 168 lifecycle checks passed | 118 incompatible |
+
+The browser compares parameters locally. The Rust [lifecycle suite](evidence/architecture-v4/p2-model-composition.md) also checks binding, retirement protection, settlement and retirement. It does not execute all larger combinations against live providers. The [capability resolver](evidence/architecture-v4/p1-capability-contracts.md) separately checks provider versions, dependencies and swap compatibility.
 
 ## Read the rental path in the code
 
