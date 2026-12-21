@@ -58,6 +58,10 @@ pub trait AgentHost: Send + Sync {
         h: &'a RequestContext,
         apps: &'a [String],
     ) -> PortFuture<'a, Value>;
+    /// Bounded summary of the tenant System Index (native operations, active apps, substrates) for architecture-aware planning.
+    fn system_index<'a>(&'a self, _t: &'a str, _h: &'a RequestContext) -> PortFuture<'a, Value> {
+        Box::pin(async { Ok(serde_json::json!({})) })
+    }
     /// Merchant-private external sources relevant to an instruction.
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value>;
     /// The shop's order facts.

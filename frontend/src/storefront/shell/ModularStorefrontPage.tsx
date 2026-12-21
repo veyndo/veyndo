@@ -135,6 +135,26 @@ export type OfferBuildResult = {
     "undeclaredOffer" | "slotRequiredForCart" | "catalogProductRequired";
 };
 
+export function parseCustomTimeWindow(
+  startValue: string,
+  endValue: string,
+): DeclaredSlot | null {
+  if (!startValue || !endValue) return null;
+  const startMs = Date.parse(startValue);
+  const endMs = Date.parse(endValue);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+    return null;
+  }
+  const startsAt = Math.floor(startMs / 1000);
+  const endsAt = Math.floor(endMs / 1000);
+  return {
+    id: `custom-${startsAt}-${endsAt}`,
+    label: `${startValue} – ${endValue}`,
+    startsAt,
+    endsAt,
+  };
+}
+
 function readSlots(model?: ModelSummary): DeclaredSlot[] {
   const raw = model?.parameters?.slots;
   if (!Array.isArray(raw)) return [];
@@ -353,6 +373,8 @@ export default function ModularStorefrontPage({
   const [models, setModels] = useState<ModelSummary[]>([]);
   const [profile, setProfile] = useState(initialProfile);
   const [selectedSlot, setSelectedSlot] = useState("");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
   const [reservedAllocationId, setReservedAllocationId] = useState("");
   const [poolTotal, setPoolTotal] = useState(0);
   const [allocations, setAllocations] = useState<CapacityAllocation[]>([]);
@@ -373,8 +395,11 @@ export default function ModularStorefrontPage({
     activeModel?.parameters?.allocationMode === "time_window" ||
     offerLines.some((l) => l.requiresSlot || l.commitment === "reserve_window");
   const declaredSlots = readSlots(activeModel);
+  const customSlot = parseCustomTimeWindow(customStart, customEnd);
   const activeSlot =
-    declaredSlots.find((s) => s.id === selectedSlot) ?? declaredSlots[0];
+    declaredSlots.length > 0
+      ? (declaredSlots.find((s) => s.id === selectedSlot) ?? declaredSlots[0])
+      : customSlot ?? undefined;
   const resourceKey =
     typeof activeModel?.parameters?.resourceKey === "string"
       ? activeModel.parameters.resourceKey
@@ -460,8 +485,14 @@ export default function ModularStorefrontPage({
   const currency = cart?.price.currency ?? "EUR";
 
   async function reserveWindow(slotId: string) {
-    const slot = declaredSlots.find((s) => s.id === slotId) ?? declaredSlots[0];
-    if (!slot || !resourceKey) return;
+    const slot =
+      slotId === "custom"
+        ? customSlot
+        : (declaredSlots.find((s) => s.id === slotId) ?? declaredSlots[0]);
+    if (!slot || !resourceKey) {
+      if (slotId === "custom") setStatusNote(t("customSlotInvalid"));
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/store-api/commerce/capacity/reserve", {
@@ -628,6 +659,42 @@ export default function ModularStorefrontPage({
             if (!busy) void reserveWindow(value);
           }}
         />
+      )}
+
+      {hasCapacity && declaredSlots.length === 0 && (
+        <section
+          aria-label={t("reserveSlot")}
+          className="modular-custom-slot"
+        >
+          <h3>{t("reserveSlot")}</h3>
+          <div className="modular-custom-slot-fields">
+            <label>
+              <span>{t("customSlotStart")}</span>
+              <input
+                type="datetime-local"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("customSlotEnd")}</span>
+              <input
+                type="datetime-local"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (!busy) void reserveWindow("custom");
+              }}
+            >
+              {t("customSlotReserve")}
+            </button>
+          </div>
+        </section>
       )}
 
       {entitlements.length > 0 && (

@@ -676,6 +676,33 @@ pub(crate) async fn load_all_tenant_manifests(a: &App, t: &str) -> Result<Vec<(M
     Ok(manifests)
 }
 
+/// Bounded summary of the tenant System Index exposed to `AgentHost::system_index` during planning (V5 INT1/INT2).
+pub async fn system_index_summary_for_planner(a: &App, t: &str) -> Result<Value> {
+    let manifests = load_all_tenant_manifests(a, t).await?;
+    let index = build_system_index(&manifests);
+    let apps: Vec<Value> = index
+        .inventory
+        .apps
+        .iter()
+        .map(|entry| {
+            json!({
+                "appId": entry.app_id,
+                "active": entry.active,
+                "substrate": entry.substrate,
+                "contractCount": entry.contracts.len(),
+                "gapCount": entry.unmapped_gaps.len(),
+            })
+        })
+        .collect();
+    Ok(json!({
+        "nativeOperationsCount": index.native_operations_count,
+        "totalContracts": index.inventory.total_contracts,
+        "totalGaps": index.inventory.total_gaps,
+        "substrateCounts": index.inventory.substrate_counts,
+        "apps": apps,
+    }))
+}
+
 pub(crate) async fn load_active_tenant_manifests(a: &App, t: &str) -> Result<Vec<Manifest>> {
     Ok(filter_active_manifests(
         load_all_tenant_manifests(a, t).await?,

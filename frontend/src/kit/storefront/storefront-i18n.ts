@@ -319,6 +319,30 @@ const words = {
     "Un produit du catalogue est requis pour cette offre.",
     "Se requiere un producto del catálogo para esta oferta.",
   ],
+  customSlotStart: [
+    "Start",
+    "Start",
+    "Début",
+    "Inicio",
+  ],
+  customSlotEnd: [
+    "End",
+    "Ende",
+    "Fin",
+    "Fin",
+  ],
+  customSlotReserve: [
+    "Reserve window",
+    "Zeitfenster reservieren",
+    "Réserver le créneau",
+    "Reservar franja",
+  ],
+  customSlotInvalid: [
+    "Choose a valid start and end time where end is after start.",
+    "Wähle einen gültigen Start- und Endzeitpunkt (Ende nach Start).",
+    "Choisis un début et une fin valides (la fin après le début).",
+    "Elige un inicio y fin válidos (fin después de inicio).",
+  ],
 } as const;
 export type StorefrontWord = keyof typeof words;
 const index = (locale: string) =>
