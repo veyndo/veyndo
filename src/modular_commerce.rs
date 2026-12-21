@@ -612,14 +612,37 @@ async fn bind_agreement(
     Ok(Json(exec_bind_agreement(&a, &t, req).await?))
 }
 
+fn strict_kernel_only_enabled_from(raw: Option<&str>) -> bool {
+    matches!(raw.map(str::trim), Some("1" | "true" | "TRUE" | "yes"))
+}
+
+fn strict_kernel_only_enabled() -> bool {
+    strict_kernel_only_enabled_from(std::env::var("VEYNDO_STRICT_KERNEL_ONLY").ok().as_deref())
+}
+
+/// Fail-closed gate for `VEYNDO_STRICT_KERNEL_ONLY=1` deployments requiring kernel authority (V5 A1).
+fn enforce_kernel_authority(has_kernel: bool, op: &str, strict: bool) -> Result<()> {
+    if strict && !has_kernel {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            format!(
+                "Strict kernel-only mode rejected '{op}': no backing kernel agreement/allocation"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
     let mut kernel_meta: Option<(String, String, String, usize)> = None;
+    let mut has_kernel_agr = false;
     if let Some(agr) =
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.agreement_id)
             .await
             .map_err(map_kernel_err)?
     {
+        has_kernel_agr = true;
         let obs = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
             .await
             .map_err(map_kernel_err)?;
@@ -660,6 +683,11 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
             kernel_meta = Some((agr.id, att.id, ob_id.clone(), remaining));
         }
     }
+    enforce_kernel_authority(
+        has_kernel_agr,
+        "settle_agreement",
+        strict_kernel_only_enabled(),
+    )?;
     let stored =
         order_store::settle_agreement_obligation(&mut tx, t, &req.agreement_id, req.revision)
             .await?;
@@ -953,6 +981,11 @@ async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<V
         .await
         .map_err(map_kernel_err)?
         .is_some();
+    enforce_kernel_authority(
+        kernel_released,
+        "release_capacity",
+        strict_kernel_only_enabled(),
+    )?;
     let released = cap_store::release_window(&mut tx, t, &req.id).await?;
     tx.commit().await?;
     Ok(json!({
@@ -992,6 +1025,11 @@ async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> R
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "grant_entitlement",
+        strict_kernel_only_enabled(),
+    )?;
     let stored = order_store::grant_entitlement(
         &mut tx,
         t,
@@ -1136,6 +1174,11 @@ async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Va
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "create_rental",
+        strict_kernel_only_enabled(),
+    )?;
     let rental = order_store::create_rental(
         &mut tx,
         t,
@@ -1193,6 +1236,11 @@ async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> R
             .await
             .map_err(map_kernel_err)?
             .is_some();
+        enforce_kernel_authority(
+            kernel_released,
+            "transition_rental",
+            strict_kernel_only_enabled(),
+        )?;
         capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
     }
     tx.commit().await?;
@@ -1240,6 +1288,11 @@ async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<V
     } else {
         false
     };
+    enforce_kernel_authority(
+        kernel_recorded,
+        "record_metering",
+        strict_kernel_only_enabled(),
+    )?;
     let res = meter_store::record_measurement(
         &mut tx,
         t,
@@ -1281,6 +1334,11 @@ async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.subscription_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "rate_metering",
+        strict_kernel_only_enabled(),
+    )?;
     let kernel_meta = if let Some(ref agr) = kernel_agr {
         let buyer_acct = format!("acct:buyer:{}:{}", agr.id, req.currency);
         let seller_acct = format!("acct:seller:{}:{}", agr.id, req.currency);
@@ -1557,6 +1615,11 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "record_split",
+        strict_kernel_only_enabled(),
+    )?;
     let kernel_tx_id = if let Some(ref agr) = kernel_agr {
         let bundle = build_split_ledger_tx(t, &agr.id, &req.order_id, &req.split)?;
         post_accounts_and_tx_in_conn(&mut tx, bundle).await?
@@ -1603,6 +1666,11 @@ async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "release_payout",
+        strict_kernel_only_enabled(),
+    )?;
     let kernel_tx_id = if let Some(ref agr) = kernel_agr {
         let bundle = build_payout_ledger_tx(
             t,
@@ -1653,6 +1721,11 @@ async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Valu
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
             .await
             .map_err(map_kernel_err)?;
+    enforce_kernel_authority(
+        kernel_agr.is_some(),
+        "refund_split",
+        strict_kernel_only_enabled(),
+    )?;
     let kernel_tx_id = if let Some(ref agr) = kernel_agr {
         let bundle = build_refund_split_ledger_tx(
             t,
@@ -1695,6 +1768,22 @@ async fn refund_split(
 
 async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let kernel_meta = if let Some(agr) =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
+            .await
+            .map_err(map_kernel_err)?
+    {
+        let obs = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
+            .await
+            .map_err(map_kernel_err)?;
+        let open = obs
+            .iter()
+            .filter(|(_, node)| node.state != KernelObligationState::Satisfied)
+            .count();
+        Some((agr.id, obs.len(), open))
+    } else {
+        None
+    };
     let rentals = order_store::list_rentals_for_order(&mut tx, t, &req.order_id).await?;
     let mut entitlements =
         order_store::list_entitlements_for_order(&mut tx, t, &req.order_id).await?;
@@ -1756,7 +1845,21 @@ async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Val
         });
     }
     let plan = ReconciliationPlan::evaluate(&obligations, req.open_balance_minor);
-    serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        if let Some((agr_id, total, open)) = kernel_meta {
+            obj.insert("authority".into(), json!("kernel"));
+            obj.insert("kernelAgreementId".into(), json!(agr_id));
+            obj.insert("kernelObligations".into(), json!(total));
+            obj.insert("kernelOpenObligations".into(), json!(open));
+        } else {
+            obj.insert(
+                "authority".into(),
+                json!("projection_only_no_kernel_agreement"),
+            );
+        }
+    }
+    Ok(val)
 }
 
 async fn reconcile_order(
@@ -5091,5 +5194,20 @@ mod strangler_tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn strict_kernel_only_gate_refuses_legacy_fallback_with_conflict() {
+        use super::{enforce_kernel_authority, strict_kernel_only_enabled_from};
+        assert!(strict_kernel_only_enabled_from(Some("1")));
+        assert!(strict_kernel_only_enabled_from(Some("true")));
+        assert!(strict_kernel_only_enabled_from(Some("TRUE")));
+        assert!(!strict_kernel_only_enabled_from(Some("0")));
+        assert!(!strict_kernel_only_enabled_from(None));
+        assert!(enforce_kernel_authority(false, "record_split", false).is_ok());
+        assert!(enforce_kernel_authority(true, "record_split", true).is_ok());
+        let err = enforce_kernel_authority(false, "record_split", true)
+            .expect_err("strict mode must reject missing kernel authority");
+        assert_eq!(err.0, axum::http::StatusCode::CONFLICT);
     }
 }
