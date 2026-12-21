@@ -1897,6 +1897,7 @@ export interface CommerceModelsCompileInputComposeProfilesItemResourcesItem {
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItem {
   "id": string;
+  "products"?: { [key: string]: string };
   "resources"?: Array<CommerceModelsCompileInputComposeProfilesItemResourcesItem>;
   "version": string;
   [key: string]: unknown;

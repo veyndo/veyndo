@@ -291,6 +291,13 @@ function buildSubjectRef(
   }
 }
 
+function priceProduct(model: ModelSummary | undefined, line: CommitmentSpec) {
+  const products = model?.parameters?.priceProducts as
+    Record<string, unknown> | undefined;
+  const id = products?.[line.lineId];
+  return typeof id === "string" ? id : undefined;
+}
+
 /** Translates a backend-compiled `offerPlan` verbatim into cart `OfferLineRef` payloads without guessing missing terms. */
 export function buildOfferCartItems(
   model: ModelSummary | undefined,
@@ -317,7 +324,9 @@ export function buildOfferCartItems(
   const items: OfferCartItemPayload[] = [];
   for (const line of plan.lines) {
     const needsCatalog = line.resourceType === "catalog_product";
-    if (needsCatalog && !primaryProductId) {
+    const bound = priceProduct(model, line);
+    const sku = bound ?? (needsCatalog ? primaryProductId : undefined);
+    if ((needsCatalog || model.parameters?.composedOf) && !sku) {
       return { items: [], blockedReason: "catalogProductRequired" };
     }
     const needsTerm =
@@ -372,18 +381,19 @@ export function buildOfferCartItems(
       line,
       model.id,
       tenant,
-      primaryProductId,
+      sku,
       reservation?.id ?? (reservations ? "" : reservedAllocationId),
       fallbackResourceKey,
       metering,
     );
     items.push({
-      referencedId: needsCatalog
-        ? (primaryProductId as string)
-        : (line.resourceKey ?? subject.id),
+      referencedId: sku ?? line.resourceKey ?? subject.id,
       quantity: 1,
       offer: {
-        lineId: activeSlot ? `${line.lineId}-${activeSlot.id}` : line.lineId,
+        lineId:
+          activeSlot && !model.parameters?.composedOf
+            ? `${line.lineId}-${activeSlot.id}`
+            : line.lineId,
         offerId: model.parameters?.composedOf
           ? "offer:" + model.id + "@" + plan.profileVersion
           : model.id,
@@ -625,6 +635,22 @@ export default function ModularStorefrontPage({
     }
   }
 
+  const pricedProduct = (line: CommitmentSpec) => {
+    const id = priceProduct(activeModel, line);
+    return id
+      ? products.find((p) => p.id === id)
+      : line.resourceType === "catalog_product"
+        ? primaryProduct
+        : undefined;
+  };
+  const needsProductChoice = offerLines.some(
+    (line) =>
+      line.resourceType === "catalog_product" &&
+      !priceProduct(activeModel, line),
+  );
+  const missingPrices =
+    !!activeModel?.parameters?.composedOf &&
+    offerLines.some((line) => !pricedProduct(line));
   async function addOfferToCart() {
     const built = buildOfferCartItems(
       activeModel,
@@ -699,7 +725,7 @@ export default function ModularStorefrontPage({
 
       {activeModel && offerLines.length > 0 && (
         <>
-          {activeOfferPlan?.requiresCatalogProduct && products.length > 1 && (
+          {needsProductChoice && products.length > 1 && (
             <label className="vy-sf-flow-picker">
               <span>{t("catalogProductSelect")}</span>
               <select
@@ -716,52 +742,52 @@ export default function ModularStorefrontPage({
               </select>
             </label>
           )}
-          <OfferPart
-            locale={locale}
-            bundleId={
-              activeOfferPlan?.requiresCatalogProduct && primaryProduct
-                ? primaryProduct.id
-                : activeModel.id
-            }
-            title={
-              activeOfferPlan?.requiresCatalogProduct && primaryProduct
-                ? primaryProduct.name
-                : activeModel.title
-            }
-            currency={currency}
-            totalPrice={
-              activeOfferPlan?.requiresCatalogProduct
-                ? (primaryProduct?.price ?? 0)
-                : 0
-            }
-            lines={offerLines.map((line) => ({
-              id: line.lineId,
-              label:
-                line.resourceType === "capacity_window" && activeSlot
-                  ? `${t("reserveSlot")} (${activeSlot.label})`
-                  : line.resourceType === "entitlement"
-                    ? t("digitalKind")
-                    : line.resourceType === "meter"
-                      ? t("usageMeter")
-                      : line.resourceType === "service_milestone"
-                        ? t("serviceKind")
-                        : line.resourceType === "agreement"
-                          ? t("quoteKind")
-                          : line.resourceType === "catalog_product"
-                            ? (primaryProduct?.name ?? t("physicalKind"))
-                            : (line.resourceKey ?? line.lineId),
-              commitment: line.commitment,
-              charge: line.charge,
-              price:
-                line.resourceType === "catalog_product"
-                  ? (primaryProduct?.price ?? 0)
-                  : 0,
-              currency,
-            }))}
-            onAddToCart={() => {
-              if (!busy) void addOfferToCart();
-            }}
-          />
+          {missingPrices ? (
+            <Notice tone="neutral">{t("catalogProductRequired")}</Notice>
+          ) : (
+            <OfferPart
+              locale={locale}
+              bundleId={
+                needsProductChoice && primaryProduct
+                  ? primaryProduct.id
+                  : activeModel.id
+              }
+              title={
+                needsProductChoice && primaryProduct
+                  ? primaryProduct.name
+                  : activeModel.title
+              }
+              currency={currency}
+              totalPrice={offerLines.reduce(
+                (sum, line) => sum + (pricedProduct(line)?.price ?? 0),
+                0,
+              )}
+              lines={offerLines.map((line) => ({
+                id: line.lineId,
+                label:
+                  line.resourceType === "capacity_window" && activeSlot
+                    ? `${t("reserveSlot")} (${activeSlot.label})`
+                    : line.resourceType === "entitlement"
+                      ? t("digitalKind")
+                      : line.resourceType === "meter"
+                        ? t("usageMeter")
+                        : line.resourceType === "service_milestone"
+                          ? t("serviceKind")
+                          : line.resourceType === "agreement"
+                            ? t("quoteKind")
+                            : line.resourceType === "catalog_product"
+                              ? (pricedProduct(line)?.name ?? t("physicalKind"))
+                              : (line.resourceKey ?? line.lineId),
+                commitment: line.commitment,
+                charge: line.charge,
+                price: pricedProduct(line)?.price ?? 0,
+                currency,
+              }))}
+              onAddToCart={() => {
+                if (!busy) void addOfferToCart();
+              }}
+            />
+          )}
         </>
       )}
 

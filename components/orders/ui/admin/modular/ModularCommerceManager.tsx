@@ -292,6 +292,11 @@ export default function ModularCommerceManager({
   };
 
   const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [priceProducts, setPriceProducts] = useState<Record<string, string>>(
+    {},
+  );
+  const modelLines = (id: string) =>
+    modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
     modelsList
       .find((model) => model.id === id)
@@ -304,6 +309,12 @@ export default function ModularCommerceManager({
     composeProfiles: selection.map((id) => ({
       id,
       version: modelsList.find((m) => m.id === id)?.version,
+      products: Object.fromEntries(
+        modelLines(id).flatMap((line) => {
+          const product = priceProducts[id + ":" + line.lineId]?.trim();
+          return product ? [[line.lineId, product]] : [];
+        }),
+      ),
       resources: capacityLines(id).flatMap((line) => {
         const resourceKey = bindings[id + ":" + line.lineId]?.trim();
         return resourceKey ? [{ lineId: line.lineId, resourceKey }] : [];
@@ -854,6 +865,25 @@ export default function ModularCommerceManager({
             ))}
         </div>
         {selection.map((id) =>
+          modelLines(id).map((line) => {
+            const key = id + ":" + line.lineId;
+            return (
+              <label key={key}>
+                {m("composeProduct")} · {key}
+                <TextInput
+                  value={priceProducts[key] ?? ""}
+                  onChange={(event) =>
+                    setPriceProducts({
+                      ...priceProducts,
+                      [key]: event.target.value,
+                    })
+                  }
+                />
+              </label>
+            );
+          }),
+        )}
+        {selection.map((id) =>
           capacityLines(id).map((line) => {
             const key = id + ":" + line.lineId;
             return (
@@ -949,6 +979,7 @@ export default function ModularCommerceManager({
                     );
                     setSelection([]);
                     setBindings({});
+                    setPriceProducts({});
                     setReview(undefined);
                   },
                 )

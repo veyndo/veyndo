@@ -14,6 +14,12 @@ const text = {
     fr: "Sélectionnez les prestations à publier ensemble dans cet espace de travail.",
     es: "Selecciona las prestaciones que se publicarán juntas en este espacio.",
   },
+  composeProduct: {
+    en: "Storefront price product ID",
+    de: "Produkt-ID für den Verkaufspreis",
+    fr: "Identifiant du produit tarifaire",
+    es: "ID del producto para el precio",
+  },
   composeResource: {
     en: "Capacity pool",
     de: "Kapazitätspool",

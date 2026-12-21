@@ -866,7 +866,10 @@ it("pins the reviewed offer and never shares an allocation between different poo
     id: "fleet",
     title: "Fleet",
     source: "custom",
-    parameters: { composedOf: {} },
+    parameters: {
+      composedOf: {},
+      priceProducts: { truck: "sku-a", trailer: "sku-b" },
+    },
     offerPlan: {
       profileId: "fleet",
       profileVersion: "2.0.0",
@@ -899,6 +902,8 @@ it("pins the reviewed offer and never shares an allocation between different poo
   expect(items.map((i) => i.offer.subject.id)).toEqual(["alloc:a", "alloc:b"]);
   expect(items.map((i) => i.offer.term?.startEpochSecs)).toEqual([100, 120]);
   expect(items[1].offer.offerId).toBe("offer:fleet@2.0.0");
+  expect(items.map((i) => i.referencedId)).toEqual(["sku-a", "sku-b"]);
+  expect(items.map((i) => i.offer.lineId)).toEqual(["truck", "trailer"]);
 });
 
 it("reviews generated surfaces before publishing a version and switching Studio focus", async () => {
@@ -955,9 +960,12 @@ it("reviews generated surfaces before publishing a version and switching Studio 
   const box = await screen.findByRole("checkbox", { name: /fleet-a/ });
   fireEvent.click(box);
   fireEvent.click(screen.getByRole("checkbox", { name: /fleet-b/ }));
-  fireEvent.change(screen.getByLabelText(/fleet-a:fleet-a/), {
-    target: { value: "pool-a" },
-  });
+  fireEvent.change(
+    screen.getByLabelText(/(?:Capacity pool|Kapazitätspool).*fleet-a:fleet-a/),
+    {
+      target: { value: "pool-a" },
+    },
+  );
   fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
     target: { value: "fleet" },
   });

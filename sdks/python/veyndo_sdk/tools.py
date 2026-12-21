@@ -2187,6 +2187,7 @@ class CommerceModelsCompileInputComposeProfilesItem:
     """Part of the `CommerceModelsCompileInputComposeProfilesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     version: str = field(metadata={"json": "version"})
+    products: Optional[dict[str, str]] = field(default=None, metadata={"json": "products"})
     resources: Optional[list[CommerceModelsCompileInputComposeProfilesItemResourcesItem]] = field(default=None, metadata={"json": "resources"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 

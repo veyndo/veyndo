@@ -2532,6 +2532,19 @@ impl PgKernelStore {
         model_lock_id: &str,
     ) -> Result<ModelLock, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        let lock = Self::get_model_lock_in_conn(&mut tx, tenant, model_lock_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit get model lock tx failed: {e}")))?;
+        Ok(lock)
+    }
+
+    /// Resolve an exact version inside the caller's checkout transaction.
+    pub async fn get_model_lock_in_conn(
+        tx: &mut PgConnection,
+        tenant: &str,
+        model_lock_id: &str,
+    ) -> Result<ModelLock, KernelError> {
         let raw = sqlx::query_scalar!(
             r#"
             SELECT canonical_json AS "canonical_json!"
@@ -2541,15 +2554,12 @@ impl PgKernelStore {
             tenant,
             model_lock_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(tx)
         .await
         .map_err(|e| KernelError::internal(format!("get model lock failed: {e}")))?
         .ok_or_else(|| {
             KernelError::validation(format!("model lock '{model_lock_id}' not found"))
         })?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit get model lock tx failed: {e}")))?;
         serde_json::from_value(raw)
             .map_err(|e| KernelError::internal(format!("decode model lock failed: {e}")))
     }

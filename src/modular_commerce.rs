@@ -81,6 +81,8 @@ struct ProfileReference {
     version: String,
     #[serde(default)]
     resources: Vec<ResourceBinding>,
+    #[serde(default)]
+    products: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -401,6 +403,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
     let defs = order_store::list_model_definitions(&mut tx, t).await?;
     tx.commit().await?;
     let mut profiles = Vec::new();
+    let mut products = BTreeMap::new();
     for reference in &req.compose_profiles {
         let mut profile = match build_custom_profile_from_stored(&defs, &reference.id)? {
             Some(p) => p,
@@ -424,10 +427,31 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
                 .ok_or_else(|| bad("unknown capacity commitment"))?;
             line.resource_key = Some(key.to_owned());
         }
+        for (line, product) in &reference.products {
+            if product.trim().is_empty()
+                || product.len() > 160
+                || !profile.commitments.iter().any(|c| &c.line_id == line)
+            {
+                return Err(bad("invalid price product binding"));
+            }
+            products.insert(format!("{}:{line}", profile.id), product.trim().to_owned());
+        }
         profiles.push(profile);
     }
-    req.definitions
-        .push(compose_definition(&req.root_id, version, profiles)?);
+    let mut def = compose_definition(&req.root_id, version, profiles)?;
+    if !products.is_empty() {
+        def.parameters.insert(
+            "priceProducts".into(),
+            veyndo_host::composition::ParameterSpec {
+                value_type: "object".into(),
+                required: true,
+                unit: None,
+                default: None,
+            },
+        );
+        def.values.insert("priceProducts".into(), json!(products));
+    }
+    req.definitions.push(def);
     Ok(())
 }
 
@@ -451,20 +475,12 @@ fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {
         .collect())
 }
 
-async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
-    if req
-        .definitions
-        .iter()
-        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
-    {
-        return Err(bad("composedOf is reserved; use composeProfiles"));
-    }
-    expand_composition(a, t, &mut req).await?;
-    let mut reg = ModelRegistry::default();
-    for def in &req.definitions {
-        reg.register(def.clone()).map_err(bad)?;
-    }
-    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+async fn review_composition(
+    a: &App,
+    t: &str,
+    req: &CompileModelReq,
+    compiled: &veyndo_host::composition::CompiledModel,
+) -> Result<Option<Value>> {
     if !req.compose_profiles.is_empty() || req.preview_only || req.reviewed_digest.is_some() {
         if req.compose_profiles.is_empty() {
             return Err(bad("preview requires composeProfiles"));
@@ -509,13 +525,33 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
         }
         let review = canonical_sha256(&(&compiled.digest, &surfaces)).map_err(bad)?;
         if req.preview_only {
-            return Ok(
+            return Ok(Some(
                 json!({"rootId":req.root_id,"digest":compiled.digest,"reviewedDigest":review,"surfaces":surfaces,"offerPlan":profile.compile_offer_plan().map_err(bad)?}),
-            );
+            ));
         }
         if req.reviewed_digest.as_deref() != Some(&review) {
             return Err(conflict("offer or surface changed; preview again"));
         }
+    }
+    Ok(None)
+}
+
+async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
+    if req
+        .definitions
+        .iter()
+        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
+    {
+        return Err(bad("composedOf is reserved; use composeProfiles"));
+    }
+    expand_composition(a, t, &mut req).await?;
+    let mut reg = ModelRegistry::default();
+    for def in &req.definitions {
+        reg.register(def.clone()).map_err(bad)?;
+    }
+    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
+        return Ok(preview);
     }
     let mut kernel_nodes: Vec<KernelObligationNode> = compiled
         .entries
@@ -4241,7 +4277,13 @@ async fn attach_fulfilment_records(
                 });
             }
             FulfilmentKind::RentalHandover => {
-                let alloc_id = if let Some(term) = ob.term
+                let alloc_id = if let Some(id) = ob.subject.id.strip_prefix("alloc:") {
+                    Some(
+                        cap_store::attach_order(&mut *tx, tenant, id, order_id)
+                            .await?
+                            .id,
+                    )
+                } else if let Some(term) = ob.term
                     && cap_store::pool_exists(&mut *tx, tenant, &ob.subject.id).await?
                 {
                     let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
@@ -4286,10 +4328,123 @@ async fn attach_fulfilment_records(
 }
 
 /// Bind every checkout DraftSelection into Ring-0 kernel atoms (`ModelLock -> OfferVersion -> Quote -> Agreement + DAG + Ledger`) plus userland fulfilment records.
+/// A composed order has one immutable lock. Never let a partial selection,
+/// different version or changed commercial term fall through to the DTC path.
+async fn checkout_composition(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    items: &[veyndo_pricing::cart::Item],
+    order_id: &str,
+) -> Result<Option<KernelModelLock>> {
+    use veyndo_pricing::offer::{ChargeKind, CommitmentKind};
+    let Some(id) = items
+        .iter()
+        .filter_map(|i| i.offer.as_ref()?.offer_id.strip_prefix("offer:"))
+        .find(|id| id.contains('@'))
+    else {
+        return Ok(None);
+    };
+    let lock = PgKernelStore::get_model_lock_in_conn(&mut *tx, tenant, id)
+        .await
+        .map_err(map_kernel_err)?;
+    let params = &lock.definition.parameters;
+    if !params.contains_key("composedOf") || items.len() != lock.definition.obligations.len() {
+        return Err(conflict(
+            "checkout requires one complete published composition",
+        ));
+    }
+    let prices: BTreeMap<String, String> = serde_json::from_value(
+        params
+            .get("priceProducts")
+            .cloned()
+            .unwrap_or_else(|| json!({})),
+    )
+    .map_err(|e| bad(e.to_string()))?;
+    let mut seen = BTreeSet::new();
+    for item in items {
+        let offer = item
+            .offer
+            .as_ref()
+            .ok_or_else(|| conflict("unbound item in composed order"))?;
+        if offer.offer_id.strip_prefix("offer:") != Some(id)
+            || offer.offer_version != 1
+            || offer.subject.tenant != tenant
+            || !seen.insert(&offer.line_id)
+        {
+            return Err(conflict("inconsistent offer identity"));
+        }
+        let node = lock
+            .definition
+            .obligations
+            .iter()
+            .find(|node| node.node_key == offer.line_id)
+            .ok_or_else(|| conflict("unknown offer line"))?;
+        let line: veyndo_host::profile::CommitmentSpec =
+            serde_json::from_value(node.payload.clone()).map_err(|e| bad(e.to_string()))?;
+        let expected = match line.commitment.as_str() {
+            "deliver" => CommitmentKind::Deliver,
+            "grant_access" => CommitmentKind::GrantAccess,
+            "reserve_window" => CommitmentKind::ReserveWindow,
+            "loan_and_return" => CommitmentKind::LoanAndReturn,
+            "meter_usage" => CommitmentKind::ProcessUsage,
+            code => CommitmentKind::Custom { code: code.into() },
+        };
+        let timing_matches =
+            |t: &veyndo_pricing::offer::ChargeTiming| json!(t) == json!(line.timing);
+        let matches_charge = match &offer.charge {
+            ChargeKind::Once => line.charge == "once",
+            ChargeKind::Recurring { period, timing } => {
+                line.charge == "recurring"
+                    && line.period.as_ref() == Some(period)
+                    && timing_matches(timing)
+            }
+            ChargeKind::Metered { timing, .. } => line.charge == "usage" && timing_matches(timing),
+            ChargeKind::Milestone { schedule } => {
+                line.charge == "milestone" && schedule == "acceptance"
+            }
+        };
+        if let Some(product) = prices.get(&line.line_id) {
+            if product != &item.id {
+                return Err(conflict("price product changed"));
+            }
+        } else if line.resource_type != "catalog_product" {
+            return Err(conflict("bind a price product before storefront checkout"));
+        }
+        if expected != offer.commitment
+            || !matches_charge
+            || (line.requires_slot && offer.term.is_none())
+            || (line.resource_type == "catalog_product"
+                && (offer.subject.source != "catalog" || offer.subject.id != item.id))
+        {
+            return Err(conflict("order differs from reviewed offer"));
+        }
+        if line.resource_type == "capacity_window" {
+            let alloc_id = offer
+                .subject
+                .id
+                .strip_prefix("alloc:")
+                .ok_or_else(|| conflict("reservation required"))?;
+            let alloc = cap_store::attach_order(&mut *tx, tenant, alloc_id, order_id).await?;
+            let term = offer.term.ok_or_else(|| conflict("time window required"))?;
+            if line.resource_key.as_ref() != Some(&alloc.resource_key)
+                || alloc.starts_at != term.start_epoch_secs
+                || alloc.ends_at != term.end_epoch_secs
+                || i64::from(alloc.quantity) != i64::from(item.quantity)
+            {
+                return Err(conflict(
+                    "reservation differs from reviewed resource or term",
+                ));
+            }
+        }
+    }
+    Ok(Some(lock))
+}
+
 pub(crate) async fn bind_checkout_obligations(
     tx: &mut sqlx::PgConnection,
     tenant: &str,
     draft: &DraftSelection,
+    items: &[veyndo_pricing::cart::Item],
     order: &mut Value,
 ) -> Result<()> {
     let parsed: CheckoutOrderView = veyndo_core::document::view(order);
@@ -4301,7 +4456,10 @@ pub(crate) async fn bind_checkout_obligations(
     if order_id.is_empty() {
         return Ok(());
     }
-    let model_lock = resolve_checkout_model_lock(&mut *tx, tenant, &draft.model_id).await?;
+    let model_lock = match checkout_composition(tx, tenant, items, &order_id).await? {
+        Some(lock) => lock,
+        None => resolve_checkout_model_lock(&mut *tx, tenant, &draft.model_id).await?,
+    };
     let kernel_agreement =
         commit_checkout_kernel_agreement(&mut *tx, tenant, draft, &order_id, &model_lock).await?;
     if parsed.obligations.is_empty() {
@@ -4325,7 +4483,7 @@ pub(crate) async fn bind_checkout_obligations(
         &agreement_id,
         &model_lock.model_id,
         &model_lock.version,
-        &kernel_agreement.agreement_digest,
+        &model_lock.digest,
         &json!({"catalog": "1"}),
         &obligations_val,
         parsed.obligations.len() as i64,
@@ -4513,7 +4671,7 @@ fn schema_core(name: &str) -> Option<Value> {
             "properties": {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
-                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
                 "definitions": {"type": "array", "items": {"type": "object"}}

@@ -119,6 +119,7 @@ export interface Inputs18 {
     composeProfiles?: Array<
       {
         id: string;
+        products?: Record<string, string>;
         resources?: Array<
           { lineId: string; resourceKey: string } & Record<string, JsonValue>
         >;

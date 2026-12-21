@@ -6597,8 +6597,8 @@
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
-      "sha256": "a30d5afcce97c03c21415484af38492ebb4a3800474a9c1e1bd072d9860b7e12",
-      "review": "Reviewed Wasmtime pricing sandbox execution using kernel fuel and memory budgets. Verified correct and deliberately wrong tax examples, stale and reloaded drafts, duplicate reviewers, no synthetic QA publication in host tests. No extracted policy changed."
+      "sha256": "5b0140f8aa7cb8b93207b116866bb2ad869fbd726006614629f0ece28f9351e0",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
@@ -6782,8 +6782,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "37388f1040b17065cbe8cc56256f1a328a0dfce89a3f61d948926fd71e6a8c00",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "7a8af993ac8cb749b0393e6bda2b6e7cbed0b70b9002a497a08dd3a288879c7e",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -9612,8 +9612,8 @@
     },
     "src/checkout/purchase.rs": {
       "status": "unproved",
-      "sha256": "2b5ae260da06a6b4481f8c74a09a0d0f7bf2234b25bac962a7895082a71df17d",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "125adad385c834f21d20bd9bfe8cd34fd9a39e66b1c8f287abd7e8b2d45485e6",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "42d8058b5cdd179cca4104acc24f12ebdf260f912af71380e0408be7a8510297",
-      "review": "Reviewed capacity resource mapping and defaults per source in the composition request and generated model schemas. Unknown and duplicate line references rejected. Verified separate allocation cart controls and API review cycle."
+      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11504,8 +11504,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "b5f88b1e298810f5c32b0738ac77803baecafdf3900248301f121d223f8009db",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "5467deb047b180caf7bb80960dd66674918dab6ed42b13a5bd2da3b4be0519de",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dd2b4078815c9e19437f3f5bbca3a87a705121ac2724b02dfb78bd827f5d4386",
-      "review": "Reviewed capacity resource mapping and defaults per source in the composition request and generated model schemas. Unknown and duplicate line references rejected. Verified separate allocation cart controls and API review cycle."
+      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
+      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

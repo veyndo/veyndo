@@ -8,6 +8,8 @@ A model combines capabilities with parameters. For example, the same kit can lea
 
 Open **Business Models → Combine business models**. Select rental, usage billing, capacity booking and digital access. Give the offer an ID such as `fleet-contract` and a new version such as `1.0.0`. Choose **Generate and review**. Expand the four channel summaries to inspect the tasks and operations. **Publish combined offer** makes the version available in this workspace and selects it for Studio. The Experience Designer uses the selected offer to suggest editable parts. Set the capacity pool on each time-bound line. Use the same pool key to share a reservation or separate keys to book a vehicle and a technician independently.
 
+For storefront checkout, enter the catalog product ID that supplies the price for each service, access or rental line. A physical line can instead use the shopper’s product selection. The example uses placeholder product IDs. Replace them with active products in the same workspace and configure the capacity pool before placing an order.
+
 For API and MCP clients, read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
 
 ```json
@@ -16,14 +18,16 @@ For API and MCP clients, read `GET /store-api/commerce/models` first. Use the re
   "versionReq": "=1.0.0",
   "definitions": [],
   "composeProfiles": [
-    { "id": "rental", "version": "1.0.0", "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
-    { "id": "usage-billing", "version": "1.0.0" }
+    { "id": "rental", "version": "1.0.0", "products": {"asset-loan": "rental-sku"}, "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
+    { "id": "usage-billing", "version": "1.0.0", "products": {"usage-meter": "meter-sku"} }
   ],
   "previewOnly": true
 }
 ```
 
 Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` set to false and `reviewedDigest` copied from the preview. The server recomputes the digest. A changed plan requires another review. The digest binds content and does not authenticate a human reviewer. Store the returned model `digest` alongside the exact model version when binding an agreement. Each line is a separate promise, even where providers are shared. The highest matching stable version is selected for new model discovery. Older agreements retain their original terms.
+
+The checkout transaction loads the pinned model lock from the order’s tenant. A composed cart must contain exactly the lines of one published offer. A partial bundle, a different price product or an unrelated item requires a separate cart. The checkout regression buys a device and portal access under version 1 after version 2 is live, then checks the order projection and the agreement. Prices come from the normal catalog checkout. Future usage and recurring invoices need their own billing operations.
 
 The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all 13 catalog profiles individually and as one offer, plus a four-line contract that settles after a new version is published. Settlement in this test records manual attestations. It does not execute external payments, shipments or meter readings. The separate compiler test covers all 8,191 non-empty subsets of the twelve base profiles and the additional DTC profile. The public matrix below uses the twelve base profiles.
 

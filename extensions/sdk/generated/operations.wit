@@ -1743,6 +1743,7 @@ interface inputs {
   }
   record commerce-models-compile-input-compose-profiles-item {
     %id: string,
+    %products: option<string>,
     %resources: option<list<commerce-models-compile-input-compose-profiles-item-resources-item>>,
     %version: string,
   }

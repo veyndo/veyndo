@@ -930,6 +930,51 @@ mod tests {
         .collect()
     }
 
+    fn exercise_sandbox(
+        authored: &mut AuthoredModuleSpec,
+        project: &EphemeralProject,
+        policy: &DeveloperRolePolicy,
+    ) {
+        struct Fixture(bool);
+        impl ExtensionSandbox for Fixture {
+            fn install(
+                &mut self,
+                _: &EphemeralProject,
+                module: &AuthoredModuleSpec,
+            ) -> Check<String> {
+                Ok(module.artifact_digest.clone())
+            }
+            fn execute(
+                &mut self,
+                _: &str,
+                _: &str,
+                input: &serde_json::Value,
+            ) -> Check<serde_json::Value> {
+                assert_eq!(input, &json!({"assetId":"m-1"}));
+                Ok(json!({"grade":if self.0 {"B"} else {"C"}}))
+            }
+        }
+        assert!(!authored.installed_in_sandbox && !authored.sandbox_tests_passed);
+        let approvals = passing_signoffs(&authored.artifact_digest);
+        assert!(verify_multi_role(authored, approvals.clone()).is_err());
+        assert!(
+            authored
+                .run_in_sandbox(project, policy, 1001, &mut Fixture(false))
+                .is_err()
+        );
+        assert!(verify_multi_role(authored, approvals.clone()).is_err());
+        authored
+            .run_in_sandbox(project, policy, 1002, &mut Fixture(true))
+            .unwrap();
+        let mut stale = authored.clone();
+        stale.business_logic_source.push(' ');
+        assert!(verify_multi_role(&stale, approvals.clone()).is_err());
+        let replay: AuthoredModuleSpec = serde_json::from_value(json!(authored)).unwrap();
+        assert!(verify_multi_role(&replay, approvals.clone()).is_err());
+        let mut repeated = approvals.clone();
+        repeated[2].reviewer_id = repeated[0].reviewer_id.clone();
+        assert!(verify_multi_role(authored, repeated).is_err());
+    }
     #[test]
     fn au1_to_au5_tradein_authors_verifies_and_reuses_across_tenants() {
         let mut reg = CapabilityRegistry::new();
@@ -993,45 +1038,7 @@ mod tests {
             },
         )
         .unwrap();
-        struct Fixture(bool);
-        impl ExtensionSandbox for Fixture {
-            fn install(
-                &mut self,
-                _: &EphemeralProject,
-                module: &AuthoredModuleSpec,
-            ) -> Check<String> {
-                Ok(module.artifact_digest.clone())
-            }
-            fn execute(
-                &mut self,
-                _: &str,
-                _: &str,
-                input: &serde_json::Value,
-            ) -> Check<serde_json::Value> {
-                assert_eq!(input, &json!({"assetId":"m-1"}));
-                Ok(json!({"grade":if self.0 {"B"} else {"C"}}))
-            }
-        }
-        assert!(!authored.installed_in_sandbox && !authored.sandbox_tests_passed);
-        let approvals = passing_signoffs(&authored.artifact_digest);
-        assert!(verify_multi_role(&authored, approvals.clone()).is_err());
-        assert!(
-            authored
-                .run_in_sandbox(&project, &policy, 1001, &mut Fixture(false))
-                .is_err()
-        );
-        assert!(verify_multi_role(&authored, approvals.clone()).is_err());
-        authored
-            .run_in_sandbox(&project, &policy, 1002, &mut Fixture(true))
-            .unwrap();
-        let mut stale = authored.clone();
-        stale.business_logic_source.push(' ');
-        assert!(verify_multi_role(&stale, approvals.clone()).is_err());
-        let replay: AuthoredModuleSpec = serde_json::from_value(json!(authored)).unwrap();
-        assert!(verify_multi_role(&replay, approvals.clone()).is_err());
-        let mut repeated = approvals.clone();
-        repeated[2].reviewer_id = repeated[0].reviewer_id.clone();
-        assert!(verify_multi_role(&authored, repeated).is_err());
+        exercise_sandbox(&mut authored, &project, &policy);
 
         // AU4: self-approval rejected, independent 5-role sign-off accepted.
         let mut self_approved = passing_signoffs(&authored.artifact_digest);

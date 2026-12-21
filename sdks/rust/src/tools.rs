@@ -4200,6 +4200,8 @@ pub struct CommerceModelsCompileInputComposeProfilesItemResourcesItem {
 pub struct CommerceModelsCompileInputComposeProfilesItem {
     #[serde(rename = "id")]
     pub id: String,
+    #[serde(rename = "products", default, skip_serializing_if = "Option::is_none")]
+    pub products: Option<BTreeMap<String, String>>,
     #[serde(rename = "resources", default, skip_serializing_if = "Option::is_none")]
     pub resources: Option<Vec<CommerceModelsCompileInputComposeProfilesItemResourcesItem>>,
     #[serde(rename = "version")]

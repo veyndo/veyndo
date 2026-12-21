@@ -783,6 +783,139 @@ console.log(JSON.stringify(rec));
     return {"passed": True, "discoveredToolName": tool_name, "computedTotalMinor": 7050}
 
 
+def check_composed_checkout(base):
+    from decimal import Decimal
+    tenant, token, _, _ = register_tenant_and_key(base, "composed-checkout")
+    suffix = uuid.uuid4().hex[:8]
+    auth = {"x-tenant": tenant, "Authorization": "Bearer " + token}
+    public = {"x-tenant": tenant}
+    products = []
+    for _ in range(2):
+        pid = str(uuid.uuid4())
+        http_req(
+            base,
+            "/api/merchant/products",
+            {
+                "id": pid,
+                "revision": 0,
+                "catalog": {
+                    "active": True,
+                    "parentId": None,
+                    "productNumber": f"DTC-{pid[:8]}",
+                    "options": {},
+                    "categoryIds": [],
+                },
+                "commerce": {
+                    "price": 19.99,
+                    "taxRate": 19,
+                    "stock": 10,
+                    "minPurchase": 1,
+                    "purchaseSteps": 1,
+                    "maxPurchase": None,
+                    "deliveryDays": 2,
+                    "listPrice": None,
+                    "advancedPrices": [],
+                    "media": [],
+                    "properties": {},
+                },
+                "extra": {},
+                "translations": {"en": {"name": "DTC Kernel Sensor", "description": "Reference physical SKU"}},
+            },
+            headers=auth,
+        )
+        products.append(pid)
+    url = "/api/merchant/commerce/models/compile"
+    body = {"rootId": "device-plan", "definitions": [], "versionReq": "=1.0.0",
+            "composeProfiles": [{"id": "physical-goods", "version": "1.0.0"},
+                                {"id": "digital-access", "version": "1.0.0"}]}
+    body["composeProfiles"][0]["products"] = {"goods-delivery": products[1]}
+    body["composeProfiles"][1]["products"] = {"digital-unlock": products[0]}
+    _, preview = http_req(base, url, {**body, "previewOnly": True}, headers=auth, expected=200)
+    _, published = http_req(base, url, {**body, "reviewedDigest": preview["reviewedDigest"]}, headers=auth, expected=200)
+    items = []
+    for index, line in enumerate(preview["offerPlan"]["lines"]):
+        physical = line["commitment"] == "deliver"
+        items.append({"referencedId": products[index], "quantity": 1, "offer": {
+            "lineId": line["lineId"], "offerId": "offer:device-plan@1.0.0", "offerVersion": 1,
+            "subject": {"tenant": tenant, "source": "catalog" if physical else "orders",
+                        "resourceType": "product" if physical else "entitlement",
+                        "id": products[index] if physical else "portal", "version": "1"},
+            "commitment": {"kind": line["commitment"]}, "charge": {"kind": line["charge"]}}})
+    def checkout(items, attempt):
+        _, cart = http_req(base, "/store-api/checkout/cart", {}, headers=public)
+        buyer = {**public, "sw-context-token": cart["token"]}
+        _, policy = http_req(base, "/store-api/legal", headers=buyer)
+        http_req(
+            base,
+            "/store-api/privacy/consent",
+            {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}},
+            headers=buyer,
+            method="PUT",
+        )
+        _, cart = http_req(
+            base,
+            "/store-api/checkout/cart/line-item",
+            {"items": items},
+            headers=buyer,
+        )
+        addr = {
+            "name": "DTC Buyer",
+            "firstName": "DTC",
+            "lastName": "Buyer",
+            "street": "Hauptstr 1",
+            "postalCode": "10115",
+            "city": "Berlin",
+            "country": "DE",
+        }
+        sel = {
+            **cart["checkout"],
+            "customerEmail": f"dtc-buyer-{suffix}@example.test",
+            "address": addr,
+            "billingAddress": addr,
+        }
+        _, cart = http_req(
+            base,
+            "/store-api/checkout/context",
+            {"revision": cart["revision"], "checkout": sel},
+            headers=buyer,
+            method="PUT",
+        )
+        total_minor = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
+        return http_req(
+            base,
+            "/store-api/checkout/order",
+            {},
+            headers={
+                **buyer,
+                "Idempotency-Key": f"composed-{suffix}-{attempt}",
+                "x-commerce-cart-revision": str(cart["revision"]),
+                "x-commerce-total-minor": total_minor,
+                "x-commerce-currency": "EUR",
+            },
+        )
+    # Even after a new offer goes live the existing cart must use its original lock.
+    body["versionReq"] = "=2.0.0"
+    _, updated = http_req(base, url, {**body, "previewOnly": True}, headers=auth, expected=200)
+    http_req(base, url, {**body, "reviewedDigest": updated["reviewedDigest"]}, headers=auth, expected=200)
+    status, rejected = checkout(items[:1], "partial")
+    assert status == 409, (status, rejected)
+    status, rejected = checkout([{**items[0], "referencedId": products[1]}, items[1]], "price-change")
+    assert status == 409, (status, rejected)
+    status, order = checkout(items, "complete")
+    assert status == 200, (status, order)
+    assert "id" in order, order
+    order_id = order["id"]
+
+    # Rebuild order view purely from Ring-0 kernel tables via /projection!
+    _, proj = http_req(base, f"/api/merchant/orders/{order_id}/projection", headers=auth)
+    assert proj["agreement"]["modelLockId"] == "device-plan@1.0.0", proj["agreement"]["modelLockId"]
+    assert proj["agreement"]["modelLockDigest"] == published["digest"]
+    assert len(proj["obligations"]) == 2
+    _, bound = http_req(base, "/api/merchant/commerce/agreements/agr_" + order_id, headers=auth, expected=200)
+    assert bound["parity"]["matches"], bound["parity"]
+    return {"model": proj["agreement"]["modelLockId"], "lines": len(proj["obligations"])}
+
+
 def check_versioned_composition(base):
     _, _, _, headers = register_tenant_and_key(base, "compose")
     catalog = "/store-api/commerce/models"
@@ -1269,6 +1402,7 @@ def main():
             c3 = check_unknown_wasm_auto_discoverable(base, kernel_base)
             c4 = check_four_orthogonal_compositions_via_eis(base)
             c5 = check_versioned_composition(base)
+            c6 = check_composed_checkout(base)
         finally:
             stop(k_proc)
             stop(proc)
@@ -1287,6 +1421,7 @@ def main():
                 "unknown_wasm_module_auto_discoverable": c3,
                 "four_orthogonal_compositions_via_eis": c4,
                 "versioned_composition": c5,
+                "composed_storefront_checkout": c6,
             },
         }
         if args.json_out:

@@ -24004,6 +24004,12 @@
                 "id": {
                   "type": "string"
                 },
+                "products": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
                 "resources": {
                   "items": {
                     "properties": {
