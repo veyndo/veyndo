@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Field,
   Notice,
   Stack,
@@ -19,6 +20,14 @@ import {
 } from "../../kit/api";
 import { useLocale } from "../i18n/i18n";
 import { useGlassText } from "../i18n/glass-i18n";
+import "./glass.css";
+
+function humanizeFieldKey(key: string): string {
+  return key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .replace(/^./, (c) => c.toUpperCase());
+}
 
 type LedgerStatement = {
   conservedNetByUnit?: Record<string, number>;
@@ -131,23 +140,64 @@ export function ControlledWorkspaceRenderer({
     }
   };
 
+  const updateDefaultField = (
+    entry: HeadlessActionEntry,
+    fieldKey: string,
+    nextVal: string | number | boolean,
+  ) => {
+    setPayloads((prev) => {
+      let current: Record<string, unknown> = { ...(entry.defaults ?? {}) };
+      try {
+        const parsed = JSON.parse(
+          prev[entry.actionId] ?? JSON.stringify(entry.defaults ?? {}),
+        );
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          current = parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Fallback to defaults when operator cleared JSON buffer
+      }
+      current[fieldKey] = nextVal;
+      return { ...prev, [entry.actionId]: JSON.stringify(current, null, 2) };
+    });
+  };
+
+  const readDraftObject = (
+    entry: HeadlessActionEntry,
+  ): Record<string, unknown> => {
+    try {
+      const parsed = JSON.parse(
+        payloads[entry.actionId] ?? JSON.stringify(entry.defaults ?? {}),
+      );
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Keep defaults visible while raw JSON is mid-edit
+    }
+    return { ...(entry.defaults ?? {}) };
+  };
+
   const readyObligations =
     space?.actions.filter((a) => a.verb === "submit_attestation") ?? [];
   const blockedObligations =
     space?.blockedActions.filter((a) => a.verb === "submit_attestation") ?? [];
   const mandateActions =
     space?.actions.filter((a) => a.verb === "approve_mandate_action") ?? [];
+  const currencyCount = Object.keys(ledger?.conservedNetByUnit ?? {}).length;
 
   return (
     <Card data-testid="controlled-workspace-renderer">
       <Stack gap="3">
-        <div>
-          <h2>{t("controlledTitle")}</h2>
-          <p>{t("controlledSubtitle")}</p>
+        <div className="vy-glass-header">
+          <div className="vy-glass-title-group">
+            <h2>{t("controlledTitle")}</h2>
+            <p>{t("controlledSubtitle")}</p>
+          </div>
           <Badge tone="neutral">{t("llmFreeBadge")}</Badge>
         </div>
 
-        <Stack direction="row" gap="2">
+        <div className="vy-glass-toolbar">
           <Field label={t("principalLabel")}>
             <TextInput
               placeholder={t("principalPlaceholder")}
@@ -171,53 +221,141 @@ export function ControlledWorkspaceRenderer({
           >
             {busy ? t("loadingLabel") : t("refreshActionSpace")}
           </Button>
-        </Stack>
+        </div>
+
+        {space && (
+          <div className="vy-glass-kpis">
+            <div className="vy-glass-kpi">
+              <small>{t("kpiActionsLabel")}</small>
+              <strong>{space.actions.length}</strong>
+            </div>
+            <div className="vy-glass-kpi">
+              <small>{t("kpiBlockedLabel")}</small>
+              <strong>{space.blockedActions.length}</strong>
+            </div>
+            <div className="vy-glass-kpi">
+              <small>{t("kpiObligationsLabel")}</small>
+              <strong>
+                {readyObligations.length + blockedObligations.length}
+              </strong>
+            </div>
+            <div className="vy-glass-kpi">
+              <small>{t("kpiLedgerLabel")}</small>
+              <strong>{currencyCount}</strong>
+            </div>
+          </div>
+        )}
 
         {error && <Notice tone="danger">{error}</Notice>}
 
         {space && (
           <Stack gap="3">
             <section aria-label={t("availableActionsHeading")}>
-              <h3>{t("availableActionsHeading")}</h3>
+              <h3 className="vy-glass-section-heading">
+                {t("availableActionsHeading")}
+              </h3>
               {space.actions.length === 0 ? (
                 <p>{t("noActionsText")}</p>
               ) : (
-                <Stack gap="2">
-                  {space.actions.map((entry) => (
-                    <Card key={entry.actionId} data-action-id={entry.actionId}>
-                      <Stack gap="2">
-                        <div>
-                          <strong>{entry.title}</strong> ·{" "}
-                          <code>{entry.verb}</code> ·{" "}
+                <div className="vy-glass-grid">
+                  {space.actions.map((entry) => {
+                    const draft = readDraftObject(entry);
+                    const fieldEntries = Object.entries(entry.defaults ?? {});
+                    return (
+                      <article
+                        key={entry.actionId}
+                        className="vy-glass-action-card"
+                        data-action-id={entry.actionId}
+                      >
+                        <div className="vy-glass-action-head">
+                          <strong>{entry.title}</strong>
                           <Badge tone="neutral">{entry.riskLevel}</Badge>
                         </div>
-                        <p>{entry.description}</p>
-                        <Field label={t("schemaArgsLabel")}>
-                          <TextInput
-                            value={
-                              payloads[entry.actionId] ??
-                              JSON.stringify(entry.defaults ?? {})
-                            }
-                            onChange={(e) =>
-                              setPayloads((prev) => ({
-                                ...prev,
-                                [entry.actionId]: e.target.value,
-                              }))
-                            }
-                          />
-                        </Field>
-                        <Button
-                          type="button"
-                          tone="secondary"
-                          disabled={busy}
-                          onClick={() => void executeEntry(entry)}
-                        >
-                          {t("executeActionButton")}
-                        </Button>
-                      </Stack>
-                    </Card>
-                  ))}
-                </Stack>
+                        <div className="vy-glass-action-desc">
+                          <code>{entry.verb}</code>
+                        </div>
+                        <p className="vy-glass-action-desc">
+                          {entry.description}
+                        </p>
+                        {fieldEntries.length > 0 && (
+                          <div className="vy-glass-fields">
+                            {fieldEntries.map(([key, initialVal]) => {
+                              const currentVal = draft[key] ?? initialVal;
+                              if (typeof initialVal === "boolean") {
+                                return (
+                                  <Checkbox
+                                    key={key}
+                                    label={humanizeFieldKey(key)}
+                                    checked={Boolean(currentVal)}
+                                    onChange={(e) =>
+                                      updateDefaultField(
+                                        entry,
+                                        key,
+                                        e.target.checked,
+                                      )
+                                    }
+                                  />
+                                );
+                              }
+                              return (
+                                <Field key={key} label={humanizeFieldKey(key)}>
+                                  <TextInput
+                                    type={
+                                      typeof initialVal === "number"
+                                        ? "number"
+                                        : "text"
+                                    }
+                                    value={
+                                      currentVal == null
+                                        ? ""
+                                        : String(currentVal)
+                                    }
+                                    onChange={(e) =>
+                                      updateDefaultField(
+                                        entry,
+                                        key,
+                                        typeof initialVal === "number"
+                                          ? Number(e.target.value)
+                                          : e.target.value,
+                                      )
+                                    }
+                                  />
+                                </Field>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <details className="vy-glass-disclosure">
+                          <summary>{t("rawJsonLabel")}</summary>
+                          <Field label={t("schemaArgsLabel")}>
+                            <TextInput
+                              value={
+                                payloads[entry.actionId] ??
+                                JSON.stringify(entry.defaults ?? {})
+                              }
+                              onChange={(e) =>
+                                setPayloads((prev) => ({
+                                  ...prev,
+                                  [entry.actionId]: e.target.value,
+                                }))
+                              }
+                            />
+                          </Field>
+                        </details>
+                        <div className="vy-glass-action-footer">
+                          <Button
+                            type="button"
+                            tone="secondary"
+                            disabled={busy}
+                            onClick={() => void executeEntry(entry)}
+                          >
+                            {t("executeActionButton")}
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
               )}
             </section>
 
@@ -321,8 +459,11 @@ export function ControlledWorkspaceRenderer({
             aria-label={t("receiptHeading")}
             data-testid="controlled-receipt"
           >
-            <h3>{t("receiptHeading")}</h3>
-            <pre>{JSON.stringify(receipt, null, 2)}</pre>
+            <h3 className="vy-glass-section-heading">{t("receiptHeading")}</h3>
+            <details className="vy-glass-disclosure" open>
+              <summary>{t("rawReceiptLabel")}</summary>
+              <pre>{JSON.stringify(receipt, null, 2)}</pre>
+            </details>
           </section>
         )}
       </Stack>

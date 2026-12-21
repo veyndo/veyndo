@@ -11,6 +11,18 @@ import {
 } from "../../kit/ui";
 import { createHeadlessEisBridge, type HeadlessRequest } from "../../kit/api";
 import { useGlassText } from "../i18n/glass-i18n";
+import "./glass.css";
+
+/** Reviewable design edit proposal emitted by an isolated Glass iframe before explicit Site Builder handoff. */
+export type StudioProposal = {
+  region: string;
+  instruction: string;
+  receivedAt: string;
+  activeDigest?: string | null;
+};
+
+const MAX_PROPOSAL_INSTRUCTION = 2000;
+const MAX_PROPOSAL_REGION = 64;
 
 type DeploymentState = {
   active: boolean;
@@ -39,11 +51,13 @@ export function TrustedHostShell({
   tenant,
   surface = "storefront",
   mode = "merchant",
+  onStudioProposal,
 }: {
   request: HeadlessRequest;
   tenant: string;
   surface?: "storefront" | "admin" | "embed";
   mode?: "merchant" | "storefront";
+  onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const t = useGlassText();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -51,6 +65,9 @@ export function TrustedHostShell({
   const [directionId, setDirectionId] = useState("editorial");
   const [activeState, setActiveState] = useState<DeploymentState | null>(null);
   const [candidateDigest, setCandidateDigest] = useState("");
+  const [pendingProposal, setPendingProposal] = useState<StudioProposal | null>(
+    null,
+  );
   const [serverSnapshot, setServerSnapshot] = useState<unknown>(null);
   const [reloadPayload, setReloadPayload] = useState<Record<
     string,
@@ -180,8 +197,28 @@ export function TrustedHostShell({
         requestId?: string;
         verb?: string;
         args?: Record<string, unknown>;
+        region?: string;
+        instruction?: string;
       };
-      if (!msg || !msg.requestId) return;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "veyndo.studio.propose") {
+        const rawInstruction =
+          typeof msg.instruction === "string" ? msg.instruction.trim() : "";
+        if (!rawInstruction) return;
+        const rawRegion =
+          typeof msg.region === "string" ? msg.region.trim() : "";
+        setPendingProposal({
+          region: (rawRegion || "headline").slice(0, MAX_PROPOSAL_REGION),
+          instruction: rawInstruction.slice(0, MAX_PROPOSAL_INSTRUCTION),
+          receivedAt: new Date().toISOString(),
+          activeDigest:
+            activeState?.deployment?.activeDigest ??
+            activeState?.activeDigest ??
+            null,
+        });
+        return;
+      }
+      if (!msg.requestId) return;
       if (msg.type === "veyndo.headless.exec" && msg.verb) {
         try {
           const bridge = createHeadlessEisBridge(request, eisBasePath);
@@ -210,7 +247,7 @@ export function TrustedHostShell({
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [request, eisBasePath, saveServerRef]);
+  }, [request, eisBasePath, saveServerRef, activeState]);
 
   const buildExperience = async () => {
     setBusy(true);
@@ -287,23 +324,75 @@ export function TrustedHostShell({
     null;
   const activeDigest =
     activeState?.deployment?.activeDigest ?? activeState?.activeDigest ?? "";
+  const directions = [
+    { id: "editorial", label: t("directionEditorialLabel") },
+    { id: "utilitarian", label: t("directionUtilitarianLabel") },
+    { id: "expressive", label: t("directionExpressiveLabel") },
+  ];
 
   return (
     <Card data-testid="trusted-host-shell">
       <Stack gap="3">
-        <div>
-          <h2>{t("trustedShellTitle")}</h2>
-          <p>{t("trustedShellSubtitle")}</p>
-          <Badge tone="neutral">
-            {t("tenantBoundaryBadge")}: {tenant}
-          </Badge>
+        <div className="vy-glass-header">
+          <div className="vy-glass-title-group">
+            <h2>{t("trustedShellTitle")}</h2>
+            <p>{t("trustedShellSubtitle")}</p>
+          </div>
+          <div className="vy-glass-badges">
+            <Badge tone="neutral">
+              {t("tenantBoundaryBadge")}: {tenant}
+            </Badge>
+            <Badge tone="neutral">{t("studioProposalProtectedBadge")}</Badge>
+          </div>
         </div>
 
         {error && <Notice tone="danger">{error}</Notice>}
 
+        {pendingProposal && (
+          <section
+            className="vy-glass-proposal"
+            aria-label={t("studioProposalHeading")}
+            data-testid="studio-proposal-banner"
+          >
+            <div className="vy-glass-header">
+              <strong>{t("studioProposalHeading")}</strong>
+              <Badge tone="neutral">
+                {t("studioProposalRegionLabel")}: {pendingProposal.region}
+              </Badge>
+            </div>
+            <p>{pendingProposal.instruction}</p>
+            <div className="vy-glass-action-desc">
+              {t("studioProposalAwaitingHost")}
+            </div>
+            <div className="vy-glass-badges">
+              {onStudioProposal && (
+                <Button
+                  type="button"
+                  tone="primary"
+                  data-testid="studio-proposal-send-btn"
+                  onClick={() => {
+                    onStudioProposal(pendingProposal);
+                    setPendingProposal(null);
+                  }}
+                >
+                  {t("studioProposalSendButton")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                tone="secondary"
+                data-testid="studio-proposal-dismiss-btn"
+                onClick={() => setPendingProposal(null)}
+              >
+                {t("studioProposalDismissButton")}
+              </Button>
+            </div>
+          </section>
+        )}
+
         {mode === "merchant" && (
           <Stack gap="2">
-            <Stack direction="row" gap="2">
+            <div className="vy-glass-toolbar">
               <Field label={t("modelIdLabel")}>
                 <TextInput
                   value={modelId}
@@ -324,9 +413,19 @@ export function TrustedHostShell({
               >
                 {t("buildExperienceButton")}
               </Button>
-            </Stack>
+            </div>
 
-            <Stack direction="row" gap="2">
+            <div className="vy-glass-directions">
+              {directions.map((dir) => (
+                <Button
+                  key={dir.id}
+                  type="button"
+                  tone={directionId === dir.id ? "primary" : "secondary"}
+                  onClick={() => setDirectionId(dir.id)}
+                >
+                  {dir.label}
+                </Button>
+              ))}
               <Button
                 type="button"
                 tone="secondary"
@@ -345,19 +444,30 @@ export function TrustedHostShell({
               >
                 {t("rollbackButton")}
               </Button>
-            </Stack>
+            </div>
           </Stack>
         )}
 
-        {activeDigest && (
-          <div>
-            <code>{activeDigest}</code>
+        {(activeDigest || candidateDigest) && (
+          <div className="vy-glass-digests">
+            {activeDigest && (
+              <span>
+                {t("activeBundleLabel")}: <code>{activeDigest}</code>
+              </span>
+            )}
+            {candidateDigest && (
+              <span>
+                {t("candidateBundleLabel")}: <code>{candidateDigest}</code>
+              </span>
+            )}
           </div>
         )}
 
         {(activeFrameUrl || activeHtml) && (
           <section aria-label={t("isolatedPreviewHeading")}>
-            <h3>{t("isolatedPreviewHeading")}</h3>
+            <h3 className="vy-glass-section-heading">
+              {t("isolatedPreviewHeading")}
+            </h3>
             <iframe
               ref={iframeRef}
               title={t("iframeTitle")}
@@ -373,16 +483,15 @@ export function TrustedHostShell({
                   );
                 }
               }}
-              style={{
-                width: "100%",
-                minHeight: "360px",
-                border: "1px solid currentColor",
-              }}
+              className="vy-glass-frame"
             />
             {serverSnapshot !== null && (
-              <pre data-testid="trusted-reloaded-receipt">
-                {JSON.stringify(serverSnapshot, null, 2)}
-              </pre>
+              <details className="vy-glass-disclosure" open>
+                <summary>{t("rawReceiptLabel")}</summary>
+                <pre data-testid="trusted-reloaded-receipt">
+                  {JSON.stringify(serverSnapshot, null, 2)}
+                </pre>
+              </details>
             )}
           </section>
         )}
