@@ -128,7 +128,7 @@ async fn store_checks(store: &Client) {
         ..CatalogSearchInput::default()
     };
     let found = store.mcp().call(&input).await.unwrap();
-    assert_eq!(found.extra["elements"].as_array().unwrap().len(), 2);
+    assert_eq!(found.elements.as_deref().unwrap().len(), 2);
     let invalid = CatalogSearchInput {
         limit: Some(0),
         ..CatalogSearchInput::default()
@@ -187,7 +187,15 @@ async fn credential_checks(anonymous: &Client, suffix: &str) {
         limit: Some(5),
         ..MerchantProductsInput::default()
     };
-    assert!(integration.mcp().call(&input).await.unwrap().extra["elements"].is_array());
+    assert!(
+        integration
+            .mcp()
+            .call(&input)
+            .await
+            .unwrap()
+            .elements
+            .is_some()
+    );
     let query = MerchantProductsListQuery {
         limit: Some(5),
         sort: Some("-price".into()),
