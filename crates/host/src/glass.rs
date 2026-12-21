@@ -410,132 +410,12 @@ pub fn pick_direction_tokens(
     Ok((chosen, audit))
 }
 
-fn direction_palette(
-    direction_id: &str,
-) -> (
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static str,
-) {
-    match direction_id {
-        "editorial" => ("#faf7f2", "#1c1917", "#9a3412", "#ffffff", "#ffffff"),
-        "utilitarian" => ("#f8fafc", "#0f172a", "#0369a1", "#ffffff", "#ffffff"),
-        "expressive" => ("#09090b", "#f4f4f5", "#f59e0b", "#18181b", "#18181b"),
-        _ => ("#f9fafb", "#111827", "#0f766e", "#ffffff", "#ffffff"),
-    }
-}
-
 fn escape_html(raw: &str) -> String {
     raw.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
         .replace('\'', "&#39;")
-}
-
-fn render_standalone_html(
-    input: &ExperienceGenerationInput,
-    direction: &DesignDirection,
-    sdk_version: &str,
-    css_source: &str,
-    custom_hero: &str,
-    actions_json: &str,
-) -> String {
-    format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n\
-         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n\
-         <title>{brand} - {dir_label}</title>\n<style>{css}</style>\n</head>\n<body>\n\
-         <div class=\"vy-shell\" data-direction=\"{dir_id}\" data-model=\"{model_id}\" data-sdk=\"{sdk_version}\">\n\
-           <header class=\"vy-card\">\n\
-             <h1>{brand}</h1>\n\
-             <div id=\"locked-brand-hero\">{hero}</div>\n\
-             <p id=\"direction-meta\">{dir_label} ({rhythm})</p>\n\
-           </header>\n\
-           <main id=\"actions-root\" class=\"vy-card\" aria-label=\"EIS Action Surface\"></main>\n\
-           <section class=\"vy-card\" aria-label=\"Verified Receipt Output\">\n\
-             <h2>Server Receipt</h2>\n\
-             <pre id=\"receipt-out\" data-testid=\"glass-receipt\">Awaiting action...</pre>\n\
-           </section>\n\
-         </div>\n\
-         <script>\n\
-         (function(){{\n\
-           var INITIAL_ACTIONS = {actions_json};\n\
-           var pendingCalls = {{}};\n\
-           var lastQuoteId = null;\n\
-           function callHost(verb, actionId, args) {{\n\
-             var reqId = 'req-' + Math.random().toString(36).slice(2);\n\
-             var outgoing = Object.assign({{}}, args || {{}});\n\
-             if (verb === 'commit_agreement' && (!outgoing.quoteId || outgoing.quoteId === '') && lastQuoteId) {{\n\
-               outgoing.quoteId = lastQuoteId;\n\
-             }}\n\
-             return new Promise(function(resolve, reject){{\n\
-               pendingCalls[reqId] = {{ resolve: resolve, reject: reject }};\n\
-               window.parent.postMessage({{ type: 'veyndo.headless.exec', requestId: reqId, verb: verb, actionId: actionId, args: outgoing }}, '*');\n\
-             }});\n\
-           }}\n\
-           window.addEventListener('message', function(ev){{\n\
-             var msg = ev.data || {{}};\n\
-             if (msg.type === 'veyndo.headless.result' && pendingCalls[msg.requestId]) {{\n\
-               var cb = pendingCalls[msg.requestId]; delete pendingCalls[msg.requestId];\n\
-               if (msg.error) {{ cb.reject(new Error(msg.error)); }} else {{\n\
-                 var qid = msg.receipt && msg.receipt.result && msg.receipt.result.quote && msg.receipt.result.quote.id;\n\
-                 if (qid) lastQuoteId = qid;\n\
-                 cb.resolve(msg.receipt);\n\
-               }}\n\
-             }} else if (msg.type === 'veyndo.headless.actionSpace') {{\n\
-               if (msg.lastQuoteId) lastQuoteId = msg.lastQuoteId;\n\
-               if (Array.isArray(msg.actions)) renderActions(msg.actions);\n\
-               if (msg.reloadedFromServer && (msg.persistedAgreementId || msg.persistedLedger || msg.lastIdempotencyKey)) {{\n\
-                 document.getElementById('receipt-out').textContent = JSON.stringify({{\n\
-                   reloadedFromServer: true,\n\
-                   lastOperation: msg.lastOperation || null,\n\
-                   lastIdempotencyKey: msg.lastIdempotencyKey || null,\n\
-                   agreementId: msg.persistedAgreementId || null,\n\
-                   ledger: msg.persistedLedger || null\n\
-                 }}, null, 2);\n\
-               }}\n\
-             }}\n\
-           }});\n\
-           function renderActions(list) {{\n\
-             var root = document.getElementById('actions-root');\n\
-             root.innerHTML = '';\n\
-             var heading = document.createElement('h2');\n\
-             heading.textContent = 'Available EIS Actions';\n\
-             root.appendChild(heading);\n\
-             list.filter(function(a){{ return a && a.executable; }}).forEach(function(act){{\n\
-               var wrap = document.createElement('div');\n\
-               wrap.style.margin = '8px 0';\n\
-               var btn = document.createElement('button');\n\
-               btn.className = 'vy-btn';\n\
-               btn.type = 'button';\n\
-               btn.setAttribute('data-action-id', act.actionId);\n\
-               btn.textContent = act.title || act.verb;\n\
-               btn.addEventListener('click', function(){{\n\
-                 callHost(act.verb, act.actionId, act.defaults || {{}}).then(function(rcpt){{\n\
-                   document.getElementById('receipt-out').textContent = JSON.stringify(rcpt, null, 2);\n\
-                 }}).catch(function(err){{\n\
-                   document.getElementById('receipt-out').textContent = 'ERROR: ' + err.message;\n\
-                 }});\n\
-               }});\n\
-               wrap.appendChild(btn);\n\
-               root.appendChild(wrap);\n\
-             }});\n\
-           }}\n\
-           renderActions(INITIAL_ACTIONS);\n\
-         }})();\n\
-         </script>\n</body>\n</html>\n",
-        brand = escape_html(&input.brand_name),
-        dir_label = escape_html(&direction.label),
-        dir_id = escape_html(&direction.id),
-        model_id = escape_html(&input.model_lock_id),
-        rhythm = escape_html(&direction.rhythm),
-        css = css_source,
-        hero = custom_hero,
-        sdk_version = escape_html(sdk_version),
-        actions_json = actions_json,
-    )
 }
 
 fn build_bundle_sbom(sdk_version: &str, sandbox_driver: SandboxDriverKind) -> Check<SbomManifest> {
@@ -578,8 +458,6 @@ pub fn synthesize_experience_bundle(
         .unwrap_or_else(|| HEADLESS_SDK_VERSION.to_string());
     let (direction, mut audit_report) =
         pick_direction_tokens(&input.brand_name, &input.direction_id)?;
-    let (bg, fg, accent, accent_fg, card_bg) = direction_palette(&direction.id);
-
     let custom_hero = input
         .locked_overrides
         .get("src/App.tsx::brandHero")
@@ -592,57 +470,14 @@ pub fn synthesize_experience_bundle(
                 escape_html(&direction.label)
             )
         });
-
-    let tsx_source = format!(
-        "import {{ createHeadlessClient, formatMinorUnits }} from \"@veyndo/headless\";\n\
-         import {{ useEffect, useState }} from \"react\";\n\
-         import \"./theme.css\";\n\n\
-         // Generated against @veyndo/headless v{sdk_version}\n\
-         // ModelLockDigest: {model_digest}\n\
-         export default function GeneratedExperience({{ client }}: {{ client: ReturnType<typeof createHeadlessClient> }}) {{\n\
-           const [space, setSpace] = useState<any>(null);\n\
-           const [receipt, setReceipt] = useState<any>(null);\n\
-           useEffect(() => {{ void client.inspectActionSpace().then(setSpace); }}, [client]);\n\
-           return (\n\
-             <main className=\"vy-shell\" data-direction=\"{dir}\">\n\
-               <header className=\"vy-hero\">\n\
-                 <h1>{brand}</h1>\n\
-                 // @veyndo:locked:start:brandHero\n\
-                 {custom_hero}\n\
-                 // @veyndo:locked:end:brandHero\n\
-               </header>\n\
-               <section aria-label=\"Action controls\">\n\
-                 {{(space?.actions ?? []).map((act: any) => (\n\
-                   <button key={{act.actionId}} onClick={{() => client.discoverAndExecute(act.actionId, act.defaults ?? {{}}).then(setReceipt)}}>\n\
-                     {{act.title}}\n\
-                   </button>\n\
-                 ))}}\n\
-                 {{receipt && <pre data-testid=\"glass-receipt\">{{JSON.stringify(receipt, null, 2)}}</pre>}}\n\
-               </section>\n\
-             </main>\n\
-           );\n\
-         }}\n",
-        sdk_version = sdk_version,
-        model_digest = input.model_lock_digest,
-        dir = direction.id,
-        brand = escape_html(&input.brand_name),
-        custom_hero = custom_hero,
-    );
-
-    let css_source = format!(
-        ":root {{ --bg: {bg}; --fg: {fg}; --accent: {accent}; --accent-fg: {accent_fg}; --card: {card_bg}; }}\n\
-         body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: '{body_font}', system-ui, sans-serif; }}\n\
-         .vy-shell {{ max-width: 1120px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }}\n\
-         .vy-card {{ background: var(--card); color: var(--fg); border: 1px solid rgba(128,128,128,0.3); border-radius: 10px; padding: 16px; }}\n\
-         .vy-btn {{ background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; }}\n\
-         @media (max-width: 640px) {{ .vy-shell {{ padding: 14px 12px; }} }}\n",
-        body_font = direction.tokens.body_font,
-    );
+    let tsx_source =
+        crate::glass_render::render_rich_tsx(input, &direction, &sdk_version, &custom_hero);
+    let css_source = crate::glass_render::render_direction_css(&direction);
 
     let actions_json = serde_json::to_string(&input.action_descriptors)
         .map_err(|e| format!("serialize actions failed: {e}"))?;
 
-    let standalone_html = render_standalone_html(
+    let standalone_html = crate::glass_render::render_rich_standalone_html(
         input,
         &direction,
         &sdk_version,

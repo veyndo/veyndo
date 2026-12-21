@@ -28,7 +28,19 @@ const EMBEDDED_PROFILES: &[&str] = &[
     include_str!("../profiles/combined-messdienst.json"),
 ];
 
+/// Parameter keys that record profile ancestry/provenance rather than competing runtime business rules.
+pub const PROVENANCE_PARAMETER_KEYS: &[&str] = &["derivedFrom"];
+
 impl BusinessModelProfile {
+    /// Return only runtime business parameters, excluding provenance metadata such as `derivedFrom`.
+    pub fn runtime_parameters(&self) -> BTreeMap<&str, &Value> {
+        self.parameters
+            .iter()
+            .filter(|(k, _)| !PROVENANCE_PARAMETER_KEYS.contains(&k.as_str()))
+            .map(|(k, v)| (k.as_str(), v))
+            .collect()
+    }
+
     /// Parse and validate a declarative profile JSON document.
     pub fn from_json(raw: &str) -> Check<Self> {
         let profile: Self = serde_json::from_str(raw).map_err(|e| format!("profile json: {e}"))?;

@@ -9,6 +9,8 @@ pub mod design_system;
 mod edit;
 pub mod extensions;
 pub mod glass;
+pub mod glass_render;
+pub mod glass_studio;
 pub mod lifecycle;
 pub mod local;
 pub mod model_relations;

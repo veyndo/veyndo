@@ -180,6 +180,7 @@ document.querySelectorAll(".vx-builder").forEach((builder) => {
     for (const [i, params] of parameters.entries()) {
       if (!(selection & (1 << i))) continue;
       for (const [key, value] of Object.entries(params)) {
+        if (key === "derivedFrom") continue;
         const encoded = JSON.stringify(value);
         if (seen.has(key) && seen.get(key) !== encoded) {
           return key + " differs · " + seen.get(key) + " vs " + encoded;

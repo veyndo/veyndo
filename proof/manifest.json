@@ -6622,13 +6622,23 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "fa184780b0a3ffa828af6ce2069cb2dbbc6065cd8cf2bab79131be344838390b",
-      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
+      "sha256": "cafbabfc31394355537bb9c529aca7acfea35dad3fe59b3a58f6e6d5c5dfccbe",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+    },
+    "crates/host/src/glass_render.rs": {
+      "status": "unproved",
+      "sha256": "c03d5c6c28e95b2325e916b6a2e567b004e2fe620d23a0661f034ce437b05523",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+    },
+    "crates/host/src/glass_studio.rs": {
+      "status": "unproved",
+      "sha256": "445e501b43f3745b0daf14ae84b98e67d9f83b4067bfd551fc22bd75213a9347",
+      "review": "V4 P4: free generative frontend (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA (UI6) in veyndo-host"
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "96607f4d09047a2f91471651ace148ac64c94f3ddc7ca5e0550df7d7d74820e8",
-      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
+      "sha256": "c61465d473ef94bc0358b4bf6926d1c4883133ae217a7fb44e44661ffc97a228",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6652,8 +6662,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "e34d6f5540ebd02b6dceec7a20cc690141255640da3452ca1807a3e59ea23bfe",
-      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
+      "sha256": "a39ce1bde3701b0f10f0d30f702463c6ef27b9dd83d00139c039de9f07f3d147",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -6677,8 +6687,8 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "e59f1d4ad566deef36837bd578b225237f93f24dae08021d3184c4ac6778ff15",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b690af82701b2a0d36d25080f1db1fab26395a85a5e6aa5e9f15591d7bf19de0",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
@@ -11689,8 +11699,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "642267ac72bbfc56731da143ae82c98dbe597c5cccdcfa34a5fa9bb981cdaeb9",
-      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
+      "sha256": "f1e5ecd0b1ea2fdc18f2dca47c3b45f9a7959f2bacbd605cd22e5fd6fe2a32b4",
+      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
