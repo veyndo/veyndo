@@ -676,31 +676,92 @@ pub(crate) async fn load_all_tenant_manifests(a: &App, t: &str) -> Result<Vec<(M
     Ok(manifests)
 }
 
-/// Bounded summary of the tenant System Index exposed to `AgentHost::system_index` during planning (V5 INT1/INT2).
-pub async fn system_index_summary_for_planner(a: &App, t: &str) -> Result<Value> {
-    let manifests = load_all_tenant_manifests(a, t).await?;
-    let index = build_system_index(&manifests);
-    let apps: Vec<Value> = index
-        .inventory
-        .apps
-        .iter()
-        .map(|entry| {
-            json!({
-                "appId": entry.app_id,
-                "active": entry.active,
-                "substrate": entry.substrate,
-                "contractCount": entry.contracts.len(),
-                "gapCount": entry.unmapped_gaps.len(),
-            })
+/// Match identifiers and descriptions locally. Only structured contract facts
+/// enter the prompt, never free-form instructions from an installed manifest.
+fn planner_matches(
+    index: &SystemOperationsIndex,
+    query: &str,
+    allowed: impl Fn(&str) -> bool,
+) -> Vec<Value> {
+    fn terms(text: &str) -> BTreeSet<String> {
+        text.split(|c: char| !c.is_alphanumeric())
+            .filter(|s| s.chars().count() > 2)
+            .map(str::to_lowercase)
+            .collect()
+    }
+    let wanted = terms(query);
+    let mut ranked = Vec::new();
+    let mut add = |id: &str, description: &str, facts: Value| {
+        let tokens = terms(&format!("{id} {description}"));
+        let score =
+            wanted.intersection(&tokens).count() + 3 * wanted.intersection(&terms(id)).count();
+        if score > 0 {
+            ranked.push((std::cmp::Reverse(score), id.to_owned(), facts));
+        }
+    };
+    for app in index.inventory.apps.iter().filter(|app| app.active) {
+        for c in &app.contracts {
+            if c.permissions.iter().all(|p| allowed(p)) {
+                add(
+                    &c.id,
+                    &c.function,
+                    json!({"capability":c.id,"provider":app.app_id,"version":c.version,"requires":c.dependencies,"permissions":c.permissions,"operations":c.transitions.iter().map(|t|&t.operation).collect::<BTreeSet<_>>()}),
+                );
+            }
+        }
+    }
+    for op in &index.native_operations {
+        if let (Some(name), Some(description)) = (
+            op.get("name").and_then(Value::as_str),
+            op.get("description").and_then(Value::as_str),
+        ) {
+            add(
+                name,
+                description,
+                json!({"operation":name,"provider":"native"}),
+            );
+        }
+    }
+    ranked.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+    let mut remaining = 1650usize;
+    ranked
+        .into_iter()
+        .map(|(_, _, facts)| facts)
+        .filter(|facts| {
+            if let Some(left) = remaining.checked_sub(facts.to_string().len() + 1) {
+                remaining = left;
+                true
+            } else {
+                false
+            }
         })
+        .take(8)
+        .collect()
+}
+
+/// Tenant-scoped, permission-filtered architecture facts for this planning turn.
+pub async fn system_index_summary_for_planner(
+    a: &App,
+    t: &str,
+    h: &RequestContext,
+    query: &str,
+) -> Result<Value> {
+    let manifests = load_active_tenant_manifests(a, t).await?;
+    let mut index = build_system_index(
+        &manifests
+            .iter()
+            .cloned()
+            .map(|m| (m, true))
+            .collect::<Vec<_>>(),
+    );
+    index.native_operations = crate::capabilities::OPERATIONS
+        .iter()
+        .filter(|op| op.admitted(a, h))
+        .map(|op| op.description())
         .collect();
-    Ok(json!({
-        "nativeOperationsCount": index.native_operations_count,
-        "totalContracts": index.inventory.total_contracts,
-        "totalGaps": index.inventory.total_gaps,
-        "substrateCounts": index.inventory.substrate_counts,
-        "apps": apps,
-    }))
+    Ok(
+        json!({"nativeOperationsCount":index.native_operations.len(),"totalContracts":index.inventory.total_contracts,"totalGaps":index.inventory.total_gaps,"matches":planner_matches(&index,query,|p|crate::auth::allowed(h,p))}),
+    )
 }
 
 pub(crate) async fn load_active_tenant_manifests(a: &App, t: &str) -> Result<Vec<Manifest>> {
@@ -942,6 +1003,25 @@ mod tests {
             "../../extensions/apps/order-alerts/manifest.json"
         ))
         .unwrap();
+        let mut sample = build_system_index(&[(erp.clone(), true), (alerts.clone(), false)]);
+        sample.native_operations.clear();
+        let contract = &sample
+            .inventory
+            .apps
+            .iter()
+            .find(|app| app.active)
+            .unwrap()
+            .contracts[0];
+        let query = format!("{} order alerts", contract.id);
+        let matches = planner_matches(&sample, &query, |_| true);
+        assert!(matches.iter().any(|v| v["capability"] == contract.id));
+        assert!(matches.iter().all(|v| v["provider"] == erp.id));
+        assert!(
+            planner_matches(&sample, &query, |_| false)
+                .iter()
+                .all(|v| v["permissions"] == json!([]))
+        );
+        assert!(planner_matches(&sample, "", |_| true).is_empty());
         assert_eq!(classify_substrate(&erp), "service");
         assert_eq!(classify_substrate(&alerts), "declarative");
 

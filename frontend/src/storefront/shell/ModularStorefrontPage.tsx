@@ -296,9 +296,10 @@ export function buildOfferCartItems(
   model: ModelSummary | undefined,
   tenant: string,
   primaryProductId: string | undefined,
-  activeSlot: DeclaredSlot | undefined,
+  defaultSlot: DeclaredSlot | undefined,
   reservedAllocationId: string,
   metering: MeteringParams | null,
+  reservations?: ReadonlyMap<string, { slot: DeclaredSlot; id: string }>,
 ): OfferBuildResult {
   const plan = model?.offerPlan;
   if (
@@ -323,6 +324,11 @@ export function buildOfferCartItems(
       line.requiresSlot ||
       line.commitment === "reserve_window" ||
       line.commitment === "loan_and_return";
+    const reservation = reservations?.get(
+      line.resourceKey ?? fallbackResourceKey,
+    );
+    const activeSlot =
+      reservations && needsTerm ? reservation?.slot : defaultSlot;
     if (needsTerm && !activeSlot) {
       return { items: [], blockedReason: "slotRequiredForCart" };
     }
@@ -367,7 +373,7 @@ export function buildOfferCartItems(
       model.id,
       tenant,
       primaryProductId,
-      reservedAllocationId,
+      reservation?.id ?? (reservations ? "" : reservedAllocationId),
       fallbackResourceKey,
       metering,
     );
@@ -378,7 +384,9 @@ export function buildOfferCartItems(
       quantity: 1,
       offer: {
         lineId: activeSlot ? `${line.lineId}-${activeSlot.id}` : line.lineId,
-        offerId: model.id,
+        offerId: model.parameters?.composedOf
+          ? "offer:" + model.id + "@" + plan.profileVersion
+          : model.id,
         offerVersion: 1,
         subject,
         commitment,
@@ -419,7 +427,11 @@ export default function ModularStorefrontPage({
   const [statusNote, setStatusNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const activeModel = models.find((m) => m.id === profile) ?? models[0];
+  const [pickedResource, setPickedResource] = useState("");
+  const [bookings, setBookings] = useState(
+    new Map<string, { slot: DeclaredSlot; id: string }>(),
+  );
+  const activeModel = models.find((m) => m.id === profile);
   const activeProfileId = activeModel?.id ?? profile;
   const activeCaps = new Set(activeModel?.capabilities ?? []);
   const activeOfferPlan = activeModel?.offerPlan ?? null;
@@ -430,17 +442,48 @@ export default function ModularStorefrontPage({
   const hasCapacity =
     activeCaps.has("inventory.reservations") ||
     activeModel?.parameters?.allocationMode === "time_window" ||
-    offerLines.some((l) => l.requiresSlot || l.commitment === "reserve_window");
+    offerLines.some(
+      (l) =>
+        l.requiresSlot ||
+        l.commitment === "reserve_window" ||
+        l.commitment === "loan_and_return",
+    );
   const declaredSlots = readSlots(activeModel);
   const customSlot = parseCustomTimeWindow(customStart, customEnd);
   const activeSlot =
     declaredSlots.length > 0
       ? (declaredSlots.find((s) => s.id === selectedSlot) ?? declaredSlots[0])
       : (customSlot ?? undefined);
-  const resourceKey =
+  const fallbackKey =
     typeof activeModel?.parameters?.resourceKey === "string"
       ? activeModel.parameters.resourceKey
       : activeProfileId;
+  const resources = [
+    ...new Set(
+      offerLines
+        .filter(
+          (l) =>
+            l.requiresSlot ||
+            l.commitment === "reserve_window" ||
+            l.commitment === "loan_and_return",
+        )
+        .map((l) => l.resourceKey ?? fallbackKey),
+    ),
+  ];
+  const resourceKey = resources.includes(pickedResource)
+    ? pickedResource
+    : (resources[0] ?? fallbackKey);
+  const bookingScope = JSON.stringify([
+    shopTenant,
+    profile,
+    activeOfferPlan?.profileVersion,
+  ]);
+  const reservations = new Map(
+    resources.flatMap((key) => {
+      const booking = bookings.get(JSON.stringify([bookingScope, key]));
+      return booking ? [[key, booking] as const] : [];
+    }),
+  );
   const metering = readMetering(activeModel);
 
   const loadCapacity = useCallback(async () => {
@@ -471,18 +514,27 @@ export default function ModularStorefrontPage({
   }, [initialProfile]);
 
   useEffect(() => {
-    fetch("/store-api/commerce/models", { headers: { "x-tenant": shopTenant } })
+    const controller = new AbortController();
+    setModels([]);
+    fetch("/store-api/commerce/models", {
+      signal: controller.signal,
+      headers: { "x-tenant": shopTenant },
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { models?: ModelSummary[] } | null) => {
         const list = Array.isArray(data?.models) ? data.models : [];
+        if (controller.signal.aborted) return;
         setModels(list);
         if (list.length > 0) {
-          setProfile((current) =>
-            list.some((m) => m.id === current) ? current : list[0].id,
+          setProfile(
+            (current) => current || (list.length === 1 ? list[0].id : ""),
           );
         }
       })
-      .catch(() => setModels([]));
+      .catch(() => {
+        if (!controller.signal.aborted) setModels([]);
+      });
+    return () => controller.abort();
   }, [shopTenant]);
 
   useEffect(() => {
@@ -556,6 +608,12 @@ export default function ModularStorefrontPage({
       const alloc = (await res.json()) as { id: string };
       setSelectedSlot(slot.id);
       setReservedAllocationId(alloc.id);
+      setBookings((previous) =>
+        new Map(previous).set(JSON.stringify([bookingScope, resourceKey]), {
+          slot,
+          id: alloc.id,
+        }),
+      );
       setStatusNote(
         t("slotReservedStatus", { slot: slot.label, id: alloc.id }),
       );
@@ -575,6 +633,9 @@ export default function ModularStorefrontPage({
       activeSlot,
       reservedAllocationId,
       metering,
+      resources.length > 1 || activeModel?.parameters?.composedOf
+        ? reservations
+        : undefined,
     );
     if (built.items.length === 0) {
       setStatusNote(t(built.blockedReason ?? "undeclaredOffer"));
@@ -704,6 +765,26 @@ export default function ModularStorefrontPage({
         </>
       )}
 
+      {resources.length > 1 && (
+        <section aria-label={t("reserveSlot")}>
+          {resources.map((key) => (
+            <Button
+              type="button"
+              key={key}
+              disabled={busy}
+              tone={resourceKey === key ? "primary" : "secondary"}
+              onClick={() => {
+                setPickedResource(key);
+                setSelectedSlot(reservations.get(key)?.slot.id ?? "");
+                setCustomStart("");
+                setCustomEnd("");
+              }}
+            >
+              {key} {reservations.get(key)?.slot.label}
+            </Button>
+          ))}
+        </section>
+      )}
       {hasCapacity && declaredSlots.length > 0 && (
         <SlotPart
           locale={locale}

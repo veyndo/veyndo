@@ -14,7 +14,7 @@ import { useEntityNavigation } from "./useEntityNavigation";
 import { canOpenStudio, firstStudioTab } from "./permissions";
 import { useStudioNavigation } from "./navigation";
 import { useStudioRequests } from "./requests";
-import { useRead } from "./useRead";
+import { useRead, useInvalidateRead } from "./useRead";
 import { useServerHealth } from "./useServerHealth";
 import { useStudioPermissions } from "./useStudioPermissions";
 import { useStudioAccess } from "./useStudioAccess";
@@ -104,12 +104,24 @@ export function useStudioController({
     "/store-api/commerce/models",
     { enabled: connected, staleMs: 60_000 },
   );
+  const invalidateModels = useInvalidateRead(request);
+  const scopeKey = JSON.stringify([workspace, environment]);
+  const [modelFocus, setModelFocus] = useState<{ scope: string; id: string }>();
+  const focusedModelId =
+    modelFocus?.scope === scopeKey ? modelFocus.id : undefined;
+  const selectBusinessModel = (id: string, reload = false) => {
+    setModelFocus({ scope: scopeKey, id });
+    if (reload) invalidateModels("/store-api/commerce/models");
+  };
   const activeOfferPlanLines = connected
-    ? extractActiveOfferPlanLines(modelsQuery.data)
+    ? extractActiveOfferPlanLines(modelsQuery.data, { modelId: focusedModelId })
     : [];
   const customOfferCommitments = connected
     ? extractActiveCommitments(
-        extractActiveOfferPlanLines(modelsQuery.data, { customOnly: true }),
+        extractActiveOfferPlanLines(modelsQuery.data, {
+          customOnly: true,
+          modelId: focusedModelId,
+        }),
       )
     : [];
   const { tabLabel, nav } = useStudioNavigation(customOfferCommitments);
@@ -389,6 +401,8 @@ export function useStudioController({
     appSurface,
     setAppSurface,
     activeOfferPlanLines,
+    focusedModelId,
+    selectBusinessModel,
     selectTab,
     data,
     setData,

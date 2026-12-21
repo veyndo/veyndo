@@ -116,7 +116,18 @@ export interface Inputs18 {
   };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
   "commerce.models.compile": {
+    composeProfiles?: Array<
+      {
+        id: string;
+        resources?: Array<
+          { lineId: string; resourceKey: string } & Record<string, JsonValue>
+        >;
+        version: string;
+      } & Record<string, JsonValue>
+    >;
     definitions: Array<JsonValue>;
+    previewOnly?: boolean;
+    reviewedDigest?: string;
     rootId: string;
     versionReq?: string;
   } & Record<string, JsonValue>;

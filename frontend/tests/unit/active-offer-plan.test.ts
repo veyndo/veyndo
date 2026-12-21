@@ -77,3 +77,29 @@ describe("activeOfferPlan", () => {
     expect(extractActiveOfferPlanLines(null)).toEqual([]);
   });
 });
+
+it("keeps portfolio identity across reloads and never substitutes another focused model", () => {
+  const models = ["b", "a"].map((id) => ({
+    id,
+    version: "2.0.0",
+    source: "custom",
+    offerPlan: {
+      authority: "declared_model",
+      lines: [
+        { lineId: "slot", commitment: "reserve_window", resourceKey: id },
+      ],
+    },
+  }));
+  expect(extractActiveOfferPlanLines({ models }).map((l) => l.lineId)).toEqual([
+    "a@2.0.0:slot",
+    "b@2.0.0:slot",
+  ]);
+  expect(
+    extractActiveOfferPlanLines({ models }, { modelId: "b" }).map(
+      (l) => l.resourceKey,
+    ),
+  ).toEqual(["b"]);
+  expect(extractActiveOfferPlanLines({ models }, { modelId: "gone" })).toEqual(
+    [],
+  );
+});

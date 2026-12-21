@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition)\n           VALUES($1, $2, $3, $4, $5)\n           ON CONFLICT (tenant, model_id, version) DO UPDATE\n           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition\n           WHERE (business_model_definitions.definition = EXCLUDED.definition\n                  AND business_model_definitions.compiled_digest = EXCLUDED.compiled_digest)\n              OR (business_model_definitions.definition #> '{values,composedOf}' IS NULL\n                  AND EXCLUDED.definition #> '{values,composedOf}' IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "76231983d116f9489956ceb46ec221709edb0f3c7bddb4d886781508202a6215"
+}

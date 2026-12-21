@@ -324,7 +324,13 @@ pub struct AuthoredModuleSpec {
     pub documentation_md: String,
     pub upgrade_plan: String,
     pub rollback_plan: String,
+    pub project_id: String,
+    pub author_id: String,
+    #[serde(skip)]
+    execution_receipt: Option<String>,
+    #[serde(skip_deserializing)]
     pub installed_in_sandbox: bool,
+    #[serde(skip_deserializing)]
     pub sandbox_tests_passed: bool,
     pub artifact_digest: String,
 }
@@ -336,6 +342,12 @@ pub fn author_missing_extension(
     now_epoch_secs: u64,
     draft: ExtensionAuthoringDraft,
 ) -> Check<AuthoredModuleSpec> {
+    if policy.project_id != project.project_id
+        || project.environment != "sandbox"
+        || policy.agent_id.trim().is_empty()
+    {
+        return Err("authoring requires the developer's sandbox project".into());
+    }
     if project.is_expired(now_epoch_secs) {
         return Err("cannot author extension inside an expired ephemeral project".into());
     }
@@ -409,12 +421,152 @@ pub fn author_missing_extension(
         documentation_md: draft.documentation_md,
         upgrade_plan: draft.upgrade_plan,
         rollback_plan: draft.rollback_plan,
-        installed_in_sandbox: true,
-        sandbox_tests_passed: true,
+        project_id: project.project_id.clone(),
+        author_id: policy.agent_id.clone(),
+        execution_receipt: None,
+        installed_in_sandbox: false,
+        sandbox_tests_passed: false,
         artifact_digest: String::new(),
     };
     artifact.artifact_digest = plan::digest(&artifact);
     Ok(artifact)
+}
+
+/// Pricing extensions run through the same bounded WIT port as the kernel.
+/// The sandbox observes economic outputs independently of module metadata.
+#[cfg(feature = "kernel")]
+#[derive(Default)]
+struct PricingSandbox {
+    installed: Option<(String, String, veyndo_kernel::wasm::WasmValuationPort)>,
+}
+
+#[cfg(feature = "kernel")]
+impl ExtensionSandbox for PricingSandbox {
+    fn install(
+        &mut self,
+        project: &EphemeralProject,
+        module: &AuthoredModuleSpec,
+    ) -> Check<String> {
+        use veyndo_kernel::wasm::{WasmResourceBudget, WasmValuationPort};
+        self.installed = None;
+        if module.substrate != ExtensionSubstrate::WasmComponent
+            || module.contract.runtime != RuntimeKind::WasmComponent
+            || module.persistence_schema_sql.is_some()
+        {
+            return Err("pricing sandbox requires a Wasm component".into());
+        }
+        let port = WasmValuationPort::from_wat(
+            &module.contract.id,
+            &module.contract.version,
+            &module.business_logic_source,
+            WasmResourceBudget::default(),
+        )
+        .map_err(|e| e.0)?;
+        self.installed = Some((
+            project.project_id.clone(),
+            module.artifact_digest.clone(),
+            port,
+        ));
+        Ok(module.artifact_digest.clone())
+    }
+    fn execute(
+        &mut self,
+        project_id: &str,
+        digest: &str,
+        input: &serde_json::Value,
+    ) -> Check<serde_json::Value> {
+        use veyndo_kernel::traits::ValuationPort;
+        let (_, _, port) = self
+            .installed
+            .as_ref()
+            .filter(|(p, d, _)| p == project_id && d == digest)
+            .ok_or("pricing component has not been installed")?;
+        let observed = port
+            .evaluate(serde_json::from_value(input.clone()).map_err(|e| e.to_string())?)
+            .map_err(|e| e.0)?;
+        Ok(
+            json!({"currency":observed.currency,"totalMinor":observed.total_minor,"taxMinor":observed.tax_minor}),
+        )
+    }
+}
+
+#[cfg(any(test, feature = "kernel"))]
+/// Host-owned execution adapter. Implementations install the exact package in
+/// the isolated project and return observations, never a caller-provided pass bit.
+trait ExtensionSandbox {
+    fn install(&mut self, project: &EphemeralProject, module: &AuthoredModuleSpec)
+    -> Check<String>;
+    fn execute(
+        &mut self,
+        project_id: &str,
+        digest: &str,
+        input: &serde_json::Value,
+    ) -> Check<serde_json::Value>;
+}
+
+impl AuthoredModuleSpec {
+    fn content_digest(&self) -> String {
+        let mut canonical = self.clone();
+        canonical.artifact_digest.clear();
+        canonical.installed_in_sandbox = false;
+        canonical.sandbox_tests_passed = false;
+        plan::digest(&canonical)
+    }
+
+    /// Compile, instantiate and test the draft without granting it any live commerce authority.
+    #[cfg(feature = "kernel")]
+    pub fn test_wasm_pricing(
+        &mut self,
+        project: &EphemeralProject,
+        policy: &DeveloperRolePolicy,
+        now: u64,
+    ) -> Check<()> {
+        self.run_in_sandbox(project, policy, now, &mut PricingSandbox::default())
+    }
+
+    #[cfg(any(test, feature = "kernel"))]
+    /// The receipt is deliberately local. Deserialized packages need a new run.
+    fn run_in_sandbox(
+        &mut self,
+        project: &EphemeralProject,
+        policy: &DeveloperRolePolicy,
+        now: u64,
+        runner: &mut impl ExtensionSandbox,
+    ) -> Check<()> {
+        self.execution_receipt = None;
+        self.installed_in_sandbox = false;
+        self.sandbox_tests_passed = false;
+        if project.project_id != self.project_id
+            || policy.agent_id != self.author_id
+            || policy.project_id != self.project_id
+            || project.environment != "sandbox"
+            || project.is_expired(now)
+            || !project.synthetic_data_isolated
+            || !policy.can_execute_in_sandbox(&self.contract.permissions)
+            || self.artifact_digest != self.content_digest()
+        {
+            return Err("unavailable sandbox, stale package or denied permission".into());
+        }
+        self.contract.validate()?;
+        let examples = &self.contract.tests.examples;
+        if examples.is_empty() || examples.len() > project.max_operations_per_hour as usize {
+            return Err("missing examples or insufficient sandbox budget".into());
+        }
+        if runner.install(project, self)? != self.artifact_digest {
+            return Err("installed artifact differs from draft".into());
+        }
+        self.installed_in_sandbox = true;
+        for example in examples {
+            if runner.execute(&self.project_id, &self.artifact_digest, &example.input)?
+                != example.expected_output
+            {
+                return Err(format!("sandbox example failed: {}", example.name));
+            }
+        }
+        self.sandbox_tests_passed = true;
+        self.execution_receipt = Some(self.artifact_digest.clone());
+        Ok(())
+    }
 }
 
 /// AU4: Required independent verification roles.
@@ -464,6 +616,13 @@ pub fn verify_multi_role(
     module: &AuthoredModuleSpec,
     signoffs: Vec<RoleSignOff>,
 ) -> Check<MultiRoleVerificationReport> {
+    if module.execution_receipt.as_ref() != Some(&module.artifact_digest)
+        || module.content_digest() != module.artifact_digest
+        || !module.installed_in_sandbox
+        || !module.sandbox_tests_passed
+    {
+        return Err("run this exact package in the sandbox before review".into());
+    }
     let mut by_role: BTreeMap<VerificationRole, &RoleSignOff> = BTreeMap::new();
     for s in &signoffs {
         if s.reviewer_id.trim().is_empty() || s.context_id.trim().is_empty() {
@@ -487,18 +646,14 @@ pub fn verify_multi_role(
             return Err(format!("missing required verification role {:?}", role));
         }
     }
-    let dev = by_role[&VerificationRole::Developer];
+    if by_role[&VerificationRole::Developer].reviewer_id != module.author_id {
+        return Err("developer must match artifact author".into());
+    }
     let mut contexts = BTreeSet::new();
-    for role in ALL_VERIFICATION_ROLES {
-        let s = by_role[&role];
-        contexts.insert(s.context_id.as_str());
-        if role != VerificationRole::Developer
-            && (s.reviewer_id == dev.reviewer_id || s.context_id == dev.context_id)
-        {
-            return Err(format!(
-                "developer self-approval forbidden: role {:?} shares reviewer or context with developer",
-                role
-            ));
+    let mut reviewers = BTreeSet::new();
+    for s in &signoffs {
+        if !contexts.insert(s.context_id.trim()) || !reviewers.insert(s.reviewer_id.trim()) {
+            return Err("reviewers and contexts must be independent across all roles".into());
         }
     }
     let all_roles_passed = signoffs.iter().all(|s| s.passed && s.findings.is_empty());
@@ -572,7 +727,7 @@ impl KnowledgeLibrary {
         if tenant_id.trim().is_empty() {
             return Err("tenant_id required for origin hashing".into());
         }
-        if !qa.all_roles_passed || qa.artifact_digest != module.artifact_digest {
+        if verify_multi_role(module, qa.signoffs.clone())? != *qa {
             return Err(
                 "knowledge publication requires passing QA bound to artifact digest".into(),
             );
@@ -754,7 +909,7 @@ mod tests {
     fn passing_signoffs(digest: &str) -> Vec<RoleSignOff> {
         vec![
             ("architect", "ctx-arch", VerificationRole::Architect),
-            ("developer", "ctx-dev", VerificationRole::Developer),
+            ("dev-agent", "ctx-dev", VerificationRole::Developer),
             ("tester", "ctx-qa", VerificationRole::Tester),
             ("ux-reviewer", "ctx-ux", VerificationRole::UxReviewer),
             (
@@ -816,7 +971,7 @@ mod tests {
             allowed_sandbox_permissions: BTreeSet::from(["tradein.write".into()]),
             requires_operator_approval_for_publish: true,
         };
-        let authored = author_missing_extension(
+        let mut authored = author_missing_extension(
             &project,
             &policy,
             1_000,
@@ -838,11 +993,49 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(authored.installed_in_sandbox && authored.sandbox_tests_passed);
+        struct Fixture(bool);
+        impl ExtensionSandbox for Fixture {
+            fn install(
+                &mut self,
+                _: &EphemeralProject,
+                module: &AuthoredModuleSpec,
+            ) -> Check<String> {
+                Ok(module.artifact_digest.clone())
+            }
+            fn execute(
+                &mut self,
+                _: &str,
+                _: &str,
+                input: &serde_json::Value,
+            ) -> Check<serde_json::Value> {
+                assert_eq!(input, &json!({"assetId":"m-1"}));
+                Ok(json!({"grade":if self.0 {"B"} else {"C"}}))
+            }
+        }
+        assert!(!authored.installed_in_sandbox && !authored.sandbox_tests_passed);
+        let approvals = passing_signoffs(&authored.artifact_digest);
+        assert!(verify_multi_role(&authored, approvals.clone()).is_err());
+        assert!(
+            authored
+                .run_in_sandbox(&project, &policy, 1001, &mut Fixture(false))
+                .is_err()
+        );
+        assert!(verify_multi_role(&authored, approvals.clone()).is_err());
+        authored
+            .run_in_sandbox(&project, &policy, 1002, &mut Fixture(true))
+            .unwrap();
+        let mut stale = authored.clone();
+        stale.business_logic_source.push(' ');
+        assert!(verify_multi_role(&stale, approvals.clone()).is_err());
+        let replay: AuthoredModuleSpec = serde_json::from_value(json!(authored)).unwrap();
+        assert!(verify_multi_role(&replay, approvals.clone()).is_err());
+        let mut repeated = approvals.clone();
+        repeated[2].reviewer_id = repeated[0].reviewer_id.clone();
+        assert!(verify_multi_role(&authored, repeated).is_err());
 
         // AU4: self-approval rejected, independent 5-role sign-off accepted.
         let mut self_approved = passing_signoffs(&authored.artifact_digest);
-        self_approved[2].reviewer_id = "developer".into();
+        self_approved[2].reviewer_id = "dev-agent".into();
         assert!(verify_multi_role(&authored, self_approved).is_err());
         let qa = verify_multi_role(&authored, passing_signoffs(&authored.artifact_digest)).unwrap();
         assert_eq!(qa.independent_reviewer_count, 5);
@@ -946,6 +1139,23 @@ mod tests {
             expires_at_epoch_secs: 100,
             ..expired
         };
-        assert!(author_missing_extension(&active, &policy, 20, draft).is_err());
+        assert!(author_missing_extension(&active, &policy, 20, draft.clone()).is_err());
+        #[cfg(feature = "kernel")]
+        {
+            let mut wasm = draft;
+            wasm.persistence_schema_sql = None;
+            wasm.business_logic_source = veyndo_kernel::wasm::LINEAR_EVALUATOR_WAT.into();
+            let case = &mut wasm.contract.tests.examples[0];
+            case.input = json!({"selectionKey":"device","unitMinor":1000,"quantity":2,"taxBps":1900,"currency":"EUR"});
+            case.expected_output = json!({"currency":"EUR","totalMinor":2380,"taxMinor":380});
+            let mut module = author_missing_extension(&active, &policy, 20, wasm.clone()).unwrap();
+            module.test_wasm_pricing(&active, &policy, 21).unwrap();
+            assert!(module.installed_in_sandbox && module.sandbox_tests_passed);
+            wasm.contract.tests.examples[0].expected_output =
+                json!({"currency":"EUR","totalMinor":1,"taxMinor":0});
+            let mut wrong = author_missing_extension(&active, &policy, 20, wasm).unwrap();
+            assert!(wrong.test_wasm_pricing(&active, &policy, 21).is_err());
+            assert!(!wrong.sandbox_tests_passed);
+        }
     }
 }

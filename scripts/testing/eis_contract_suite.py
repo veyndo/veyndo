@@ -783,6 +783,101 @@ console.log(JSON.stringify(rec));
     return {"passed": True, "discoveredToolName": tool_name, "computedTotalMinor": 7050}
 
 
+def check_versioned_composition(base):
+    _, _, _, headers = register_tenant_and_key(base, "compose")
+    catalog = "/store-api/commerce/models"
+    compile_url = "/api/merchant/commerce/models/compile"
+
+    def models(h):
+        _, data = http_req(base, catalog, headers=h, expected=200)
+        return {m["id"]: m for m in data["models"]}
+
+    original = models(headers)
+    ids = ["rental", "usage-billing", "booking-capacity", "digital-access"]
+    refs = [{"id": i, "version": original[i]["version"]} for i in ids]
+    refs[0]["resources"] = [{"lineId": "asset-loan", "resourceKey": "vehicle-pool"}]
+    root = "fleet-contract"
+    request = {"rootId": root, "versionReq": "=1.0.0", "definitions": [], "composeProfiles": refs}
+    _, preview = http_req(base, compile_url, {**request, "previewOnly": True}, headers=headers, expected=200)
+    assert len(preview["surfaces"]) == 4 and root not in models(headers)
+    http_req(base, compile_url, {**request, "reviewedDigest": "stale"}, headers=headers, expected=409)
+    assert root not in models(headers)
+    _, first = http_req(base, compile_url, {**request, "reviewedDigest": preview["reviewedDigest"]}, headers=headers, expected=200)
+    assert first["digest"] == preview["digest"]
+    request["reviewedDigest"] = preview["reviewedDigest"]
+    refs.reverse()
+    _, replay = http_req(base, compile_url, request, headers=headers, expected=200)
+    assert first["digest"] == replay["digest"]
+    saved = models(headers)[root]
+    assert saved["digest"] == first["digest"]
+    keys = {line["lineId"]: line.get("resourceKey") for line in saved["offerPlan"]["lines"]}
+    assert keys["rental:asset-loan"] == "vehicle-pool" and keys["booking-capacity:capacity-slot"] == "booking-capacity"
+    expected_lines = {i + ":" + line["lineId"] for i in ids for line in original[i]["offerPlan"]["lines"]}
+    assert {line["lineId"] for line in saved["offerPlan"]["lines"]} == expected_lines
+    for channel in ("storefront", "agent", "admin", "embed"):
+        _, plan = http_req(base, f"/api/merchant/commerce/tasks/{root}/{channel}", headers=headers, expected=200)
+        assert plan["profileId"] == root and plan["profileVersion"] == "1.0.0" and plan["tasks"], plan
+    agreements = "/api/merchant/commerce/agreements"
+    binding = {"agreementId": "fleet-1", "modelId": root, "modelVersion": "1.0.0",
+               "compiledDigest": first["digest"], "openObligations": len(expected_lines)}
+    http_req(base, agreements, {**binding, "openObligations": 0}, headers=headers, expected=409)
+    _, agreement = http_req(base, agreements, binding, headers=headers, expected=200)
+    assert agreement["kernelOpenObligations"] == len(expected_lines)
+    assert set(agreement["obligations"]) == expected_lines
+
+    def review():
+        _, current = http_req(base, compile_url, {**request, "previewOnly": True}, headers=headers, expected=200)
+        request["reviewedDigest"] = current["reviewedDigest"]
+
+    refs.pop()
+    review()
+    http_req(base, compile_url, request, headers=headers, expected=409)
+    assert models(headers)[root] == saved
+    request["versionReq"] = "=2.0.0"
+    review()
+    _, second = http_req(base, compile_url, request, headers=headers, expected=200)
+    active = models(headers)[root]
+    assert active["digest"] == second["digest"] != first["digest"] and active["version"] == "2.0.0"
+    for remaining in reversed(range(len(expected_lines))):
+        _, agreement = http_req(base, agreements + "/settle", {
+            "agreementId": "fleet-1", "revision": agreement["revision"]}, headers=headers, expected=200)
+        assert agreement["kernelOpenObligations"] == agreement["openObligations"] == remaining
+    _, settled = http_req(base, agreements + "/fleet-1", headers=headers, expected=200)
+    assert settled["parity"]["matches"] and settled["status"] == "settled", settled
+    assert settled["modelVersion"] == "1.0.0" and settled["compiledDigest"] == first["digest"]
+    refs[0]["version"] = "9.9.9"
+    http_req(base, compile_url, request, headers=headers, expected=409)
+    _, _, _, other = register_tenant_and_key(base, "isolated")
+    assert root not in models(other)
+    # Drive each catalog profile through the actual API, then repeat with all
+    # profiles together. Assert against the original offers, not preview counts.
+    catalog_ids = sorted(i for i, model in original.items() if model["source"] == "builtin")
+    assert len(catalog_ids) == 13
+    settled_lines = 0
+    cases = [[i] for i in catalog_ids] + [catalog_ids]
+    for number, subset in enumerate(cases):
+        name = f"verified-model-{number}"
+        body = {"rootId": name, "definitions": [], "versionReq": "=1.0.0",
+                "composeProfiles": [{"id": i, "version": original[i]["version"]} for i in subset]}
+        _, candidate = http_req(base, compile_url, {**body, "previewOnly": True}, headers=headers, expected=200)
+        assert {p["channel"] for p in candidate["surfaces"] if p["tasks"]} == {"admin", "agent", "storefront", "embed"}
+        _, published = http_req(base, compile_url, {**body, "reviewedDigest": candidate["reviewedDigest"]}, headers=headers, expected=200)
+        expected = {i + ":" + line["lineId"] for i in subset for line in original[i]["offerPlan"]["lines"]}
+        _, current = http_req(base, agreements, {
+            "agreementId": name, "modelId": name, "modelVersion": "1.0.0",
+            "compiledDigest": published["digest"], "openObligations": len(expected)}, headers=headers, expected=200)
+        assert set(current["obligations"]) == expected
+        for remaining in reversed(range(len(expected))):
+            _, current = http_req(base, agreements + "/settle", {
+                "agreementId": name, "revision": current["revision"]}, headers=headers, expected=200)
+            assert current["kernelOpenObligations"] == current["openObligations"] == remaining
+        _, final = http_req(base, agreements + "/" + name, headers=headers, expected=200)
+        assert final["status"] == "settled" and final["parity"]["matches"]
+        settled_lines += len(expected)
+    return {"versions": 2, "channels": 4, "lines": len(expected_lines), "tenantIsolation": True,
+            "additionalSettledAgreements": len(cases), "additionalSettledLines": settled_lines}
+
+
 def check_four_orthogonal_compositions_via_eis(base):
     def eis_exec(hdrs, verb, args, idem):
         _, out = http_req(base, "/api/merchant/commerce/eis/execute", {"verb": verb, "args": args}, headers={**hdrs, "Idempotency-Key": idem}, expected=200)
@@ -1173,6 +1268,7 @@ def main():
             c2 = check_cross_channel_receipt_equivalence(base)
             c3 = check_unknown_wasm_auto_discoverable(base, kernel_base)
             c4 = check_four_orthogonal_compositions_via_eis(base)
+            c5 = check_versioned_composition(base)
         finally:
             stop(k_proc)
             stop(proc)
@@ -1190,6 +1286,7 @@ def main():
                 "cross_channel_receipt_equivalence": c2,
                 "unknown_wasm_module_auto_discoverable": c3,
                 "four_orthogonal_compositions_via_eis": c4,
+                "versioned_composition": c5,
             },
         }
         if args.json_out:

@@ -4183,11 +4183,57 @@ impl Tool for MerchantOrderCompleteInput {
     type Output = MerchantOrderCompleteOutput;
 }
 
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputComposeProfilesItemResourcesItem {
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    #[serde(rename = "resourceKey")]
+    pub resource_key: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputComposeProfilesItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "resources", default, skip_serializing_if = "Option::is_none")]
+    pub resources: Option<Vec<CommerceModelsCompileInputComposeProfilesItemResourcesItem>>,
+    #[serde(rename = "version")]
+    pub version: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 /// Input of `commerce.models.compile`: Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInput {
+    #[serde(
+        rename = "composeProfiles",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub compose_profiles: Option<Vec<CommerceModelsCompileInputComposeProfilesItem>>,
     #[serde(rename = "definitions")]
     pub definitions: Vec<Value>,
+    /// Preview a composition and its four generated task plans without publishing.
+    #[serde(
+        rename = "previewOnly",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub preview_only: Option<bool>,
+    /// Bind publication to the reviewed preview.
+    #[serde(
+        rename = "reviewedDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub reviewed_digest: Option<String>,
     #[serde(rename = "rootId")]
     pub root_id: String,
     #[serde(

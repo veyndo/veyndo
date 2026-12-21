@@ -1757,7 +1757,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "8f8a341fda15f2029fa8d1c982d6dc806bb34f5da3823d23720a5ff594ebcd5a",
+    "sourceHash": "c5c1d57771d366fcfd1d64d04834db86ec3c7b02f597716b9cfd2c501a4426bf",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2551,7 +2551,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "a668e7211b932be7a0cb8f7c66ee7d382d3a14fb94c25b0cdce42e5f2e000e16",
+    "sourceHash": "2b8517d033734378dd0416869643c5478e293f619459bd9d6b033cf73ae6bd8a",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2833,7 +2833,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "fecf122b4a94b364e37e975123897d039a357a38ae1e5fe957bc13e4229abbd8",
+    "contractHash": "d0444ddb7c3ef1898c1b9c2baec9b75951d882fc9060174df20b72c2200e035b",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2898,7 +2898,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "e34c2492f277685dcd5cf7c1e4753314ca381b6b57a36350b7f81bebe2e01b3e"
+        "schemaHash": "5de39e9ad0bf7c12b3f0fedae00d2c08a9fb2856c8e225fdd53048d1e59b450a"
       },
       "commerce.reconcile": {
         "hasOutput": true,
@@ -3119,7 +3119,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "de8c7a950dac661c3e77413c8f1e9617fcebf4594ab9b3ec8f03aaf4084634aa",
+    "sourceHash": "b7eb36e4009b8e24ef7e96d946d2858b69a3eebe0e2d2fe320dfb7a1a96f44c1",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"

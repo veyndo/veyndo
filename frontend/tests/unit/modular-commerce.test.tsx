@@ -860,3 +860,130 @@ describe("modular commerce UI surfaces", () => {
     expect(resolveCatalogProduct(model, [], "")).toBeUndefined();
   });
 });
+
+it("pins the reviewed offer and never shares an allocation between different pools", () => {
+  const model = {
+    id: "fleet",
+    title: "Fleet",
+    source: "custom",
+    parameters: { composedOf: {} },
+    offerPlan: {
+      profileId: "fleet",
+      profileVersion: "2.0.0",
+      authority: "declared_model" as const,
+      requiresCatalogProduct: false,
+      lines: ["truck", "trailer"].map((resourceKey) => ({
+        resourceKey,
+        lineId: resourceKey,
+        resourceType: "capacity_window" as const,
+        charge: "once" as const,
+        commitment: "reserve_window" as const,
+      })),
+    },
+  };
+  const slot = { id: "morning", label: "AM", startsAt: 100, endsAt: 200 };
+  const reservations = new Map([["truck", { slot, id: "a" }]]);
+  const build = () =>
+    buildOfferCartItems(
+      model,
+      "demo",
+      undefined,
+      slot,
+      "a",
+      null,
+      reservations,
+    );
+  expect(build().items).toEqual([]);
+  reservations.set("trailer", { slot: { ...slot, startsAt: 120 }, id: "b" });
+  const items = build().items;
+  expect(items.map((i) => i.offer.subject.id)).toEqual(["alloc:a", "alloc:b"]);
+  expect(items.map((i) => i.offer.term?.startEpochSecs)).toEqual([100, 120]);
+  expect(items[1].offer.offerId).toBe("offer:fleet@2.0.0");
+});
+
+it("reviews generated surfaces before publishing a version and switching Studio focus", async () => {
+  const selectBusinessModel = vi.fn();
+  const request = vi.fn(
+    async (path: string, body?: Record<string, unknown>) => {
+      if (path === "/store-api/commerce/models")
+        return {
+          models: ["fleet-a", "fleet-b"].map((id) => ({
+            id,
+            version: "1.0.0",
+            source: "custom",
+            offerPlan: {
+              authority: "declared_model",
+              lines: [
+                {
+                  lineId: id,
+                  commitment: "reserve_window",
+                  resourceType: "capacity_window",
+                },
+              ],
+            },
+          })),
+        };
+      if (path.endsWith("/compile"))
+        return body?.previewOnly
+          ? {
+              reviewedDigest: "reviewed",
+              surfaces: [
+                {
+                  channel: "storefront",
+                  tasks: [
+                    {
+                      id: "fleet.reserve",
+                      actions: [{ operation: "fleet.book" }],
+                    },
+                  ],
+                },
+              ],
+            }
+          : { rootId: "fleet", digest: "committed" };
+      return {};
+    },
+  );
+  render(
+    <LocaleProvider>
+      <ModularCommerceManager
+        request={request as never}
+        headers={{ "x-tenant": "demo" }}
+        selectBusinessModel={selectBusinessModel}
+      />
+    </LocaleProvider>,
+  );
+  const box = await screen.findByRole("checkbox", { name: /fleet-a/ });
+  fireEvent.click(box);
+  fireEvent.click(screen.getByRole("checkbox", { name: /fleet-b/ }));
+  fireEvent.change(screen.getByLabelText(/fleet-a:fleet-a/), {
+    target: { value: "pool-a" },
+  });
+  fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
+    target: { value: "fleet" },
+  });
+  const preview = screen.getByRole("button", {
+    name: /Generate and review|Erstellen und prüfen/i,
+  });
+  fireEvent.click(preview);
+  await screen.findByText("fleet.book");
+  expect(selectBusinessModel).not.toHaveBeenCalled();
+  fireEvent.click(box);
+  expect(screen.queryByText("fleet.book")).toBeNull();
+  fireEvent.click(box);
+  fireEvent.click(preview);
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: /Publish combined offer|Gemeinsames Angebot veröffentlichen/i,
+    }),
+  );
+  await waitFor(() =>
+    expect(selectBusinessModel).toHaveBeenCalledWith("fleet", true),
+  );
+  expect(request).toHaveBeenCalledWith(
+    "/api/merchant/commerce/models/compile",
+    expect.objectContaining({
+      reviewedDigest: "reviewed",
+      versionReq: "=1.0.0",
+    }),
+  );
+});

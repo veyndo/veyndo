@@ -1795,7 +1795,10 @@ Compile versioned business-model definitions, reject dependency cycles, and pers
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `composeProfiles` | array of object | no |
 | `definitions` | array of object | yes |
+| `previewOnly` | boolean | no |
+| `reviewedDigest` | string | no |
 | `rootId` | string (min length 1) | yes |
 | `versionReq` | string | no |
 

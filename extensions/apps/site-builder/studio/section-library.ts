@@ -76,8 +76,9 @@ export function offerPlanBlocks(
     label: string,
     config: Record<string, unknown> = {},
   ) => {
-    if (seen.has(partId)) return;
-    seen.add(partId);
+    const key = JSON.stringify([partId, config]);
+    if (seen.has(key)) return;
+    seen.add(key);
     out.push(
       fresh({
         ...newBlock("part", mainLocale, label),

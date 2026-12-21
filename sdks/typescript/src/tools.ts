@@ -1888,8 +1888,28 @@ export interface MerchantOrderCompleteOutput {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputComposeProfilesItemResourcesItem {
+  "lineId": string;
+  "resourceKey": string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputComposeProfilesItem {
+  "id": string;
+  "resources"?: Array<CommerceModelsCompileInputComposeProfilesItemResourcesItem>;
+  "version": string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
+  "composeProfiles"?: Array<CommerceModelsCompileInputComposeProfilesItem>;
   "definitions": Array<JsonValue>;
+  /** Preview a composition and its four generated task plans without publishing. */
+  "previewOnly"?: boolean;
+  /** Bind publication to the reviewed preview. */
+  "reviewedDigest"?: string;
   "rootId": string;
   "versionReq"?: string;
   [key: string]: unknown;

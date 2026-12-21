@@ -9,11 +9,15 @@ export default function ModularCommerceRoute() {
     environment,
     workspace,
     setDesignProposal,
+    focusedModelId,
+    selectBusinessModel,
     selectTab,
   } = useStudio();
   return (
     <ModularCommerceManager
       request={request}
+      focusedModelId={focusedModelId}
+      selectBusinessModel={selectBusinessModel}
       headers={{
         Authorization: `Bearer ${token}`,
         "x-tenant": environment || workspace,

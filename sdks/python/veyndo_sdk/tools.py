@@ -2175,11 +2175,31 @@ class MerchantOrderCompleteOutput:
 
 
 @dataclass
+class CommerceModelsCompileInputComposeProfilesItemResourcesItem:
+    """Part of the `CommerceModelsCompileInputComposeProfilesItemResourcesItem` tool contract."""
+    line_id: str = field(metadata={"json": "lineId"})
+    resource_key: str = field(metadata={"json": "resourceKey"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceModelsCompileInputComposeProfilesItem:
+    """Part of the `CommerceModelsCompileInputComposeProfilesItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    version: str = field(metadata={"json": "version"})
+    resources: Optional[list[CommerceModelsCompileInputComposeProfilesItemResourcesItem]] = field(default=None, metadata={"json": "resources"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CommerceModelsCompileInput:
     """Input of the `commerce.models.compile` tool contract."""
     TOOL: ClassVar[str] = "commerce.models.compile"
     definitions: list[Any] = field(metadata={"json": "definitions"})
     root_id: str = field(metadata={"json": "rootId"})
+    compose_profiles: Optional[list[CommerceModelsCompileInputComposeProfilesItem]] = field(default=None, metadata={"json": "composeProfiles"})
+    preview_only: Optional[bool] = field(default=None, metadata={"json": "previewOnly"})
+    reviewed_digest: Optional[str] = field(default=None, metadata={"json": "reviewedDigest"})
     version_req: Optional[str] = field(default=None, metadata={"json": "versionReq"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 

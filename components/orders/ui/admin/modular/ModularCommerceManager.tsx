@@ -154,13 +154,28 @@ export default function ModularCommerceManager({
   request,
   headers,
   onStudioProposal,
+  focusedModelId,
+  selectBusinessModel,
 }: {
   request: RequestFn;
   headers?: Record<string, string>;
+  focusedModelId?: string;
+  selectBusinessModel?: (id: string, reload?: boolean) => void;
   onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const { m, profileName, channelName } = useModularText();
-  const [profile, setProfile] = useState<string>("combined-messdienst");
+  const [profile, setProfile] = useState<string>(
+    focusedModelId ?? "combined-messdienst",
+  );
+  const [selection, setSelection] = useState<string[]>([]);
+  const [compositionId, setCompositionId] = useState("");
+  const [compositionVersion, setCompositionVersion] = useState("1.0.0");
+  function focusModel(id: string, reload = false) {
+    setProfile(id);
+    setTasks(null);
+    setDesign(null);
+    selectBusinessModel?.(id, reload);
+  }
   const [channel, setChannel] = useState<ChannelOptionId>("storefront");
   const [keyword, setKeyword] = useState("commerce");
   const [brandName, setBrandName] = useState("NordMess");
@@ -276,6 +291,29 @@ export default function ModularCommerceManager({
     }
   };
 
+  const [bindings, setBindings] = useState<Record<string, string>>({});
+  const capacityLines = (id: string) =>
+    modelsList
+      .find((model) => model.id === id)
+      ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
+    [];
+  const composition = {
+    rootId: compositionId,
+    versionReq: "=" + compositionVersion,
+    definitions: [],
+    composeProfiles: selection.map((id) => ({
+      id,
+      version: modelsList.find((m) => m.id === id)?.version,
+      resources: capacityLines(id).flatMap((line) => {
+        const resourceKey = bindings[id + ":" + line.lineId]?.trim();
+        return resourceKey ? [{ lineId: line.lineId, resourceKey }] : [];
+      }),
+    })),
+  };
+  const compositionKey = JSON.stringify(composition);
+  type Review = { reviewedDigest: string; surfaces: TaskPlanView[] };
+  const [review, setReview] = useState<{ key: string; data: Review }>();
+  const preview = review?.key === compositionKey ? review.data : undefined;
   async function run<T>(fn: () => Promise<T>, onOk: (val: T) => void) {
     setBusy(true);
     setError("");
@@ -306,20 +344,23 @@ export default function ModularCommerceManager({
             <span>{m("profileLabel")}</span>
             <select
               value={profile}
-              onChange={(e) => setProfile(e.target.value)}
+              onChange={(e) => focusModel(e.target.value)}
             >
               {PROFILES.map((id) => (
                 <option key={id} value={id}>
                   {profileName(id)}
                 </option>
               ))}
-              {(overview?.models ?? [])
-                .filter(
-                  (mod) => !PROFILES.includes(mod.modelId as ProfileOptionId),
-                )
-                .map((mod) => (
-                  <option key={mod.modelId} value={mod.modelId}>
-                    {mod.modelId}
+              {Array.from(
+                new Set([
+                  ...modelsList.map((m) => m.id),
+                  ...(overview?.models ?? []).map((m) => m.modelId),
+                ]),
+              )
+                .filter((id) => !PROFILES.includes(id as ProfileOptionId))
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {id}
                   </option>
                 ))}
             </select>
@@ -328,7 +369,10 @@ export default function ModularCommerceManager({
             <span>{m("channelLabel")}</span>
             <select
               value={channel}
-              onChange={(e) => setChannel(e.target.value as ChannelOptionId)}
+              onChange={(e) => {
+                setChannel(e.target.value as ChannelOptionId);
+                setTasks(null);
+              }}
             >
               {CHANNELS.map((ch) => (
                 <option key={ch} value={ch}>
@@ -772,6 +816,150 @@ export default function ModularCommerceManager({
         </div>
       </section>
 
+      <section className="panel" aria-label={m("composeTitle")}>
+        <h2>{m("composeTitle")}</h2>
+        <p>{m("composeHint")}</p>
+        <div className="dynamic-model-workspace-grid">
+          {modelsList
+            .filter(
+              (item) =>
+                item.version &&
+                item.offerPlan?.authority === "declared_model" &&
+                item.offerPlan.lines?.length,
+            )
+            .map((item) => (
+              <label key={item.id}>
+                <input
+                  type="checkbox"
+                  checked={selection.includes(item.id)}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setSelection(
+                      e.target.checked
+                        ? [...selection, item.id]
+                        : selection.filter((id) => id !== item.id),
+                    )
+                  }
+                />
+                {PROFILES.includes(item.id as ProfileOptionId)
+                  ? profileName(item.id as ProfileOptionId)
+                  : (item.title ?? item.id)}{" "}
+                · {item.version}
+                <small>
+                  {item.offerPlan?.lines
+                    ?.map((line) => line.commitment)
+                    .join(" + ")}
+                </small>
+              </label>
+            ))}
+        </div>
+        {selection.map((id) =>
+          capacityLines(id).map((line) => {
+            const key = id + ":" + line.lineId;
+            return (
+              <label key={key}>
+                {m("composeResource")} · {key}
+                <TextInput
+                  value={bindings[key] ?? ""}
+                  placeholder={line.resourceKey ?? id}
+                  onChange={(event) =>
+                    setBindings({ ...bindings, [key]: event.target.value })
+                  }
+                />
+              </label>
+            );
+          }),
+        )}
+        <div className="field-row">
+          <label>
+            {m("composeId")}
+            <TextInput
+              value={compositionId}
+              onChange={(e) => setCompositionId(e.target.value)}
+            />
+          </label>
+          <label>
+            {m("composeVersion")}
+            <TextInput
+              value={compositionVersion}
+              onChange={(e) => setCompositionVersion(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            disabled={
+              busy ||
+              !selection.length ||
+              !/^[a-z0-9][a-z0-9_.-]*$/.test(compositionId) ||
+              !compositionVersion
+            }
+            onClick={() =>
+              run(
+                async () =>
+                  (await request("/api/merchant/commerce/models/compile", {
+                    ...composition,
+                    previewOnly: true,
+                  })) as Review,
+                (data) => setReview({ key: compositionKey, data }),
+              )
+            }
+          >
+            {m("composePreview")}
+          </Button>
+        </div>
+        {preview && (
+          <div>
+            {preview.surfaces.map((surface) => (
+              <details key={surface.channel}>
+                <summary>
+                  {channelName(surface.channel as ChannelOptionId)} ·{" "}
+                  {surface.tasks.length}
+                </summary>
+                <ul>
+                  {surface.tasks.map((task) => (
+                    <li key={task.id}>
+                      {task.id} · {task.pattern}{" "}
+                      <code>
+                        {task.actions?.map((a) => a.operation).join(", ")}
+                      </code>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                run(
+                  async () =>
+                    (await request("/api/merchant/commerce/models/compile", {
+                      ...composition,
+                      reviewedDigest: preview.reviewedDigest,
+                    })) as { rootId: string; digest: string },
+                  (result) => {
+                    focusModel(result.rootId, true);
+                    setTasks(
+                      preview.surfaces.find(
+                        (plan) => plan.channel === channel,
+                      ) ?? null,
+                    );
+                    setSummary(
+                      result.rootId + " · " + result.digest.slice(0, 12),
+                    );
+                    setSelection([]);
+                    setBindings({});
+                    setReview(undefined);
+                  },
+                )
+              }
+            >
+              {m("composeSave")}
+            </Button>
+          </div>
+        )}
+      </section>
+
       <section className="panel" aria-label={m("customJsonHeading")}>
         <h2>{m("customJsonHeading")}</h2>
         <div className="field-row">
@@ -820,7 +1008,7 @@ export default function ModularCommerceManager({
       </section>
 
       <DynamicModelWorkspace
-        model={modelsList.find((item) => item.id === profile) ?? modelsList[0]}
+        model={modelsList.find((item) => item.id === profile)}
         counts={{
           agreements: overview?.agreements.length ?? 0,
           pools: overview?.pools.length ?? 0,

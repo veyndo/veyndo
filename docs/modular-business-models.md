@@ -4,6 +4,33 @@ A model combines capabilities with parameters. For example, the same kit can lea
 
 ![How the two commitments differ](assets/readme/v4-agreement.svg)
 
+## Publish one offer from several models in Studio
+
+Open **Business Models → Combine business models**. Select rental, usage billing, capacity booking and digital access. Give the offer an ID such as `fleet-contract` and a new version such as `1.0.0`. Choose **Generate and review**. Expand the four channel summaries to inspect the tasks and operations. **Publish combined offer** makes the version available in this workspace and selects it for Studio. The Experience Designer uses the selected offer to suggest editable parts. Set the capacity pool on each time-bound line. Use the same pool key to share a reservation or separate keys to book a vehicle and a technician independently.
+
+For API and MCP clients, read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
+
+```json
+{
+  "rootId": "fleet-contract",
+  "versionReq": "=1.0.0",
+  "definitions": [],
+  "composeProfiles": [
+    { "id": "rental", "version": "1.0.0", "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
+    { "id": "usage-billing", "version": "1.0.0" }
+  ],
+  "previewOnly": true
+}
+```
+
+Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` set to false and `reviewedDigest` copied from the preview. The server recomputes the digest. A changed plan requires another review. The digest binds content and does not authenticate a human reviewer. Store the returned model `digest` alongside the exact model version when binding an agreement. Each line is a separate promise, even where providers are shared. The highest matching stable version is selected for new model discovery. Older agreements retain their original terms.
+
+The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all 13 catalog profiles individually and as one offer, plus a four-line contract that settles after a new version is published. Settlement in this test records manual attestations. It does not execute external payments, shipments or meter readings. The separate compiler test covers all 8,191 non-empty subsets of the twelve base profiles and the additional DTC profile. The public matrix below uses the twelve base profiles.
+
+## What extension verification covers
+
+Packaging a draft leaves both sandbox flags false. With the host's `kernel` feature, `test_wasm_pricing` runs a pricing component through the kernel's fuel- and memory-limited Wasmtime evaluator. Each example compares currency, total and tax in minor units. Five distinct reviewer and context IDs are required for reuse. The execution receipt stays local to the tested artifact and is discarded on deserialization. The simulation benchmark keeps its own template cache and cannot publish QA sign-offs. A production AppService runner, authenticated reviewer identities and an independent external evaluation remain separate requirements.
+
 ## Explore the composition matrix
 
 [Open the fleet marketplace](https://veyndo.github.io/veyndo/?models=1712#prototype). Rental, subscription, usage billing, a negotiated deal and marketplace settlement form five separate commitments. Switch between Customer, Operator and AI agent to see illustrative tasks. Source shows the real version ranges declared by each profile.
@@ -22,9 +49,9 @@ The browser compares parameters locally. The Rust [lifecycle suite](evidence/arc
 1. The [rental profile](../crates/host/profiles/rental.json) declares `allocationMode: time_window` and `fulfilmentMode: loan_and_return`.
 2. The [server](../src/modular_commerce.rs) returns capabilities and parameters through `GET /store-api/commerce/models`.
 3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) reads the selected model. For a loan it includes the start and end of the selected slot. Otherwise the physical commitment is delivery.
-4. The example cart also contains access and a reserved slot. The page still assembles these lines itself. Changing the profile does not synthesize a complete application.
+4. The cart builder translates the declared offer lines. A composed offer uses a version-specific offer ID and requires a reservation for each distinct time-bound resource.
 
-For the accepted scope see [P0 implementation and tests](evidence/architecture-v4/p0-foundation.md). The [V4 checklist](plans/agent-commerce/CHECKLIST.md) separates planned capability discovery, generated UX and autonomous development from implemented work.
+For the accepted scope see [P0 implementation and tests](evidence/architecture-v4/p0-foundation.md). The [V5 checklist](plans/agent-commerce/CHECKLIST.md) separates planned capability discovery, generated UX and autonomous development from implemented work.
 
 ## 1. Architecture: Five Layers from Neutral Kernel to Channels
 

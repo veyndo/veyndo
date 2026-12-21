@@ -7,6 +7,8 @@ export type OfferPlanLineRef = {
 
 type RawModelSummary = {
   source?: unknown;
+  id?: string;
+  version?: string;
   offerPlan?: {
     authority?: unknown;
     lines?: Array<{
@@ -43,21 +45,34 @@ function readLines(model: RawModelSummary | undefined): OfferPlanLineRef[] {
   return out;
 }
 
-/** Extracts active model `offerPlan.lines` for Experience Designer (`preferCustom` falls back to first declared model). */
+/** Resolve an explicit Studio focus or the full tenant portfolio. */
 export function extractActiveOfferPlanLines(
   payload: unknown,
-  options?: { customOnly?: boolean },
+  options?: { customOnly?: boolean; modelId?: string },
 ): OfferPlanLineRef[] {
   const models = (payload as { models?: unknown } | null)?.models;
   if (!Array.isArray(models)) return [];
   const list = models as RawModelSummary[];
-  const custom = list.find(
+  if (options?.modelId)
+    return readLines(list.find((m) => m.id === options.modelId));
+  const custom = list.filter(
     (m) => m?.source !== "builtin" && readLines(m).length > 0,
   );
-  if (custom) return readLines(custom);
+  // With no explicit focus, expose every deployed custom model in a stable order.
+  // Never pick a business because it happened to be first in a database response.
+  if (custom.length)
+    return custom
+      .sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "", "en"))
+      .flatMap((m) =>
+        readLines(m).map((line) =>
+          custom.length === 1
+            ? line
+            : { ...line, lineId: m.id + "@" + m.version + ":" + line.lineId },
+        ),
+      );
   if (options?.customOnly) return [];
-  const firstDeclared = list.find((m) => readLines(m).length > 0);
-  return readLines(firstDeclared);
+  const declared = list.filter((m) => readLines(m).length > 0);
+  return declared.length === 1 ? readLines(declared[0]) : [];
 }
 
 /** Unique commitment identifiers used to prioritize dynamic Admin navigation tabs without hardcoding model names. */

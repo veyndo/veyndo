@@ -23998,11 +23998,56 @@
       },
       "inputSchema": {
         "properties": {
+          "composeProfiles": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "resources": {
+                  "items": {
+                    "properties": {
+                      "lineId": {
+                        "type": "string"
+                      },
+                      "resourceKey": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "lineId",
+                      "resourceKey"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "version"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
           "definitions": {
             "items": {
               "type": "object"
             },
             "type": "array"
+          },
+          "previewOnly": {
+            "description": "Preview a composition and its four generated task plans without publishing.",
+            "type": "boolean"
+          },
+          "reviewedDigest": {
+            "description": "Bind publication to the reviewed preview.",
+            "type": "string"
           },
           "rootId": {
             "minLength": 1,

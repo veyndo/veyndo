@@ -1,11 +1,8 @@
-//! Continuous autonomous optimization (OPT1–OPT3), independent 10-domain holdout evaluation (A2), and 2-series 100-model deterministic reuse benchmark (P6).
+//! Continuous autonomous optimization (OPT1–OPT3), synthetic 10-domain rehearsal (A2), and 2-series 100-model deterministic reuse benchmark (P6).
 use crate::Check;
-use crate::autonomous::{DeveloperRolePolicy, EphemeralProject};
 use crate::autonomous_dev::{
-    AcceptanceTestSpec, ExecutableSpec, ExtensionAuthoringDraft, ExtensionSubstrate,
-    KnowledgeAbstractionInput, KnowledgeLibrary, RequiredCapabilityIntent, ReuseDecisionKind,
-    RoleSignOff, VerificationRole, author_missing_extension, compile_goal_spec,
-    plan_capability_reuse, verify_multi_role,
+    AcceptanceTestSpec, ExecutableSpec, KnowledgeLibrary, RequiredCapabilityIntent,
+    ReuseDecisionKind, compile_goal_spec, plan_capability_reuse,
 };
 use crate::capability_contract::{
     CapabilityContract, CapabilityRegistry, CapabilityTestSuite, CompensationContract,
@@ -286,7 +283,7 @@ pub struct HoldoutModelResult {
     pub invariant_violations: usize,
 }
 
-/// BENCH: Summary of one synthetic 100-model reuse-mechanics series (stub logic, hardcoded QA signoffs, repeating gap templates).
+/// BENCH: Summary of one synthetic 100-model reuse-mechanics series (repeated gap templates without deployment or QA).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BenchmarkSeriesReport {
@@ -410,82 +407,12 @@ pub fn base_generic_registry() -> Check<CapabilityRegistry> {
     Ok(reg)
 }
 
-fn author_and_learn(
-    knowledge: &mut KnowledgeLibrary,
-    cap_id: &str,
-    intent: &str,
-    keywords: &[String],
-) -> Check<()> {
-    let project = EphemeralProject {
-        project_id: "bench-ephem".into(),
-        environment: "sandbox".into(),
-        expires_at_epoch_secs: 9_999,
-        synthetic_data_isolated: true,
-        max_operations_per_hour: 1_000,
-        preview_roles: vec!["customer".into(), "operator".into()],
-        missing_production_prerequisites: vec![],
-    };
-    let policy = DeveloperRolePolicy {
-        agent_id: "bench-dev".into(),
-        project_id: "bench-ephem".into(),
-        allowed_sandbox_permissions: BTreeSet::from(["orders.write".into()]),
-        requires_operator_approval_for_publish: true,
-    };
-    let authored = author_missing_extension(
-        &project,
-        &policy,
-        100,
-        ExtensionAuthoringDraft {
-            module_id: format!("ext.{}", cap_id.replace('.', "_")),
-            substrate: ExtensionSubstrate::AppService,
-            contract: make_contract(cap_id, intent, "process"),
-            business_logic_source: "pub fn exec() -> bool { true }".into(),
-            persistence_schema_sql: Some("CREATE TABLE ext_state (id text primary key);".into()),
-            documentation_md: "# Synthesized extension".into(),
-            upgrade_plan: "expand-only".into(),
-            rollback_plan: "disable route".into(),
-        },
-    )?;
-    let signoffs = [
-        ("arch", "c1", VerificationRole::Architect),
-        ("bench-dev", "c2", VerificationRole::Developer),
-        ("qa", "c3", VerificationRole::Tester),
-        ("ux", "c4", VerificationRole::UxReviewer),
-        ("ops", "c5", VerificationRole::OperationsReviewer),
-    ]
-    .into_iter()
-    .map(|(rev, ctx, role)| RoleSignOff {
-        role,
-        reviewer_id: rev.into(),
-        context_id: ctx.into(),
-        artifact_digest: authored.artifact_digest.clone(),
-        passed: true,
-        findings: vec![],
-    })
-    .collect();
-    let qa = verify_multi_role(&authored, signoffs)?;
-    knowledge.publish_generalized(
-        "bench-origin-tenant",
-        &authored,
-        &qa,
-        KnowledgeAbstractionInput {
-            entry_id: format!("learned-{cap_id}"),
-            domain_abstraction: intent.into(),
-            generalizable_components: keywords.to_vec(),
-            assumptions: vec!["validated in ephemeral sandbox".into()],
-            lessons_learned: vec!["keep ledger invariant intact".into()],
-            compatible_models: vec!["generic-composable".into()],
-        },
-    )?;
-    Ok(())
-}
-
 fn evaluate_spec(
     spec_id: &str,
     intents: &[(&str, &str, &[&str])],
     registry: &CapabilityRegistry,
     knowledge: &mut KnowledgeLibrary,
-    learn_missing: bool,
+    simulated_templates: &mut BTreeSet<String>,
 ) -> Check<HoldoutModelResult> {
     let required_capabilities: Vec<RequiredCapabilityIntent> = intents
         .iter()
@@ -534,11 +461,13 @@ fn evaluate_spec(
                 contracts.push(make_contract(&cap_id, intent, "process"));
             }
             ReuseDecisionKind::AuthorNewExtension => {
-                authored += 1;
+                // Simulate repeat demand locally. A benchmark never signs off a package
+                // or publishes fabricated verification evidence into shared knowledge.
                 let cap_id = format!("synth.{name}");
-                let kw_vec: Vec<String> = kws.iter().map(|k| (*k).into()).collect();
-                if learn_missing {
-                    author_and_learn(knowledge, &cap_id, intent, &kw_vec)?;
+                if simulated_templates.insert(crate::plan::digest(&(name, intent, kws))) {
+                    authored += 1;
+                } else {
+                    reused += 1;
                 }
                 contracts.push(make_contract(&cap_id, intent, "process"));
             }
@@ -581,7 +510,7 @@ fn evaluate_spec(
 
 type CapabilityIntentTuple<'a> = (&'a str, &'a str, &'a [&'a str]);
 
-/// A2: 10 unseen domain specs evaluated strictly via composition & synthesis without hardcoding models.
+/// A2 rehearsal with ten fixed examples. No independent holdout or production deployments.
 pub fn run_unseen_holdout_suite(
     registry: &CapabilityRegistry,
     knowledge: &mut KnowledgeLibrary,
@@ -710,13 +639,14 @@ pub fn run_unseen_holdout_suite(
             ],
         ),
     ];
+    let mut templates = BTreeSet::new();
     suite
         .iter()
-        .map(|(id, intents)| evaluate_spec(id, intents, registry, knowledge, true))
+        .map(|(id, intents)| evaluate_spec(id, intents, registry, knowledge, &mut templates))
         .collect()
 }
 
-/// BENCH: Run two comparable 100-model series proving Series 2 reuses learned capabilities with lower cost.
+/// BENCH: Measure repeated templates across two synthetic series with a local cache.
 pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeriesReport)> {
     let reg = base_generic_registry()?;
     let mut knowledge = KnowledgeLibrary::new();
@@ -772,7 +702,8 @@ pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeri
             &["refill", "deposit"],
         ),
     ];
-    let run_series =
+    let mut templates = BTreeSet::new();
+    let mut run_series =
         |name: &str, knowledge: &mut KnowledgeLibrary| -> Check<BenchmarkSeriesReport> {
             let mut reused = 0usize;
             let mut authored = 0usize;
@@ -791,7 +722,7 @@ pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeri
                     ("quote", "request pricing quote offer", &["quote"][..]),
                     (gap.0, gap.1, gap.2),
                 ];
-                let res = evaluate_spec(&model_id, &intents, &reg, knowledge, true)?;
+                let res = evaluate_spec(&model_id, &intents, &reg, knowledge, &mut templates)?;
                 reused += res.reused_capabilities;
                 authored += res.new_extensions_authored;
                 if !res.kernel_change_required {
@@ -812,7 +743,7 @@ pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeri
                 series_name: name.into(),
                 execution_kind: "synthetic_reuse_mechanics".into(),
                 synthetic_stub_logic: true,
-                hardcoded_qa_signoffs: true,
+                hardcoded_qa_signoffs: false,
                 distinct_gap_templates: seen_gaps.len(),
                 repeated_gap_templates: 100usize.saturating_sub(seen_gaps.len()),
                 models_evaluated: 100,
@@ -913,6 +844,7 @@ mod tests {
         let mut knowledge = KnowledgeLibrary::new();
         let holdout = run_unseen_holdout_suite(&reg, &mut knowledge).unwrap();
         assert_eq!(holdout.len(), 10);
+        assert!(knowledge.is_empty());
         assert!(holdout.iter().all(|r| !r.kernel_change_required
             && !r.new_ui_code_required
             && r.storefront_pages > 0
@@ -922,12 +854,12 @@ mod tests {
         let (s1, s2) = run_two_series_benchmark().unwrap();
         assert_eq!(s1.execution_kind, "synthetic_reuse_mechanics");
         assert!(s1.synthetic_stub_logic);
-        assert!(s1.hardcoded_qa_signoffs);
+        assert!(!s1.hardcoded_qa_signoffs);
         assert_eq!(s1.distinct_gap_templates, 10);
         assert_eq!(s1.repeated_gap_templates, 90);
         assert_eq!(s2.execution_kind, "synthetic_reuse_mechanics");
         assert!(s2.synthetic_stub_logic);
-        assert!(s2.hardcoded_qa_signoffs);
+        assert!(!s2.hardcoded_qa_signoffs);
         assert_eq!(s2.distinct_gap_templates, 10);
         assert_eq!(s2.repeated_gap_templates, 90);
         assert_eq!(s1.models_evaluated, 100);

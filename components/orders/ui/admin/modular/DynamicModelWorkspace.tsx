@@ -16,6 +16,7 @@ export type DynamicOfferLine = {
 export type DynamicModelSummary = {
   id: string;
   title?: string;
+  version?: string;
   source?: string;
   offerPlan?: {
     authority?: string;

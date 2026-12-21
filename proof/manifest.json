@@ -3592,8 +3592,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "720f7e2ef55a5c602acf5b259c44b0ce476edc912a27c9d1d6dd825610ed2acb",
-      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
+      "sha256": "0d65280ecd149cd89388bd4679bef8c547f586c8d16f4d2fdf46c61d498b2167",
+      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3727,8 +3727,8 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "98dd5c9377cdc4838a9676f2ee2c9d9967e3523f8431ee9f0e7c13f55563eda0",
-      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
+      "sha256": "a007a4694dc122b5664ca74e8d817ab554fb2c3e7c5b2db67b8b78b0279193c5",
+      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -4647,8 +4647,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "3f7dea84c1b7a7484ca7d92218b5154603f8d918a810e1b428f7d5e444d18179",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "71d340f36bda8fe98787581ee02c8b25de1634eb46051e39bd40717031438d12",
+      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6597,13 +6597,13 @@
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
-      "sha256": "0d8c0507a2ab1ea73231c5ae44eab8e3bb7631a7f5fc9669f49e9a24c21cd402",
-      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
+      "sha256": "a30d5afcce97c03c21415484af38492ebb4a3800474a9c1e1bd072d9860b7e12",
+      "review": "Reviewed Wasmtime pricing sandbox execution using kernel fuel and memory budgets. Verified correct and deliberately wrong tax examples, stale and reloaded drafts, duplicate reviewers, no synthetic QA publication in host tests. No extracted policy changed."
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
-      "sha256": "1b2c7884bfa2d172f4adedf345e80d097df7a8ffcce20531afe157bf816bf6a4",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "41bec94525ff090e558163126b294626e1c5dcf6ef753c4ef4e7e4456b0968b0",
+      "review": "Reviewed Wasmtime pricing sandbox execution using kernel fuel and memory budgets. Verified correct and deliberately wrong tax examples, stale and reloaded drafts, duplicate reviewers, no synthetic QA publication in host tests. No extracted policy changed."
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
@@ -8857,8 +8857,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "b38661297df461aa64c279fea3805983b82edbf435945c2d505dfb93bcb1ae2f",
-      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
+      "sha256": "ce0c8be70ddee038ddc6d97484c3919b1c30105db9343a83091dc8412203f4d0",
+      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8952,8 +8952,8 @@
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "a8a982b021a515949ec10d2c34c858e770aab11d396fd5c2385911ca1bffc80f",
-      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
+      "sha256": "857d523debbf25bace26d494956e344c9ca8e99d56e310688278e67904f19eba",
+      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "9cfd24de5e273beb87ed93d7d7aa6d1a7ecb7d08c4bf875d98aeb27b28a3c739",
-      "review": "P4 ADM2 DynamicModelWorkspace merged with strict kernel mode"
+      "sha256": "42d8058b5cdd179cca4104acc24f12ebdf260f912af71380e0408be7a8510297",
+      "review": "Reviewed capacity resource mapping and defaults per source in the composition request and generated model schemas. Unknown and duplicate line references rejected. Verified separate allocation cart controls and API review cycle."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "65128c01b25b199d04fa82a2cacd24f6815b1d1211f62d455bd0c20e5811d649",
-      "review": "Refresh module catalog after P5 INT1 KnowledgeOverview domains UI"
+      "sha256": "dd2b4078815c9e19437f3f5bbca3a87a705121ac2724b02dfb78bd827f5d4386",
+      "review": "Reviewed capacity resource mapping and defaults per source in the composition request and generated model schemas. Unknown and duplicate line references rejected. Verified separate allocation cart controls and API review cycle."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

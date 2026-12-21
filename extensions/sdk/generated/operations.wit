@@ -1737,8 +1737,20 @@ interface inputs {
     %id: string,
     %revision: s64,
   }
+  record commerce-models-compile-input-compose-profiles-item-resources-item {
+    %line-id: string,
+    %resource-key: string,
+  }
+  record commerce-models-compile-input-compose-profiles-item {
+    %id: string,
+    %resources: option<list<commerce-models-compile-input-compose-profiles-item-resources-item>>,
+    %version: string,
+  }
   record commerce-models-compile-input {
+    %compose-profiles: option<list<commerce-models-compile-input-compose-profiles-item>>,
     %definitions: list<string>,
+    %preview-only: option<bool>,
+    %reviewed-digest: option<string>,
     %root-id: string,
     %version-req: option<string>,
   }

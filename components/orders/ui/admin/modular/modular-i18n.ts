@@ -2,6 +2,48 @@
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 
 const text = {
+  composeTitle: {
+    en: "Combine business models",
+    de: "Geschäftsmodelle kombinieren",
+    fr: "Combiner des modèles économiques",
+    es: "Combinar modelos de negocio",
+  },
+  composeHint: {
+    en: "Select the offers to publish together. This creates a versioned offer in this workspace.",
+    de: "Wähle die Leistungen aus, die gemeinsam angeboten werden sollen. Die neue Version wird in diesem Arbeitsbereich veröffentlicht.",
+    fr: "Sélectionnez les prestations à publier ensemble dans cet espace de travail.",
+    es: "Selecciona las prestaciones que se publicarán juntas en este espacio.",
+  },
+  composeResource: {
+    en: "Capacity pool",
+    de: "Kapazitätspool",
+    fr: "Réserve de capacité",
+    es: "Grupo de capacidad",
+  },
+  composeId: {
+    en: "Model ID",
+    de: "Modell-ID",
+    fr: "Identifiant du modèle",
+    es: "ID del modelo",
+  },
+  composeVersion: {
+    en: "Version",
+    de: "Version",
+    fr: "Version",
+    es: "Versión",
+  },
+  composePreview: {
+    en: "Generate and review",
+    de: "Erstellen und prüfen",
+    fr: "Générer et vérifier",
+    es: "Generar y revisar",
+  },
+  composeSave: {
+    en: "Publish combined offer",
+    de: "Gemeinsames Angebot veröffentlichen",
+    fr: "Publier l’offre combinée",
+    es: "Publicar oferta combinada",
+  },
   title: {
     en: "Business Models",
     de: "Geschäftsmodelle",

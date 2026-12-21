@@ -66,14 +66,20 @@ impl AgentHost for Host<'_> {
     ) -> PortFuture<'a, Value> {
         Box::pin(apps::planning_contracts(self.0, t, h, ids))
     }
-    fn system_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, Value> {
+    fn system_index<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+        query: &'a str,
+    ) -> PortFuture<'a, Value> {
         let app = self.0;
         let can_read = auth::allowed(h, "apps.read");
         Box::pin(async move {
             if !can_read {
                 return Ok(json!({}));
             }
-            apps::capability_contract_bridge::system_index_summary_for_planner(app, t).await
+            apps::capability_contract_bridge::system_index_summary_for_planner(app, t, h, query)
+                .await
         })
     }
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value> {

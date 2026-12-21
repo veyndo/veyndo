@@ -55,11 +55,15 @@ pub async fn save_model_definition(
     compiled_digest: &str,
     definition: &Value,
 ) -> Result<()> {
-    sqlx::query!(
+    let saved = sqlx::query!(
         r#"INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition)
            VALUES($1, $2, $3, $4, $5)
            ON CONFLICT (tenant, model_id, version) DO UPDATE
-           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition"#,
+           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition
+           WHERE (business_model_definitions.definition = EXCLUDED.definition
+                  AND business_model_definitions.compiled_digest = EXCLUDED.compiled_digest)
+              OR (business_model_definitions.definition #> '{values,composedOf}' IS NULL
+                  AND EXCLUDED.definition #> '{values,composedOf}' IS NULL)"#,
         tenant,
         model_id,
         version,
@@ -68,6 +72,11 @@ pub async fn save_model_definition(
     )
     .execute(tx)
     .await?;
+    if saved.rows_affected() == 0 {
+        return Err(conflict(
+            "published composition changed; choose a new version",
+        ));
+    }
     Ok(())
 }
 
@@ -445,7 +454,7 @@ pub async fn list_model_definitions(
         r#"SELECT model_id, version, compiled_digest, definition
            FROM business_model_definitions
            WHERE tenant=$1
-           ORDER BY created_at DESC, model_id ASC LIMIT 25"#,
+           ORDER BY created_at DESC, model_id ASC, version ASC"#,
         tenant
     )
     .fetch_all(tx)

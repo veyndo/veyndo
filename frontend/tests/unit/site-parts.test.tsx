@@ -114,3 +114,19 @@ describe("placed parts", () => {
     expect(blocks[0]?.part?.config).toEqual({ resourceKey: "sensor-pool" });
   });
 });
+
+it("keeps distinct resources and shares identical capacity controls", () => {
+  const blocks = offerPlanBlocks(
+    ["a", "b", "a"].map((resourceKey, i) => ({
+      lineId: String(i),
+      resourceKey,
+      commitment: "reserve_window",
+    })),
+    "en-GB",
+  );
+  expect(
+    blocks
+      .filter((b) => b.part?.id === "capacity-slot")
+      .map((b) => b.part?.config),
+  ).toEqual([{ resourceKey: "a" }, { resourceKey: "b" }]);
+});
