@@ -166,6 +166,8 @@ fn automation_catalog() -> Value {
         "sourceActions":objects,
         "flowCatalogVersion":{"type":"integer","minimum":1},
         "completeUpstreamConditionCatalog":{"type":"boolean"},
+        "kernelLifecycleEvents":objects,
+        "kernelBridge":{"type":"object"},
         "pipelineContract":{"type":"object"}
     },"required":["events","conditions","actions","sourceConditions","sourceActions"]})
 }

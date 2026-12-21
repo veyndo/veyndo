@@ -548,7 +548,8 @@ pub struct KnowledgeEntry {
 
 const SECRET_MARKERS: [&str; 5] = ["api_key", "password", "bearer ", "sk_live_", "-----begin"];
 
-/// AU5: Cross-tenant knowledge store preserving abstractions and tests while stripping private data.
+/// AU5: Legacy in-memory dev/test-harness abstraction store (non-authoritative).
+/// Production retrieval across the 4 V5 domains lives in `components/intelligence/src/service/retrieval.rs` (`KnowledgeDomain`, PG+Qdrant).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KnowledgeLibrary {

@@ -4182,8 +4182,8 @@
     },
     "components/marketing/src/http/catalog.rs": {
       "status": "unproved",
-      "sha256": "5d787b8389583bc0ebe0eed798e0d50f3d9845a003d5555b6b9c567a33966cee",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "728a5e2f3fe107c3e5c63b4b1266491e2b6256b80434f280d5021378870fe45b",
+      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
     },
     "components/marketing/src/http/channel_preview.rs": {
       "status": "unproved",
@@ -6597,8 +6597,8 @@
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
-      "sha256": "f082be853618ecd3af1db7e5fb221d4a58739422bd6096793fd5285ef8fa3fb0",
-      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
+      "sha256": "0d8c0507a2ab1ea73231c5ae44eab8e3bb7631a7f5fc9669f49e9a24c21cd402",
+      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
@@ -9512,8 +9512,8 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "c505bf209946c8ac475496341423f738c4d4dcaad5fbd6e443cc60f96a38206a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "37e71f757b3d4f619e8fe82546758969a43ed602c772f6dd6597ab2d3e691b21",
+      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a2750a73aada5f6391d9047b5045386f6a59647e1df55260bfc973aed9a78194",
-      "review": "P1-P2 system-index, four extension substrates, and human-edit merge"
+      "sha256": "5327b871f89a30752655ae176af5447578f348b8bc39fab8fbdd92ded3367aa0",
+      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

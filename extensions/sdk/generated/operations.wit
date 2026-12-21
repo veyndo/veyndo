@@ -2507,6 +2507,8 @@ interface typed-results {
     %events: list<string>,
     %fields: option<list<string>>,
     %flow-catalog-version: option<s64>,
+    %kernel-bridge: option<string>,
+    %kernel-lifecycle-events: option<list<string>>,
     %pipeline-contract: option<string>,
     %rules: option<list<string>>,
     %source-actions: list<string>,
