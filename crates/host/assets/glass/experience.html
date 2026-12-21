@@ -19,7 +19,7 @@ __STYLES__
       </span>
       <span>__BRAND__</span>
     </div>
-    <div class="vy-pills">
+    <div class="vy-pills" tabindex="0" role="group" aria-label="Experience status">
       <span class="vy-pill">__SURFACE__</span>
       <span class="vy-pill">__MODEL_ID__</span>
       <span class="vy-pill">SDK v__SDK_VERSION__</span>
@@ -28,11 +28,11 @@ __STYLES__
   </div>
 </header>
 <div class="vy-shell" data-direction="__DIR_ID__" data-model="__MODEL_ID__" data-sdk="__SDK_VERSION__">
-  <section class="vy-hero">
+  <section class="vy-hero" aria-labelledby="vy-heading">
     <div class="vy-hero-copy">
       <div>
         <p class="vy-eyebrow">__DIR_LABEL__ · __RHYTHM__</p>
-        <h1>__BRAND__</h1>
+        <h1 id="vy-heading">__BRAND__</h1>
       </div>
       <div id="locked-brand-hero" data-locked-region="brandHero">__CUSTOM_HERO__</div>
       <p id="direction-meta" class="vy-meta"><span>__DIR_LABEL__ (__RHYTHM__)</span><span>·</span><span>Isolated sandbox · zero external egress</span></p>
@@ -53,7 +53,7 @@ __STYLES__
     </aside>
   </section>
 </div>
-<form id="studio-bar" class="vy-studio-dock" data-studio-prompt="true">
+<form aria-label="Studio design" id="studio-bar" class="vy-studio-dock" data-studio-prompt="true">
   <input id="studio-input" type="text" placeholder="Describe a layout edit (e.g. tighten cards or change headline)..." aria-label="Studio design prompt" />
   <small>@veyndo:locked safe</small>
   <button class="vy-btn" type="submit">Propose edit</button>

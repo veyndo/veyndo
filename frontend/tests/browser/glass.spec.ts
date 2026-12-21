@@ -579,7 +579,7 @@ async function main() {
         await dismissPrivacyIfPresent(page);
         const frame = await getIsolatedFrame(page);
         await frame
-          .locator(`[data-direction="${dir}"]`)
+          .locator(`.vy-shell[data-direction="${dir}"]`)
           .waitFor({ state: "visible" });
 
         await runAxeAudit(frame, fixture.axePath, `dtc-${dir}-${vp.name}`);
@@ -903,6 +903,61 @@ async function main() {
     await controlledReceipt.waitFor({ state: "visible" });
     const cReceiptTxt = await controlledReceipt.textContent();
     assert.ok(cReceiptTxt && cReceiptTxt.includes("inspect_project_lock"));
+    // Publish through Studio and independently read back the same revision from the buyer API.
+    {
+      const composer = adminPage.locator(
+        'section[aria-label="Combine business models"],section[aria-label="Geschäftsmodelle kombinieren"]',
+      );
+      const checks = composer.getByRole("checkbox");
+      await checks.nth(1).waitFor();
+      await checks.nth(0).check();
+      await checks.nth(1).check();
+      await composer
+        .getByLabel(/Model ID|Modell-ID/i)
+        .fill("browser-composition");
+      const req = () =>
+        adminPage.waitForResponse((response: any) =>
+          response.url().endsWith("/models/compile"),
+        );
+      const preview = req();
+      await composer
+        .getByRole("button", {
+          name: /Generate and review|Erstellen und prüfen/,
+        })
+        .click();
+      assert.equal((await preview).status(), 200);
+      const publish = composer.getByRole("button", {
+        name: /Publish combined offer|Gemeinsames Angebot veröffentlichen/,
+      });
+      await publish.waitFor();
+      assert.equal(await composer.locator("details").count(), 4);
+      const saved = req();
+      await publish.click();
+      const res = await saved;
+      assert.equal(res.status(), 200);
+      const publishedOffer = await res.json();
+      assert.equal(publishedOffer.rootId, "browser-composition");
+      await adminPage.reload();
+      await composer
+        .getByText(/browser-composition/)
+        .first()
+        .waitFor();
+      const models = await adminPage.request.get(
+        fixture.base + "/store-api/commerce/models",
+        { headers: { "x-tenant": fixture.dtcTenant.id } },
+      );
+      const model = (await models.json()).models.find(
+        (m: any) => m.id === "browser-composition",
+      );
+      assert.equal(model.digest, publishedOffer.digest);
+
+      assert.ok(model.offerPlan.lines.length >= 2);
+      evidence.studioComposition = {
+        version: model.version,
+        lines: model.offerPlan.lines.length,
+        surfaces: 4,
+      };
+    }
     await adminCtx.close();
     evidence.adminControlledRenderer = {
       rendered: true,

@@ -44,10 +44,10 @@ export default function GeneratedExperience({
 
   return (
     <div className="vy-shell" data-direction="__DIR_ID__">
-      <section className="vy-hero">
+      <section className="vy-hero" aria-labelledby="vy-heading">
         <div className="vy-hero-copy">
           <p className="vy-eyebrow">__DIR_LABEL__</p>
-          <h1>__BRAND__</h1>
+          <h1 id="vy-heading">__BRAND__</h1>
           // @veyndo:locked:start:brandHero
           __CUSTOM_HERO__
           // @veyndo:locked:end:brandHero
