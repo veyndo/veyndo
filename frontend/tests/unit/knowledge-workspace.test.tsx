@@ -80,6 +80,45 @@ it("opens coherent workspace with whole-shop counts and useful paths, including 
   ).toBeVisible();
   expect(screen.queryByText("Title · EN")).not.toBeInTheDocument();
 });
+it("renders the four knowledge domains and ledger separation from /api/knowledge/status", async () => {
+  const request = vi.fn(async (path: string) =>
+    path === "/api/knowledge/status"
+      ? {
+          indexedProducts: 0,
+          pending: 0,
+          errors: [],
+          domains: [
+            "enterprise",
+            "business_model",
+            "software_architecture",
+            "experience",
+          ],
+          authoritativeLedger: false,
+        }
+      : workspace,
+  );
+  wrap(
+    <KnowledgeView
+      focus="mug"
+      data={{ ...overview, products }}
+      request={request}
+      onIntent={vi.fn()}
+      onProduct={vi.fn()}
+    />,
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Knowledge domains" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "Strictly separated from authoritative kernel ledgers (stock, payments, bookings, agreements).",
+    ),
+  ).toBeVisible();
+  expect(screen.getByText("Enterprise knowledge")).toBeVisible();
+  expect(screen.getByText("Business model knowledge")).toBeVisible();
+  expect(screen.getByText("Software architecture knowledge")).toBeVisible();
+  expect(screen.getByText("Experience knowledge")).toBeVisible();
+});
 it("single-language edits retain inheritance and explicit empty translation without fabricating other values", async () => {
   const request = vi.fn(async () => ({})),
     onSaved = vi.fn();

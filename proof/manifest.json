@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1c408d77017b4314e05b4597a457ac4f692a061a4eb717e6932ed219ce8480f3",
-      "review": "Refresh module catalog after merging main into Prettier fix"
+      "sha256": "65128c01b25b199d04fa82a2cacd24f6815b1d1211f62d455bd0c20e5811d649",
+      "review": "Refresh module catalog after P5 INT1 KnowledgeOverview domains UI"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

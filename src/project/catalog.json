@@ -2551,7 +2551,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "da990e1187cd956b2f5717c9dfddba2777f3feeb6beae09b8970317c9a564a62",
+    "sourceHash": "a668e7211b932be7a0cb8f7c66ee7d382d3a14fb94c25b0cdce42e5f2e000e16",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",

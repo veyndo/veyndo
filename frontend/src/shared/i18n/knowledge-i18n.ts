@@ -676,6 +676,42 @@ export const knowledgeWords = {
   need_coffee: ["Coffee", "Kaffee", "Café", "Café"],
   need_notes: ["Notes", "Notizen", "Notes", "Notas"],
   need_storage: ["Storage", "Aufbewahrung", "Rangement", "Almacenamiento"],
+  graphDomainsTitle: [
+    "Knowledge domains",
+    "Wissensbereiche",
+    "Domaines de connaissance",
+    "Dominios de conocimiento",
+  ],
+  graphDomainsBoundary: [
+    "Strictly separated from authoritative kernel ledgers (stock, payments, bookings, agreements).",
+    "Strikt getrennt von autoritativen Kernel-Büchern (Bestand, Zahlungen, Buchungen, Vereinbarungen).",
+    "Strictement séparé des registres autoritaires du noyau (stock, paiements, réservations, accords).",
+    "Estrictamente separado de los registros autoritativos del núcleo (stock, pagos, reservas, acuerdos).",
+  ],
+  domain_enterprise: [
+    "Enterprise knowledge",
+    "Unternehmenswissen",
+    "Connaissance entreprise",
+    "Conocimiento empresarial",
+  ],
+  domain_business_model: [
+    "Business model knowledge",
+    "Geschäftsmodellwissen",
+    "Modèle économique",
+    "Modelo de negocio",
+  ],
+  domain_software_architecture: [
+    "Software architecture knowledge",
+    "Softwarearchitekturwissen",
+    "Architecture logicielle",
+    "Arquitectura de software",
+  ],
+  domain_experience: [
+    "Experience knowledge",
+    "Erfahrungswissen",
+    "Retour d’expérience",
+    "Conocimiento de experiencia",
+  ],
 } as const;
 export type KnowledgeWord = keyof typeof knowledgeWords;
 export function useKnowledgeText() {
