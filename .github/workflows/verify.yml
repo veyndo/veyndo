@@ -276,6 +276,7 @@ jobs:
           path: |
             artifacts/*.log
             artifacts/**/*.json
+            artifacts/component-gallery/*.png
           if-no-files-found: warn
 
   native:

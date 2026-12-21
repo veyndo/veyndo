@@ -303,18 +303,24 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
     if name == "merchant.run.create" {
         return enqueue(a,h,json!({"instruction":input.instruction,"inference":v.get("inference"),"locale":language_context(a,h).await?.0,"channel":channel_id(h),"requestId":input.request_id,"workspaceContext":input.workspace_context}),None).await;
     }
+    let read_only = matches!(name, "merchant.run.status" | "merchant.run.explain");
     // Resume charges the shared live-shop budget in the same transaction.
-    // Status/cancel retain the ordinary actor-scoped connection.
+    // Status/explain read without row locks so an active fenced commit cannot stall them.
     let mut tx = if name == "merchant.run.resume" {
         a.db.begin_privileged().await?
     } else {
         a.db.begin().await?
     };
-    store::lock_shop(&mut *tx, &t).await?;
+    if !read_only {
+        store::lock_shop(&mut *tx, &t).await?;
+    }
     let run_id = input.id.as_deref().ok_or(bad("Agent run ID required"))?;
-    let row = store::locked(&mut *tx, &t, run_id)
-        .await?
-        .ok_or(Error(StatusCode::NOT_FOUND, "Agent run not found".into()))?;
+    let row = if read_only {
+        store::get(&mut *tx, &t, run_id).await?
+    } else {
+        store::locked(&mut *tx, &t, run_id).await?
+    }
+    .ok_or(Error(StatusCode::NOT_FOUND, "Agent run not found".into()))?;
     let actor = row.run_actor.clone();
     let request: RunRequest = view(&row.run_request);
     if !h.principal.personal_session

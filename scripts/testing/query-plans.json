@@ -3,7 +3,7 @@
  "threshold": 0.75,
  "costFloor": 20,
  "allowedSequentialScans": {
-  "studio.overview:ad625fa96d47296b": {
+  "studio.overview:d3cae6ed905ab502": {
    "tables": [
     "orders"
    ],

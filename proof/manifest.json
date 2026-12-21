@@ -3607,8 +3607,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "18d5216ac46ca15f16112dac753e3d3fd5229b138a56e875cb5962e8359e8681",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "3bbe588aeb8353496ff89a684a5b4ca81a58cc91ac92917573128e592a2ee9a6",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3827,8 +3827,8 @@
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "8c42e962b59c0a3d9a10c90521afd18094ecd0db409075a34d6eb6cfc8c2098e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "25c763299f74442921e873102c9b47a4f38204c5cc9ff17eb74601a87dc30229",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -4702,8 +4702,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "a000dcc8d09a4ae21b21f7ddcd01ed6b9f1cfeb32e159db9b7f42c332eb78ec4",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "219e0bddc9fed87e8d8f63ca685d2e2d770bc12bb0444a8972d9ecd0d5ffd0c6",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -9472,8 +9472,8 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "b15d88b571f1701cc274cee927e6c36bb5b0a137f911a6c8c8caf24a93fdad08",
-      "review": "Phase 0 outputs.rs merchant.customer schema fix"
+      "sha256": "569e3ebc49c54ebadb62877f7a507985bcfbc5f0e864bdf5dbed1dbbf499109f",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -10217,8 +10217,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "253c1cf7ed265635b11b4a9114b0ead4ff10f2ba60a769d1bed7ac81f21abf24",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "a416fc26a833f89a36801919cdca2e743a8d115f468a4f629d137424689ab6e0",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11038,8 +11038,8 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "3aceb984339f33bd2f01311ca569868ac344e11f0d78ea37189a0e2842cd9c79",
-      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+      "sha256": "1e25c7c5e0c428e78271ed6d99552109872abdfbe4eb39f8275de89f63b22718",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "Cargo.lock": {
       "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
@@ -11240,6 +11240,10 @@
     "components/orders/migrations/0018-agreements-entitlements-rentals.sql": {
       "sha256": "bbceb89249c751794b23a8e59d6fafa3e0ebdc589c534142f286a15b3f156ab1",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "components/orders/migrations/0024-orders-state-index.sql": {
+      "sha256": "2d684ff38229b0e6c1ecc4bf251c393beb835a61960a3895b8ef386bb882d53e",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
@@ -11670,8 +11674,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1e044171c8303d98c8e7961362e85c03e3cbcd70c2590375d9209b51336f8511",
-      "review": "Masterplan V4 P0: refresh src/project/catalog.json hash after P0 edits"
+      "sha256": "0ed880e3d51c18197ffc49daab5872b802eb25ebc0bfcc8bd4e036754455ef77",
+      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

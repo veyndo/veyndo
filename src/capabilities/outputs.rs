@@ -104,7 +104,7 @@ fn checkout_options() -> Value {
     json!({"type":"object","properties":{
         "shippingMethods":{"type":"array","items":{"type":"object"}},
         "paymentMethods":{"type":"array","items":{"type":"object"}},
-        "countries":{"type":"array","items":{"type":"object"}},
+        "countries":strings(),
         "currencies":{"type":"array","items":{"type":"object"}}
     }})
 }
@@ -125,7 +125,7 @@ fn pos_result() -> Value {
 
 fn currency_result() -> Value {
     json!({"type":"object","properties":{
-        "currencies":{"type":"array"},"selected":{"type":"string"},"base":{"type":"string"},
+        "currencies":{"type":"object"},"selected":{"type":"string"},"base":{"type":"string"},
         "jobId":{"type":"string"},"status":{"type":"string"},"jobs":{"type":"array"}
     }})
 }
@@ -193,7 +193,7 @@ fn payment_result() -> Value {
 
 fn party_result() -> Value {
     json!({"type":"object","properties":{
-        "id":{"type":"string"},"email":{"type":"string"},"roles":{"type":"array"},
+        "id":{"type":["string","null"]},"email":{"type":"string"},"roles":{"type":"array"},
         "customers":{"type":"array"},"addresses":{"type":["array","object"]}
     }})
 }

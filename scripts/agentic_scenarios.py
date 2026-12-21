@@ -62,7 +62,8 @@ threading.Thread(target=provider.serve_forever, daemon=True).start()
 with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))
     base = f'http://127.0.0.1:{probe.getsockname()[1]}'
-env.update(DB_POOL_MAX='4' if env.get('DATABASE_TENANT_URL') else '2', DB_POOL_MIN='0', OPENAI_API_KEY='synthetic-scenario-provider', OPENAI_BASE_URL=f'http://127.0.0.1:{provider.server_address[1]}/v1', PROCESS_ROLE='all', BIND_ADDR=base.removeprefix('http://'), BOOTSTRAP_MODE='serve')
+# work_signal caps concurrent background worker permits at (DB_POOL_MAX / 2).clamp(1, 8), so the two-agent barrier test requires DB_POOL_MAX >= 4.
+env.update(DB_POOL_MAX='4', DB_POOL_MIN='0', OPENAI_API_KEY='synthetic-scenario-provider', OPENAI_BASE_URL=f'http://127.0.0.1:{provider.server_address[1]}/v1', PROCESS_ROLE='all', BIND_ADDR=base.removeprefix('http://'), BOOTSTRAP_MODE='serve')
 
 
 def call(path, body=None, headers=None, expected=200, method=None):
@@ -297,7 +298,8 @@ with (ROOT / 'artifacts/scenarios.log').open('w') as log:
             mode['hold'].set()
             mode['hold'] = None
             for _ in range(100):
-                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT %FROM products%FOR UPDATE%'")
+                # Wait specifically for the checkout stock lock (purchase_products.rs), not the earlier configuration recheck snapshot lock (staging.rs).
+                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT p.id,p.active,%FROM products p%FOR UPDATE OF p%'")
                 if int(waiting) > 0:
                     break
                 time.sleep(.05)

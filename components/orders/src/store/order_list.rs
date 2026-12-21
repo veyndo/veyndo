@@ -15,6 +15,46 @@ pub struct OrderRow {
     pub email: Option<String>,
 }
 
+/// Legacy orders missing `orderCustomer.email` fall back to the cart email via the `order_without_email` index.
+async fn cart_email_filters(
+    a: &State,
+    t: &str,
+    c: &Criteria,
+) -> Result<(Option<Vec<String>>, Option<Vec<String>>)> {
+    if c.query.is_empty() && c.customer.is_empty() {
+        return Ok((None, None));
+    }
+    let legacy_cart_ids: Vec<String> = sqlx::query_scalar!(
+        "SELECT DISTINCT cart_id FROM orders WHERE tenant=$1 AND (data->'orderCustomer'->>'email') IS NULL",
+        t
+    )
+    .fetch_all(&a.db)
+    .await?;
+    let legacy_emails = if legacy_cart_ids.is_empty() {
+        Vec::new()
+    } else {
+        crate::ports::carts()?
+            .emails_of(a, t, &legacy_cart_ids)
+            .await?
+    };
+    let matching = |needle: &str| {
+        let lower = needle.to_lowercase();
+        legacy_emails
+            .iter()
+            .filter(|(_, email)| {
+                email
+                    .as_deref()
+                    .is_some_and(|e| e.to_lowercase().contains(&lower))
+            })
+            .map(|(id, _)| id.clone())
+            .collect::<Vec<_>>()
+    };
+    Ok((
+        (!c.query.is_empty()).then(|| matching(&c.query)),
+        (!c.customer.is_empty()).then(|| matching(&c.customer)),
+    ))
+}
+
 /// One page plus one row; `extensions` appends the predicate of admitted app filters.
 pub async fn rows(
     a: &State,
@@ -24,24 +64,7 @@ pub async fn rows(
     extensions: &(dyn Fn(&mut QueryBuilder<Postgres>) + Sync),
 ) -> Result<Vec<OrderRow>> {
     let (sort, direction) = c.sort_for("orders")?;
-    let query_carts = if !c.query.is_empty() {
-        Some(
-            crate::ports::carts()?
-                .ids_matching_email(a, t, &c.query)
-                .await?,
-        )
-    } else {
-        None
-    };
-    let customer_carts = if !c.customer.is_empty() {
-        Some(
-            crate::ports::carts()?
-                .ids_matching_email(a, t, &c.customer)
-                .await?,
-        )
-    } else {
-        None
-    };
+    let (query_carts, customer_carts) = cart_email_filters(a, t, c).await?;
     let channel_carts = if !c.channel_id.is_empty() {
         Some(
             crate::ports::carts()?
