@@ -4,9 +4,9 @@
  "runDigest": "c47dde15276488295ab32d141c2b58a798f1afebf3b0b4d25fd81104986d3b0e",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-11-29T06:34:10+00:00",
-  "reason": "Designer release: site edit tools and catalog UI documents changed what agents are offered",
-  "head": "7ce514d82ec775b0f48a1614b8a13f7f00d557b1"
+  "recordedAt": "2026-12-21T06:58:57+00:00",
+  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase",
+  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6"
  },
  "steps": [
   {
@@ -21,6 +21,13 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.eis.discover_offers",
+     "commerce.eis.inspect_action_space",
+     "commerce.eis.inspect_project_lock",
+     "commerce.eis.read_ledger_statement",
+     "commerce.reconcile",
+     "commerce.tasks.plan",
+     "commerce.tools.discover",
      "knowledge.behavior",
      "knowledge.claims",
      "knowledge.experiment.report",
@@ -45,7 +52,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "386854130d602cfad22b73ad435a585ffeb6cb1585c74d203185377ee2ba026c",
+    "toolsDigest": "2f9733f70e4c4b294bd7398ba9c81b67eec7402b489da74903a1b207a3330147",
     "schemaDigest": null
    },
    "decision": {
@@ -73,6 +80,13 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.eis.discover_offers",
+     "commerce.eis.inspect_action_space",
+     "commerce.eis.inspect_project_lock",
+     "commerce.eis.read_ledger_statement",
+     "commerce.reconcile",
+     "commerce.tasks.plan",
+     "commerce.tools.discover",
      "knowledge.behavior",
      "knowledge.claims",
      "knowledge.experiment.report",
@@ -97,7 +111,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "386854130d602cfad22b73ad435a585ffeb6cb1585c74d203185377ee2ba026c",
+    "toolsDigest": "2f9733f70e4c4b294bd7398ba9c81b67eec7402b489da74903a1b207a3330147",
     "schemaDigest": null
    },
    "decision": {

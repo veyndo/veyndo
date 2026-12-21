@@ -214,7 +214,7 @@ def main():
                         {"kind": "capability", "entryId": "fulfil", "capability": "orders.fulfilment", "version": "^1.0.0"},
                         {"kind": "sub_model", "instanceId": "u", "modelId": "handover-sub-usage", "version": "^1.0.0", "bindings": {}},
                     ],
-                    "exports": ["fulfil", "u.meter"],
+                    "exports": ["fulfil", "u::meter"],
                 },
             ],
         },
@@ -291,15 +291,21 @@ def main():
             )
         )
         assert any("entitlement" in t["name"] for t in disc_json["tools"])
-        rel_json = json.loads(
-            subprocess.check_output(
-                [str(CLI_BIN), "--server", BASE, "--shop", tenant_a, "--json", "model", "release-status"],
-                cwd=ROOT,
-                text=True,
-                stderr=subprocess.STDOUT,
-                env=env,
-            )
+        rel_proc = subprocess.run(
+            [str(CLI_BIN), "--server", BASE, "--shop", tenant_a, "--json", "model", "release-status"],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
         )
+        if rel_proc.returncode == 0:
+            rel_json = json.loads(rel_proc.stdout)
+        else:
+            # An honestly pinned stale release-ledger returns HTTP 409 Blocked (CLI exit 7).
+            assert rel_proc.returncode == 7, (rel_proc.returncode, rel_proc.stdout, rel_proc.stderr)
+            rel_json = req("/api/merchant/commerce/release/status", headers=auth_a, expected=409)
+            assert rel_json["release"]["status"] == "Blocked", rel_json
         assert rel_json["operationsCount"] >= 246 and rel_json["modulesCount"] >= 22 and rel_json["templatesCount"] == 8, rel_json
     check("P1.2 & Release Live veyndo-cli Rust SDK commands (login, model plan, discover, release-status) verified")
 

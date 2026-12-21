@@ -22,7 +22,7 @@ export interface TeamRolesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -47,7 +47,7 @@ export interface TeamRoleSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -72,7 +72,7 @@ export interface TeamRoleDependenciesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -97,7 +97,7 @@ export interface TeamRoleDeleteOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -844,7 +844,7 @@ export interface CurrencyListInput {
 /** Output of `currency.list`. */
 export interface CurrencyListOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -861,7 +861,7 @@ export interface CurrencySelectInput {
 /** Output of `currency.select`. */
 export interface CurrencySelectOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -877,7 +877,7 @@ export interface MerchantCurrenciesRefreshInput {
 /** Output of `merchant.currencies.refresh`. */
 export interface MerchantCurrenciesRefreshOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -895,7 +895,7 @@ export interface MerchantCurrenciesGenerateInput {
 /** Output of `merchant.currencies.generate`. */
 export interface MerchantCurrenciesGenerateOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -910,7 +910,7 @@ export interface MerchantCurrenciesJobsInput {
 /** Output of `merchant.currencies.jobs`. */
 export interface MerchantCurrenciesJobsOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -926,7 +926,7 @@ export interface MerchantCurrenciesJobInput {
 /** Output of `merchant.currencies.job`. */
 export interface MerchantCurrenciesJobOutput {
   "base"?: string;
-  "currencies"?: Array<JsonValue>;
+  "currencies"?: JsonValue;
   "jobId"?: string;
   "jobs"?: Array<JsonValue>;
   "selected"?: string;
@@ -943,7 +943,7 @@ export interface MerchantCustomerGroupsOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1024,7 +1024,7 @@ export interface CheckoutOptionsInput {
 
 /** Output of `checkout.options`. */
 export interface CheckoutOptionsOutput {
-  "countries"?: Array<JsonValue>;
+  "countries"?: Array<string>;
   "currencies"?: Array<JsonValue>;
   "paymentMethods"?: Array<JsonValue>;
   "shippingMethods"?: Array<JsonValue>;
@@ -1312,7 +1312,7 @@ export interface MerchantCustomerAddressesOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1332,7 +1332,7 @@ export interface MerchantCustomerAddressSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1349,7 +1349,7 @@ export interface MerchantCustomerAddressDeleteOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1372,7 +1372,7 @@ export interface MerchantCustomersOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1387,7 +1387,7 @@ export interface MerchantCustomerOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1403,7 +1403,7 @@ export interface MerchantCustomerSaveOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1420,7 +1420,7 @@ export interface MerchantCustomerLookupOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1472,7 +1472,7 @@ export interface AccountProfileOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1486,7 +1486,7 @@ export interface MerchantCustomerCreationOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }
@@ -1507,7 +1507,7 @@ export interface MerchantCustomerCreateOutput {
   "addresses"?: JsonValue;
   "customers"?: Array<JsonValue>;
   "email"?: string;
-  "id"?: string;
+  "id"?: string | null;
   "roles"?: Array<JsonValue>;
   [key: string]: unknown;
 }

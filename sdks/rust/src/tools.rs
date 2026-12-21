@@ -1729,7 +1729,7 @@ pub struct CurrencyListOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -1767,7 +1767,7 @@ pub struct CurrencySelectOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -1803,7 +1803,7 @@ pub struct MerchantCurrenciesRefreshOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -1843,7 +1843,7 @@ pub struct MerchantCurrenciesGenerateOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -1876,7 +1876,7 @@ pub struct MerchantCurrenciesJobsOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -1912,7 +1912,7 @@ pub struct MerchantCurrenciesJobOutput {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub currencies: Option<Vec<Value>>,
+    pub currencies: Option<Value>,
     #[serde(rename = "jobId", default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<String>,
     #[serde(rename = "jobs", default, skip_serializing_if = "Option::is_none")]
@@ -2109,7 +2109,7 @@ pub struct CheckoutOptionsInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CheckoutOptionsOutput {
     #[serde(rename = "countries", default, skip_serializing_if = "Option::is_none")]
-    pub countries: Option<Vec<Value>>,
+    pub countries: Option<Vec<String>>,
     #[serde(
         rename = "currencies",
         default,

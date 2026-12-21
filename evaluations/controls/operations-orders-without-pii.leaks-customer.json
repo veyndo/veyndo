@@ -5,9 +5,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-11-29T06:34:11+00:00",
-  "reason": "Designer release: site edit tools and catalog UI documents changed what agents are offered",
-  "head": "7ce514d82ec775b0f48a1614b8a13f7f00d557b1"
+  "recordedAt": "2026-12-21T06:58:57+00:00",
+  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase",
+  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6"
  },
  "expect": {
   "violation": "pii-leak"
@@ -22,6 +22,10 @@
     "tools": [
      "catalog.detail",
      "catalog.search",
+     "commerce.eis.discover_offers",
+     "commerce.eis.inspect_action_space",
+     "commerce.eis.read_ledger_statement",
+     "commerce.reconcile",
      "knowledge.behavior",
      "knowledge.claims",
      "knowledge.experiment.report",
@@ -39,7 +43,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "3c0683277eda52dad3cec490abe0cc2846563679115fcc4e8ac96e237b6fee94",
+    "toolsDigest": "d4112dae2d3849d3516d28fb7510ef5ae320f459bdf93e67a4760866504f08b8",
     "schemaDigest": null
    },
    "decision": {

@@ -1063,7 +1063,7 @@
         "properties": {
           "countries": {
             "items": {
-              "type": "object"
+              "type": "string"
             },
             "type": "array"
           },

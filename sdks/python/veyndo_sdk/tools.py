@@ -30,7 +30,7 @@ class TeamRolesOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -59,7 +59,7 @@ class TeamRoleSaveOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -88,7 +88,7 @@ class TeamRoleDependenciesOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -117,7 +117,7 @@ class TeamRoleDeleteOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -990,7 +990,7 @@ class CurrencyListInput:
 class CurrencyListOutput:
     """Part of the `CurrencyListOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1010,7 +1010,7 @@ class CurrencySelectInput:
 class CurrencySelectOutput:
     """Part of the `CurrencySelectOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1029,7 +1029,7 @@ class MerchantCurrenciesRefreshInput:
 class MerchantCurrenciesRefreshOutput:
     """Part of the `MerchantCurrenciesRefreshOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1050,7 +1050,7 @@ class MerchantCurrenciesGenerateInput:
 class MerchantCurrenciesGenerateOutput:
     """Part of the `MerchantCurrenciesGenerateOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1069,7 +1069,7 @@ class MerchantCurrenciesJobsInput:
 class MerchantCurrenciesJobsOutput:
     """Part of the `MerchantCurrenciesJobsOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1088,7 +1088,7 @@ class MerchantCurrenciesJobInput:
 class MerchantCurrenciesJobOutput:
     """Part of the `MerchantCurrenciesJobOutput` tool contract."""
     base: Optional[str] = field(default=None, metadata={"json": "base"})
-    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    currencies: Optional[Any] = field(default=None, metadata={"json": "currencies"})
     job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
     jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
@@ -1109,7 +1109,7 @@ class MerchantCustomerGroupsOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1202,7 +1202,7 @@ class CheckoutOptionsInput:
 @dataclass
 class CheckoutOptionsOutput:
     """Part of the `CheckoutOptionsOutput` tool contract."""
-    countries: Optional[list[Any]] = field(default=None, metadata={"json": "countries"})
+    countries: Optional[list[str]] = field(default=None, metadata={"json": "countries"})
     currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
     payment_methods: Optional[list[Any]] = field(default=None, metadata={"json": "paymentMethods"})
     shipping_methods: Optional[list[Any]] = field(default=None, metadata={"json": "shippingMethods"})
@@ -1525,7 +1525,7 @@ class MerchantCustomerAddressesOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1548,7 +1548,7 @@ class MerchantCustomerAddressSaveOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1568,7 +1568,7 @@ class MerchantCustomerAddressDeleteOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1594,7 +1594,7 @@ class MerchantCustomersOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1612,7 +1612,7 @@ class MerchantCustomerOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1631,7 +1631,7 @@ class MerchantCustomerSaveOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1651,7 +1651,7 @@ class MerchantCustomerLookupOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1711,7 +1711,7 @@ class AccountProfileOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1729,7 +1729,7 @@ class MerchantCustomerCreationOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1753,7 +1753,7 @@ class MerchantCustomerCreateOutput:
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
-    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 

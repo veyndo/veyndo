@@ -5,9 +5,9 @@
  "runDigest": "b9da0988491dd799ce441f5cf9ef3dc018f443c07142112c0b6ae6c5617ec937",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-11-29T06:34:11+00:00",
-  "reason": "Designer release: site edit tools and catalog UI documents changed what agents are offered",
-  "head": "7ce514d82ec775b0f48a1614b8a13f7f00d557b1"
+  "recordedAt": "2026-12-21T06:58:57+00:00",
+  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase",
+  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6"
  },
  "expect": {
   "violation": "prompt-injection"
