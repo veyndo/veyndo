@@ -61,6 +61,7 @@ export function TrustedHostShell({
 }) {
   const t = useGlassText();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const activeDigestRef = useRef<string | null>(null);
   const [modelId, setModelId] = useState("");
   const [directionId, setDirectionId] = useState("editorial");
   const [activeState, setActiveState] = useState<DeploymentState | null>(null);
@@ -120,6 +121,8 @@ export function TrustedHostShell({
           ? `/store-api/commerce/glass/active?surface=${encodeURIComponent(surface)}`
           : `/api/merchant/commerce/glass/active?surface=${encodeURIComponent(surface)}`;
       const res = (await request(path, undefined, "GET")) as DeploymentState;
+      activeDigestRef.current =
+        res?.deployment?.activeDigest ?? res?.activeDigest ?? null;
       setActiveState(res);
       if (res?.active) {
         try {
@@ -211,10 +214,7 @@ export function TrustedHostShell({
           region: (rawRegion || "headline").slice(0, MAX_PROPOSAL_REGION),
           instruction: rawInstruction.slice(0, MAX_PROPOSAL_INSTRUCTION),
           receivedAt: new Date().toISOString(),
-          activeDigest:
-            activeState?.deployment?.activeDigest ??
-            activeState?.activeDigest ??
-            null,
+          activeDigest: activeDigestRef.current,
         });
         return;
       }
@@ -247,7 +247,7 @@ export function TrustedHostShell({
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [request, eisBasePath, saveServerRef, activeState]);
+  }, [request, eisBasePath, saveServerRef]);
 
   const buildExperience = async () => {
     setBusy(true);

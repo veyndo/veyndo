@@ -2335,8 +2335,11 @@ interface typed-results {
   record merchant-customer-groups-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-media-list-output {
@@ -2446,36 +2449,51 @@ interface typed-results {
   }
   record merchant-products-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-product-create-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-categories-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-category-create-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-category-save-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
@@ -2558,22 +2576,31 @@ interface typed-results {
   }
   record merchant-product-content-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-product-save-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record merchant-product-assets-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
@@ -2587,47 +2614,68 @@ interface typed-results {
   record merchant-customer-addresses-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customer-address-save-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customer-address-delete-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customers-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customer-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customer-save-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-order-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2635,7 +2683,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-order-transition-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2643,7 +2694,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-order-note-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2651,7 +2705,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-delivery-split-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2659,7 +2716,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-receipts-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2667,7 +2727,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-receipt-create-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -2710,40 +2773,55 @@ interface typed-results {
     %status: option<string>,
   }
   record developer-archive-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record developer-builds-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record developer-import-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record developer-stage-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record developer-task-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
@@ -2751,15 +2829,21 @@ interface typed-results {
   }
   record catalog-search-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
   record catalog-detail-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
@@ -3005,7 +3089,10 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-orders-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -3020,96 +3107,132 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-run-create-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-run-status-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-run-explain-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-run-cancel-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-run-resume-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-create-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-status-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-list-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-readiness-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-stock-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-attacks-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-scenario-probe-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
@@ -3130,16 +3253,22 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-agents-status-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-agents-control-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %run-id: option<string>,
     %runs: option<list<string>>,
     %state: option<string>,
@@ -3155,36 +3284,51 @@ interface typed-results {
   record merchant-customer-lookup-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record team-roles-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record team-role-save-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record team-role-dependencies-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record team-role-delete-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record knowledge-behavior-output {
@@ -3261,8 +3405,11 @@ interface typed-results {
   }
   record catalog-facts-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
@@ -3331,64 +3478,88 @@ interface typed-results {
     %status: option<string>,
   }
   record checkout-payment-methods-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record checkout-payment-method-revoke-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record checkout-payment-instructions-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-payment-instructions-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-payment-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-payment-details-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-payment-providers-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
     %status: option<string>,
   }
   record merchant-payment-onboarding-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %methods: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %providers: option<list<string>>,
     %settlement: option<string>,
     %state: option<string>,
@@ -3396,8 +3567,11 @@ interface typed-results {
   }
   record catalog-lookup-output {
     %categories: option<list<string>>,
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
     %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
     %products: option<list<string>>,
     %revision: option<s64>,
   }
@@ -3409,7 +3583,10 @@ interface typed-results {
     %status: option<string>,
   }
   record account-orders-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -3417,7 +3594,10 @@ interface typed-results {
     %state: option<string>,
   }
   record account-reorder-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -3427,8 +3607,11 @@ interface typed-results {
   record account-profile-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-app-history-output {
@@ -3532,19 +3715,28 @@ interface typed-results {
   record merchant-customer-creation-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-customer-create-output {
     %addresses: option<string>,
     %customers: option<list<string>>,
+    %elements: option<list<string>>,
     %email: option<string>,
+    %has-more: option<bool>,
     %id: option<option<string>>,
+    %next-cursor: option<option<string>>,
     %roles: option<list<string>>,
   }
   record merchant-order-context-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -3552,7 +3744,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-order-review-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,
@@ -3560,7 +3755,10 @@ interface typed-results {
     %state: option<string>,
   }
   record merchant-order-complete-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
     %id: option<string>,
+    %next-cursor: option<option<string>>,
     %order-number: option<string>,
     %orders: option<list<string>>,
     %receipts: option<list<string>>,

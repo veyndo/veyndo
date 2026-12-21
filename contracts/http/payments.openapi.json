@@ -2222,13 +2222,34 @@
       },
       "CheckoutPaymentMethodsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2265,13 +2286,34 @@
       },
       "CheckoutPaymentMethodRevokeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2300,13 +2342,34 @@
       },
       "CheckoutPaymentInstructionsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2335,13 +2398,34 @@
       },
       "MerchantPaymentInstructionsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2400,13 +2484,34 @@
       },
       "MerchantPaymentOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2435,13 +2540,34 @@
       },
       "MerchantPaymentDetailsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2464,13 +2590,34 @@
       },
       "MerchantPaymentProvidersOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -2526,13 +2673,34 @@
       },
       "MerchantPaymentOnboardingOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {

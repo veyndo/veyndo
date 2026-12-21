@@ -29,8 +29,11 @@ class TeamRolesOutput:
     """Part of the `TeamRolesOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -58,8 +61,11 @@ class TeamRoleSaveOutput:
     """Part of the `TeamRoleSaveOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -87,8 +93,11 @@ class TeamRoleDependenciesOutput:
     """Part of the `TeamRoleDependenciesOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -116,8 +125,11 @@ class TeamRoleDeleteOutput:
     """Part of the `TeamRoleDeleteOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -520,8 +532,11 @@ class MerchantProductsInput:
 class MerchantProductsOutput:
     """Part of the `MerchantProductsOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -538,8 +553,11 @@ class MerchantProductCreateInput:
 class MerchantProductCreateOutput:
     """Part of the `MerchantProductCreateOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -561,8 +579,11 @@ class MerchantCategoriesInput:
 class MerchantCategoriesOutput:
     """Part of the `MerchantCategoriesOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -599,8 +620,11 @@ class MerchantCategoryCreateInput:
 class MerchantCategoryCreateOutput:
     """Part of the `MerchantCategoryCreateOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -637,8 +661,11 @@ class MerchantCategorySaveInput:
 class MerchantCategorySaveOutput:
     """Part of the `MerchantCategorySaveOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -655,8 +682,11 @@ class MerchantProductContentInput:
 class MerchantProductContentOutput:
     """Part of the `MerchantProductContentOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -674,8 +704,11 @@ class MerchantProductSaveInput:
 class MerchantProductSaveOutput:
     """Part of the `MerchantProductSaveOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -692,8 +725,11 @@ class MerchantProductAssetsInput:
 class MerchantProductAssetsOutput:
     """Part of the `MerchantProductAssetsOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -736,8 +772,11 @@ class CatalogSearchInput:
 class CatalogSearchOutput:
     """Part of the `CatalogSearchOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -756,8 +795,11 @@ class CatalogDetailInput:
 class CatalogDetailOutput:
     """Part of the `CatalogDetailOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -796,8 +838,11 @@ class CatalogFactsInput:
 class CatalogFactsOutput:
     """Part of the `CatalogFactsOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -817,8 +862,11 @@ class CatalogLookupInput:
 class CatalogLookupOutput:
     """Part of the `CatalogLookupOutput` tool contract."""
     categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -1108,8 +1156,11 @@ class MerchantCustomerGroupsOutput:
     """Part of the `MerchantCustomerGroupsOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1183,7 +1234,10 @@ class MerchantDeliverySplitInput:
 @dataclass
 class MerchantDeliverySplitOutput:
     """Part of the `MerchantDeliverySplitOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1524,8 +1578,11 @@ class MerchantCustomerAddressesOutput:
     """Part of the `MerchantCustomerAddressesOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1547,8 +1604,11 @@ class MerchantCustomerAddressSaveOutput:
     """Part of the `MerchantCustomerAddressSaveOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1567,8 +1627,11 @@ class MerchantCustomerAddressDeleteOutput:
     """Part of the `MerchantCustomerAddressDeleteOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1593,8 +1656,11 @@ class MerchantCustomersOutput:
     """Part of the `MerchantCustomersOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1611,8 +1677,11 @@ class MerchantCustomerOutput:
     """Part of the `MerchantCustomerOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1630,8 +1699,11 @@ class MerchantCustomerSaveOutput:
     """Part of the `MerchantCustomerSaveOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1650,8 +1722,11 @@ class MerchantCustomerLookupOutput:
     """Part of the `MerchantCustomerLookupOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1667,7 +1742,10 @@ class AccountOrdersInput:
 @dataclass
 class AccountOrdersOutput:
     """Part of the `AccountOrdersOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1689,7 +1767,10 @@ class AccountReorderInput:
 @dataclass
 class AccountReorderOutput:
     """Part of the `AccountReorderOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1710,8 +1791,11 @@ class AccountProfileOutput:
     """Part of the `AccountProfileOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1728,8 +1812,11 @@ class MerchantCustomerCreationOutput:
     """Part of the `MerchantCustomerCreationOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1752,8 +1839,11 @@ class MerchantCustomerCreateOutput:
     """Part of the `MerchantCustomerCreateOutput` tool contract."""
     addresses: Optional[Any] = field(default=None, metadata={"json": "addresses"})
     customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     email: Optional[str] = field(default=None, metadata={"json": "email"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[Optional[str]] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -1844,7 +1934,10 @@ class MerchantOrderInput:
 @dataclass
 class MerchantOrderOutput:
     """Part of the `MerchantOrderOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1871,7 +1964,10 @@ class MerchantOrderTransitionInput:
 @dataclass
 class MerchantOrderTransitionOutput:
     """Part of the `MerchantOrderTransitionOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1892,7 +1988,10 @@ class MerchantOrderNoteInput:
 @dataclass
 class MerchantOrderNoteOutput:
     """Part of the `MerchantOrderNoteOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1911,7 +2010,10 @@ class MerchantReceiptsInput:
 @dataclass
 class MerchantReceiptsOutput:
     """Part of the `MerchantReceiptsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1936,7 +2038,10 @@ class MerchantReceiptCreateInput:
 @dataclass
 class MerchantReceiptCreateOutput:
     """Part of the `MerchantReceiptCreateOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1967,7 +2072,10 @@ class MerchantOrdersInput:
 @dataclass
 class MerchantOrdersOutput:
     """Part of the `MerchantOrdersOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -1987,7 +2095,10 @@ class MerchantOrderContextInput:
 @dataclass
 class MerchantOrderContextOutput:
     """Part of the `MerchantOrderContextOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -2019,7 +2130,10 @@ class MerchantOrderReviewInput:
 @dataclass
 class MerchantOrderReviewOutput:
     """Part of the `MerchantOrderReviewOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -2048,7 +2162,10 @@ class MerchantOrderCompleteInput:
 @dataclass
 class MerchantOrderCompleteOutput:
     """Part of the `MerchantOrderCompleteOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
     orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
     receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
@@ -2238,8 +2355,11 @@ class CheckoutPaymentMethodsInput:
 @dataclass
 class CheckoutPaymentMethodsOutput:
     """Part of the `CheckoutPaymentMethodsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2259,8 +2379,11 @@ class CheckoutPaymentMethodRevokeInput:
 @dataclass
 class CheckoutPaymentMethodRevokeOutput:
     """Part of the `CheckoutPaymentMethodRevokeOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2278,8 +2401,11 @@ class CheckoutPaymentInstructionsInput:
 @dataclass
 class CheckoutPaymentInstructionsOutput:
     """Part of the `CheckoutPaymentInstructionsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2297,8 +2423,11 @@ class MerchantPaymentInstructionsInput:
 @dataclass
 class MerchantPaymentInstructionsOutput:
     """Part of the `MerchantPaymentInstructionsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2322,8 +2451,11 @@ class MerchantPaymentInput:
 @dataclass
 class MerchantPaymentOutput:
     """Part of the `MerchantPaymentOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2341,8 +2473,11 @@ class MerchantPaymentDetailsInput:
 @dataclass
 class MerchantPaymentDetailsOutput:
     """Part of the `MerchantPaymentDetailsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2360,8 +2495,11 @@ class MerchantPaymentProvidersInput:
 @dataclass
 class MerchantPaymentProvidersOutput:
     """Part of the `MerchantPaymentProvidersOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -2385,8 +2523,11 @@ class MerchantPaymentOnboardingInput:
 @dataclass
 class MerchantPaymentOnboardingOutput:
     """Part of the `MerchantPaymentOnboardingOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4284,8 +4425,11 @@ class DeveloperArchiveInput:
 @dataclass
 class DeveloperArchiveOutput:
     """Part of the `DeveloperArchiveOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4303,8 +4447,11 @@ class DeveloperBuildsInput:
 @dataclass
 class DeveloperBuildsOutput:
     """Part of the `DeveloperBuildsOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4325,8 +4472,11 @@ class DeveloperImportInput:
 @dataclass
 class DeveloperImportOutput:
     """Part of the `DeveloperImportOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4346,8 +4496,11 @@ class DeveloperStageInput:
 @dataclass
 class DeveloperStageOutput:
     """Part of the `DeveloperStageOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4386,8 +4539,11 @@ class DeveloperTaskInput:
 @dataclass
 class DeveloperTaskOutput:
     """Part of the `DeveloperTaskOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4803,8 +4959,11 @@ class MerchantRunCreateInput:
 @dataclass
 class MerchantRunCreateOutput:
     """Part of the `MerchantRunCreateOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4849,8 +5008,11 @@ class MerchantRunStatusInput:
 @dataclass
 class MerchantRunStatusOutput:
     """Part of the `MerchantRunStatusOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4895,8 +5057,11 @@ class MerchantRunExplainInput:
 @dataclass
 class MerchantRunExplainOutput:
     """Part of the `MerchantRunExplainOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4941,8 +5106,11 @@ class MerchantRunCancelInput:
 @dataclass
 class MerchantRunCancelOutput:
     """Part of the `MerchantRunCancelOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -4987,8 +5155,11 @@ class MerchantRunResumeInput:
 @dataclass
 class MerchantRunResumeOutput:
     """Part of the `MerchantRunResumeOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5029,8 +5200,11 @@ class MerchantScenarioCreateInput:
 @dataclass
 class MerchantScenarioCreateOutput:
     """Part of the `MerchantScenarioCreateOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5048,8 +5222,11 @@ class MerchantScenarioStatusInput:
 @dataclass
 class MerchantScenarioStatusOutput:
     """Part of the `MerchantScenarioStatusOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5067,8 +5244,11 @@ class MerchantScenarioListInput:
 @dataclass
 class MerchantScenarioListOutput:
     """Part of the `MerchantScenarioListOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5086,8 +5266,11 @@ class MerchantScenarioReadinessInput:
 @dataclass
 class MerchantScenarioReadinessOutput:
     """Part of the `MerchantScenarioReadinessOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5106,8 +5289,11 @@ class MerchantScenarioStockInput:
 @dataclass
 class MerchantScenarioStockOutput:
     """Part of the `MerchantScenarioStockOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5125,8 +5311,11 @@ class MerchantScenarioAttacksInput:
 @dataclass
 class MerchantScenarioAttacksOutput:
     """Part of the `MerchantScenarioAttacksOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5144,8 +5333,11 @@ class MerchantScenarioProbeInput:
 @dataclass
 class MerchantScenarioProbeOutput:
     """Part of the `MerchantScenarioProbeOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5163,8 +5355,11 @@ class MerchantAgentsStatusInput:
 @dataclass
 class MerchantAgentsStatusOutput:
     """Part of the `MerchantAgentsStatusOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
@@ -5184,8 +5379,11 @@ class MerchantAgentsControlInput:
 @dataclass
 class MerchantAgentsControlOutput:
     """Part of the `MerchantAgentsControlOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
     run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
     runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})

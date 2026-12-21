@@ -1,76 +1,71 @@
-# Veyndo · Masterplan V4 Checkliste
+# Veyndo · Unified Masterplan V5 Checkliste
 
-[Masterplan V4](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [V3-Archiv](../../evidence/architecture-v3/README.md) · [V2-Archiv](../../evidence/architecture-v2/README.md)
+[Masterplan V5](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [V4-Archiv](../../evidence/architecture-v4/README.md) · [V3-Archiv](../../evidence/architecture-v3/README.md) · [V2-Archiv](../../evidence/architecture-v2/README.md)
 
-**0 von 7 Phasen abgenommen** · **3 von 27 Arbeitspaketen** · Status: InProgress
+**0 von 7 Phasen abgenommen** · **0 von 22 Arbeitspaketen** · Status: Planned
 
-Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt zurückgezogen (`docs/evidence/architecture-v2/`); der eingefrorene V3-Stand bleibt unter [`docs/evidence/architecture-v3/v3-progress.json`](../../evidence/architecture-v3/v3-progress.json) archiviert.
+Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Jedes abgehakte Arbeitspaket erfordert alle 8 Anti-Halbgar-Nachweisfelder (`existingOwner`, `productionCaller`, `implementation`, `proof`, `realVerification`, `negativeControl`, `honestScope`, `gain`). V2 bleibt zurückgezogen; V3 (`v3-progress.json`) und V4 (`v4-progress.json`) bleiben archiviert.
 
-## P0 · Bestehende Architektur bereinigen (Gate V4_G0)
+## P0 · Fundament, CI-Grün & eine wirtschaftliche Wahrheit (Gate V5_G0)
 
-`crates/host/src/glass.rs` erzeugt keine hartcodierten `passed: true` / `axe_violations: 0`-Berichte mehr und bindet geprüfte Audits kryptografisch an den exakten `artifact_digest`; `src/modular_commerce.rs` weist die Ausführungsautorität und Legacy/Kernel-Parität explizit aus (Vorstufe A1 ohne stilles Mischen); `ModularStorefrontPage.tsx` entscheidet nicht mehr über fest programmierte Profilnamen (`rental`, `combined-messdienst`), sondern über deklarative Profil-Parameter; volle `verify.yml`-CI auf `main` grün.
+Alle `verify.yml`-Jobs (`admission`, `frontend`, `native_checks` core/pooler/signed, `verify`) laufen auf `main` grün ohne Vertragsdrift (`developer.archive`, `extensions/sdk/generated/operations.json`); `compile_subset` bewahrt alle Laufzeitparameter (`4.095/4.095` distinct Digests, `12/12` Einzelprofile, `rental` Parameter-Sensitivität, `286/286` Reversal-Partitionen); `check_swap_compatibility` lehnt Typ-/Einheiten-/Zustandsübergangs- und Approval-Brüche ab; `src/modular_commerce.rs` beweist `A1` (alle wirtschaftlich relevanten Schreibvorgänge über den Kernel mit reproduzierbarer Zustandsrekonstruktion); der Glass-Handoff-Test besteht deterministisch (428/428 Frontend-Tests ohne Timing-Flake).
 
-- [x] P0_HONEST_GLASS_AUDIT · [Nachweis](../../../docs/evidence/architecture-v4/p0-foundation.md)
-- [x] P0_AGREEMENT_PARITY_AND_STRANGLER · [Nachweis](../../../docs/evidence/architecture-v4/p0-foundation.md)
-- [x] P0_DECLARATIVE_STOREFRONT_ROUTING · [Nachweis](../../../docs/evidence/architecture-v4/p0-foundation.md)
-- [ ] P0_CI_GREEN_BASELINE
-- [ ] Gate V4_G0 Gesamtabnahme
+- [ ] P0_CI_CONTRACT_SYNC
+- [ ] P0_MODEL_SEMANTICS_AND_SWAP_GUARDS
+- [ ] P0_KERNEL_WRITE_AUTHORITY_A1
+- [ ] P0_TRUSTED_HANDOFF_STABILITY
+- [ ] Gate V5_G0 Gesamtabnahme
 
-## P1 · Fähigkeiten vereinheitlichen (Gate V4_G1)
+## P1 · Vorhandene Architektur vollständig inventarisieren & abbilden (Gate V5_G1)
 
-Jede installierbare Fähigkeit besitzt einen konsistenten maschinenlesbaren Vertrag (Eingaben, Ergebnisse, Voraussetzungen, Zustände, Berechtigungen, Abhängigkeiten, UI-Anforderungen, Ereignisse, Rückabwicklung, Kosten, Tests); für wesentliche Fähigkeiten sind je mindestens zwei austauschbare Implementierungen ohne Kernel- oder UI-Änderung getestet; Abhängigkeitsauflösung erzeugt automatisch ausführbare Konfigurationen und erklärt Konflikte.
+Jedes bestehende App-Manifest (`extensions/services/app-storage/model/src/manifest.rs`) bildet sich verlustfrei und bidirektional auf `CapabilityContract` ab; alle installierten Apps, Module, Dienste, Oberflächen, Operationen, Berechtigungen und erkannten Duplikate sind maschinenlesbar erfasst; produktive Routen nutzen `compile_surface_plan_from_contracts()` und die automatische Abhängigkeitsauflösung (`M3`) statt Prefix-/Heuristik-Regeln.
 
-- [ ] M1_CAPABILITY_CONTRACT_SCHEMA
-- [ ] M2_SWAPPABLE_IMPLEMENTATIONS
-- [ ] M3_AUTOMATIC_DEPENDENCY_RESOLUTION
-- [ ] Gate V4_G1 Gesamtabnahme
+- [ ] INV1_APP_MANIFEST_TO_CAPABILITY_CONTRACT
+- [ ] INV2_SYSTEM_OPERATIONS_AND_OWNERS_INDEX
+- [ ] INV3_LIVE_CONTRACT_RESOLUTION
+- [ ] Gate V5_G1 Gesamtabnahme
 
-## P2 · Kombinierbarkeit über den Lebenszyklus (Gate V4_G2)
+## P2 · Einheitliche App-Architektur & Visual App Studio (Gate V5_G2)
 
-Alle 8 Modellbeziehungen (Abhängigkeit, Parallelität, Alternative, Bedingung, gemeinsame Ressource, gemeinsame Abrechnung, Rückabwicklung, zeitliche Kopplung) sind deklarativ ausdrückbar; alle 4.095 nicht-leeren Teilmengen der 12 Basismodelle werden automatisiert auf Kompilierbarkeit/Konflikte geprüft und die 286 Zweier-/Dreierkombinationen durchlaufen Lebenszyklus-Tests; 3 Modellgenerationen laufen gleichzeitig konsistent im Betrieb (K3).
+Deklarative App-Manifeste, lokale Wasm-Komponenten, externe App Services und native Rust-Komponenten teilen ein gemeinsames Vertrags- und Registrierungsmodell; `components/apps/ui/admin/developer/` (`AppProposalReview`, `AppProposalTest`, `AppVersions`, `AppUpgradeCheck`) dient als einzige Entwicklungs-, Test- und Freigabeumgebung; jede von der KI erzeugte Erweiterung ist im Visual App Studio vollständig inspizier-, bearbeit-, test- und veröffentlichbar, und menschliche Änderungen überstehen erneute KI-Iterationen.
 
-- [ ] K1_FORMAL_MODEL_RELATIONS
-- [ ] K2_COMBINATORIAL_MATRIX_HARNESS
-- [ ] K3_LIVE_MODEL_EVOLUTION
-- [ ] Gate V4_G2 Gesamtabnahme
+- [ ] APP1_FOUR_EXTENSION_SUBSTRATES
+- [ ] APP2_APP_STUDIO_AS_AUTHORING_OWNER
+- [ ] APP3_BIDIRECTIONAL_HUMAN_AI_APP_EDIT
+- [ ] Gate V5_G2 Gesamtabnahme
 
-## P3 · Funktionale UI-Generierung (Gate V4_G3)
+## P3 · Experience Designer (Visual Store Builder + Glass + Shared Canvas) (Gate V5_G3)
 
-Erweitertes `TaskSpec` beschreibt Ziel, Entscheidungshilfen, abhängige Eingaben, Defaults, Alternativen, Konsequenzen und Folgezustände; universelle Bibliothek mit 30–50 geschäftsmodellfreien Interaktionsmustern (Tabellen, Filter, Kalender, Preisaufschlüsselung, Verträge, Timeline, Diagramme, Freigaben, Abrechnung, Zusammenarbeit); unbekanntes Geschäftsmodell erhält ohne React-Quellcodeänderung vollständige Storefront, Administration, Kundenkonto und Agenten-Anbindung; Aktivierung einer neuen Fähigkeit ergänzt alle 4 Oberflächen unter Erhalt manueller Anpassungen (UI7).
+`onStudioProposal` ist produktiv zwischen `TrustedHostShell` und `ShopDesigner`/`StudioRoutes` verdrahtet und arbeitet über strukturierte Seitendokumente statt nur über markierten Quelltext; `AppElement.tsx` und `PatternSurfaceRenderer.tsx` (alle 36 Muster ohne `default:`-Fallback) speisen Storefront, Booking, Marketplace, Kunden-/Partnerportal, Admin, Mitarbeiter-App, POS, Embed und Agentic UI ohne hartcodierte Fallback-Slots/Warenkorbzeilen in `ModularStorefrontPage.tsx`; Glass kapselt die sichere Ausführung mit `@veyndo:locked`-Schutz, Pflichtaktions-Prüfung und echter hash-gebundener Playwright-/Axe-/Tastatur-Prüfung.
 
-- [ ] UI1_SEMANTIC_TASK_CONTRACTS
-- [ ] UI2_UNIVERSAL_PATTERN_LIBRARY
-- [ ] UI3_FULL_MODEL_APP_GENERATOR
-- [ ] UI7_INCREMENTAL_FEATURE_ADAPTATION
-- [ ] Gate V4_G3 Gesamtabnahme
+- [ ] EXP1_CONNECT_STUDIO_PROPOSAL_AND_CANVAS
+- [ ] EXP2_MODEL_DRIVEN_COMPONENT_PALETTE
+- [ ] EXP3_GLASS_RUNTIME_AND_HASH_BOUND_QA
+- [ ] Gate V5_G3 Gesamtabnahme
 
-## P4 · Kreative und individuelle UI-Generierung (Gate V4_G4)
+## P4 · Dynamischer Veyndo Admin & Flow/Rule Integration (Gate V5_G4)
 
-Freie KI-generierte Frontends mit eigener Informationsarchitektur und Bedienkonzept laufen isoliert als signierte Glass-Artefakte über `@veyndo/headless`; `extensions/apps/site-builder/design_agent.rs` ist mit Glass zu einer visuellen Bearbeitungsumgebung mit `@veyndo:locked`-Schutz verbunden; jedes Artefakt durchläuft Build, TypeScript, Browserstart (Desktop/Tablet/Mobile), Aufgabenprüfung, Axe + Tastaturnavigation und unabhängige visuelle Bewertung — gebunden an den exakten Artefakt-Hash.
+Die bestehende Admin-Navigation (`frontend/src/admin/shell/`) wird dynamisch aus aktivem Geschäftsmodell und Rolle erzeugt (Händler, Maschinenvermieter, Energieanbieter, hybride Kombination); bestehende CRM-, CMS-, Marketing-, Zahlungs-, Logistik- sowie generierte Tabellen-/Dashboard-Ansichten laufen vereint im selben Admin; Flow Builder und Rule Builder bearbeiten Ereignisse, Bedingungen und optionale Automatisierung auf Basis von Kernel-Verpflichtungen und `RelationGraph`-Beziehungen, ohne zwingende Verpflichtungen zu umgehen.
 
-- [ ] UI4_FREE_GENERATIVE_FRONTEND
-- [ ] UI5_SITE_BUILDER_GLASS_STUDIO
-- [ ] UI6_HASH_BOUND_VISUAL_QA
-- [ ] Gate V4_G4 Gesamtabnahme
+- [ ] ADM1_DYNAMIC_MODEL_AND_ROLE_NAV
+- [ ] ADM2_ADMIN_DATA_AND_WORKSPACE_VIEWS
+- [ ] ADM3_FLOW_AND_RULE_LIFECYCLE_BRIDGE
+- [ ] Gate V5_G4 Gesamtabnahme
 
-## P5 · Autonome Softwareentwicklung (Gate V4_G5)
+## P5 · Einheitliche Intelligenz & persistenter Knowledge Graph (Gate V5_G5)
 
-Aus freier Geschäftsbeschreibung entsteht eine prüfbare Spezifikation mit Abnahmetests; ein semantisch durchsuchbares Fähigkeitsverzeichnis erzwingt Wiederverwendung vor Neuentwicklung; fehlende Fähigkeiten (WASM sowie zustandsbehaftete Apps/Services) werden in einer Sandbox vollständig erzeugt, installiert und getestet; getrennte Rollen (Architekt, Entwickler, Prüfer, UX-Prüfer, Betriebsprüfung) verifizieren unabhängig; verallgemeinerbare Bausteine werden mandantengetrennt wiederverwendbar gespeichert.
+Die In-Memory-`KnowledgeLibrary` ist vollständig durch den persistenten PG+Qdrant-Knowledge-Graph abgelöst (Unternehmen, Geschäftsmodell, Softwarearchitektur, Erfahrung — getrennt von autoritativen Geschäftsdaten); `components/intelligence/src/service/` (`planner`, `agent_runs`, `agent_controls`, `autonomy`, `autonomy_revert`, `run_journal`) steuert alle Entwicklungsaufträge mit Freigaben, Pause/Resume und Revert; geprüfte, ent-personalisierte Fähigkeiten werden mandantengetrennt versioniert wiederverwendbar gemacht.
 
-- [ ] AU1_GOAL_TO_EXECUTABLE_SPEC
-- [ ] AU2_SEMANTIC_CAPABILITY_REGISTRY
-- [ ] AU3_AUTONOMOUS_MODULE_AUTHORING
-- [ ] AU4_INDEPENDENT_MULTI_ROLE_QA
-- [ ] AU5_REUSABLE_KNOWLEDGE_LIBRARY
-- [ ] Gate V4_G5 Gesamtabnahme
+- [ ] INT1_PERSISTENT_FOUR_DOMAIN_GRAPH
+- [ ] INT2_AI_WORKSPACE_UNIFIED_PLANNER
+- [ ] INT3_CROSS_TENANT_GENERALIZED_REUSE
+- [ ] Gate V5_G5 Gesamtabnahme
 
-## P6 · Autonome Optimierung, Lernen & Unabhängiger Benchmark (Gate V4_G6)
+## P6 · Universeller Geschäftssimulator, Echte Autonomie & Reale Nachweise (Gate V5_G6)
 
-Fachliche Reibungsereignisse erzeugen kontrollierte Hypothesen, Änderungen und wirtschaftliche Experimente (Deckungsbeitrag, Abschlüsse, Kosten, Retouren, Zufriedenheit) mit automatischer Übernahme oder Rücknahme; unabhängige Holdout-Suite (A2: Energiehandel, Maschinenleasing, Versicherung, Auktion, Carsharing, Crowdfunding, digitale Lizenzierung, Rechenleistung, Dienstleistungsplattform, Kreislaufwirtschaft) sowie Benchmark über 100 unbekannte Geschäftsmodelle in zwei Serien erfüllen die Zielwerte: ≥95 % ohne Kerneländerung, ≥80 % ohne manuellen Code, ≥90 % generierte Storefront/Admin, ≥95 % Aufgaben-/Agentenerfolg, 100 % Erhalt manueller Anpassungen, 0 Invariantenverletzungen, 0 unautorisierte produktive Änderungen und messbar sinkender Aufwand in Serie 2.
+Der bestehende Customer Simulator (`scenarios.rs`) prüft reale Geschäftsvorgänge für Kunde, Händler, Mitarbeiter, Lieferant, Partner, Buchhaltung sowie Einkaufs-, Entwicklungs- und Prüfagenten; echte LLM-gestützte App-/UI-Entwicklung in isolierter Sandbox ersetzt synthetische Stubs inkl. unabhängiger 5-Rollen-Prüfung; `experiments.rs` verbindet Reibungssignale, Mandate und automatischen Rollback; echte A2-Holdout-Tests auf 10 unbekannten Modellen sowie externe Nachweise (echter PSP-Sandbox, externe UI-Build-Sandbox, Multi-IP-Lasttest) erneuern `release-ledger.json`.
 
-- [ ] OPT1_BUSINESS_FRICTION_TELEMETRY
-- [ ] OPT2_HYPOTHESIS_AND_CHANGE_GEN
-- [ ] OPT3_CONTROLLED_ECONOMY_EXPERIMENTS
-- [ ] A2_UNSEEN_HOLDOUT_SUITE
-- [ ] BENCH_100_MODELS_TWO_SERIES
-- [ ] Gate V4_G6 Gesamtabnahme
+- [ ] AUT1_GENERALIZED_MULTI_ACTOR_SIMULATOR
+- [ ] AUT2_REAL_AGENT_DEV_AND_FIVE_ROLE_QA
+- [ ] AUT3_EXPERIMENTS_AND_A2_REAL_EVAL
+- [ ] Gate V5_G6 Gesamtabnahme

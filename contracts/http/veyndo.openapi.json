@@ -29518,12 +29518,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -30195,15 +30213,39 @@
       "MerchantProductsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30228,15 +30270,39 @@
       "MerchantProductCreateOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30283,15 +30349,39 @@
       "MerchantCategoriesOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30369,15 +30459,39 @@
       "MerchantCategoryCreateOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30457,15 +30571,39 @@
       "MerchantCategorySaveOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30896,15 +31034,39 @@
       "MerchantProductContentOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30933,15 +31095,39 @@
       "MerchantProductSaveOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -30966,15 +31152,39 @@
       "MerchantProductAssetsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31046,12 +31256,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31100,12 +31328,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31146,12 +31392,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31221,12 +31485,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31259,12 +31541,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31301,12 +31601,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -31332,16 +31650,37 @@
       },
       "MerchantOrderOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31402,16 +31741,37 @@
       },
       "MerchantOrderTransitionOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31447,16 +31807,37 @@
       },
       "MerchantOrderNoteOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31522,16 +31903,37 @@
       },
       "MerchantDeliverySplitOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31558,16 +31960,37 @@
       },
       "MerchantReceiptsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31628,16 +32051,37 @@
       },
       "MerchantReceiptCreateOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -31937,16 +32381,37 @@
       },
       "DeveloperArchiveOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -31966,16 +32431,37 @@
       },
       "DeveloperBuildsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -32013,16 +32499,37 @@
       },
       "DeveloperImportOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -32056,16 +32563,37 @@
       },
       "DeveloperStageOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -32152,16 +32680,37 @@
       },
       "DeveloperTaskOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -32217,15 +32766,39 @@
       "CatalogSearchOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -32259,15 +32832,39 @@
       "CatalogDetailOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -33579,16 +34176,37 @@
       },
       "MerchantOrdersOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -33773,16 +34391,37 @@
       },
       "MerchantRunCreateOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -33913,16 +34552,37 @@
       },
       "MerchantRunStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34053,16 +34713,37 @@
       },
       "MerchantRunExplainOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34195,16 +34876,37 @@
       },
       "MerchantRunCancelOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34337,16 +35039,37 @@
       },
       "MerchantRunResumeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34465,16 +35188,37 @@
       },
       "MerchantScenarioCreateOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34502,16 +35246,37 @@
       },
       "MerchantScenarioStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34530,16 +35295,37 @@
       },
       "MerchantScenarioListOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34558,16 +35344,37 @@
       },
       "MerchantScenarioReadinessOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34599,16 +35406,37 @@
       },
       "MerchantScenarioStockOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34627,16 +35455,37 @@
       },
       "MerchantScenarioAttacksOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34655,16 +35504,37 @@
       },
       "MerchantScenarioProbeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34767,16 +35637,37 @@
       },
       "MerchantAgentsStatusOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34814,16 +35705,37 @@
       },
       "MerchantAgentsControlOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runId": {
             "type": "string"
           },
           "runs": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "state": {
@@ -34912,12 +35824,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -35015,12 +35945,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -35118,12 +36066,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -35221,12 +36187,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -35324,12 +36308,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -35661,15 +36663,39 @@
       "CatalogFactsOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -36027,13 +37053,34 @@
       },
       "CheckoutPaymentMethodsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36070,13 +37117,34 @@
       },
       "CheckoutPaymentMethodRevokeOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36105,13 +37173,34 @@
       },
       "CheckoutPaymentInstructionsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36140,13 +37229,34 @@
       },
       "MerchantPaymentInstructionsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36205,13 +37315,34 @@
       },
       "MerchantPaymentOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36240,13 +37371,34 @@
       },
       "MerchantPaymentDetailsOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36269,13 +37421,34 @@
       },
       "MerchantPaymentProvidersOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36331,13 +37504,34 @@
       },
       "MerchantPaymentOnboardingOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "methods": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providers": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "settlement": {
@@ -36383,15 +37577,39 @@
       "CatalogLookupOutput": {
         "properties": {
           "categories": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
           },
           "items": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "products": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -36450,16 +37668,37 @@
       },
       "AccountOrdersOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -36502,16 +37741,37 @@
       },
       "AccountReorderOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -36538,12 +37798,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -38277,12 +39555,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -38346,12 +39642,30 @@
             ]
           },
           "customers": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "email": {
             "type": "string"
           },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
             "type": [
               "string",
               "null"
@@ -38380,16 +39694,37 @@
       },
       "MerchantOrderContextOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -38461,16 +39796,37 @@
       },
       "MerchantOrderReviewOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
@@ -38540,16 +39896,37 @@
       },
       "MerchantOrderCompleteOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {

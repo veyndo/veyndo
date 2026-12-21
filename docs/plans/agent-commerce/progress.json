@@ -1,28 +1,10 @@
 {
-  "version": 4,
-  "baselineCommit": "4d5ef8ad7bb737d8a00baca83b67b1e1a74a7d70",
+  "version": 5,
+  "baselineCommit": "e14448e1121f9339f1313e442ec26e2ecf0dbcde",
   "v2HistoricalWithdrawn": true,
   "v3FrozenArchive": "docs/evidence/architecture-v3/v3-progress.json",
+  "v4FrozenArchive": "docs/evidence/architecture-v4/v4-progress.json",
   "gates": {},
-  "current": {
-    "P0_HONEST_GLASS_AUDIT": {
-      "gain": "Removed hardcoded passed:true/axe_violations:0 from Glass generation, added digest-bound attach_verified_browser_audit, and reset audits to unverified_static on SDK upgrade",
-      "implementation": "crates/host/src/glass.rs",
-      "caller": "src/glass_ops.rs",
-      "proof": "docs/evidence/architecture-v4/p0-foundation.md"
-    },
-    "P0_AGREEMENT_PARITY_AND_STRANGLER": {
-      "gain": "Added explicit authority (dual_migration/legacy_only/kernel) and field-level parity mismatch reporting to get_agreement without silently masking legacy/kernel divergence",
-      "implementation": "src/modular_commerce.rs",
-      "caller": "src/modular_commerce.rs",
-      "proof": "docs/evidence/architecture-v4/p0-foundation.md"
-    },
-    "P0_DECLARATIVE_STOREFRONT_ROUTING": {
-      "gain": "Replaced profile-name rental/combined-messdienst checks in ModularStorefrontPage with declarative fulfilmentMode profile parameters exposed by /store-api/commerce/models",
-      "implementation": "frontend/src/storefront/shell/ModularStorefrontPage.tsx",
-      "caller": "src/modular_commerce.rs",
-      "proof": "docs/evidence/architecture-v4/p0-foundation.md"
-    }
-  },
+  "current": {},
   "blocker": null
 }

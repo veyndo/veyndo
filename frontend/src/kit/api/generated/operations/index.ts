@@ -165,8 +165,11 @@ export interface OperationOutputs {
   "merchant.customer.groups": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.media.list": {
@@ -276,36 +279,51 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "merchant.products": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.product.create": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.categories": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.category.create": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.category.save": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
@@ -388,22 +406,31 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "merchant.product.content": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.product.save": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "merchant.product.assets": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
@@ -417,47 +444,68 @@ export interface OperationOutputs {
   "merchant.customer.addresses": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.address.save": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.address.delete": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customers": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.save": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.order": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -465,7 +513,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.order.transition": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -473,7 +524,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.order.note": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -481,7 +535,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.delivery.split": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -489,7 +546,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.receipts": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -497,7 +557,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.receipt.create": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -540,40 +603,55 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "developer.archive": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "developer.builds": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "developer.import": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "developer.stage": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "developer.task": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
@@ -581,15 +659,21 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "catalog.search": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
   "catalog.detail": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
@@ -831,7 +915,10 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.orders": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -846,96 +933,132 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.create": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.status": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.explain": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.cancel": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.resume": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.create": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.status": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.list": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.readiness": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.stock": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.attacks": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.probe": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
@@ -956,16 +1079,22 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.agents.status": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.agents.control": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     runId?: string;
     runs?: Array<JsonValue>;
     state?: string;
@@ -981,36 +1110,51 @@ export interface OperationOutputs {
   "merchant.customer.lookup": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.roles": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.save": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.dependencies": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "team.role.delete": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "knowledge.behavior": {
@@ -1087,8 +1231,11 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "catalog.facts": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
@@ -1157,64 +1304,88 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "checkout.payment.methods": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "checkout.payment.method.revoke": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "checkout.payment.instructions": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.payment.instructions": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.payment": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.payment.details": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.payment.providers": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.payment.onboarding": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     methods?: Array<JsonValue>;
+    nextCursor?: string | null;
     providers?: Array<JsonValue>;
     settlement?: JsonValue;
     state?: string;
@@ -1222,8 +1393,11 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "catalog.lookup": {
     categories?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
     items?: Array<JsonValue>;
+    nextCursor?: string | null;
     products?: Array<JsonValue>;
     revision?: number;
   } & Record<string, JsonValue>;
@@ -1235,7 +1409,10 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "account.orders": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -1243,7 +1420,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "account.reorder": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -1253,8 +1433,11 @@ export interface OperationOutputs {
   "account.profile": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.app.history": {
@@ -1358,19 +1541,28 @@ export interface OperationOutputs {
   "merchant.customer.creation": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.customer.create": {
     addresses?: Array<JsonValue> | JsonValue;
     customers?: Array<JsonValue>;
+    elements?: Array<JsonValue>;
     email?: string;
+    hasMore?: boolean;
     id?: string | null;
+    nextCursor?: string | null;
     roles?: Array<JsonValue>;
   } & Record<string, JsonValue>;
   "merchant.order.context": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -1378,7 +1570,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.order.review": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;
@@ -1386,7 +1581,10 @@ export interface OperationOutputs {
     state?: string;
   } & Record<string, JsonValue>;
   "merchant.order.complete": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
     id?: string;
+    nextCursor?: string | null;
     orderNumber?: string;
     orders?: Array<JsonValue>;
     receipts?: Array<JsonValue>;

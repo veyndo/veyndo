@@ -1,100 +1,116 @@
-# Veyndo – Masterplan V4: Autonome Geschäftsmodell-Synthese, UI-Generierung & Kontinuierliche Optimierung
+# Veyndo – Unified Platform Masterplan V5: Ein Veyndo auf dem ökonomischen Microkernel
 
-Status: Verbindlicher Architektur- und Umsetzungsplan ab 21. Dezember 2026 auf Basis von `main` (`4d5ef8ad`)  
-Archivierte Vorgängerstände: [V2 (zurückgezogen)](../../evidence/architecture-v2/README.md) · [V3 (eingefrorener Stand `feedd15e` / `4d5ef8ad`)](../../evidence/architecture-v3/README.md) · [ADR-001](../../adr/0001-atomic-economy-microkernel.md) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
+Status: Verbindliche Arbeitsgrundlage ab 21. Dezember 2026 (`main` ab `e14448e1`)  
+Archivierte Vorgängerstände: [V2 (zurückgezogen)](../../evidence/architecture-v2/README.md) · [V3 (eingefroren `feedd15e` / `4d5ef8ad`)](../../evidence/architecture-v3/README.md) · [V4 (archiviert inkl. Lückenanalyse)](../../evidence/architecture-v4/README.md) · [ADR-001](../../adr/0001-atomic-economy-microkernel.md) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-## 0. Leitvision & Strategischer Richtungswechsel (V3 -> V4)
+## 0. Leitvision & Grundregel „Kein zweites Veyndo“
 
-**Zielbild:** Veyndo soll aus der Beschreibung eines beliebigen Geschäftsmodells selbstständig eine vollständige, funktionsfähige, individuell gestaltete und kontinuierlich lernende Software erzeugen können.
+**Zielbild:** Ein Unternehmer beschreibt ein beliebiges Geschäftsmodell — Veyndo nutzt seine **bestehende** visuelle, KI-gestützte und betriebliche Plattform über dem **7-Atom-Microkernel**, um daraus eine vollständige, visuell bearbeitbare, erweiterbare und kontinuierlich lernende Software für Kunden, Mitarbeiter, Partner und KI-Agenten zu erzeugen.
 
-- **Grundregel ab V4:** Es werden keine neuen konkreten Geschäftsmodelle mehr von Hand in Veyndo eingebaut. Die bestehenden zwölf Modelle bilden die Ausgangsbasis; jede neue fachliche Anforderung dient als Test für die Generierungsfähigkeit.
-- **Geschlossener Kreislauf:** Geschäftsbeschreibung → Absichts-/Zielanalyse → Modell-Compiler & Fähigkeitsverzeichnis → autonome Entwicklung fehlender Fähigkeiten → funktionale & kreative UI-Generierung → Ausführung auf dem 7-Atom-Kernel → echte Nutzung & Experimente → kontinuierliche Optimierung & wiederverwendbares Wissen.
-- **Ehrliche Nachweise:** Qualitätswerte (z. B. `axeViolations`, `passed`, Kontrast, Browser-E2E) dürfen erst nach einer tatsächlichen Prüfung des konkreten Artefakt-Hashs entstehen. V3-`release-ledger.json` bleibt bis zur vollständigen CI- und Nachweis-Erneuerung auf `feedd15e` (`Blocked`).
+**Zentrale Kurskorrektur gegenüber V4:**
+Das ursprüngliche Veyndo ist bei visueller Anwendungsentwicklung, KI-gestützter Bearbeitung, Wissen, Freigabeprozessen, Simulation und Bedienbarkeit bereits erheblich weiter als die isolierten V4-Neuimplementierungen. Deshalb gilt ab V5 ausnahmslos:
 
-## 1. Qualitative Ausgangsbewertung (`4d5ef8ad`, keine gemessenen Testergebnisse)
+- **Keine parallelen Ersatzsysteme.** Jede neue Fähigkeit wird in ihren bestehenden produktiven Veyndo-Eigentümer integriert.
+- **Keine neuen hartcodierten konkreten Geschäftsmodelle.** Die zwölf Basisprofile bleiben der Kompositions-Testkorpus; jede neue Domäne prüft die tatsächliche Generierungsfähigkeit.
+- **Eine wirtschaftliche Wahrheit.** Der 7-Atom-Kernel (`crates/kernel/src/`) trägt die wirtschaftlichen Schreibvorgänge; bestehende Ansichten, Apps und Editoren sind strukturierte Sichten und Erweiterungen darauf.
 
-| Bereich | Einschätzung | Größte Lücke |
-| --- | ---: | --- |
-| Fundamentale Architektur | 80 % | Alter und neuer Ausführungspfad existieren nebeneinander (`src/modular_commerce.rs`) |
-| Modularität | 70 % | Verbleibende direkte Abhängigkeiten (32 dokumentierte Cat-B-Fremdlesezugriffe) |
-| Kombinierbarkeit | 65 % | Zusammenspiel komplexer Modelle über ihren gesamten Lebenszyklus |
-| Agentenfähigkeit | 75 % | Unbekannte Aufgaben semantisch verstehen (`autonomous.rs` nutzt Schlüsselwörter) |
-| Automatische funktionale UI | 35 % | Vollständige Bedienabläufe aus dem Modell ableiten (`ModularStorefrontPage.tsx`, `action_space.rs`) |
-| Automatische individuelle UI | 20 % | Echte gestalterische und funktionale Generierung (`glass.rs` erzeugt Button-Listen + JSON-Ausgabe) |
-| Autonome Geschäftsmodell-Erstellung | 20 % | Von der Anforderung zur funktionsfähigen Anwendung |
-| Autonome Optimierung | 25 % | Geschlossener Lern- und Experimentierprozess |
-| Autonome Softwareentwicklung | 10 % | Selbstständige Entwicklung fehlender Fähigkeiten |
+## 1. Anti-Halbgar-Vertrag (wiederkehrende Kritik maschinell verhindern)
 
-## 2. Ressourcen-Priorisierung
+Alle bisherigen Reviews haben immer dieselben sechs Schwachstellen offengelegt. Ab V5 gilt ein verbindlicher Vertrag, der über `scripts/commerce_plan.py` **maschinell** gegen `progress.json` geprüft wird:
 
-| Bereich | Anteil |
-| --- | ---: |
-| Automatische UI-Generierung (`P3` + `P4`) | 30 % |
-| Autonome Entwicklung (`P5`) | 25 % |
-| Modularität und Kombinierbarkeit (`P1` + `P2`) | 20 % |
-| Autonome Optimierung (`P6`) | 10 % |
-| Architektur und Konsolidierung (`P0`) | 10 % |
-| Unabhängige Gesamtbewertung (`P6` Benchmark) | 5 % |
+| Wiederkehrende Kritik | Konkrete Ursache in V3/V4 | Verbindliches Pflichtfeld & Gate-Regel in V5 |
+| --- | --- | --- |
+| Zweites Veyndo neben dem Bestand gebaut | `ExtensionAuthoringDraft`, `KnowledgeLibrary`, `Glass` entstanden parallel zu `App Manifest`, `App Studio`, `Site Builder`, `Knowledge Graph` | **`existingOwner`** — muss auf einen realen produktiven Bestandseigentümer im Repo zeigen (nicht isoliert nur `crates/host/`). |
+| Feature existiert nur im Unit-Test / unbenutzter Callback | `onStudioProposal` nur im Test übergeben; `M3`-Resolver nicht in produktiven Routen; `compile_surface_plan_from_contracts()` ungenutzt | **`productionCaller`** — muss der echte HTTP-/UI-Aufrufpfad sein; `scripts/commerce_plan.py` weist Pfade in `tests/`, `*_test*` und `*.test.*` hart ab. |
+| Synthetische Stubs / hartcodierte Erfolgszahlen | `pub fn exec() -> bool { true }`, `passed: true`, `axe_violations: 0`, `invariant_violations: 0`, 10 Templates auf 100 Modelle | **`realVerification`** — beschreibt den echten automatisierten Lauf auf realem Code/Datenpfad; Stub-/Hardcode-Ersatzwerte werden im Review und im Validator abgewiesen. |
+| Struktur-Tests ohne Semantikprüfung | `compile_subset` verwarf Parameter (`1.255/4.095` Digests), `check_swap_compatibility` ließ Typ- & Zustandswechsel durch | **`negativeControl`** — benennt eine konkrete Gegenprobe, die fehlschlagen muss, wenn Semantik, Typen, Zustandsübergänge oder Berechtigungen brechen. |
+| Überhöhte Fertigmeldung offener Nachweise | Lokaler PSP-Server, simulierter Iframe oder In-Memory-Benchmark als fertig gemeldet | **`honestScope`** — listet ausdrücklich, was **nicht** bewiesen ist (z. B. fehlendes Live-LLM, E2B, PSP-Sandbox, Multi-IP-Last, volle PG-End-to-End-Matrix). |
+| Vertragsdrift erst auf GitHub entdeckt | `catalog.json` / `developer.archive` / `operations.json` lokal nicht gegen `--module-contracts` & `project_profiles.py` geprüft | **CI-Vorprüfung:** Nach jeder Änderung an `src/capabilities/`, `src/project/` oder `crates/host/` laufen lokal `project_profiles.py`, `operation_contracts.py --check` und `cargo test -p veyndo --bin veyndo project::`. |
 
-## 3. Phasen & Verbindliche Abnahme-Gates (`V4_G0`–`V4_G6`)
+## 2. Verbindliche Konsolidierungsmatrix (16 bestehende Systeme → ein Veyndo)
 
-### P0 · Bestehende Architektur bereinigen
+| Bestehendes Veyndo-System | Produktiver Repo-Eigentümer | V4-Parallelansatz | Verbindliche V5-Entscheidung |
+| --- | --- | --- | --- |
+| Visual App Studio | `components/apps/ui/admin/developer/` (`AppCanvas`, `AppModelDiagram`, `AppLogicEditor`, `AppWorkflowEditor`, `AppCapabilityEditor`, `AppProposalReview`, `AppProposalTest`, `AppVersions`, `AppUpgradeCheck`) | `autonomous_dev.rs` | **Erweitern:** Einziges Entwicklungswerkzeug für alle Fähigkeiten (Manifest, Wasm, App Service, Native Rust) |
+| App-Manifest & Runtime | `extensions/services/app-storage/model/src/manifest.rs`, `components/apps/` | `CapabilityContract`, `ExtensionAuthoringDraft` | **Vereinheitlichen:** `CapabilityContract` beschreibt *was*, App-Paket beschreibt *wie/Installation/Betrieb* |
+| Visual Store Builder | `extensions/apps/site-builder/` (`design_agent.rs`, `AppElement.tsx`, `studio/ShopDesigner.tsx`) | `glass_studio.rs` | **Ausbauen:** Wird zum **Experience Designer** für alle 10 Oberflächentypen mit strukturierten Dokumenten |
+| Shared Visual Canvas | `frontend/src/shared/canvas/` | Separate Glass-Quellcodebereiche | **Wiederverwenden:** Gemeinsamer Canvas für App Studio & Experience Designer |
+| Veyndo Admin | `frontend/src/admin/shell/`, `components/studio/` | `ControlledWorkspaceRenderer` allein | **Zentrum erhalten:** Navigation & Arbeitsbereiche dynamisch aus Modell + Rolle im bestehenden Admin |
+| AI Workspace | `components/intelligence/src/service/` (`planner.rs`, `agent_runs.rs`, `agent_controls.rs`, `autonomy.rs`, `autonomy_revert.rs`, `run_journal.rs`, `conversations.rs`) | `AU1` Goal-Compiler separat | **Verbinden:** Bestehende Runs, Genehmigungen, Resume und Revert steuern jede autonome Synthese |
+| Knowledge Graph | `components/intelligence/src/service/` (`retrieval.rs`, `fact_compiler.rs`, `sources.rs`), Qdrant + PG, `extensions/apps/ontology-care` | In-Memory-`KnowledgeLibrary` | **Ausbauen:** Persistenter 4-Domänen-Graph (Unternehmen, Modell, Softwarearchitektur, Erfahrung) |
+| App-generierende KI | `components/apps/ui/admin/developer/AppAgentPanel.tsx` + `components/intelligence/` | Synthetisches `author_missing_extension` | **Zusammenführen:** KI erzeugt echte Manifeste/Wasm/Apps als prüfbare Studio-Versionen |
+| Flow Builder | Bestehende Flow-Builder-Infrastruktur (`automation.*`) | `RelationGraph` separat | **Verbinden:** Kernel besitzt zwingende Verpflichtungen; Flow Builder steuert optionale Automatisierung |
+| Rule Builder | Bestehende Rule-Builder-Infrastruktur | `preconditions` separat | **Verbinden:** Gemeinsame deklarative Regelsprache über bestehenden Rule Builder |
+| Agentic UI | `docs/agentic-workspace.md` (OpenUI 1.0.1 Directory/Intake-Bindings) | `TaskSpec` separat | **Vereinheitlichen:** Gemeinsame semantische Interaktionsbeschreibung |
+| Customer Simulator | `docs/customer-scenarios.md`, `components/intelligence/src/service/scenarios.rs` | Synthetischer V4-Benchmark | **Verallgemeinern:** Multi-Akteur-Geschäftssimulator (Kunde, Händler, Mitarbeiter, Lieferant, Partner, Agenten) |
+| Experiments | `components/intelligence/src/service/experiments.rs` | `autonomous_opt.rs` isoliert | **Zusammenführen:** Reale Nutzungsmessung, Mandate & automatischer Rollback |
+| Sandbox & Staging | Bestehende App-/Shop-Sandboxes, private Vorschau, `ModelLock`/`ProjectLock` | `EphemeralProject` separat | **Wiederverwenden:** Private Vorschau, Diff, Freigabe & Rollback über eine Release-Kette |
+| Connector-Architektur | `extensions/services/connectors/`, `extensions/services/connector-runtime/` | Separate App-Service-Annahme | **Beibehalten:** Alle externen Dienste/Webhooks laufen über das bestehende App-Gateway |
+| Designsystem | `frontend/src/kit/ui/`, `frontend/src/shared/i18n/`, `crates/host/assets/glass/` | Doppelte UI-Stile | **Vereinheitlichen:** Gemeinsame Design-Tokens, 36 Patterns & EN/DE/FR/ES-Lokalisierung |
 
-**Gate** V4_G0
+## 3. Die 4 Wissensbereiche des persistenten Knowledge Graph
 
-**Arbeitspakete** P0_HONEST_GLASS_AUDIT P0_AGREEMENT_PARITY_AND_STRANGLER P0_DECLARATIVE_STOREFRONT_ROUTING P0_CI_GREEN_BASELINE
+Der Knowledge Graph (`components/intelligence/` + PostgreSQL + Qdrant) verbindet künftig vier Domänen, bleibt aber **strikt getrennt** von autoritativen Geschäftsdaten (Lagerbestände, Zahlungen, Buchungen und Agreements bleiben Eigentum des Kernels / PostgreSQL):
 
-**Abnahme** `crates/host/src/glass.rs` erzeugt keine hartcodierten `passed: true` / `axe_violations: 0`-Berichte mehr und bindet geprüfte Audits kryptografisch an den exakten `artifact_digest`; `src/modular_commerce.rs` weist die Ausführungsautorität und Legacy/Kernel-Parität explizit aus (Vorstufe A1 ohne stilles Mischen); `ModularStorefrontPage.tsx` entscheidet nicht mehr über fest programmierte Profilnamen (`rental`, `combined-messdienst`), sondern über deklarative Profil-Parameter; volle `verify.yml`-CI auf `main` grün.
+1. **Unternehmenswissen:** Produkte/Angebote, Kunden, Dokumente, Verträge, Prozesse, Händlerentscheidungen.
+2. **Geschäftsmodellwissen:** Ökonomische Beziehungen, Fähigkeitskombinationen, Bedingungen, Preis-/Abrechnungslogik.
+3. **Softwarearchitekturwissen:** Installierte Apps, Manifeste, Capability Contracts, API-Routen, Oberflächen, Abhängigkeiten, Auswirkungen von Änderungen.
+4. **Erfahrungswissen:** Gelöste Aufgaben, fehlgeschlagene Experimente, UI-Probleme, wiederverwendbare Bausteine, erfolgreiche Reparaturen.
 
-### P1 · Fähigkeiten vereinheitlichen
+## 4. Verbindliche Phasen & Abnahme-Gates (`V5_G0`–`V5_G6`)
 
-**Gate** V4_G1
+### P0 · Fundament, CI-Grün & eine wirtschaftliche Wahrheit
 
-**Arbeitspakete** M1_CAPABILITY_CONTRACT_SCHEMA M2_SWAPPABLE_IMPLEMENTATIONS M3_AUTOMATIC_DEPENDENCY_RESOLUTION
+**Gate** V5_G0
 
-**Abnahme** Jede installierbare Fähigkeit besitzt einen konsistenten maschinenlesbaren Vertrag (Eingaben, Ergebnisse, Voraussetzungen, Zustände, Berechtigungen, Abhängigkeiten, UI-Anforderungen, Ereignisse, Rückabwicklung, Kosten, Tests); für wesentliche Fähigkeiten sind je mindestens zwei austauschbare Implementierungen ohne Kernel- oder UI-Änderung getestet; Abhängigkeitsauflösung erzeugt automatisch ausführbare Konfigurationen und erklärt Konflikte.
+**Arbeitspakete** P0_CI_CONTRACT_SYNC P0_MODEL_SEMANTICS_AND_SWAP_GUARDS P0_KERNEL_WRITE_AUTHORITY_A1 P0_TRUSTED_HANDOFF_STABILITY
 
-### P2 · Kombinierbarkeit über den Lebenszyklus
+**Abnahme** Alle `verify.yml`-Jobs (`admission`, `frontend`, `native_checks` core/pooler/signed, `verify`) laufen auf `main` grün ohne Vertragsdrift (`developer.archive`, `extensions/sdk/generated/operations.json`); `compile_subset` bewahrt alle Laufzeitparameter (`4.095/4.095` distinct Digests, `12/12` Einzelprofile, `rental` Parameter-Sensitivität, `286/286` Reversal-Partitionen); `check_swap_compatibility` lehnt Typ-/Einheiten-/Zustandsübergangs- und Approval-Brüche ab; `src/modular_commerce.rs` beweist `A1` (alle wirtschaftlich relevanten Schreibvorgänge über den Kernel mit reproduzierbarer Zustandsrekonstruktion); der Glass-Handoff-Test besteht deterministisch (428/428 Frontend-Tests ohne Timing-Flake).
 
-**Gate** V4_G2
+### P1 · Vorhandene Architektur vollständig inventarisieren & abbilden
 
-**Arbeitspakete** K1_FORMAL_MODEL_RELATIONS K2_COMBINATORIAL_MATRIX_HARNESS K3_LIVE_MODEL_EVOLUTION
+**Gate** V5_G1
 
-**Abnahme** Alle 8 Modellbeziehungen (Abhängigkeit, Parallelität, Alternative, Bedingung, gemeinsame Ressource, gemeinsame Abrechnung, Rückabwicklung, zeitliche Kopplung) sind deklarativ ausdrückbar; alle 4.095 nicht-leeren Teilmengen der 12 Basismodelle werden automatisiert auf Kompilierbarkeit/Konflikte geprüft und die 286 Zweier-/Dreierkombinationen durchlaufen Lebenszyklus-Tests; 3 Modellgenerationen laufen gleichzeitig konsistent im Betrieb (K3).
+**Arbeitspakete** INV1_APP_MANIFEST_TO_CAPABILITY_CONTRACT INV2_SYSTEM_OPERATIONS_AND_OWNERS_INDEX INV3_LIVE_CONTRACT_RESOLUTION
 
-### P3 · Funktionale UI-Generierung
+**Abnahme** Jedes bestehende App-Manifest (`extensions/services/app-storage/model/src/manifest.rs`) bildet sich verlustfrei und bidirektional auf `CapabilityContract` ab; alle installierten Apps, Module, Dienste, Oberflächen, Operationen, Berechtigungen und erkannten Duplikate sind maschinenlesbar erfasst; produktive Routen nutzen `compile_surface_plan_from_contracts()` und die automatische Abhängigkeitsauflösung (`M3`) statt Prefix-/Heuristik-Regeln.
 
-**Gate** V4_G3
+### P2 · Einheitliche App-Architektur & Visual App Studio
 
-**Arbeitspakete** UI1_SEMANTIC_TASK_CONTRACTS UI2_UNIVERSAL_PATTERN_LIBRARY UI3_FULL_MODEL_APP_GENERATOR UI7_INCREMENTAL_FEATURE_ADAPTATION
+**Gate** V5_G2
 
-**Abnahme** Erweitertes `TaskSpec` beschreibt Ziel, Entscheidungshilfen, abhängige Eingaben, Defaults, Alternativen, Konsequenzen und Folgezustände; universelle Bibliothek mit 30–50 geschäftsmodellfreien Interaktionsmustern (Tabellen, Filter, Kalender, Preisaufschlüsselung, Verträge, Timeline, Diagramme, Freigaben, Abrechnung, Zusammenarbeit); unbekanntes Geschäftsmodell erhält ohne React-Quellcodeänderung vollständige Storefront, Administration, Kundenkonto und Agenten-Anbindung; Aktivierung einer neuen Fähigkeit ergänzt alle 4 Oberflächen unter Erhalt manueller Anpassungen (UI7).
+**Arbeitspakete** APP1_FOUR_EXTENSION_SUBSTRATES APP2_APP_STUDIO_AS_AUTHORING_OWNER APP3_BIDIRECTIONAL_HUMAN_AI_APP_EDIT
 
-### P4 · Kreative und individuelle UI-Generierung
+**Abnahme** Deklarative App-Manifeste, lokale Wasm-Komponenten, externe App Services und native Rust-Komponenten teilen ein gemeinsames Vertrags- und Registrierungsmodell; `components/apps/ui/admin/developer/` (`AppProposalReview`, `AppProposalTest`, `AppVersions`, `AppUpgradeCheck`) dient als einzige Entwicklungs-, Test- und Freigabeumgebung; jede von der KI erzeugte Erweiterung ist im Visual App Studio vollständig inspizier-, bearbeit-, test- und veröffentlichbar, und menschliche Änderungen überstehen erneute KI-Iterationen.
 
-**Gate** V4_G4
+### P3 · Experience Designer (Visual Store Builder + Glass + Shared Canvas)
 
-**Arbeitspakete** UI4_FREE_GENERATIVE_FRONTEND UI5_SITE_BUILDER_GLASS_STUDIO UI6_HASH_BOUND_VISUAL_QA
+**Gate** V5_G3
 
-**Abnahme** Freie KI-generierte Frontends mit eigener Informationsarchitektur und Bedienkonzept laufen isoliert als signierte Glass-Artefakte über `@veyndo/headless`; `extensions/apps/site-builder/design_agent.rs` ist mit Glass zu einer visuellen Bearbeitungsumgebung mit `@veyndo:locked`-Schutz verbunden; jedes Artefakt durchläuft Build, TypeScript, Browserstart (Desktop/Tablet/Mobile), Aufgabenprüfung, Axe + Tastaturnavigation und unabhängige visuelle Bewertung — gebunden an den exakten Artefakt-Hash.
+**Arbeitspakete** EXP1_CONNECT_STUDIO_PROPOSAL_AND_CANVAS EXP2_MODEL_DRIVEN_COMPONENT_PALETTE EXP3_GLASS_RUNTIME_AND_HASH_BOUND_QA
 
-### P5 · Autonome Softwareentwicklung
+**Abnahme** `onStudioProposal` ist produktiv zwischen `TrustedHostShell` und `ShopDesigner`/`StudioRoutes` verdrahtet und arbeitet über strukturierte Seitendokumente statt nur über markierten Quelltext; `AppElement.tsx` und `PatternSurfaceRenderer.tsx` (alle 36 Muster ohne `default:`-Fallback) speisen Storefront, Booking, Marketplace, Kunden-/Partnerportal, Admin, Mitarbeiter-App, POS, Embed und Agentic UI ohne hartcodierte Fallback-Slots/Warenkorbzeilen in `ModularStorefrontPage.tsx`; Glass kapselt die sichere Ausführung mit `@veyndo:locked`-Schutz, Pflichtaktions-Prüfung und echter hash-gebundener Playwright-/Axe-/Tastatur-Prüfung.
 
-**Gate** V4_G5
+### P4 · Dynamischer Veyndo Admin & Flow/Rule Integration
 
-**Arbeitspakete** AU1_GOAL_TO_EXECUTABLE_SPEC AU2_SEMANTIC_CAPABILITY_REGISTRY AU3_AUTONOMOUS_MODULE_AUTHORING AU4_INDEPENDENT_MULTI_ROLE_QA AU5_REUSABLE_KNOWLEDGE_LIBRARY
+**Gate** V5_G4
 
-**Abnahme** Aus freier Geschäftsbeschreibung entsteht eine prüfbare Spezifikation mit Abnahmetests; ein semantisch durchsuchbares Fähigkeitsverzeichnis erzwingt Wiederverwendung vor Neuentwicklung; fehlende Fähigkeiten (WASM sowie zustandsbehaftete Apps/Services) werden in einer Sandbox vollständig erzeugt, installiert und getestet; getrennte Rollen (Architekt, Entwickler, Prüfer, UX-Prüfer, Betriebsprüfung) verifizieren unabhängig; verallgemeinerbare Bausteine werden mandantengetrennt wiederverwendbar gespeichert.
+**Arbeitspakete** ADM1_DYNAMIC_MODEL_AND_ROLE_NAV ADM2_ADMIN_DATA_AND_WORKSPACE_VIEWS ADM3_FLOW_AND_RULE_LIFECYCLE_BRIDGE
 
-### P6 · Autonome Optimierung, Lernen & Unabhängiger Benchmark
+**Abnahme** Die bestehende Admin-Navigation (`frontend/src/admin/shell/`) wird dynamisch aus aktivem Geschäftsmodell und Rolle erzeugt (Händler, Maschinenvermieter, Energieanbieter, hybride Kombination); bestehende CRM-, CMS-, Marketing-, Zahlungs-, Logistik- sowie generierte Tabellen-/Dashboard-Ansichten laufen vereint im selben Admin; Flow Builder und Rule Builder bearbeiten Ereignisse, Bedingungen und optionale Automatisierung auf Basis von Kernel-Verpflichtungen und `RelationGraph`-Beziehungen, ohne zwingende Verpflichtungen zu umgehen.
 
-**Gate** V4_G6
+### P5 · Einheitliche Intelligenz & persistenter Knowledge Graph
 
-**Arbeitspakete** OPT1_BUSINESS_FRICTION_TELEMETRY OPT2_HYPOTHESIS_AND_CHANGE_GEN OPT3_CONTROLLED_ECONOMY_EXPERIMENTS A2_UNSEEN_HOLDOUT_SUITE BENCH_100_MODELS_TWO_SERIES
+**Gate** V5_G5
 
-**Abnahme** Fachliche Reibungsereignisse erzeugen kontrollierte Hypothesen, Änderungen und wirtschaftliche Experimente (Deckungsbeitrag, Abschlüsse, Kosten, Retouren, Zufriedenheit) mit automatischer Übernahme oder Rücknahme; unabhängige Holdout-Suite (A2: Energiehandel, Maschinenleasing, Versicherung, Auktion, Carsharing, Crowdfunding, digitale Lizenzierung, Rechenleistung, Dienstleistungsplattform, Kreislaufwirtschaft) sowie Benchmark über 100 unbekannte Geschäftsmodelle in zwei Serien erfüllen die Zielwerte: ≥95 % ohne Kerneländerung, ≥80 % ohne manuellen Code, ≥90 % generierte Storefront/Admin, ≥95 % Aufgaben-/Agentenerfolg, 100 % Erhalt manueller Anpassungen, 0 Invariantenverletzungen, 0 unautorisierte produktive Änderungen und messbar sinkender Aufwand in Serie 2.
+**Arbeitspakete** INT1_PERSISTENT_FOUR_DOMAIN_GRAPH INT2_AI_WORKSPACE_UNIFIED_PLANNER INT3_CROSS_TENANT_GENERALIZED_REUSE
 
-## 4. Querschnitts-Nachweispflicht (A1 & A2)
+**Abnahme** Die In-Memory-`KnowledgeLibrary` ist vollständig durch den persistenten PG+Qdrant-Knowledge-Graph abgelöst (Unternehmen, Geschäftsmodell, Softwarearchitektur, Erfahrung — getrennt von autoritativen Geschäftsdaten); `components/intelligence/src/service/` (`planner`, `agent_runs`, `agent_controls`, `autonomy`, `autonomy_revert`, `run_journal`) steuert alle Entwicklungsaufträge mit Freigaben, Pause/Resume und Revert; geprüfte, ent-personalisierte Fähigkeiten werden mandantengetrennt versioniert wiederverwendbar gemacht.
 
-- **A1 (Eine wirtschaftliche Wahrheit):** Alle wirtschaftlich relevanten Schreibvorgänge laufen über den Kernel; `orders`, `subscriptions` und `payments` werden soweit fachlich möglich als Projektionen abgeleitet; Zustand ist aus Agreements, Ledger und bestätigten Ereignissen rekonstruierbar; alte Schreibpfade werden nach Paritätsnachweis entfernt.
-- **A2 (Unbekannte Geschäftsmodelle):** Zurückgehaltene Testsammlung außerhalb des Entwickler- und Generator-Kontexts; pro Modell wird dokumentiert, ob Kerneländerungen nötig waren, welche Bausteine wiederverwendet wurden und wie viel neue Logik, Datenstrukturen oder UI erforderlich war.
+### P6 · Universeller Geschäftssimulator, Echte Autonomie & Reale Nachweise
+
+**Gate** V5_G6
+
+**Arbeitspakete** AUT1_GENERALIZED_MULTI_ACTOR_SIMULATOR AUT2_REAL_AGENT_DEV_AND_FIVE_ROLE_QA AUT3_EXPERIMENTS_AND_A2_REAL_EVAL
+
+**Abnahme** Der bestehende Customer Simulator (`scenarios.rs`) prüft reale Geschäftsvorgänge für Kunde, Händler, Mitarbeiter, Lieferant, Partner, Buchhaltung sowie Einkaufs-, Entwicklungs- und Prüfagenten; echte LLM-gestützte App-/UI-Entwicklung in isolierter Sandbox ersetzt synthetische Stubs inkl. unabhängiger 5-Rollen-Prüfung; `experiments.rs` verbindet Reibungssignale, Mandate und automatischen Rollback; echte A2-Holdout-Tests auf 10 unbekannten Modellen sowie externe Nachweise (echter PSP-Sandbox, externe UI-Build-Sandbox, Multi-IP-Lasttest) erneuern `release-ledger.json`.

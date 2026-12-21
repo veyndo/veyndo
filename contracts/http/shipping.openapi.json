@@ -167,16 +167,37 @@
       },
       "MerchantDeliverySplitOutput": {
         "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "orderNumber": {
             "type": "string"
           },
           "orders": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "receipts": {
+            "items": {
+              "type": "object"
+            },
             "type": "array"
           },
           "revision": {
