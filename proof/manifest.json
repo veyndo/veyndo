@@ -6595,10 +6595,15 @@
       "sha256": "f9d242eb9e6beae8b0afe82b1976e737fae790fd38ea3eea8b7accabe0b8628a",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/host/src/autonomous_dev.rs": {
+      "status": "unproved",
+      "sha256": "f082be853618ecd3af1db7e5fb221d4a58739422bd6096793fd5285ef8fa3fb0",
+      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
+    },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "441b3b0ff9045def5fea63c00d5014e58db63a10c1d6ce96d092fa87a8a47d08",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "91dbc014cedd705a82a69fa82e0bfe50312fd96a112c3348c1780c029ae44a20",
+      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6637,8 +6642,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "c61465d473ef94bc0358b4bf6926d1c4883133ae217a7fb44e44661ffc97a228",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "70fd35f591a26213f18da9d72fd29a877918855347d1edf4bc2860c47b47a26f",
+      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -11699,8 +11704,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f1e5ecd0b1ea2fdc18f2dca47c3b45f9a7959f2bacbd605cd22e5fd6fe2a32b4",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "63329957573dbec3c2eccd83fa12b177d1bb0ea6f44399587de0fb033034916e",
+      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

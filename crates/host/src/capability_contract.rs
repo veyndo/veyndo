@@ -454,6 +454,14 @@ impl CapabilityRegistry {
             .unwrap_or(&[])
     }
 
+    /// Iterate over every validated contract stored in the canonical registry (used by AU2 reuse planning).
+    pub fn all_contracts(&self) -> Vec<&CapabilityContract> {
+        self.contracts
+            .values()
+            .flat_map(|list| list.iter())
+            .collect()
+    }
+
     /// Look up the highest-SemVer release of `provider_id` for `capability_id`.
     pub fn get(&self, capability_id: &str, provider_id: &str) -> Option<&CapabilityContract> {
         self.providers_for(capability_id)
