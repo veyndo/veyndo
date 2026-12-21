@@ -91,3 +91,59 @@ document.querySelectorAll("[data-comparison]").forEach((group) => {
     });
   });
 });
+
+// Illustrative terms only. Keep the buyer, operator and agent projections in sync.
+document.querySelectorAll(".vx-sim").forEach((demo) => {
+  const views = [...demo.querySelectorAll("[data-view]")];
+  const terms = [...demo.querySelectorAll("[data-term]")];
+  const selected = (button) => button.getAttribute("aria-pressed") === "true";
+  const render = () => {
+    const active = new Set(terms.filter(selected).map((b) => b.dataset.term));
+    const rent = active.has("rent");
+    const setup = active.has("setup");
+    const cloud = active.has("cloud");
+    const usage = active.has("usage");
+    const due = (rent ? 120 : 890) + (setup ? 60 : 0) + (cloud ? 25 : 0);
+    const rows = [];
+    const view = views.find(selected).dataset.view;
+    demo.querySelector("#vx-type").textContent = [
+      rent ? "7-day rental" : "Purchase",
+      setup && "setup", cloud && "cloud", usage && "sessions",
+    ].filter(Boolean).join(" + ");
+    if (view === "buyer") {
+      rows.push(rent ? ["Speaker pair · 7 days", "$120"] : ["Speaker pair · own it", "$890"]);
+      if (setup) rows.push(["On-site setup", "$60"]);
+      if (cloud) rows.push(["Cloud · first month today", "$25/mo"]);
+      if (usage) rows.push(["Mixing · billed later", "$2/session"]);
+      rows.push(["Due today", "$" + due]);
+    } else if (view === "ops") {
+      rows.push(rent ? ["Reserve pair", "Days 1–7"] : ["Ship pair", "Transfer ownership"]);
+      if (setup) rows.push(["Book engineer", "Day 1"]);
+      if (cloud) rows.push(["Grant cloud access", "Renew monthly"]);
+      if (usage) rows.push(["Count sessions", "Rate at month end"]);
+      rows.push(["After handover", rent ? "Collect on day 7" : "No return due"]);
+    } else {
+      rows.push(["inspect_action_space", rent ? "Select dates" : "Check stock"]);
+      if (setup) rows.push(["reserve_allocation", "Engineer slot"]);
+      if (cloud || usage) rows.push(["Future charges", "Approval required"]);
+      rows.push(["request_quote", "$" + due + " today"]);
+      rows.push(["$200 one-time mandate", due > 200 || cloud || usage ? "Ask buyer" : "Can commit"]);
+    }
+    demo.querySelector(".vx-output").replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement("div");
+      const amount = document.createElement("b");
+      amount.textContent = value;
+      row.append(label, amount);
+      return row;
+    }));
+  };
+  terms.forEach((button) => button.addEventListener("click", () => {
+    button.setAttribute("aria-pressed", String(!selected(button)));
+    render();
+  }));
+  views.forEach((button) => button.addEventListener("click", () => {
+    views.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+    render();
+  }));
+  render();
+});

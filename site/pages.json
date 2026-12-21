@@ -1,8 +1,8 @@
 [
   {
     "file": "index.html",
-    "title": "Veyndo V4 prototype | Composable commerce in Rust",
-    "description": "Switch between a sale and a rental. Follow a model from its parameters to a versioned agreement, explore Studio and check the V4 rollout."
+    "title": "Veyndo | Compose commerce for people and AI agents",
+    "description": "Build an interactive offer with rentals, subscriptions and usage pricing. Explore real storefront screens and see how an agent discovered a new service."
   },
   {
     "file": "benchmarks.html",

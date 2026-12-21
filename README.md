@@ -10,7 +10,7 @@
 
 A workshop offers the same sensor kit for sale or hire. For a sale, the physical line calls for delivery. For a rental, the storefront reads `fulfilmentMode: loan_and_return` and includes the selected time window. A portal subscription can have its own billing period within the same offer.
 
-[![Rental selected in the modular storefront with a kit, digital access and two time slots](docs/assets/readme/v4-rental.png)](https://veyndo.github.io/veyndo/#prototype)
+[![Rental selected in the modular storefront with a kit, digital access and two time slots](docs/assets/readme/v4-rental.png)](https://veyndo.github.io/veyndo/#platform)
 
 [Compare the sale screen](docs/assets/readme/v4-sale.png) · [Mobile storefront](docs/assets/readme/v4-mobile.png) · [Studio profile editor](docs/assets/readme/v4-studio.png)
 
