@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f5753b613d8d462657c7d06b59545adb83d7a570b2701cca460ca7d92d13d238",
-      "review": "P1 entity.workflow contracts and live M3 resolve_capabilities wiring"
+      "sha256": "c49f6f6b1c64c8edd48d267152a30f2bd87624a94dfd2cabd93984e4dae7837a",
+      "review": "P2 Visual App Studio capability contracts panel"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

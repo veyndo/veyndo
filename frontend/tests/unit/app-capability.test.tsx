@@ -1,8 +1,8 @@
 /** Merchant goals share the versioned Manifest, content-language inheritance and existing visual/coding round trip. */
 import { useState } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { responseError } from "../../src/shared/i18n/errors-i18n";
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { ContentLanguage } from "../../src/shared/i18n/ContentLanguage";
 import ContentLanguagePicker from "../../src/shared/i18n/ContentLanguagePicker";
@@ -96,5 +96,105 @@ it("uses structured case pointers for actionable errors without parsing server p
   });
   expect(responseError("Business example 2 failed", 400).message).not.toContain(
     "Business example 2 failed",
+  );
+});
+
+it("loads capability contract inventory and projects a contract action into the draft manifest", async () => {
+  let latest: Manifest | undefined;
+  let failNext = false;
+  const request = vi.fn(async (path: string, body?: unknown) => {
+    if (failNext) {
+      failNext = false;
+      throw new Error("inventory offline");
+    }
+    if (path === "/api/apps/capability-inventory") {
+      return {
+        apps: [
+          {
+            appId: "erp_handoff",
+            version: "0.2.0",
+            runtime: "service",
+            ring: "verticals",
+            active: false,
+            contracts: [
+              {
+                id: "app.erp_handoff.export_order",
+                version: "0.2.0",
+                providerId: "erp_handoff",
+                runtime: "external_adapter",
+                ring: "verticals",
+                function: "Export order to ERP",
+              },
+            ],
+            unmappedGaps: ["missing_executable_examples"],
+          },
+        ],
+        duplicateCapabilities: {
+          "app.dup.action": ["alpha", "beta"],
+        },
+        totalContracts: 1,
+        totalGaps: 1,
+      };
+    }
+    if (path === "/api/apps/capability-contracts/to-manifest-action") {
+      expect(body).toMatchObject({ id: "app.erp_handoff.export_order" });
+      return {
+        action: {
+          name: "export_order",
+          description: "Export order to ERP",
+          handler: "service",
+          public: false,
+          inputSchema: { type: "object" },
+          mcp: true,
+        },
+      };
+    }
+    throw new Error(`unexpected ${path}`);
+  });
+
+  function Harness() {
+    const [m, set] = useState<Manifest>({
+      ...template(),
+      id: "erp_handoff",
+      actions: [],
+    });
+    latest = m;
+    return (
+      <LocaleProvider>
+        <ContentLanguage locales={["en-GB"]} mainLocale="en-GB">
+          <AppCapabilityEditor manifest={m} onChange={set} request={request} />
+        </ContentLanguage>
+      </LocaleProvider>
+    );
+  }
+
+  render(<Harness />);
+  fireEvent.click(screen.getByText("Capability contract inventory"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Load contract inventory" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByText("app.erp_handoff.export_order")).toBeTruthy(),
+  );
+  expect(screen.getByText("Inactive")).toBeTruthy();
+  expect(screen.getByText(/Duplicate capabilities detected/)).toBeTruthy();
+  expect(screen.getByText(/missing_executable_examples/)).toBeTruthy();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Add as manifest action" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByText(/Projected contract action export_order/),
+    ).toBeTruthy(),
+  );
+  expect(latest?.actions?.map((a) => a.name)).toEqual(["export_order"]);
+
+  failNext = true;
+  fireEvent.click(
+    screen.getByRole("button", { name: "Load contract inventory" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/inventory offline/)).toBeTruthy(),
   );
 });

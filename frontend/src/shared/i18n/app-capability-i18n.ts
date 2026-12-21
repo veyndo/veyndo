@@ -86,6 +86,63 @@ export const appCapabilityWords = {
     "Attendu : refusé",
     "Esperado: rechazado",
   ],
+  contractsTitle: [
+    "Capability contract inventory",
+    "Fähigkeitsvertrags-Inventar",
+    "Inventaire des contrats de capacité",
+    "Inventario de contratos de capacidad",
+  ],
+  contractsLoad: [
+    "Load contract inventory",
+    "Vertrags-Inventar laden",
+    "Charger l’inventaire des contrats",
+    "Cargar inventario de contratos",
+  ],
+  contractsLoading: ["Loading…", "Lädt…", "Chargement…", "Cargando…"],
+  contractsFailed: [
+    "Could not load capability inventory: {error}",
+    "Fähigkeitsinventar konnte nicht geladen werden: {error}",
+    "Impossible de charger l’inventaire des capacités : {error}",
+    "No se pudo cargar el inventario de capacidades: {error}",
+  ],
+  contractsSummary: [
+    "{apps} apps · {contracts} atomic contracts · {gaps} gaps",
+    "{apps} Apps · {contracts} atomare Verträge · {gaps} Lücken",
+    "{apps} apps · {contracts} contrats atomiques · {gaps} lacunes",
+    "{apps} apps · {contracts} contratos atómicos · {gaps} brechas",
+  ],
+  contractsDuplicates: [
+    "Duplicate capabilities detected: {items}",
+    "Doppelte Fähigkeiten erkannt: {items}",
+    "Capacités en double détectées : {items}",
+    "Capacidades duplicadas detectadas: {items}",
+  ],
+  contractsActive: ["Active", "Aktiv", "Actif", "Activo"],
+  contractsInactive: ["Inactive", "Inaktiv", "Inactif", "Inactivo"],
+  contractsGaps: [
+    "Unmapped gaps: {items}",
+    "Offene Lücken: {items}",
+    "Lacunes non mappées : {items}",
+    "Brechas sin mapear: {items}",
+  ],
+  contractsAddAction: [
+    "Add as manifest action",
+    "Als Manifest-Aktion übernehmen",
+    "Ajouter comme action du manifeste",
+    "Añadir como acción del manifiesto",
+  ],
+  contractsActionAdded: [
+    "Projected contract action {name} into draft manifest.",
+    "Vertragsaktion {name} in den Entwurf übernommen.",
+    "Action de contrat {name} ajoutée au brouillon.",
+    "Acción de contrato {name} proyectada en el borrador.",
+  ],
+  contractsEmpty: [
+    "No installed capability contracts reported yet.",
+    "Noch keine installierten Fähigkeitsverträge vorhanden.",
+    "Aucun contrat de capacité installé signalé.",
+    "Aún no se han informado contratos de capacidad instalados.",
+  ],
 } as const;
 export function useAppCapabilityText() {
   const { locale } = useLocale();

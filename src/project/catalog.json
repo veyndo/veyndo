@@ -222,7 +222,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "c152344b5716ec6a469f5132e6ba3a750a0b1ee952cba3943da92e40d24acd4d",
+    "sourceHash": "656eb028834b2b76058a62ae37a0d49fcbba53e6534def0301ec80c79505a3f9",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
