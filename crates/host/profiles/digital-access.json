@@ -3,9 +3,30 @@
   "version": "1.0.0",
   "title": "Digitale Leistung",
   "capabilities": [
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
+  ],
+  "commitments": [
+    {
+      "lineId": "digital-unlock",
+      "commitment": "grant_access",
+      "charge": "once",
+      "resourceType": "entitlement",
+      "requiresSlot": false
+    }
   ]
 }

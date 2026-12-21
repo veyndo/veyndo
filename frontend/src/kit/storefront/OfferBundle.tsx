@@ -14,9 +14,15 @@ const offerLine = z.object({
       "reserve_window",
       "loan_and_return",
       "process_usage",
+      "provide_service",
+      "meter_usage",
+      "split_settlement",
+      "quote_agreement",
     ])
     .default("deliver"),
-  charge: z.enum(["once", "recurring", "metered"]).default("once"),
+  charge: z
+    .enum(["once", "recurring", "metered", "usage", "milestone"])
+    .default("once"),
   price: amount,
   currency,
 });
@@ -50,15 +56,20 @@ export const offerBundle = definePart({
       if (c === "grant_access") return t("digitalKind");
       if (c === "loan_and_return" || c === "reserve_window")
         return t("rentalKind");
-      if (c === "process_usage") return t("meteredKind");
+      if (c === "process_usage" || c === "meter_usage") return t("meteredKind");
+      if (c === "provide_service") return t("serviceKind");
+      if (c === "split_settlement") return t("splitKind");
+      if (c === "quote_agreement") return t("quoteKind");
       return t("physicalKind");
     };
     const chargeLabel = (ch: z.infer<typeof offerLine>["charge"]) =>
       ch === "recurring"
         ? t("recurring")
-        : ch === "metered"
+        : ch === "metered" || ch === "usage"
           ? t("meteredKind")
-          : t("oneTime");
+          : ch === "milestone"
+            ? t("milestoneCharge")
+            : t("oneTime");
 
     return (
       <section className="vy-sf-bundle" aria-label={title}>

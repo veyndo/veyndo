@@ -3,10 +3,37 @@
   "version": "1.0.0",
   "title": "Verhandeltes Geschäft",
   "capabilities": [
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
   ],
-  "parameters": { "quoteVersioning": true, "derivedFrom": ["D02", "D13"] }
+  "parameters": {
+    "quoteVersioning": true,
+    "derivedFrom": [
+      "D02",
+      "D13"
+    ]
+  },
+  "commitments": [
+    {
+      "lineId": "negotiated-quote",
+      "commitment": "quote_agreement",
+      "charge": "once",
+      "resourceType": "agreement",
+      "requiresSlot": false
+    }
+  ]
 }

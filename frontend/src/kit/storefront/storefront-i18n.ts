@@ -292,6 +292,33 @@ const words = {
     "Action {op} exécutée ({state}).",
     "Acción {op} ejecutada ({state}).",
   ],
+  serviceKind: ["Service", "Dienstleistung", "Service", "Servicio"],
+  splitKind: [
+    "Multi-party split",
+    "Erlösaufteilung",
+    "Répartition multipartite",
+    "Reparto multiparte",
+  ],
+  quoteKind: ["Quote", "Angebot", "Devis", "Presupuesto"],
+  milestoneCharge: ["Milestone", "Meilenstein", "Jalon", "Hito"],
+  undeclaredOffer: [
+    "This model has no complete offer plan declared yet.",
+    "Für dieses Modell ist noch kein vollständiger Angebotsplan deklariert.",
+    "Ce modèle n’a pas encore de plan d’offre complet déclaré.",
+    "Este modelo aún no tiene un plan de oferta completo declarado.",
+  ],
+  slotRequiredForCart: [
+    "Select a time window before adding this offer.",
+    "Bitte wähle zuerst ein Zeitfenster, bevor du dieses Angebot hinzufügst.",
+    "Sélectionne un créneau avant d’ajouter cette offre.",
+    "Selecciona una franja antes de añadir esta oferta.",
+  ],
+  catalogProductRequired: [
+    "A catalog product is required for this offer.",
+    "Für dieses Angebot wird ein Katalogprodukt benötigt.",
+    "Un produit du catalogue est requis pour cette offre.",
+    "Se requiere un producto del catálogo para esta oferta.",
+  ],
 } as const;
 export type StorefrontWord = keyof typeof words;
 const index = (locale: string) =>

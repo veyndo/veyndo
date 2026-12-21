@@ -305,7 +305,138 @@ pub fn task_spec_for_capability_with_registry(
     Ok(task_spec_for_capability(cap))
 }
 
-/// Compile every capability of any declarative BusinessModelProfile through ActionSpace rules cleanly.
+fn commitment_task_spec(c: &crate::profile::CommitmentSpec, channel: SurfaceChannel) -> TaskSpec {
+    let (pattern, en, de, es, fr) = match c.commitment.as_str() {
+        "deliver" => (
+            "fulfillment",
+            "Deliver committed item",
+            "Zugesagte Lieferung erfüllen",
+            "Entregar artículo comprometido",
+            "Livrer l'article engagé",
+        ),
+        "loan_and_return" => (
+            "allocation",
+            "Loan and return asset",
+            "Objekt überlassen und zurücknehmen",
+            "Prestar y devolver activo",
+            "Prêter et restituer l'actif",
+        ),
+        "reserve_window" => (
+            "allocation",
+            "Reserve capacity window",
+            "Kapazitätszeitfenster reservieren",
+            "Reservar ventana de capacidad",
+            "Réserver un créneau de capacité",
+        ),
+        "grant_access" => (
+            "entitlement",
+            "Grant access entitlement",
+            "Zugangsrecht bereitstellen",
+            "Conceder derecho de acceso",
+            "Accorder le droit d'accès",
+        ),
+        "provide_service" => (
+            "process",
+            "Deliver service milestone",
+            "Dienstleistungsmeilenstein erbringen",
+            "Entregar hito de servicio",
+            "Livrer le jalon de service",
+        ),
+        "meter_usage" => (
+            "metering",
+            "Record and rate usage",
+            "Verbrauch erfassen und abrechnen",
+            "Registrar y tarificar consumo",
+            "Enregistrer et tarifer l'usage",
+        ),
+        "split_settlement" => (
+            "settlement",
+            "Settle multi-party split",
+            "Erlösaufteilung abrechnen",
+            "Liquidar reparto multiparte",
+            "Régler la répartition multipartite",
+        ),
+        _ => (
+            "valuation",
+            "Negotiate and accept quote",
+            "Angebot verhandeln und annehmen",
+            "Negociar y aceptar presupuesto",
+            "Négocier et accepter le devis",
+        ),
+    };
+    let (chan_tag, operation, requires_approval) = match channel {
+        SurfaceChannel::Storefront => {
+            let op = match c.commitment.as_str() {
+                "reserve_window" | "loan_and_return" => "commerce.eis.reserve_allocation",
+                "quote_agreement" => "commerce.eis.request_quote",
+                _ => "commerce.eis.commit_agreement",
+            };
+            ("storefront", op, false)
+        }
+        SurfaceChannel::Admin => {
+            let op = match c.charge.as_str() {
+                "usage" | "recurring" => "commerce.eis.close_billing_period",
+                _ => "commerce.eis.submit_attestation",
+            };
+            ("admin", op, true)
+        }
+        SurfaceChannel::Agent => {
+            let op = match c.commitment.as_str() {
+                "meter_usage" => "commerce.eis.record_meter_reading",
+                "split_settlement" => "commerce.eis.approve_mandate_action",
+                _ => "commerce.eis.inspect_action_space",
+            };
+            ("agent", op, c.commitment == "split_settlement")
+        }
+        SurfaceChannel::Embed => {
+            let op = match c.commitment.as_str() {
+                "reserve_window" | "loan_and_return" => "commerce.eis.reserve_allocation",
+                _ => "commerce.eis.discover_offers",
+            };
+            ("embed", op, false)
+        }
+    };
+    let suffix = c
+        .period
+        .as_deref()
+        .map(|p| format!(".{p}"))
+        .unwrap_or_default();
+    TaskSpec {
+        id: format!(
+            "task.commitment.{}.{}.{chan_tag}{suffix}",
+            c.commitment, c.charge
+        ),
+        version: "1.0.0".into(),
+        module: "commitment".into(),
+        goal_key: "title".into(),
+        channels: vec![channel],
+        roles: vec!["merchant".into(), "agent".into(), "customer".into()],
+        states: vec!["planned".into(), "active".into(), "settled".into()],
+        initial_state: "planned".into(),
+        pattern: pattern.into(),
+        data_schema: json!({
+            "type": "object",
+            "properties": {
+                "lineId": { "type": "string" },
+                "commitment": { "type": "string" },
+                "charge": { "type": "string" },
+                "resourceType": { "type": "string" }
+            }
+        }),
+        actions: vec![ActionBinding {
+            id: format!("{}.{}.{}", c.commitment, c.charge, chan_tag),
+            operation: operation.into(),
+            label_key: "title".into(),
+            required_permissions: vec![],
+            from_states: vec!["planned".into(), "active".into()],
+            to_state: "settled".into(),
+            requires_approval,
+        }],
+        locales: localized_title(en, de, es, fr),
+    }
+}
+
+/// Compile every capability and explicit commitment of any declarative BusinessModelProfile into channel-specific TaskSpecs.
 pub fn task_specs_for_profile(
     profile: &BusinessModelProfile,
     channel: SurfaceChannel,
@@ -313,9 +444,17 @@ pub fn task_specs_for_profile(
     profile.validate()?;
     let cap_ids: BTreeSet<&str> = profile.capabilities.iter().map(|c| c.id.as_str()).collect();
     let mut specs = Vec::new();
+    let mut seen_ids = BTreeSet::new();
     for cap in cap_ids {
         let spec = task_spec_for_capability(cap);
-        if spec.channels.contains(&channel) {
+        if spec.channels.contains(&channel) && seen_ids.insert(spec.id.clone()) {
+            spec.validate()?;
+            specs.push(spec);
+        }
+    }
+    for commitment in &profile.commitments {
+        let spec = commitment_task_spec(commitment, channel);
+        if seen_ids.insert(spec.id.clone()) {
             spec.validate()?;
             specs.push(spec);
         }

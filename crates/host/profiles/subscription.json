@@ -3,9 +3,32 @@
   "version": "1.0.0",
   "title": "Abonnement",
   "capabilities": [
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
+  ],
+  "commitments": [
+    {
+      "lineId": "sub-access",
+      "commitment": "grant_access",
+      "charge": "recurring",
+      "period": "month",
+      "timing": "advance",
+      "resourceType": "entitlement",
+      "requiresSlot": false
+    }
   ]
 }

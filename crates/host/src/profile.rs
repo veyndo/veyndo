@@ -6,7 +6,57 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Declarative, versioned business-model profile composed purely from public capability requirements and parameters.
+/// Explicit economic commitment declared by a business model (never inferred by storefront heuristics).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CommitmentSpec {
+    pub line_id: String,
+    pub commitment: String,
+    pub charge: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timing: Option<String>,
+    pub resource_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_key: Option<String>,
+    #[serde(default)]
+    pub requires_slot: bool,
+}
+
+/// Backend-compiled economic offer plan consumed verbatim by Storefront, Admin, and Agents.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompiledOfferPlan {
+    pub profile_id: String,
+    pub profile_version: String,
+    pub authority: String,
+    pub requires_catalog_product: bool,
+    pub lines: Vec<CommitmentSpec>,
+}
+
+const VALID_COMMITMENTS: &[&str] = &[
+    "deliver",
+    "loan_and_return",
+    "reserve_window",
+    "grant_access",
+    "provide_service",
+    "meter_usage",
+    "split_settlement",
+    "quote_agreement",
+];
+const VALID_CHARGES: &[&str] = &["once", "recurring", "usage", "milestone"];
+const VALID_RESOURCE_TYPES: &[&str] = &[
+    "catalog_product",
+    "capacity_window",
+    "entitlement",
+    "service_milestone",
+    "meter",
+    "agreement",
+    "none",
+];
+
+/// Declarative, versioned business-model profile composed purely from public capability requirements, parameters, and explicit economic commitments.
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BusinessModelProfile {
@@ -14,6 +64,8 @@ pub struct BusinessModelProfile {
     pub version: String,
     pub title: String,
     pub capabilities: Vec<Requirement>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commitments: Vec<CommitmentSpec>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parameters: BTreeMap<String, Value>,
 }
@@ -133,7 +185,54 @@ impl BusinessModelProfile {
                 return Err(format!("duplicate capability requirement {}", req.id));
             }
         }
+        let mut line_ids = BTreeSet::new();
+        for c in &self.commitments {
+            if c.line_id.trim().is_empty() || !line_ids.insert(&c.line_id) {
+                return Err(format!(
+                    "invalid or duplicate commitment lineId {}",
+                    c.line_id
+                ));
+            }
+            if !VALID_COMMITMENTS.contains(&c.commitment.as_str()) {
+                return Err(format!("unknown commitment kind '{}'", c.commitment));
+            }
+            if !VALID_CHARGES.contains(&c.charge.as_str()) {
+                return Err(format!("unknown charge kind '{}'", c.charge));
+            }
+            if c.charge == "recurring"
+                && (c.period.as_deref().is_none_or(|p| p.trim().is_empty())
+                    || c.timing.as_deref().is_none_or(|t| t.trim().is_empty()))
+            {
+                return Err(format!(
+                    "recurring commitment '{}' requires explicit period and timing",
+                    c.line_id
+                ));
+            }
+            if !VALID_RESOURCE_TYPES.contains(&c.resource_type.as_str()) {
+                return Err(format!("unknown resourceType '{}'", c.resource_type));
+            }
+        }
         Ok(())
+    }
+
+    /// Compile the authoritative economic offer plan strictly from explicit model commitments.
+    pub fn compile_offer_plan(&self) -> Check<CompiledOfferPlan> {
+        self.validate()?;
+        let authority = if self.commitments.is_empty() {
+            "undeclared"
+        } else {
+            "declared_model"
+        };
+        Ok(CompiledOfferPlan {
+            profile_id: self.id.clone(),
+            profile_version: self.version.clone(),
+            authority: authority.into(),
+            requires_catalog_product: self
+                .commitments
+                .iter()
+                .any(|c| c.resource_type == "catalog_product"),
+            lines: self.commitments.clone(),
+        })
     }
 
     /// Translate the profile into the standard project specification consumed by `plan::resolve` and `plan::freeze`.
@@ -296,6 +395,7 @@ mod tests {
                 req("payments.settlement"),
                 req("shipping.delivery"),
             ],
+            commitments: vec![],
             parameters: BTreeMap::new(),
         };
         let goods_frozen = goods.freeze(&catalog).unwrap();
@@ -313,6 +413,7 @@ mod tests {
                 req("pricing.quote"),
                 req("payments.settlement"),
             ],
+            commitments: vec![],
             parameters: BTreeMap::new(),
         };
         let preview = foreign_rental.preview(&catalog, Some(&goods)).unwrap();
@@ -330,6 +431,7 @@ mod tests {
             version: "1.0.0".into(),
             title: "Invalid".into(),
             capabilities: vec![req("pricing.quote")],
+            commitments: vec![],
             parameters: BTreeMap::new(),
         };
         assert!(bad.freeze(&catalog).is_err());
@@ -339,8 +441,50 @@ mod tests {
             version: "1.0.0".into(),
             title: "Dup".into(),
             capabilities: vec![req("pricing.quote"), req("pricing.quote")],
+            commitments: vec![],
             parameters: BTreeMap::new(),
         };
         assert!(dup.freeze(&catalog).is_err());
+    }
+
+    #[test]
+    fn compile_offer_plan_requires_explicit_recurring_terms_and_flags_undeclared() {
+        let empty = BusinessModelProfile {
+            id: "undeclared".into(),
+            version: "1.0.0".into(),
+            title: "Undeclared".into(),
+            capabilities: vec![req("pricing.quote")],
+            commitments: vec![],
+            parameters: BTreeMap::new(),
+        };
+        let plan = empty.compile_offer_plan().unwrap();
+        assert_eq!(plan.authority, "undeclared");
+        assert!(!plan.requires_catalog_product);
+        assert!(plan.lines.is_empty());
+
+        let bad_recurring = BusinessModelProfile {
+            id: "bad-sub".into(),
+            version: "1.0.0".into(),
+            title: "Bad Sub".into(),
+            capabilities: vec![req("pricing.quote")],
+            commitments: vec![CommitmentSpec {
+                line_id: "sub".into(),
+                commitment: "grant_access".into(),
+                charge: "recurring".into(),
+                period: None,
+                timing: None,
+                resource_type: "entitlement".into(),
+                resource_key: None,
+                requires_slot: false,
+            }],
+            parameters: BTreeMap::new(),
+        };
+        assert!(bad_recurring.compile_offer_plan().is_err());
+
+        let usage = BusinessModelProfile::usage_billing();
+        let usage_plan = usage.compile_offer_plan().unwrap();
+        assert_eq!(usage_plan.authority, "declared_model");
+        assert!(!usage_plan.requires_catalog_product);
+        assert_eq!(usage_plan.lines.len(), 1);
     }
 }

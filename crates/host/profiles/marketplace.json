@@ -3,11 +3,48 @@
   "version": "1.0.0",
   "title": "Vermittlung und Marktplatz",
   "capabilities": [
-    { "id": "catalog.resources", "version": "^1.0.0" },
-    { "id": "pricing.quote", "version": "^1.0.0" },
-    { "id": "checkout.purchase", "version": "^1.2.0" },
-    { "id": "orders.fulfilment", "version": "^1.0.0" },
-    { "id": "payments.settlement", "version": "^1.0.0" }
+    {
+      "id": "catalog.resources",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "pricing.quote",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "checkout.purchase",
+      "version": "^1.2.0"
+    },
+    {
+      "id": "orders.fulfilment",
+      "version": "^1.0.0"
+    },
+    {
+      "id": "payments.settlement",
+      "version": "^1.0.0"
+    }
   ],
-  "parameters": { "multiProviderSplits": true, "derivedFrom": ["D02", "D13"] }
+  "parameters": {
+    "multiProviderSplits": true,
+    "derivedFrom": [
+      "D02",
+      "D13"
+    ]
+  },
+  "commitments": [
+    {
+      "lineId": "partner-delivery",
+      "commitment": "deliver",
+      "charge": "once",
+      "resourceType": "catalog_product",
+      "requiresSlot": false
+    },
+    {
+      "lineId": "partner-split",
+      "commitment": "split_settlement",
+      "charge": "once",
+      "resourceType": "agreement",
+      "requiresSlot": false
+    }
+  ]
 }
