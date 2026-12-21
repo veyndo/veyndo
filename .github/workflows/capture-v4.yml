@@ -1,0 +1,28 @@
+name: Capture V4 documentation fixtures
+on:
+  push:
+    branches: [docs/capture-v4-components]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix frontend --no-audit --no-fund
+      - run: pip install playwright && playwright install chromium
+      - run: |
+          cp docs-capture/preview.* frontend/
+          (cd frontend && ./node_modules/.bin/vite --port 5328) &
+          sleep 4
+          python docs-capture/capture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-screens
+          path: docs/assets/readme/v4-*.png
