@@ -115,7 +115,7 @@ def shell(prefix, docs):
     brand = prefix + ('docs/assets/ui/brand.svg' if docs else 'docs/brand/veyndo-logo-dark.svg')
     def copy(key, text):
         return f' lang="en" data-docs-copy="{key}"' if docs else ''
-    nav = [('navDemo', home + '#demo', 'Demos'),
+    nav = [('navDemo', home + '#prototype', 'Demos'),
            ('navTour', prefix + 'docs/first-tour.html', 'Try it'),
            ('navBenchmarks', prefix + ('docs/benchmarks.html' if docs else 'benchmarks.html'), 'Benchmarks'),
            ('navDocs', prefix + 'docs/index.html', 'Handbook'),

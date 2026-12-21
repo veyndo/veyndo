@@ -4,7 +4,7 @@
 
 [**Explore the interactive prototype**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
 
-> **21 December 2026 · V4 foundation.** [PR #565](https://github.com/veyndo/veyndo/pull/565) merged the first three P0 changes. Full CI acceptance is open. The release remains blocked. [What was tested](docs/evidence/architecture-v4/p0-foundation.md)
+> **V4 foundation · development preview.** Three of four P0 items are implemented. The release is blocked pending verification. [What was tested](docs/evidence/architecture-v4/p0-foundation.md)
 
 ## Follow one sensor kit
 
