@@ -6,7 +6,7 @@
 
 [**Combine all 12 profiles**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
 
-> **V4 foundation · development preview.** Three of four P0 items are implemented. The release is blocked pending verification. [What was tested](docs/evidence/architecture-v4/p0-foundation.md)
+> **V4 modules implemented · release verification in progress.** Code modules and unit evidence for `P0`–`P6` are on `main` (3 of 4 `P0` items promoted in `progress.json`; full `verify.yml` CI and live external proofs remain open). The release stays blocked pending verification. [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) · [P0–P6 evidence](docs/evidence/architecture-v4/p0-foundation.md)
 
 ## Follow one sensor kit
 
@@ -29,7 +29,7 @@ These Chromium captures use the React components from [ab46468b](https://github.
 
 ## Twelve reference profiles
 
-[Explore all 4,095 selections](https://veyndo.github.io/veyndo/#prototype) or [inspect a parameter conflict](https://veyndo.github.io/veyndo/?models=1280#prototype). At [3cac04cd](https://github.com/veyndo/veyndo/commit/3cac04cd), the [Rust matrix](crates/host/src/model_relations.rs) compiled 511 selections. Different `derivedFrom` values blocked 3,584. Of 286 pairs and triples, 168 passed the agreement lifecycle and 118 were rejected before execution. The profile explorer illustrates roles and compares parameters locally.
+[Explore all 4,095 selections](https://veyndo.github.io/veyndo/#prototype) or [inspect the resolved B2B + marketplace pair](https://veyndo.github.io/veyndo/?models=1280#prototype). At `3cac04cd`, `derivedFrom` provenance metadata blocked 3,584 of 4,095 selections (leaving 511 / 4,095 compiled and 168 / 286 lifecycles). Separating provenance via `BusinessModelProfile::runtime_parameters()` in [the Rust matrix](crates/host/src/model_relations.rs) unlocked **4,095 / 4,095** compilable selections and **286 / 286** passing pair/triple lifecycles with **0** false conflicts (genuine business-parameter conflicts still reject explicitly).
 
 These [profiles](crates/host/profiles/) illustrate the capabilities available to the [planner](crates/host/src/profile.rs). The channel matrix records reference coverage from earlier work. It is not V4 release certification.
 
@@ -91,7 +91,7 @@ veyndo model release-status
 
 | Question | Where to check |
 | --- | --- |
-| What is implemented on main? | [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) and [P0 implementation record](docs/evidence/architecture-v4/p0-foundation.md) |
+| What is implemented on main? | [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) and evidence for [P0](docs/evidence/architecture-v4/p0-foundation.md), [P1](docs/evidence/architecture-v4/p1-capability-contracts.md), [P2](docs/evidence/architecture-v4/p2-model-composition.md), [P3](docs/evidence/architecture-v4/p3-functional-ui.md), [P4](docs/evidence/architecture-v4/p4-glass-studio.md), [P5](docs/evidence/architecture-v4/p5-autonomous-dev.md) and [P6](docs/evidence/architecture-v4/p6-optimization-benchmark.md) |
 | What did the earlier architecture prove? | [Frozen V3 checks](docs/evidence/architecture-v3/README.md) and [withdrawn V2 acceptance](docs/evidence/architecture-v2/README.md) |
 | What prevents release? | [Current status](docs/status.md) lists CI, payment sandbox, isolated cloud build, distributed load and release ledger requirements. |
 | How can I inspect the design? | [Model composition](docs/modular-business-models.md), [component architecture](docs/architecture.md) and [SDKs](docs/sdks.md) |
