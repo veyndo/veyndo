@@ -3592,8 +3592,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "a092cb38a4d8d6da22e73702fc5313e9be56949bbc0e45b8106e659f4f985fe6",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "720f7e2ef55a5c602acf5b259c44b0ce476edc912a27c9d1d6dd825610ed2acb",
+      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3727,8 +3727,8 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "cec255a74afb74a90f9ceea84b51288494be8aef0737ff1243f1d154bcc67734",
-      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
+      "sha256": "98dd5c9377cdc4838a9676f2ee2c9d9967e3523f8431ee9f0e7c13f55563eda0",
+      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -8857,8 +8857,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "78d3b78a91acaee1c123e32c9b10dc925736f499165bcc386866f777766ae7cb",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "b38661297df461aa64c279fea3805983b82edbf435945c2d505dfb93bcb1ae2f",
+      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8952,8 +8952,8 @@
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "c45a94cf6585cc090c422f882f352c0c0618f588b73439a40507a557b25109c6",
-      "review": "P1-P2 system-index, four extension substrates, and human-edit merge"
+      "sha256": "a8a982b021a515949ec10d2c34c858e770aab11d396fd5c2385911ca1bffc80f",
+      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "57ce4aa958a6d3e94370f5c1f857095d487f241738a2e3f688916cc52a509964",
-      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
+      "sha256": "afe2b16863d2537bbd53f2b1a4303aac509b267703dd5b542ad7273e3857d34d",
+      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

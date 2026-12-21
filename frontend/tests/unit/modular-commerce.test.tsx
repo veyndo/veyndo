@@ -21,7 +21,10 @@ import {
 } from "../../src/kit/storefront";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
-import { buildOfferCartItems } from "../../src/storefront/shell/ModularStorefrontPage";
+import {
+  buildOfferCartItems,
+  parseCustomTimeWindow,
+} from "../../src/storefront/shell/ModularStorefrontPage";
 
 describe("modular commerce UI surfaces", () => {
   it("renders all four modular storefront parts cleanly in EN and DE without raw leakage", () => {
@@ -733,6 +736,49 @@ describe("modular commerce UI surfaces", () => {
       unit: "kWh",
       included: 10,
       timing: "arrears",
+    });
+  });
+
+  it("parses custom storefront time windows and unblocks rental offers without pre-baked slots", () => {
+    expect(parseCustomTimeWindow("", "2026-12-22T12:00")).toBeNull();
+    expect(
+      parseCustomTimeWindow("2026-12-22T14:00", "2026-12-22T12:00"),
+    ).toBeNull();
+    const slot = parseCustomTimeWindow("2026-12-22T10:00Z", "2026-12-22T14:00Z");
+    expect(slot).not.toBeNull();
+    const rentalBuilt = buildOfferCartItems(
+      {
+        id: "rental",
+        title: "Rental",
+        source: "builtin",
+        capabilities: ["inventory.reservations"],
+        parameters: { allocationMode: "time_window", fulfilmentMode: "loan_and_return" },
+        offerPlan: {
+          profileId: "rental",
+          profileVersion: "1.0.0",
+          authority: "declared_model",
+          requiresCatalogProduct: false,
+          lines: [
+            {
+              lineId: "asset-loan",
+              commitment: "loan_and_return",
+              charge: "once",
+              resourceType: "capacity_window",
+              requiresSlot: true,
+            },
+          ],
+        },
+      },
+      "demo",
+      undefined,
+      slot!,
+      "alloc-1",
+      null,
+    );
+    expect(rentalBuilt.blockedReason).toBeUndefined();
+    expect(rentalBuilt.items[0]?.offer.term).toEqual({
+      startEpochSecs: slot!.startsAt,
+      endEpochSecs: slot!.endsAt,
     });
   });
 });
