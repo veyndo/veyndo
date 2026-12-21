@@ -362,6 +362,7 @@ export default function DeveloperView({
                   onChange={studio.edit}
                   onAssist={showAgent}
                   onDesign={() => setSection("design")}
+                  request={request}
                 />
               )}
               {section === "settings" && (

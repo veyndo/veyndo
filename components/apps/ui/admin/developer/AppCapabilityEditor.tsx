@@ -11,18 +11,22 @@ import {
 import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { textMap } from "./app-model";
 import AppCapabilityChecks from "./AppCapabilityChecks";
+import AppCapabilityContractsPanel from "./AppCapabilityContractsPanel";
 export default function AppCapabilityEditor({
   manifest,
   onChange,
   onAssist,
   onDesign,
+  request,
 }: {
   manifest: Manifest;
   onChange: (m: Manifest) => void;
   onAssist?: (prompt: string) => void;
   onDesign?: () => void;
+  request?: RequestFn;
 }) {
   const t = useAppCapabilityText(),
     { language, mainLocale, locales, select } = useContentLanguage();
@@ -212,6 +216,23 @@ export default function AppCapabilityEditor({
         </aside>
       </div>
       <AppCapabilityChecks manifest={manifest} onAssist={onAssist} />
+      {request && (
+        <AppCapabilityContractsPanel
+          manifest={manifest}
+          request={request}
+          onAddAction={(action) =>
+            onChange({
+              ...manifest,
+              actions: [
+                ...(manifest.actions ?? []).filter(
+                  (existing) => existing.name !== action.name,
+                ),
+                action,
+              ],
+            })
+          }
+        />
+      )}
     </section>
   );
 }
