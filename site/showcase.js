@@ -75,3 +75,19 @@ if (viewer && typeof viewer.showModal === "function") {
     if (event.target === viewer) viewer.close();
   });
 }
+
+// Compare captured states without contacting a merchant API.
+document.querySelectorAll("[data-comparison]").forEach((group) => {
+  const section = group.closest("section");
+  const buttons = group.querySelectorAll("[data-choice]");
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      buttons.forEach((item) =>
+        item.setAttribute("aria-pressed", String(item === button)),
+      );
+      section.querySelectorAll("[data-screen]").forEach((figure) => {
+        figure.hidden = figure.dataset.screen !== button.dataset.choice;
+      });
+    });
+  });
+});

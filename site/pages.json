@@ -1,8 +1,8 @@
 [
   {
     "file": "index.html",
-    "title": "Veyndo Commerce | Shops, apps and agents on one Rust core",
-    "description": "Run a shop or connect Veyndo components to an existing storefront. Explore native checkout, merchant Studio, interactive MCP Apps and verified hosted workflows."
+    "title": "Veyndo V4 prototype | Composable commerce in Rust",
+    "description": "Switch between a sale and a rental. Follow a model from its parameters to a versioned agreement, explore Studio and check the V4 rollout."
   },
   {
     "file": "benchmarks.html",

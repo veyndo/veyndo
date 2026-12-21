@@ -1,84 +1,35 @@
-<div align="center">
-
 # Veyndo
 
-**Business Models as Software — Composable Commerce Kernel, Storefront, Studio & Agentic Runtime**
+**Sell a device, rent it by the hour or bundle it with a subscription.** Veyndo is a Rust and PostgreSQL commerce prototype that lets developers combine those terms in a versioned business model. Customers use a storefront, operators use Studio and agents discover permitted actions through MCP.
 
-[![Masterplan V3](https://img.shields.io/badge/Masterplan_V3-5%2F5_Gates_Local-0f766e?style=flat-square)](docs/plans/agent-commerce/CHECKLIST.md)
-[![Architecture Pivot](https://img.shields.io/badge/ADR--001-7--Atom_Microkernel-0369a1?style=flat-square)](docs/adr/0001-atomic-economy-microkernel.md)
-[![Current Status](https://img.shields.io/badge/Release_Status-Blocked_(CI_%26_External_Proofs)-b45309?style=flat-square)](docs/status.md)
-[![Rust + React + Postgres 17](https://img.shields.io/badge/Stack-Rust_%C2%B7_React_%C2%B7_PostgreSQL_17-334155?style=flat-square)](docs/architecture.md)
-[![License: VSUL 1.0](https://img.shields.io/badge/License-Veyndo_Sustainable_Use_1.0-475569?style=flat-square)](LICENSE)
+[**Explore the interactive prototype**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
 
-[Documentation](docs/README.md) · [Current Status](docs/status.md) · [Masterplan V3](docs/plans/agent-commerce/MASTERPLAN.md) · [V3 Evidence](docs/evidence/architecture-v3/README.md) · [CLI & SDKs](docs/sdks.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
+> **V4 foundation · development preview.** Three of four P0 items are implemented. The release is blocked pending verification. [What was tested](docs/evidence/architecture-v4/p0-foundation.md)
 
-</div>
+## Follow one sensor kit
 
----
+A workshop offers the same sensor kit for sale or hire. For a sale, the physical line calls for delivery. For a rental, the storefront reads `fulfilmentMode: loan_and_return` and includes the selected time window. A portal subscription can have its own billing period within the same offer.
 
-**Veyndo** lets developers, merchants, and AI agents **compose, combine, deploy, and swap any business model as versioned software**—whether a full retail storefront, equipment rental, recurring membership, metered usage billing, service booking, B2B contract, multi-vendor marketplace, or a recursive combination of all of them—without rewriting existing data models, identities, or user interfaces.
+[![Rental selected in the modular storefront with a kit, digital access and two time slots](docs/assets/readme/v4-rental.png)](https://veyndo.github.io/veyndo/#prototype)
 
-A single ACID PostgreSQL transaction can settle a physical shipment (`Deliver`), activate digital entitlements (`GrantAccess`), lock a crew installation window (`ReserveWindow`), issue a hardware rental with return tracking (`LoanAndReturn`), bind the versioned customer agreement, and record verified multi-party settlement splits—with **zero LLM calls on the checkout hot path**.
+[Compare the sale screen](docs/assets/readme/v4-sale.png) · [Mobile storefront](docs/assets/readme/v4-mobile.png) · [Studio profile editor](docs/assets/readme/v4-studio.png)
 
-```mermaid
-flowchart LR
-    K["Neutral Kernel<br/>crates/kernel · crates/host · port-contracts"] --> P["Atomic Primitives<br/>Capacity · Metering · Entitlements · Rentals · Splits"]
-    P --> C["22 Composable Components<br/>Catalog · Inventory · Pricing · Checkout · Orders · Payments · B2B"]
-    C --> M["Versioned Model Compiler<br/>Recursive Sub-Models · Cycle Guard · Frozen Agreements"]
-    M --> CH1["Storefront & Embed<br/>#commerce-flow + Web Components"]
-    M --> CH2["Veyndo Studio<br/>Generated TaskSpec + Brand/WCAG UI"]
-    M --> CH3["Agents, CLI & SDKs<br/>14 EIS v1 Verbs · 260 Native Tools · TS / Python / Rust"]
-```
+These Chromium captures use the React components from [ab46468b](https://github.com/veyndo/veyndo/commit/ab46468b) with sample responses. They illustrate the physical line in the existing hybrid offer. Prices and slots are fixtures. The [end-to-end records](docs/evidence/architecture-v3/README.md) cover separate database tests.
 
----
+## How it works
 
-## Live End-to-End Product Tour
+![From a versioned profile through compilation and authorized execution to external confirmation](docs/assets/readme/v4-architecture.svg)
 
-Verified directly against **PostgreSQL 17.11** (row-level tenant isolation, `SELECT ... FOR UPDATE` window locking, idempotent telemetry rating, verified split payouts, and mixed-cart ACID checkout):
+1. **Describe the offer.** A [rental profile](crates/host/profiles/rental.json) declares capabilities and parameters. The [compiler](crates/kernel/src/algebra.rs) checks units and bindings. A model lock pins the resulting version.
+2. **Choose the next action.** The server checks identity, authority and state. EIS exposes 14 economic operations including reservation, quoting and agreement. An agent can discover these without a custom checkout script. [Recorded agent example](docs/evidence/architecture-v3/g3-eis.md)
+3. **Record the commitment.** The kernel tracks obligations and balanced entries in PostgreSQL. External work such as charging a provider needs its own confirmation. During migration, [agreement reads](src/modular_commerce.rs) disclose which record is authoritative and where the two records differ.
+4. **Render and verify.** Task descriptions support reusable controls. Glass can generate a basic action view. Each new or upgraded bundle starts unverified. A browser audit must match its exact digest. Fully generated custom applications and autonomous module development are [V4 goals](docs/plans/agent-commerce/MASTERPLAN.md).
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>1. AI-Native Storefront & Catalog</strong><br />
-      <sub>Natural-language concierge bar, instant category facets, inventory availability badges, and multi-language EN/DE/ES/FR locales.</sub><br /><br />
-      <img src="docs/assets/readme/showcase-storefront-catalog.png" alt="Veyndo Storefront Catalog" />
-    </td>
-    <td width="50%" valign="top">
-      <strong>2. Composable Business Model Hub (<code>#commerce-flow</code>)</strong><br />
-      <sub>Generated deterministically from <code>TaskSpec</code>: switch profiles, reserve atomic time windows, manage entitlements, inspect usage tariffs, and add hybrid bundles to cart.</sub><br /><br />
-      <img src="docs/assets/readme/showcase-storefront-modular-flow.png" alt="Veyndo Storefront Modular Flow" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>3. Single-Transaction Mixed Checkout</strong><br />
-      <sub>Confirmed order settlement binding physical delivery, capacity slot allocation, recurring entitlement, rental contract, and payment confirmation in one ACID transaction.</sub><br /><br />
-      <img src="docs/assets/readme/showcase-storefront-checkout-confirmed.png" alt="Veyndo Checkout Order Confirmation" />
-    </td>
-    <td width="50%" valign="top">
-      <strong>4. Veyndo Studio — Business Models Console</strong><br />
-      <sub>Inspect compiled <code>TaskSpec</code> workflows, compose linked sub-models, check release gates, discover permitted tools, verify 3 WCAG brand directions, and run live PostgreSQL operations.</sub><br /><br />
-      <img src="docs/assets/readme/showcase-studio-business-models.png" alt="Veyndo Studio Business Models Console" />
-    </td>
-  </tr>
-</table>
+## Twelve reference profiles
 
-<details>
-<summary><strong>More screenshots: PostgreSQL Explorer &amp; Custom Compiler, Studio Orders &amp; Mobile Responsive Views (390×844)</strong></summary>
+These [profiles](crates/host/profiles/) illustrate the capabilities available to the [planner](crates/host/src/profile.rs). The channel matrix records reference coverage from earlier work. It is not V4 release certification.
 
-| Studio Live PostgreSQL Explorer &amp; JSON Compiler | Studio Orders Detail | Mobile Storefront (`#commerce-flow`) | Mobile Studio (`Geschäftsmodelle`) |
-| --- | --- | --- | --- |
-| ![Studio Live Explorer](docs/assets/readme/showcase-studio-overview-compiler.png) | ![Studio Orders Detail](docs/assets/readme/showcase-studio-orders.png) | <img src="docs/assets/readme/showcase-mobile-storefront-flow.png" width="220" alt="Mobile Storefront Flow" /> | <img src="docs/assets/readme/showcase-mobile-studio.png" width="220" alt="Mobile Studio Business Models" /> |
-
-</details>
-
----
-
-## Twelve Composable Business Models (`D02`–`D13`)
-
-Every model profile compiles through the **exact same declarative planner** ([`crates/host/src/profile.rs`](crates/host/src/profile.rs) and [`crates/host/profiles/`](crates/host/profiles/))—with zero hardcoded model switches in checkout or host runtime:
-
-| Code | Business Model Profile | Key Capabilities & Primitives | Verified Channels |
+| Code | Business Model Profile | Key Capabilities & Primitives | Reference channels |
 | --- | --- | --- | --- |
 | `D02` | `physical-goods` | Catalog offers, inventory reservation, checkout, settlement, shipping | Agent · Storefront · Admin |
 | `D03` | `digital-access` | Pricing quote, instant entitlement grant, settlement (zero shipping) | Agent · Storefront · Admin |
@@ -97,16 +48,6 @@ Read the complete deep dive in [**Modular Business Models (`docs/modular-busines
 
 ---
 
-## Why Teams & Agents Use Veyndo
-
-- **Recursive & Upgrade-Safe Composition:** Compose models out of sub-models with cycle detection, parameter bindings, and versioned snapshots (`business_model_agreements`). Existing customer obligations stay fulfilled on their original terms while new contracts adopt updated rules; premature provider retirement is rejected (`409`).
-- **One Contract (`TaskSpec`), Four Channels:** Modules publish states, permitted transitions, roles, schemas, and EN/DE/ES/FR labels once in `TaskSpec`. Storefront (`#commerce-flow`), embeddable Web Components (`<veyndo-commerce-flow>`), Veyndo Studio (`#merchant`), and agent tool execution stay strictly synchronized on server-side permissions.
-- **Zero-LLM Checkout, Guarded Agents:** The entire purchase, inventory locking, and payout path runs deterministically in Rust + PostgreSQL. AI agents operate via `POST /mcp` (`14` universal EIS v1 verbs + `260` native tools), filtered upfront via `ActionSpace` and `commerce.tools.discover`, bounded by delegation scopes, approval gates, and spend limits.
-- **Multi-Tenant PostgreSQL Isolation by Default:** Every domain table enforces `FORCE ROW LEVEL SECURITY` (`authenticated_scope` / `core_tenant_scope`), forward-only upgrades (`0002+`), conditional subset scope grants (`core/0023`), immutable rated usage periods (`pricing/0022`), fail-closed webhook/Glass signing secrets (`PLATFORM_SECRET_KEY`, `PSP_WEBHOOK_SECRET`), and secret-free tenant handover (`POST /api/merchant/commerce/handover/export` & `handover/import`).
-- **Three Zero-Drift Client SDKs & Rust CLI:** Generated directly from the compiled operation registry and OpenAPI 3.1 contracts (`76` generated files across TypeScript, Python, and Rust, plus `veyndo-cli`).
-
----
-
 ## Try it
 
 ### 1. Run Veyndo Locally (Rust Server + PostgreSQL + Studio + Storefront)
@@ -117,6 +58,7 @@ Read the complete deep dive in [**Modular Business Models (`docs/modular-busines
 ```
 
 Then open:
+
 - **Storefront:** `http://127.0.0.1:8787/`
 - **Modular Business Model Hub:** `http://127.0.0.1:8787/#commerce-flow`
 - **Veyndo Studio (Admin & Business Models):** `http://127.0.0.1:8787/#merchant`
@@ -141,57 +83,14 @@ veyndo model compile ./model-bundle.json
 veyndo model release-status
 ```
 
-### 3. Embed Modular Business Models Anywhere (Web Components & SDKs)
+## Verification
 
-Every compiled storefront bundle is also shipped as zero-framework custom elements in `frontend/dist/mcp/storefront-parts.js`:
-
-```html
-<script type="module" src="/assets/mcp/storefront-parts.js"></script>
-
-<veyndo-commerce-flow profile-id="combined-messdienst"></veyndo-commerce-flow>
-<veyndo-capacity-slot resource-id="nordmess-montage"></veyndo-capacity-slot>
-<veyndo-entitlement-list holder-id="cust-1"></veyndo-entitlement-list>
-<veyndo-usage-meter subscription-id="sub-1"></veyndo-usage-meter>
-```
-
-Or call the exact same operations from TypeScript (`@veyndo/commerce-client`), Python (`veyndo-commerce-client`), or Rust (`veyndo-sdk`):
-
-```typescript
-import { VeyndoClient, Auth } from "@veyndo/commerce-client";
-
-const client = new VeyndoClient({
-  baseUrl: "http://127.0.0.1:8787",
-  tenant: "nordmess",
-  auth: Auth.personalSession(process.env.VEYNDO_TOKEN!),
-});
-
-const plan = await client.mcp.call("commerce.tasks.plan", {
-  profileId: "combined-messdienst",
-  channel: "storefront",
-});
-const overview = await client.shop.getMerchantCommerceOverview();
-```
-
-See [`sdks/typescript/examples/modular-app.ts`](sdks/typescript/examples/modular-app.ts) for a complete runnable Team-B integration covering goal-based tool discovery, recursive sub-model compilation, and live PostgreSQL state inspection.
-
----
-
-## Verified Engineering Scope
-
-All architecture gates and real PostgreSQL 17.11 integration runs are versioned and reproducible from the repository:
-
-| Metric / Verification Area | Verified Count / Outcome | Source / Command |
-| --- | --- | --- |
-| **Masterplan V3 Status** | **5 / 5** gates certified locally on `feedd15e`; consolidated tree awaits CI + external proofs (`Blocked` fail-closed) | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
-| **Modular Rust Components** | **22** components (`1,706` Rust source files, `241` PostgreSQL tables, `32` Cat-B foreign reads, `0` foreign writes) | [`python3 scripts/components.py`](docs/module-contracts.md) |
-| **HTTP API & Authorization** | **566** route/method pairs, **422** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
-| **EIS v1 & Native Operations** | **14** universal EIS v1 verbs + **260** typed native operations | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
-| **Generated Client SDKs** | **76** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
-| **PostgreSQL & SQLx Integrity** | **3,099** schema statements, **1,876** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
-| **Frontend Build & Localization** | **1,259** modules, **237** Vitest files (`1,369` tests, 75.38% lines), `format:check`, `7,280` EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
-| **Release & Status Ledger** | Live fail-closed `ReleaseLedger` (`/release/status` stays `Blocked` on stale `sourceTreeSha` until re-certified) | [`docs/status.md`](docs/status.md) |
-
----
+| Question | Where to check |
+| --- | --- |
+| What is implemented on main? | [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) and [P0 implementation record](docs/evidence/architecture-v4/p0-foundation.md) |
+| What did the earlier architecture prove? | [Frozen V3 checks](docs/evidence/architecture-v3/README.md) and [withdrawn V2 acceptance](docs/evidence/architecture-v2/README.md) |
+| What prevents release? | [Current status](docs/status.md) lists CI, payment sandbox, isolated cloud build, distributed load and release ledger requirements. |
+| How can I inspect the design? | [Model composition](docs/modular-business-models.md), [component architecture](docs/architecture.md) and [SDKs](docs/sdks.md) |
 
 ## Repository Structure
 
@@ -219,6 +118,8 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 
 ## Status & Boundaries
 
+The following counter covers the earlier product roadmap. V4 has its [own acceptance criteria](docs/plans/agent-commerce/CHECKLIST.md).
+
 <!-- roadmap:start -->
 **Roadmap:** 13 of 13 stages work today. [See what comes next](docs/roadmap.md).
 <!-- roadmap:end -->
@@ -235,6 +136,6 @@ The repository includes two sibling packages under `extensions/` with their own 
 Commerce kernel binaries, standard provider connectors, PostgreSQL schemas, and documentation follow VSUL 1.0 unless noted otherwise.
 Release history lives in [CHANGELOG.md](CHANGELOG.md), operational status in [docs/status.md](docs/status.md),
 implementation plans under [docs/plans/agent-commerce/](docs/plans/agent-commerce/README.md),
-and ADR/evidence records under [docs/adr/](docs/adr/0001-atomic-economy-microkernel.md) and [docs/evidence/](docs/evidence/architecture-v2/README.md).
+and ADR/evidence records under [docs/adr/](docs/adr/0001-atomic-economy-microkernel.md) and [V4 evidence](docs/evidence/architecture-v4/p0-foundation.md).
 No third-party provider credentials, sandbox keys, or live secrets are included in this distribution.
 Commercial operators must review [LICENSE](LICENSE) and [docs/current-release.md](docs/current-release.md) before deployment.

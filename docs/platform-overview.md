@@ -2,7 +2,10 @@
 
 <!-- veyndo-language: de -->
 
-Stand 26. November 2026 (Komponentenarchitektur, Release-Kandidat).
+Stand 21. Dezember 2026. Auf der [Projektseite](https://veyndo.github.io/veyndo/#prototype) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten.
+
+Mit [V4 P0](evidence/architecture-v4/p0-foundation.md) zeigt der Server außerdem Abweichungen zwischen bisherigen Vertragsdaten und der neuen Kernel-Sicht. Eine generierte Glass-Oberfläche gilt erst nach einer passenden Browserprüfung als geprüft. Vollständig automatisch erzeugte Anwendungen und die autonome Entwicklung neuer Module bleiben [Entwicklungsziele](plans/agent-commerce/MASTERPLAN.md).
+
 Die [Statusseite](status.md) ordnet Implementierung, öffentliche Auslieferung und
 tatsächlich durchgespielte Abläufe ein.
 

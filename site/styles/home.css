@@ -145,3 +145,12 @@
   .home-route-list, .home-feature-list, .home-evidence-grid { grid-template-columns: minmax(0, 1fr); }
   .home-components-services { grid-template-columns: minmax(0, 1fr); }
 }
+
+#prototype .button { font-family: inherit; cursor: pointer; }
+#prototype .button[aria-pressed="true"] { background: #99dcff; color: #101b2a; border-color: #99dcff; }
+#prototype .button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+#prototype [data-screen] img { aspect-ratio: auto; }
+#prototype [data-screen][hidden] { display: none; }
+#prototype > div { min-width: 0; }
+#prototype .fine { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+#foundation p { max-width: 80ch; line-height: 1.65; }

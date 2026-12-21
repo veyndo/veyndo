@@ -17,6 +17,14 @@ a dependency that is not declared, a dependency cycle and a growing ratchet. The
 generated [dependency report](component-dependencies.md) and
 [module inventory](module-inventory.md) hold the current numbers.
 
+## From model to runtime
+
+![Profile, compiler, interaction, commitment and provider confirmation](assets/readme/v4-architecture.svg)
+
+The model compiler and the commerce components have different responsibilities. A model declares which capabilities to combine. Components supply implementations, storage and integration points. The economic kernel tracks authority, allocations, valuation, binding, obligations, ledger entries and external effects. See the [kernel decision](adr/0001-atomic-economy-microkernel.md).
+
+The migration is incremental. An agreement read reports `legacy_only`, `kernel` or `dual_migration`. When both records exist, inspect `parity.matches` and `parity.mismatches` before relying on the projection. The comparison covers model identity, digest and status. It does not assert equality of every field. [P0 tests](evidence/architecture-v4/p0-foundation.md)
+
 ## How the parts connect
 
 ```mermaid

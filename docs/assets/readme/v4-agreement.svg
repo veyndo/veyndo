@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="582" viewBox="0 0 1040 582" role="img" aria-labelledby="title desc">
+<title id="title">One sensor kit, two commitments</title><desc id="desc">A sale delivers a unit. A rental reserves a window and requires a return. Both use a quote and a versioned agreement.</desc>
+<rect width="1040" height="582" rx="22" fill="#101e36"/>
+<g font-family="Arial, Helvetica, sans-serif"><text x="36" y="52" font-weight="700" font-size="30" fill="#fff">One sensor kit, two commitments</text>
+<g transform="translate(32 82)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">01</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Select</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Field sensor kit</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">One physical resource, two possible terms</text></g>
+<g transform="translate(32 179)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">02</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Sale</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Deliver a unit</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Reserve stock and record the delivery obligation</text></g>
+<g transform="translate(32 276)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">or</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Rental</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Loan and return</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Reserve a time window and track the return</text></g>
+<g transform="translate(32 373)">
+<rect width="976" height="85" rx="12" fill="#124659"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">03</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Confirm</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Quote → agreement</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Bind the accepted terms to the model version</text></g>
+<g transform="translate(32 470)">
+<rect width="976" height="85" rx="12" fill="#1c304e"/>
+<text x="22" y="50" font-size="20" fill="#72dfca">04</text>
+<text x="77" y="50" font-size="21" font-weight="bold" fill="#98cbff">Inspect</text>
+<path d="M234 16V69" stroke="#506685"/>
+<text x="262" y="34" font-size="23" font-weight="bold" fill="white">Agreement history</text>
+<text x="262" y="63" font-size="20" fill="#d2dfef">Compare legacy and kernel records during migration</text></g>
+</g></svg>
