@@ -1,7 +1,9 @@
 //! Formal 8-kind lifecycle relations between composed models (K1), exhaustive 12-model combinatorial matrix harness (K2), and live 3-generation migration simulation (K3).
 use crate::Check;
 use crate::agreement::{AgreementBinding, AgreementLedger};
-use crate::composition::{CompiledModel, ModelDefinition, ModelEntry, ModelRegistry};
+use crate::composition::{
+    CompiledModel, ModelDefinition, ModelEntry, ModelRegistry, ParameterSpec,
+};
 use crate::profile::BusinessModelProfile;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -405,6 +407,8 @@ pub struct SubsetMatrixReport {
     pub profile_count: usize,
     pub total_subsets: usize,
     pub compiled_ok: usize,
+    pub distinct_digests: usize,
+    pub subsets_with_bindings: usize,
     pub rejected_with_conflict: usize,
     pub conflict_counts: BTreeMap<String, usize>,
 }
@@ -416,6 +420,7 @@ pub struct LifecycleMatrixReport {
     pub total_pairs: usize,
     pub total_triples: usize,
     pub lifecycles_passed: usize,
+    pub reversals_verified: usize,
     pub rejected_incompatible: usize,
     pub invariant_violations: usize,
 }
@@ -426,6 +431,117 @@ pub fn load_base_profiles() -> Check<Vec<BusinessModelProfile>> {
         .iter()
         .map(|raw| BusinessModelProfile::from_json(raw))
         .collect()
+}
+
+fn infer_param_spec(val: &Value) -> ParameterSpec {
+    let value_type = match val {
+        Value::Bool(_) => "boolean",
+        Value::Number(n) if n.is_i64() => "integer",
+        Value::Number(_) => "number",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+        Value::Null => "json",
+        Value::String(_) => "string",
+    };
+    ParameterSpec {
+        value_type: value_type.into(),
+        unit: None,
+        required: false,
+        default: None,
+    }
+}
+
+fn compensation_policy_for(profile: &BusinessModelProfile) -> CompensationPolicy {
+    let params = profile.runtime_parameters();
+    if params.get("multiProviderSplits").and_then(|v| v.as_bool()) == Some(true) {
+        return CompensationPolicy::Keep;
+    }
+    if params.get("fulfilmentMode").and_then(|v| v.as_str()) == Some("loan_and_return")
+        || params.get("deliveryMode").and_then(|v| v.as_str()) == Some("milestone_service")
+    {
+        return CompensationPolicy::Terminate;
+    }
+    CompensationPolicy::Cascade
+}
+
+fn has_capability(profile: &BusinessModelProfile, cap: &str) -> bool {
+    profile.capabilities.iter().any(|c| c.id == cap)
+}
+
+fn build_semantic_relations(
+    ordered: &[String],
+    subset: &[&BusinessModelProfile],
+) -> Vec<ModelRelation> {
+    let mut relations = Vec::new();
+    for w in ordered.windows(2) {
+        relations.push(ModelRelation {
+            kind: RelationKind::SharedSettlement,
+            from: w[0].clone(),
+            to: w[1].clone(),
+            condition: None,
+            resource_key: None,
+            settlement_group: Some("combined-bill".into()),
+            compensation_policy: None,
+            offset_secs: None,
+            temporal_anchor: None,
+        });
+    }
+    for i in 0..subset.len() {
+        for j in (i + 1)..subset.len() {
+            let (Some(from), Some(to)) = (ordered.get(i), ordered.get(j)) else {
+                continue;
+            };
+            if has_capability(subset[i], "inventory.reservations")
+                && has_capability(subset[j], "inventory.reservations")
+            {
+                relations.push(ModelRelation {
+                    kind: RelationKind::SharedResource,
+                    from: from.clone(),
+                    to: to.clone(),
+                    condition: None,
+                    resource_key: Some("shared:inventory.reservations".into()),
+                    settlement_group: None,
+                    compensation_policy: None,
+                    offset_secs: None,
+                    temporal_anchor: None,
+                });
+            }
+            if (has_capability(subset[i], "catalog.resources")
+                || has_capability(subset[i], "pricing.quote"))
+                && has_capability(subset[j], "orders.fulfilment")
+            {
+                relations.push(ModelRelation {
+                    kind: RelationKind::DependsOn,
+                    from: from.clone(),
+                    to: to.clone(),
+                    condition: None,
+                    resource_key: None,
+                    settlement_group: None,
+                    compensation_policy: None,
+                    offset_secs: None,
+                    temporal_anchor: None,
+                });
+            }
+        }
+    }
+    for (idx, w) in ordered.windows(2).enumerate() {
+        let policy = subset
+            .get(idx + 1)
+            .map(|p| compensation_policy_for(p))
+            .unwrap_or(CompensationPolicy::Cascade);
+        relations.push(ModelRelation {
+            kind: RelationKind::CompensatesWith,
+            from: w[0].clone(),
+            to: w[1].clone(),
+            condition: None,
+            resource_key: None,
+            settlement_group: None,
+            compensation_policy: Some(policy),
+            offset_secs: None,
+            temporal_anchor: None,
+        });
+    }
+    relations
 }
 
 pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
@@ -458,11 +574,27 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
                 unit: None,
             })
             .collect();
+        let mut model_params = BTreeMap::new();
+        let mut model_values = BTreeMap::new();
+        model_params.insert(
+            "profileId".into(),
+            ParameterSpec {
+                value_type: "string".into(),
+                unit: None,
+                required: true,
+                default: None,
+            },
+        );
+        model_values.insert("profileId".into(), Value::String(p.id.clone()));
+        for (k, v) in p.runtime_parameters() {
+            model_params.insert(k.to_string(), infer_param_spec(v));
+            model_values.insert(k.to_string(), v.clone());
+        }
         reg.register(ModelDefinition {
             id: p.id.clone(),
             version: p.version.clone(),
-            parameters: BTreeMap::new(),
-            values: BTreeMap::new(),
+            parameters: model_params,
+            values: model_values.clone(),
             entries: model_entries,
             exports: vec![],
         })?;
@@ -471,7 +603,7 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
             instance_id: ns.clone(),
             model_id: p.id.clone(),
             version: format!("={}", p.version),
-            bindings: BTreeMap::new(),
+            bindings: model_values,
         });
         exports.push(format!("{ns}::c0"));
     }
@@ -486,11 +618,13 @@ pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> 
     reg.compile("composite", "=1.0.0")
 }
 
-/// K2: Compile all 2^N - 1 non-empty subsets of `profiles`, recording explicit conflicts instead of silent overwrites.
+/// K2: Compile all 2^N - 1 non-empty subsets of `profiles`, recording explicit conflicts and semantic digest uniqueness.
 pub fn evaluate_subset_matrix(profiles: &[BusinessModelProfile]) -> SubsetMatrixReport {
     let total = (1usize << profiles.len()).saturating_sub(1);
     let mut compiled_ok = 0usize;
     let mut rejected = 0usize;
+    let mut with_bindings = 0usize;
+    let mut digests = BTreeSet::new();
     let mut conflict_counts: BTreeMap<String, usize> = BTreeMap::new();
     for mask in 1..=total {
         let subset: Vec<&BusinessModelProfile> = profiles
@@ -499,7 +633,13 @@ pub fn evaluate_subset_matrix(profiles: &[BusinessModelProfile]) -> SubsetMatrix
             .filter_map(|(i, p)| ((mask & (1 << i)) != 0).then_some(p))
             .collect();
         match compile_subset(&subset) {
-            Ok(_) => compiled_ok += 1,
+            Ok(compiled) => {
+                compiled_ok += 1;
+                digests.insert(compiled.digest);
+                if !compiled.parameter_bindings.is_empty() {
+                    with_bindings += 1;
+                }
+            }
             Err(reason) => {
                 rejected += 1;
                 let code = reason
@@ -515,18 +655,21 @@ pub fn evaluate_subset_matrix(profiles: &[BusinessModelProfile]) -> SubsetMatrix
         profile_count: profiles.len(),
         total_subsets: total,
         compiled_ok,
+        distinct_digests: digests.len(),
+        subsets_with_bindings: with_bindings,
         rejected_with_conflict: rejected,
         conflict_counts,
     }
 }
 
-/// K2: Execute full agreement + obligation lifecycle checks across all pairs and triples of `profiles`.
+/// K2: Execute semantic relation scheduling, reversal partitioning, and agreement lifecycle checks across all pairs and triples of `profiles`.
 pub fn evaluate_pair_and_triple_lifecycles(
     profiles: &[BusinessModelProfile],
 ) -> LifecycleMatrixReport {
     let mut total_pairs = 0usize;
     let mut total_triples = 0usize;
     let mut passed = 0usize;
+    let mut reversals_verified = 0usize;
     let mut rejected = 0usize;
     let mut violations = 0usize;
     let mut run_subset = |subset: &[&BusinessModelProfile]| {
@@ -534,30 +677,35 @@ pub fn evaluate_pair_and_triple_lifecycles(
             rejected += 1;
             return;
         };
+        if compiled.parameter_bindings.len() != subset.len() {
+            violations += 1;
+            return;
+        }
         let instances: BTreeSet<String> = compiled.instances.clone();
         let ordered: Vec<String> = instances.iter().cloned().collect();
-        let relations = ordered
-            .windows(2)
-            .map(|w| ModelRelation {
-                kind: RelationKind::SharedSettlement,
-                from: w[0].clone(),
-                to: w[1].clone(),
-                condition: None,
-                resource_key: None,
-                settlement_group: Some("combined-bill".into()),
-                compensation_policy: None,
-                offset_secs: None,
-                temporal_anchor: None,
-            })
-            .collect();
+        let relations = build_semantic_relations(&ordered, subset);
         let graph = RelationGraph {
-            instances,
+            instances: instances.clone(),
             relations,
         };
         if graph.schedule(&BTreeSet::new()).is_err() {
             violations += 1;
             return;
         }
+        let Ok(rev) = graph.reversal_plan(&ordered[0]) else {
+            violations += 1;
+            return;
+        };
+        let disjoint = rev.cascade_reverse.is_disjoint(&rev.terminate)
+            && rev.cascade_reverse.is_disjoint(&rev.keep_active)
+            && rev.terminate.is_disjoint(&rev.keep_active);
+        let covered = rev.cascade_reverse.len() + rev.terminate.len() + rev.keep_active.len()
+            == instances.len();
+        if !disjoint || !covered || !rev.cascade_reverse.contains(&ordered[0]) {
+            violations += 1;
+            return;
+        }
+        reversals_verified += 1;
         let mut ledger = AgreementLedger::default();
         let providers: BTreeMap<String, String> = subset
             .iter()
@@ -614,6 +762,7 @@ pub fn evaluate_pair_and_triple_lifecycles(
         total_pairs,
         total_triples,
         lifecycles_passed: passed,
+        reversals_verified,
         rejected_incompatible: rejected,
         invariant_violations: violations,
     }
@@ -782,13 +931,32 @@ mod tests {
         let subset_report = evaluate_subset_matrix(&profiles);
         assert_eq!(subset_report.total_subsets, 4095);
         assert_eq!(subset_report.compiled_ok, 4095);
+        assert_eq!(subset_report.distinct_digests, 4095);
+        assert_eq!(subset_report.subsets_with_bindings, 4095);
         assert_eq!(subset_report.rejected_with_conflict, 0);
+
+        let single_digests: BTreeSet<String> = profiles
+            .iter()
+            .map(|p| compile_subset(&[p]).unwrap().digest)
+            .collect();
+        assert_eq!(single_digests.len(), 12);
+
+        let rental = BusinessModelProfile::from_json(BASE_PROFILE_JSONS[8]).unwrap();
+        let mut rental_deliver = rental.clone();
+        rental_deliver
+            .parameters
+            .insert("fulfilmentMode".into(), serde_json::json!("deliver"));
+        let c_loan = compile_subset(&[&rental]).unwrap();
+        let c_deliver = compile_subset(&[&rental_deliver]).unwrap();
+        assert_ne!(c_loan.digest, c_deliver.digest);
+        assert_ne!(c_loan.parameter_bindings, c_deliver.parameter_bindings);
 
         let life = evaluate_pair_and_triple_lifecycles(&profiles);
         assert_eq!(life.total_pairs, 66);
         assert_eq!(life.total_triples, 220);
         assert_eq!(life.invariant_violations, 0);
         assert_eq!(life.lifecycles_passed, 286);
+        assert_eq!(life.reversals_verified, 286);
         assert_eq!(life.rejected_incompatible, 0);
     }
 

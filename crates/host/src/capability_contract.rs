@@ -336,6 +336,57 @@ pub struct SwapCompatibilityReport {
     pub breaking_reasons: Vec<String>,
 }
 
+fn check_schema_props_compat(
+    direction: &str,
+    old_schema: &Value,
+    new_schema: &Value,
+    reasons: &mut Vec<String>,
+) {
+    let Some(old_props) = old_schema.get("properties").and_then(Value::as_object) else {
+        return;
+    };
+    let new_props = new_schema.get("properties").and_then(Value::as_object);
+    for (field, old_spec) in old_props {
+        let Some(new_spec) = new_props.and_then(|p| p.get(field)) else {
+            reasons.push(format!("{direction} drops declared field '{field}'"));
+            continue;
+        };
+        if old_spec.get("type") != new_spec.get("type") {
+            reasons.push(format!(
+                "{direction} field '{field}' type changed: {:?} -> {:?}",
+                old_spec.get("type"),
+                new_spec.get("type")
+            ));
+        }
+        if old_spec.get("unit") != new_spec.get("unit") {
+            reasons.push(format!(
+                "{direction} field '{field}' unit changed: {:?} -> {:?}",
+                old_spec.get("unit"),
+                new_spec.get("unit")
+            ));
+        }
+        if old_spec.get("enum") != new_spec.get("enum") {
+            reasons.push(format!(
+                "{direction} field '{field}' enum changed: {:?} -> {:?}",
+                old_spec.get("enum"),
+                new_spec.get("enum")
+            ));
+        }
+        if let (Some(old_items), Some(new_items)) = (old_spec.get("items"), new_spec.get("items"))
+            && old_items.get("type") != new_items.get("type")
+        {
+            reasons.push(format!(
+                "{direction} field '{field}' item type changed: {:?} -> {:?}",
+                old_items.get("type"),
+                new_items.get("type")
+            ));
+        }
+        if old_spec.get("type").and_then(Value::as_str) == Some("object") {
+            check_schema_props_compat(&format!("{direction}.{field}"), old_spec, new_spec, reasons);
+        }
+    }
+}
+
 /// Verify that replacing `existing` with `candidate` breaks neither kernel contracts nor generated UIs.
 pub fn check_swap_compatibility(
     existing: &CapabilityContract,
@@ -359,11 +410,18 @@ pub fn check_swap_compatibility(
     for added in new_req_in.difference(&old_req_in) {
         reasons.push(format!("candidate adds required input '{added}'"));
     }
+    check_schema_props_compat("input", &existing.inputs, &candidate.inputs, &mut reasons);
     let old_req_out = required_fields(&existing.outputs);
     let new_req_out = required_fields(&candidate.outputs);
     for dropped in old_req_out.difference(&new_req_out) {
         reasons.push(format!("candidate drops required output '{dropped}'"));
     }
+    check_schema_props_compat(
+        "output",
+        &existing.outputs,
+        &candidate.outputs,
+        &mut reasons,
+    );
     if existing.initial_state != candidate.initial_state {
         reasons.push(format!(
             "initialState changed: '{}' -> '{}'",
@@ -376,15 +434,36 @@ pub fn check_swap_compatibility(
             reasons.push(format!("candidate removes state '{state}'"));
         }
     }
-    let new_actions: BTreeSet<&str> = candidate
+    let new_transitions: BTreeMap<&str, &StateTransition> = candidate
         .transitions
         .iter()
-        .map(|t| t.action.as_str())
+        .map(|t| (t.action.as_str(), t))
         .collect();
     for tr in &existing.transitions {
-        if !new_actions.contains(tr.action.as_str()) {
+        let Some(cand_tr) = new_transitions.get(tr.action.as_str()) else {
             reasons.push(format!(
                 "candidate removes transition action '{}'",
+                tr.action
+            ));
+            continue;
+        };
+        if cand_tr.to_state != tr.to_state {
+            reasons.push(format!(
+                "transition '{}' target state changed: '{}' -> '{}'",
+                tr.action, tr.to_state, cand_tr.to_state
+            ));
+        }
+        let old_from: BTreeSet<&str> = tr.from_states.iter().map(String::as_str).collect();
+        let new_from: BTreeSet<&str> = cand_tr.from_states.iter().map(String::as_str).collect();
+        for missing in old_from.difference(&new_from) {
+            reasons.push(format!(
+                "transition '{}' drops allowed fromState '{missing}'",
+                tr.action
+            ));
+        }
+        if !tr.requires_approval && cand_tr.requires_approval {
+            reasons.push(format!(
+                "transition '{}' escalates requiresApproval to true",
                 tr.action
             ));
         }
@@ -394,8 +473,14 @@ pub fn check_swap_compatibility(
     for added in new_perms.difference(&old_perms) {
         reasons.push(format!("candidate requires extra permission '{added}'"));
     }
-    if existing.compensation.supported && !candidate.compensation.supported {
-        reasons.push("candidate removes compensation support".into());
+    if existing.compensation.supported {
+        if !candidate.compensation.supported {
+            reasons.push("candidate removes compensation support".into());
+        } else if existing.compensation.to_state != candidate.compensation.to_state
+            || existing.compensation.action != candidate.compensation.action
+        {
+            reasons.push("candidate alters compensation action or target state".into());
+        }
     }
     if existing.ui_requirements.pattern != candidate.ui_requirements.pattern {
         reasons.push(format!(
@@ -1207,6 +1292,53 @@ mod tests {
         let err =
             resolve_capabilities(&bad_ring, &[("low.core", "^1.0")], &BTreeMap::new()).unwrap_err();
         assert_eq!(err[0].code, "ring_violation");
+    }
+
+    #[test]
+    fn m2_rejects_type_change_and_transition_target_mutation() {
+        let base = sample_contract(
+            "orders.reserve",
+            "1.0.0",
+            "native-a",
+            RuntimeKind::NativeRust,
+            "ring2-transactional",
+            "allocation",
+            Some("reserve_allocation"),
+            vec![],
+        );
+        let mut bad_type = base.clone();
+        bad_type.provider_id = "native-bad-type".into();
+        bad_type.inputs = json!({
+            "type": "object",
+            "properties": {
+                "resourceId": {"type": "integer"},
+                "quantity": {"type": "integer"}
+            },
+            "required": ["resourceId", "quantity"]
+        });
+        let r1 = check_swap_compatibility(&base, &bad_type);
+        assert!(!r1.compatible);
+        assert!(
+            r1.breaking_reasons
+                .iter()
+                .any(|s| s.contains("type changed"))
+        );
+
+        let mut bad_transition = base.clone();
+        bad_transition.provider_id = "native-bad-tr".into();
+        bad_transition.transitions[0].to_state = bad_transition.initial_state.clone();
+        let r2 = check_swap_compatibility(&base, &bad_transition);
+        assert!(!r2.compatible);
+        assert!(
+            r2.breaking_reasons
+                .iter()
+                .any(|s| s.contains("target state changed"))
+        );
+
+        let mut escalated = base.clone();
+        escalated.provider_id = "native-escalated".into();
+        escalated.transitions[0].requires_approval = true;
+        assert!(!check_swap_compatibility(&base, &escalated).compatible);
     }
 
     #[cfg(feature = "kernel")]

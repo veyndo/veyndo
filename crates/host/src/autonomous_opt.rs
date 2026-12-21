@@ -286,11 +286,16 @@ pub struct HoldoutModelResult {
     pub invariant_violations: usize,
 }
 
-/// BENCH: Summary of one 100-model evaluation series measuring reuse and effort.
+/// BENCH: Summary of one synthetic 100-model reuse-mechanics series (stub logic, hardcoded QA signoffs, repeating gap templates).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BenchmarkSeriesReport {
     pub series_name: String,
+    pub execution_kind: String,
+    pub synthetic_stub_logic: bool,
+    pub hardcoded_qa_signoffs: bool,
+    pub distinct_gap_templates: usize,
+    pub repeated_gap_templates: usize,
     pub models_evaluated: usize,
     pub without_kernel_change_bps: u32,
     pub without_manual_code_bps: u32,
@@ -543,6 +548,24 @@ fn evaluate_spec(
         }
     }
     let app = generate_full_app(spec_id, "1.0.0", &contracts)?;
+    let mut violations = 0usize;
+    for contract in &contracts {
+        if contract.validate().is_err()
+            || !contract
+                .tests
+                .invariants
+                .iter()
+                .any(|inv| !inv.trim().is_empty())
+        {
+            violations += 1;
+        }
+    }
+    if app.storefront.pages.is_empty() || app.admin.pages.is_empty() {
+        violations += 1;
+    }
+    if spec.acceptance_tests.is_empty() {
+        violations += 1;
+    }
     Ok(HoldoutModelResult {
         model_id: spec_id.into(),
         kernel_change_required: false,
@@ -552,7 +575,7 @@ fn evaluate_spec(
         new_ui_code_required: false,
         storefront_pages: app.storefront.pages.len(),
         admin_pages: app.admin.pages.len(),
-        invariant_violations: 0,
+        invariant_violations: violations,
     })
 }
 
@@ -758,8 +781,10 @@ pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeri
             let mut sf_ok = 0usize;
             let mut admin_ok = 0usize;
             let mut violations = 0usize;
+            let mut seen_gaps = std::collections::BTreeSet::new();
             for i in 0..100 {
                 let gap = domain_gaps[i % domain_gaps.len()];
+                seen_gaps.insert(gap.0);
                 let model_id = format!("{name}-model-{i:03}");
                 let intents = [
                     ("identity", "identify customer party", &["customer"][..]),
@@ -785,6 +810,11 @@ pub fn run_two_series_benchmark() -> Check<(BenchmarkSeriesReport, BenchmarkSeri
             }
             Ok(BenchmarkSeriesReport {
                 series_name: name.into(),
+                execution_kind: "synthetic_reuse_mechanics".into(),
+                synthetic_stub_logic: true,
+                hardcoded_qa_signoffs: true,
+                distinct_gap_templates: seen_gaps.len(),
+                repeated_gap_templates: 100usize.saturating_sub(seen_gaps.len()),
                 models_evaluated: 100,
                 without_kernel_change_bps: (no_kernel * 100) as u32,
                 without_manual_code_bps: (no_manual * 100) as u32,
@@ -890,6 +920,16 @@ mod tests {
             && r.invariant_violations == 0));
 
         let (s1, s2) = run_two_series_benchmark().unwrap();
+        assert_eq!(s1.execution_kind, "synthetic_reuse_mechanics");
+        assert!(s1.synthetic_stub_logic);
+        assert!(s1.hardcoded_qa_signoffs);
+        assert_eq!(s1.distinct_gap_templates, 10);
+        assert_eq!(s1.repeated_gap_templates, 90);
+        assert_eq!(s2.execution_kind, "synthetic_reuse_mechanics");
+        assert!(s2.synthetic_stub_logic);
+        assert!(s2.hardcoded_qa_signoffs);
+        assert_eq!(s2.distinct_gap_templates, 10);
+        assert_eq!(s2.repeated_gap_templates, 90);
         assert_eq!(s1.models_evaluated, 100);
         assert_eq!(s2.models_evaluated, 100);
         assert_eq!(s1.without_kernel_change_bps, 10_000);

@@ -6602,13 +6602,13 @@
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
-      "sha256": "f919b2c1f81a0e2bcb27b783c865cb77f7207420256a982053f86a271f5638fa",
-      "review": "V4 P6 autonomous_opt OPT1-OPT3, A2 holdout suite, and 2-series 100-model benchmark"
+      "sha256": "1b2c7884bfa2d172f4adedf345e80d097df7a8ffcce20531afe157bf816bf6a4",
+      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "91dbc014cedd705a82a69fa82e0bfe50312fd96a112c3348c1780c029ae44a20",
-      "review": "V4 P5 autonomous_dev AU1-AU5 and CapabilityRegistry::all_contracts"
+      "sha256": "b5ea2a703c326165a5e2eef852f409a8861fba7c26d84a0c06a435909c1583f6",
+      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6672,8 +6672,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "c85d7357fbf2f75c4f87422b4e8e056ba0622c93feba4b62dde009d55a2adcaf",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "4576cba2c63ad1b6f8307adc1356536495772c6b6f7af118fc5833336c793d41",
+      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "9acee95e3c2ae411b6a504a2bcb3099d597aa04b55b6a2c33904d9fd8a3a0313",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "942d3ae953fe80160749941a7b9713b81b31ca71e8b3866d0bfcdd0502ca1e7d",
+      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11719,8 +11719,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0c246d73f1d6882b3bffbbb9ff0ab58ce800fe43d84b0be274a8575c8949771c",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "d1c2794d75008cd88b24a0c48b724e346c5a1a03bb785b06487c2f9ddfc39165",
+      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
