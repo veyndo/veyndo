@@ -14,6 +14,7 @@ import { useEntityNavigation } from "./useEntityNavigation";
 import { canOpenStudio, firstStudioTab } from "./permissions";
 import { useStudioNavigation } from "./navigation";
 import { useStudioRequests } from "./requests";
+import { useRead } from "./useRead";
 import { useServerHealth } from "./useServerHealth";
 import { useStudioPermissions } from "./useStudioPermissions";
 import { useStudioAccess } from "./useStudioAccess";
@@ -21,6 +22,10 @@ import { useChatTurns } from "./useChatTurns";
 import { useStudioEnvironment } from "./useStudioEnvironment";
 import { useStudioTheme } from "./useStudioTheme";
 import { useCopilotDock } from "../../../../components/intelligence/ui/admin/assistant/useCopilotDock";
+import {
+  extractActiveCommitments,
+  extractActiveOfferPlanLines,
+} from "../../shared/commerce/activeOfferPlan";
 import { useAgentWorkspaceContext } from "./useAgentWorkspaceContext";
 
 export function useStudioController({
@@ -34,7 +39,6 @@ export function useStudioController({
   const { x } = useConnectedText();
   const { locale, setLocale, t, date } = useLocale();
   const serverReady = useServerHealth();
-  const { tabLabel, nav } = useStudioNavigation();
   const [access, setAccess] = useState<string[]>([]);
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [token, setToken] = useState(browserCredential);
@@ -80,25 +84,7 @@ export function useStudioController({
   const [notice, setNotice] = useState<StudioNotice>();
   const [settings, setSettings] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const navigation = useEntityNavigation(
-    scope,
-    (connected ? nav.filter((n) => canOpenStudio(n.id, access)) : nav).map(
-      (n) => n.id,
-    ),
-  );
-  const { tab } = navigation;
   const [appSurface, setAppSurface] = useState<AppSurface | null>(null);
-  const agentWorkspace = useAgentWorkspaceContext(
-    JSON.stringify([scope, token]),
-    tab,
-    navigation.entityTarget,
-    appSurface?.app,
-  );
-  const selectTab = (id: Parameters<typeof navigation.selectTab>[0]) => {
-    if (id === "assistant") agentWorkspace.remember();
-    setAppSurface(null);
-    navigation.selectTab(id);
-  };
   useEffect(() => setAppSurface(null), [workspace, environment]);
   const [data, setData] = useState<Overview>();
   const [focus, setFocus] = useState("lamp");
@@ -113,6 +99,38 @@ export function useStudioController({
     environment,
     locale,
   );
+  const modelsQuery = useRead<unknown>(
+    connected ? request : undefined,
+    "/store-api/commerce/models",
+    { enabled: connected, staleMs: 60_000 },
+  );
+  const activeOfferPlanLines = connected
+    ? extractActiveOfferPlanLines(modelsQuery.data)
+    : [];
+  const customOfferCommitments = connected
+    ? extractActiveCommitments(
+        extractActiveOfferPlanLines(modelsQuery.data, { customOnly: true }),
+      )
+    : [];
+  const { tabLabel, nav } = useStudioNavigation(customOfferCommitments);
+  const navigation = useEntityNavigation(
+    scope,
+    (connected ? nav.filter((n) => canOpenStudio(n.id, access)) : nav).map(
+      (n) => n.id,
+    ),
+  );
+  const { tab } = navigation;
+  const agentWorkspace = useAgentWorkspaceContext(
+    JSON.stringify([scope, token]),
+    tab,
+    navigation.entityTarget,
+    appSurface?.app,
+  );
+  const selectTab = (id: Parameters<typeof navigation.selectTab>[0]) => {
+    if (id === "assistant") agentWorkspace.remember();
+    setAppSurface(null);
+    navigation.selectTab(id);
+  };
   const auth = useStudioAccess(
     token,
     setToken,
@@ -370,6 +388,7 @@ export function useStudioController({
     setPreviewOpen,
     appSurface,
     setAppSurface,
+    activeOfferPlanLines,
     selectTab,
     data,
     setData,

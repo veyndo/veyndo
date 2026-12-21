@@ -2686,6 +2686,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/canvas/VisualCanvas.tsx](../frontend/src/shared/canvas/VisualCanvas.tsx) | Shared overview owns only bounded preview mounting, zoom and pointer/keyboard navigation; adapters own every edit. |
 | [frontend/src/shared/canvas/canvas-i18n.ts](../frontend/src/shared/canvas/canvas-i18n.ts) | Shared visual-workspace controls use the Studio interface language, independently of content. |
 | [frontend/src/shared/canvas/canvas.css](../frontend/src/shared/canvas/canvas.css) | The common Studio canvas separates navigation from real bounded scene previews. |
+| [frontend/src/shared/commerce/activeOfferPlan.ts](../frontend/src/shared/commerce/activeOfferPlan.ts) | Shared canonical reader for backend-compiled `offerPlan.lines` returned by `/store-api/commerce/models`. |
 | [frontend/src/shared/content/AssistantMarkdown.tsx](../frontend/src/shared/content/AssistantMarkdown.tsx) | Render assistant prose as React elements without model-defined navigation or HTML. |
 | [frontend/src/shared/content/RichDescription.tsx](../frontend/src/shared/content/RichDescription.tsx) | Safe rich blocks with native image/video rendering; no HTML interpretation or script execution. |
 | [frontend/src/shared/content/assistant-markdown.css](../frontend/src/shared/content/assistant-markdown.css) | Shared assistant prose, with contained scrolling for wide tables and code. |
