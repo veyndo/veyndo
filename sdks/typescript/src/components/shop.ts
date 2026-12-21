@@ -124,6 +124,18 @@ export class ShopApi {
   getStorePrivacyConsent(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/privacy/consent", {}, options);
   }
+  /** `POST /api/merchant/commerce/capabilities/validate` · permission `settings.read` */
+  postMerchantCommerceCapabilitiesValidate(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/capabilities/validate", {}, options);
+  }
+  /** `POST /api/merchant/commerce/optimization/evaluate` · permission `orders.read` */
+  postMerchantCommerceOptimizationEvaluate(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/optimization/evaluate", {}, options);
+  }
+  /** `POST /api/merchant/commerce/specs/compile` · permission `settings.read` */
+  postMerchantCommerceSpecsCompile(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/specs/compile", {}, options);
+  }
   /** `POST /api/platform/ai/test` · permission `platform` */
   postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/ai/test", {}, options);

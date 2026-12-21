@@ -3663,6 +3663,7 @@ fn surface_and_eis_router() -> Router<App> {
 pub(crate) fn router() -> Router<App> {
     core_router()
         .merge(surface_and_eis_router())
+        .merge(crate::modular_commerce_v4::router())
         .merge(crate::glass_ops::router())
 }
 

@@ -607,7 +607,7 @@ fn require_secret_env(name: &str) -> Result<String> {
     require_secret_value(name, std::env::var(name).ok())
 }
 
-fn glass_signing_secret(a: &App) -> Result<String> {
+pub(crate) fn glass_signing_secret(a: &App) -> Result<String> {
     let _ = a;
     require_secret_env("PLATFORM_SECRET_KEY")
 }
@@ -1723,6 +1723,7 @@ pub(crate) fn router() -> Router<App> {
             "/store-api/commerce/ops/psp/webhook",
             post(store_psp_webhook_http),
         )
+        .merge(crate::glass_ops_studio::router())
 }
 
 #[cfg(test)]

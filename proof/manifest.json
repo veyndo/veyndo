@@ -6262,8 +6262,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "339e2b429cd9deb9edd025bbf50895e6eab2a6a03d5425e9efc8e7907c229240",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "3f49562b58c303819681fd47c9f72f3c60901fabe1319e73fb5abb7abec4bcb8",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6632,13 +6632,13 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "cafbabfc31394355537bb9c529aca7acfea35dad3fe59b3a58f6e6d5c5dfccbe",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "1f67cb2e9b570b5a21558954135f4477521011d5c2bbaa482e069f2ebb2767bb",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "crates/host/src/glass_render.rs": {
       "status": "unproved",
-      "sha256": "c03d5c6c28e95b2325e916b6a2e567b004e2fe620d23a0661f034ce437b05523",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "93d4811312f1fc751bf49a8ef2dc383c7dcb33ac05bb24c233f6f8c20659c4db",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "crates/host/src/glass_studio.rs": {
       "status": "unproved",
@@ -6672,8 +6672,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "a39ce1bde3701b0f10f0d30f702463c6ef27b9dd83d00139c039de9f07f3d147",
-      "review": "V4 P4 + derivedFrom fix: direction-differentiated Glass renderer (glass_render.rs), Studio edit loop & QA pipeline (glass_studio.rs), and runtime_parameters() separating derivedFrom ancestry so 4095/4095 subsets and 286/286 lifecycles pass"
+      "sha256": "c85d7357fbf2f75c4f87422b4e8e056ba0622c93feba4b62dde009d55a2adcaf",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -9507,8 +9507,8 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "569e3ebc49c54ebadb62877f7a507985bcfbc5f0e864bdf5dbed1dbbf499109f",
-      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
+      "sha256": "c505bf209946c8ac475496341423f738c4d4dcaad5fbd6e443cc60f96a38206a",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -10012,8 +10012,13 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "92868415c92c2e5457bbf389825a5dc067cbfd69a603b74fa4d3e991047b8da8",
-      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
+      "sha256": "91f7c332defe8eff1e98e16da8c40ca96ac75af014c39bac59da657d1c164cc7",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+    },
+    "src/glass_ops_studio.rs": {
+      "status": "unproved",
+      "sha256": "604831512850cf8d37940db1bdfe741e05a36a25d032b16e1c56fbbf2c4dadb0",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10097,8 +10102,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "c1278b2c44a1a841e02f9dbcc8aca08742f179a0bde33f76ac1160f70616d685",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "bfd8cffc50bf2905b3819fb02f2c52fa9dc98738755bc646362450c73652fd3c",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10267,8 +10272,13 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "732f4714c4574e48df67bb4aa94632233a3cd962db0ae7fc864530cfe57620d7",
-      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
+      "sha256": "776c585638d4d8de7528c79a99bfe749f9edea05588cbe697960ba59923496c3",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+    },
+    "src/modular_commerce_v4.rs": {
+      "status": "unproved",
+      "sha256": "9acee95e3c2ae411b6a504a2bcb3099d597aa04b55b6a2c33904d9fd8a3a0313",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11337,8 +11347,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "6c74ca5d375a0d8d79f58a6da81abc3a8cb021bf9e4733e02e9a70e4e8dff51c",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11709,8 +11719,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "280e57677d7729e84981ca61de67886ed7543112a5e4116f46c7131e007f5d64",
-      "review": "V4 P6 autonomous_opt OPT1-OPT3, A2 holdout suite, and 2-series 100-model benchmark"
+      "sha256": "0c246d73f1d6882b3bffbbb9ff0ab58ce800fe43d84b0be274a8575c8949771c",
+      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

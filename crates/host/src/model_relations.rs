@@ -428,7 +428,7 @@ pub fn load_base_profiles() -> Check<Vec<BusinessModelProfile>> {
         .collect()
 }
 
-fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
+pub fn compile_subset(subset: &[&BusinessModelProfile]) -> Check<CompiledModel> {
     let mut param_owners: BTreeMap<&str, (&str, &Value)> = BTreeMap::new();
     for p in subset {
         for (k, v) in p.runtime_parameters() {

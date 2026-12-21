@@ -1497,7 +1497,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "efc8b19be1976d0cf59a4ee1095fc24c53064e36805c9815714a51d62732addf",
+    "contractHash": "e8a8585d732dbf33fb5c439f72227e4649bb76521ea7cdefc97feffc8f121c39",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1708,7 +1708,10 @@
       "GET /api/merchant/commerce/glass/active",
       "GET /api/merchant/commerce/glass/artifacts",
       "GET /api/merchant/commerce/glass/artifacts/{digest}",
+      "POST /api/merchant/commerce/glass/artifacts/{digest}/audit",
+      "POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+      "POST /api/merchant/commerce/glass/custom",
       "POST /api/merchant/commerce/glass/handover/export",
       "POST /api/merchant/commerce/glass/handover/import",
       "POST /api/merchant/commerce/glass/promote",
@@ -1719,6 +1722,8 @@
       "POST /api/merchant/commerce/handover/export",
       "POST /api/merchant/commerce/handover/import",
       "POST /api/merchant/commerce/models/compile",
+      "GET /api/merchant/commerce/models/matrix-summary",
+      "POST /api/merchant/commerce/models/relations/validate",
       "POST /api/merchant/commerce/ops/psp/webhook",
       "GET /api/merchant/commerce/ops/replica-read",
       "GET /api/merchant/commerce/ops/traces/{traceId}",
@@ -1747,7 +1752,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "69f86f284f385f1144de20d3cbb6023a193d7c05febf996c89aa43a5f556dfdf",
+    "sourceHash": "2bb77b8426b17b66730f8e890981d00ddcae62b6a04e230f06d6629b118cd857",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3810,7 +3815,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "8232275536681fed0cfcc736807e014489f08adbcc7affd324fdcf976adbeecc",
+    "sourceHash": "acfd75474fde99f136d1390f856932fd0af81eac2f154baf0970b4e9e633e941",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3868,7 +3873,7 @@
       "pricing": "optional",
       "shipping": "optional"
     },
-    "contractHash": "f910f3db0022eb138b6776b4745ac9c10ec566960409e483e0b65f0dc2837703",
+    "contractHash": "15ef08e985a27f902c57a7a4e0b1f31c71f8c9df1dbb2631e8cdd937bbb73e6d",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -3964,10 +3969,13 @@
     "routes": [
       "GET /api/merchant/commerce",
       "PUT /api/merchant/commerce",
+      "POST /api/merchant/commerce/capabilities/validate",
       "GET /api/merchant/commerce/channels/{channel}",
       "PUT /api/merchant/commerce/channels/{channel}",
       "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
+      "POST /api/merchant/commerce/optimization/evaluate",
       "GET /api/merchant/commerce/overview",
+      "POST /api/merchant/commerce/specs/compile",
       "GET /api/merchant/legal/requests",
       "PUT /api/merchant/legal/requests/{id}",
       "GET /api/platform/ai",
@@ -4283,7 +4291,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "015e29d8d35a40c89a4761d7fc693ca84db2abc9434be7d1d7bf9de0829b97ef",
+    "sourceHash": "09298d6b1db48235507f92e5db18783c3834fb9901071f8c63d65f924949e6e1",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

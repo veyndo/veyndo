@@ -20,6 +20,10 @@ import {
 } from "../../kit/api";
 import { useLocale } from "../i18n/i18n";
 import { useGlassText } from "../i18n/glass-i18n";
+import {
+  PatternSurfaceRenderer,
+  type UniversalPatternId,
+} from "./PatternSurfaceRenderer";
 import "./glass.css";
 
 function humanizeFieldKey(key: string): string {
@@ -44,11 +48,13 @@ export function ControlledWorkspaceRenderer({
   initialPrincipalId = "@self",
   initialAgreementId = "",
   role = "merchant",
+  patterns,
 }: {
   request: HeadlessRequest;
   initialPrincipalId?: string;
   initialAgreementId?: string;
   role?: string;
+  patterns?: readonly UniversalPatternId[];
 }) {
   const t = useGlassText();
   const { locale } = useLocale();
@@ -421,6 +427,15 @@ export function ControlledWorkspaceRenderer({
               </section>
             )}
           </Stack>
+        )}
+
+        {space && patterns && patterns.length > 0 && (
+          <PatternSurfaceRenderer
+            patterns={patterns}
+            actions={space.actions}
+            onExecute={(entry) => void executeEntry(entry)}
+            events={receipt?.events ?? []}
+          />
         )}
 
         {ledger && (

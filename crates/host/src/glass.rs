@@ -470,21 +470,8 @@ pub fn synthesize_experience_bundle(
                 escape_html(&direction.label)
             )
         });
-    let tsx_source =
-        crate::glass_render::render_rich_tsx(input, &direction, &sdk_version, &custom_hero);
-    let css_source = crate::glass_render::render_direction_css(&direction);
-
     let actions_json = serde_json::to_string(&input.action_descriptors)
         .map_err(|e| format!("serialize actions failed: {e}"))?;
-
-    let standalone_html = crate::glass_render::render_rich_standalone_html(
-        input,
-        &direction,
-        &sdk_version,
-        &css_source,
-        &custom_hero,
-        &actions_json,
-    );
 
     let pkg_json = json!({
         "name": format!("veyndo-glass-{}", input.direction_id),
@@ -500,10 +487,15 @@ pub fn synthesize_experience_bundle(
 
     let mut source_files = input.custom_files.clone().unwrap_or_default();
     if source_files.is_empty() {
-        source_files.insert("package.json".into(), pkg_json);
-        source_files.insert("src/App.tsx".into(), tsx_source);
-        source_files.insert("src/theme.css".into(), css_source);
-        source_files.insert("dist/index.html".into(), standalone_html);
+        source_files = crate::glass_render::assemble_experience_assets(
+            input,
+            &direction,
+            &sdk_version,
+            &custom_hero,
+            &actions_json,
+            pkg_json,
+        )
+        .files;
     }
 
     audit_generated_source_files(&source_files)?;

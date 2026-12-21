@@ -255,6 +255,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/feeds.rs](../src/feeds.rs) | Product feed routes: the Studio feed endpoints under the catalog rights and the signed public file that shopping surfaces pull. |
 | [src/foundation.rs](../src/foundation.rs) | Application dependencies, error responses and request context helpers. |
 | [src/glass_ops.rs](../src/glass_ops.rs) | Phase 4 Glass pipeline (PG lease-resumable builder runs, role separation, signed ExperienceArtifacts, |
+| [src/glass_ops_studio.rs](../src/glass_ops_studio.rs) | Live HTTP routes for Glass Studio custom frontend compilation (UI4), locked-region targeted edits (UI5), and hash-bound visual QA verification (UI6). |
 | [src/graphql/document.rs](../src/graphql/document.rs) | Typed GraphQL views of owner JSON documents: fields read their keys, the unchanged document stays available. |
 | [src/graphql/loaders.rs](../src/graphql/loaders.rs) | Per-request batch loaders: every relation a list can select is read with one owner call per batch, never per row. |
 | [src/graphql/merchant.rs](../src/graphql/merchant.rs) | Merchant GraphQL schema: products, prices, stock, categories, orders and customers through native operations. |
@@ -306,6 +307,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
 | [src/modular_commerce.rs](../src/modular_commerce.rs) | Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks). |
+| [src/modular_commerce_v4.rs](../src/modular_commerce_v4.rs) | Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3). |
 | [src/onx/inbound.rs](../src/onx/inbound.rs) | onX write tools: captured orders through the native paid-order intake, shipments and cancellations through the native order workflow, returns as Returns workspace cases. |
 | [src/onx/mapping.rs](../src/onx/mapping.rs) | Explicit onX 1.0.0 ⇄ native conversions without I/O: decimal money ⇄ minor units, addresses, lines, statuses and the fields Veyndo keeps but does not act on. |
 | [src/onx/mapping_tests.rs](../src/onx/mapping_tests.rs) | Unit and conformance tests of the onX mapping: exact money, addresses, captured orders and the onX entity schemas. |
@@ -521,7 +523,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/extensions.rs](../crates/host/src/extensions.rs) | Public extension contracts for app-contributed resources, decision hooks, external adapters and event continuations (E01–E04). |
 | [crates/host/src/glass.rs](../crates/host/src/glass.rs) | Generative Glass contract compiler, static AST/import security guard, @veyndo:locked preservation, SBOM signing, and secret-free portable handover (Phase 4). |
-| [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Direction-differentiated, self-contained HTML/CSS and React TSX rendering for Generative Glass bundles, integrating schema-driven task cards, dual-mode receipts, and the site-builder design prompt hook. |
+| [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Asset-backed renderer for Generative Glass bundles: loads declarative design tokens, layered modern CSS, standalone JS runtime, and React TSX templates from `assets/glass/` instead of inline Rust strings. |
 | [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA verification (UI6) reusing `glass` as the single artifact and audit owner. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
@@ -2716,6 +2718,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/geography/geography.css](../frontend/src/shared/geography/geography.css) | Shared country and region search: Studio and checkout use the same accessible controls. |
 | [frontend/src/shared/geography/useCountryCatalogue.ts](../frontend/src/shared/geography/useCountryCatalogue.ts) | Request-scoped geography loading; stale requests cannot move country definitions across shops or sandboxes. |
 | [frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx](../frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx) | Model-agnostic, LLM-free Controlled Workspace Renderer over EIS ActionSpace, Obligation DAG, Ledger, and Mandates. |
+| [frontend/src/shared/glass/PatternSurfaceRenderer.tsx](../frontend/src/shared/glass/PatternSurfaceRenderer.tsx) | Real React renderer for Veyndo's 36 domain-agnostic UI patterns (`ui_generator.rs`) across 12 categories with zero business-model branches. |
 | [frontend/src/shared/glass/TrustedHostShell.tsx](../frontend/src/shared/glass/TrustedHostShell.tsx) | Immutable Trusted Host Shell: keeps auth, tenant switching, mandate approvals, CAS artifact promotion/rollback, and scoped postMessage bridge outside untrusted generated Glass iframes. |
 | [frontend/src/shared/glass/glass.css](../frontend/src/shared/glass/glass.css) | Token-backed layout and visual styles for TrustedHostShell and ControlledWorkspaceRenderer (light/dark & reduced-motion safe). |
 | [frontend/src/shared/glass/index.ts](../frontend/src/shared/glass/index.ts) | Public interface of shared/glass: LLM-free ControlledWorkspaceRenderer and TrustedHostShell. |
@@ -2806,6 +2809,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/locales/shop-fr.ts](../frontend/src/shared/i18n/locales/shop-fr.ts) | Storefront and operational interface strings: fr. |
 | [frontend/src/shared/i18n/native-lifecycle-i18n.ts](../frontend/src/shared/i18n/native-lifecycle-i18n.ts) | Shared native lifecycle editor vocabulary; state labels remain merchant content. |
 | [frontend/src/shared/i18n/operations-i18n.ts](../frontend/src/shared/i18n/operations-i18n.ts) | Operational commerce labels in all supported languages. |
+| [frontend/src/shared/i18n/pattern-i18n.ts](../frontend/src/shared/i18n/pattern-i18n.ts) | Localized EN/DE/ES/FR labels for the 12 universal interaction categories and 36 domain-agnostic UI patterns (`ui_generator.rs`). |
 | [frontend/src/shared/i18n/payment-details-i18n.ts](../frontend/src/shared/i18n/payment-details-i18n.ts) | Read-only payment transaction and fee vocabulary for every Studio language. |
 | [frontend/src/shared/i18n/payment-diagnostic-i18n.ts](../frontend/src/shared/i18n/payment-diagnostic-i18n.ts) | Exact public diagnostic codes only. Raw provider errors never become UI copy. |
 | [frontend/src/shared/i18n/payment-errors-i18n.ts](../frontend/src/shared/i18n/payment-errors-i18n.ts) | Recoverable merchant payment guidance; immutable provider diagnostics remain server-side. |

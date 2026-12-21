@@ -185,6 +185,8 @@ export const routeSources = {
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/agreements/{id}": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/capabilities/validate":
+    "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/capacity/pools": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/capacity/release": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/capacity/reserve": "src/modular_commerce.rs",
@@ -209,8 +211,13 @@ export const routeSources = {
   "GET /api/merchant/commerce/glass/active": "src/glass_ops.rs",
   "GET /api/merchant/commerce/glass/artifacts": "src/glass_ops.rs",
   "GET /api/merchant/commerce/glass/artifacts/{digest}": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/artifacts/{digest}/audit":
+    "src/glass_ops_studio.rs",
+  "POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit":
+    "src/glass_ops_studio.rs",
   "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk":
     "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/custom": "src/glass_ops_studio.rs",
   "POST /api/merchant/commerce/glass/handover/export": "src/glass_ops.rs",
   "POST /api/merchant/commerce/glass/handover/import": "src/glass_ops.rs",
   "POST /api/merchant/commerce/glass/promote": "src/glass_ops.rs",
@@ -225,9 +232,15 @@ export const routeSources = {
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":
     "src/routes.rs",
   "POST /api/merchant/commerce/models/compile": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/models/matrix-summary":
+    "src/modular_commerce_v4.rs",
+  "POST /api/merchant/commerce/models/relations/validate":
+    "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/ops/psp/webhook": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/replica-read": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/optimization/evaluate":
+    "src/modular_commerce_v4.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
@@ -236,6 +249,7 @@ export const routeSources = {
   "POST /api/merchant/commerce/release/verify": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/rentals": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/rentals/transition": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/specs/compile": "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/splits": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/splits/refund": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/splits/release": "src/modular_commerce.rs",

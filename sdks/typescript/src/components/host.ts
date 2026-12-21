@@ -44,6 +44,10 @@ export class HostApi {
   getMerchantCommerceGlassRunsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/models/matrix-summary` · permission `orders.read` */
+  getMerchantCommerceModelsMatrixSummary(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/models/matrix-summary", {}, options);
+  }
   /** `GET /api/merchant/commerce/ops/replica-read` · permission `orders.read` */
   getMerchantCommerceOpsReplicaRead(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/ops/replica-read", {}, options);
@@ -140,9 +144,21 @@ export class HostApi {
   postMerchantCommerceEisVerbsByVerb(params: { "verb": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/eis/verbs/{verb}", params, options);
   }
+  /** `POST /api/merchant/commerce/glass/artifacts/{digest}/audit` · permission `channels.manage` */
+  postMerchantCommerceGlassArtifactsByDigestAudit(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/audit", params, options);
+  }
+  /** `POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit` · permission `channels.manage` */
+  postMerchantCommerceGlassArtifactsByDigestStudioEdit(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/studio-edit", params, options);
+  }
   /** `POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk` · permission `channels.manage` */
   postMerchantCommerceGlassArtifactsByDigestUpgradeSdk(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk", params, options);
+  }
+  /** `POST /api/merchant/commerce/glass/custom` · permission `channels.manage` */
+  postMerchantCommerceGlassCustom(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/glass/custom", {}, options);
   }
   /** `POST /api/merchant/commerce/glass/handover/export` · permission `settings.read` */
   postMerchantCommerceGlassHandoverExport(options?: RequestOptions): Promise<JsonValue> {
@@ -179,6 +195,10 @@ export class HostApi {
   /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
   postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
+  }
+  /** `POST /api/merchant/commerce/models/relations/validate` · permission `orders.write` */
+  postMerchantCommerceModelsRelationsValidate(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/models/relations/validate", {}, options);
   }
   /** `POST /api/merchant/commerce/ops/psp/webhook` · permission `payments.manage` */
   postMerchantCommerceOpsPspWebhook(options?: RequestOptions): Promise<JsonValue> {
