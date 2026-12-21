@@ -145,6 +145,7 @@ export function KnowledgeView({
               {tab === "overview" && (
                 <KnowledgeOverview
                   workspace={workspace}
+                  request={request}
                   onTab={setTab}
                   onCreate={newSource}
                 />
