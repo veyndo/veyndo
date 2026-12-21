@@ -74,7 +74,7 @@ pub async fn publish(
 ) -> Result<()> {
     for ((job, text), vector) in sources.into_iter().zip(vectors) {
         let mut tx = a.db.begin().await?;
-        let generation_owner = veyndo_core::store::environments::live_parent(&mut *tx, tenant)
+        let generation_owner = veyndo_core::store::environments::live_parent(&mut tx, tenant)
             .await?
             .unwrap_or_else(|| tenant.to_owned());
         // Lock the generation before publishing a result from the external provider.
@@ -94,7 +94,7 @@ pub async fn publish(
         }
         // Match source mutation lock order (source first, queue second).
         if job.kind == "product" {
-            veyndo_catalog::store::products::share_lock_product(&mut *tx, tenant, &job.object_id)
+            veyndo_catalog::store::products::share_lock_product(&mut tx, tenant, &job.object_id)
                 .await?;
         } else {
             sqlx::query_scalar!("SELECT position FROM knowledge_chunks WHERE tenant=$1 AND document_id||':'||position=$2 FOR SHARE",

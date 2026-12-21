@@ -242,7 +242,10 @@ static ROUTE_OWNERS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| 
 });
 
 fn route_owner(method: &str, path: &str) -> Option<&'static str> {
-    if matches!(path, "/health" | "/release/status" | "/mcp" | "/api/capabilities") {
+    if matches!(
+        path,
+        "/health" | "/release/status" | "/mcp" | "/api/capabilities"
+    ) {
         return None;
     }
     ROUTE_OWNERS
@@ -410,11 +413,30 @@ mod tests {
         assert!(profiles["plain-shop"].operations.contains("cart.create"));
         assert!(parse(&serde_json::to_vec(&[&one, &one]).unwrap()).is_err());
         // A minimal rental subset without catalog, customers, shipping or marketing now resolves and passes runtime verification.
-        let minimal = parse(&serde_json::to_vec(&[entry(&["b2b", "pos", "catalog", "customers", "shipping", "marketing", "intelligence", "inference", "apps", "studio", "protocols"])]).unwrap()).unwrap();
+        let minimal = parse(
+            &serde_json::to_vec(&[entry(&[
+                "b2b",
+                "pos",
+                "catalog",
+                "customers",
+                "shipping",
+                "marketing",
+                "intelligence",
+                "inference",
+                "apps",
+                "studio",
+                "protocols",
+            ])])
+            .unwrap(),
+        )
+        .unwrap();
         assert!(!minimal["plain-shop"].modules.contains("catalog"));
         assert!(minimal["plain-shop"].modules.contains("inventory"));
         assert_eq!(route_owner("POST", "/store-api/product"), Some("catalog"));
-        assert_eq!(route_owner("POST", "/api/merchant/commerce/capacity/reserve"), Some("inventory"));
+        assert_eq!(
+            route_owner("POST", "/api/merchant/commerce/capacity/reserve"),
+            Some("inventory")
+        );
         let mut stale = one;
         stale["project"]["lockSha256"] = json!("0".repeat(64));
         assert!(parse(&serde_json::to_vec(&[stale]).unwrap()).is_err());

@@ -121,7 +121,10 @@ fn workspace_routes() -> Router<App> {
             &[("POST", "settings.write")],
             post(veyndo_studio::http::outbox::retry),
         )
-        .route("/release/status", get(crate::modular_commerce::public_release_status_http))
+        .route(
+            "/release/status",
+            get(crate::modular_commerce::public_release_status_http),
+        )
         .secure_route(
             "/api/auth/register",
             &[("POST", "public")],

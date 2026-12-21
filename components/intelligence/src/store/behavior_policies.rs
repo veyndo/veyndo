@@ -19,7 +19,11 @@ mod tests {
     fn every_parameter_of_the_filter_is_rewritten() {
         let sql = super::eligible_per_channel();
         assert!(sql.contains("JOIN policies p ON p.channel=e.channel_id"));
-        assert!(sql.contains("JOIN consented_carts c ON c.channel=e.channel_id AND c.cart_id=e.cart_id"));
+        assert!(
+            sql.contains(
+                "JOIN consented_carts c ON c.channel=e.channel_id AND c.cart_id=e.cart_id"
+            )
+        );
         for gone in ["e.channel_id=$2", "days=>$3", "e.cart_id=ANY($4)"] {
             assert!(!sql.contains(gone), "{gone}");
         }

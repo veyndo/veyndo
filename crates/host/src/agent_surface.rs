@@ -79,7 +79,9 @@ impl ResumableRun {
                 )
             })?;
         if binding.requires_approval && self.approved_by.is_none() {
-            return Err(format!("action {action_id} requires explicit approval before execution"));
+            return Err(format!(
+                "action {action_id} requires explicit approval before execution"
+            ));
         }
         self.current_state = binding.to_state.clone();
         self.receipt_id = Some(format!("rcpt:{}:{}:{}", self.run_id, action_id, actor));

@@ -157,7 +157,10 @@ pub fn build_admin_bundle(
         metrics,
         readiness,
         standalone_mount: format!("/admin/{}", profile.id),
-        embedded_mount: format!("<veyndo-admin-panel profile=\"{}\"></veyndo-admin-panel>", profile.id),
+        embedded_mount: format!(
+            "<veyndo-admin-panel profile=\"{}\"></veyndo-admin-panel>",
+            profile.id
+        ),
         plan,
     })
 }

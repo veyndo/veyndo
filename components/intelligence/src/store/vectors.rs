@@ -10,7 +10,10 @@ pub struct Claimed {
 }
 
 /// Leases up to 16 due changes of active shops.
-pub async fn claim(conn: &mut sqlx::PgConnection, lease: &str) -> Result<Vec<Claimed>, sqlx::Error> {
+pub async fn claim(
+    conn: &mut sqlx::PgConnection,
+    lease: &str,
+) -> Result<Vec<Claimed>, sqlx::Error> {
     let active = veyndo_core::store::tenants::active_scope_ids(&mut *conn)
         .await
         .map_err(|e| sqlx::Error::Protocol(e.1))?;

@@ -51,10 +51,9 @@ pub async fn update_order(
     p: &Attempt,
     state: &str,
 ) -> Result<()> {
-    let mut o: Value = veyndo_orders::store::payment_ledger::order_document_locked(
-        &mut **tx, &p.tenant, &p.order,
-    )
-    .await?;
+    let mut o: Value =
+        veyndo_orders::store::payment_ledger::order_document_locked(tx, &p.tenant, &p.order)
+            .await?;
     merge(field(&mut o, "payment")?, Stated { state })?;
     let current = attempts::get(&mut **tx, &p.tenant, &p.id).await?;
     let summary = settlements::summary(&current);
@@ -93,8 +92,7 @@ pub async fn update_order(
     order_fields(&mut o);
     let cart = view::<LedgerOrder>(&o).cart.id;
     let cart = cart.as_str().ok_or(conflict("Payment order has no cart"))?;
-    veyndo_orders::store::payment_ledger::save_order_document(&mut **tx, &p.tenant, &p.order, &o)
-        .await?;
+    veyndo_orders::store::payment_ledger::save_order_document(tx, &p.tenant, &p.order, &o).await?;
     host.mirror_cart_order(tx, &p.tenant, cart, &o).await?;
     let mut event_order = o.clone();
     strip_cart_token(&mut event_order)?;
@@ -134,13 +132,12 @@ pub async fn project_risk(
     risk: &Value,
 ) -> Result<()> {
     let mut o: Value =
-        veyndo_orders::store::payment_ledger::order_document_locked(&mut **tx, tenant, order)
-            .await?;
+        veyndo_orders::store::payment_ledger::order_document_locked(tx, tenant, order).await?;
     merge(field(&mut o, "payment")?, RiskProjection { risk })?;
     let revision = view::<LedgerOrder>(&o).revision.as_i64().unwrap_or(1) + 1;
     merge(&mut o, Revised { revision })?;
     order_fields(&mut o);
-    veyndo_orders::store::payment_ledger::save_order_document(&mut **tx, tenant, order, &o).await?;
+    veyndo_orders::store::payment_ledger::save_order_document(tx, tenant, order, &o).await?;
     let cart = view::<LedgerOrder>(&o).cart.id;
     if let Some(cart) = cart.as_str() {
         host.mirror_cart_order(tx, tenant, cart, &o).await?;

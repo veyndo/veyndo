@@ -3,9 +3,9 @@ use std::sync::Arc;
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{ModelDefinition, ModelLock};
 use veyndo_kernel::traits::{
-    CompileError, ContractError, EconomicModule, EffectAdapterPort, KernelRegistry,
-    ModuleRelease, ProjectLock, ProjectSpec, ResolveError, ValuationPort, VersionedPortId,
-    compile_model, resolve_project,
+    CompileError, ContractError, EconomicModule, EffectAdapterPort, KernelRegistry, ModuleRelease,
+    ProjectLock, ProjectSpec, ResolveError, ValuationPort, VersionedPortId, compile_model,
+    resolve_project,
 };
 use veyndo_kernel::valuation::ReferenceLinearValuation;
 use veyndo_kernel::wasm::{WasmResourceBudget, WasmValuationPort};
@@ -28,7 +28,10 @@ impl HostPortRegistry {
     }
 
     /// Register any EconomicModule (native crate or metadata bundle) into the kernel registry.
-    pub fn register_module(&mut self, module: &dyn EconomicModule) -> Result<ModuleRelease, ContractError> {
+    pub fn register_module(
+        &mut self,
+        module: &dyn EconomicModule,
+    ) -> Result<ModuleRelease, ContractError> {
         let release = module.release_manifest();
         self.inner.register_release(release.clone())?;
         module.register_ports(&mut self.inner)?;
@@ -79,7 +82,11 @@ impl HostPortRegistry {
     }
 
     /// Compile a declarative ModelDefinition against a verified ProjectLock.
-    pub fn compile(&self, def: ModelDefinition, lock: &ProjectLock) -> Result<ModelLock, CompileError> {
+    pub fn compile(
+        &self,
+        def: ModelDefinition,
+        lock: &ProjectLock,
+    ) -> Result<ModelLock, CompileError> {
         compile_model(def, lock)
     }
 
@@ -140,7 +147,11 @@ mod tests {
             time_epoch_secs: 1_800_000_000,
             context: BTreeMap::new(),
         };
-        let native_out = reg.valuation("eval.native").unwrap().evaluate(input.clone()).unwrap();
+        let native_out = reg
+            .valuation("eval.native")
+            .unwrap()
+            .evaluate(input.clone())
+            .unwrap();
         let wasm_out = reg.valuation("eval.wasm").unwrap().evaluate(input).unwrap();
         assert_eq!(native_out.total_minor, wasm_out.total_minor);
         assert_eq!(native_out.tax_minor, wasm_out.tax_minor);

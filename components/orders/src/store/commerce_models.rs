@@ -84,7 +84,11 @@ pub async fn bind_agreement(
     obligations: &Value,
     open_obligations: i64,
 ) -> Result<StoredAgreement> {
-    let status = if open_obligations == 0 { "settled" } else { "open" };
+    let status = if open_obligations == 0 {
+        "settled"
+    } else {
+        "open"
+    };
     sqlx::query!(
         r#"INSERT INTO business_model_agreements(
              tenant, agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status
@@ -449,10 +453,7 @@ pub async fn list_model_definitions(
 }
 
 /// List recent version-pinned business-model agreements for `tenant`.
-pub async fn list_agreements(
-    tx: &mut PgConnection,
-    tenant: &str,
-) -> Result<Vec<StoredAgreement>> {
+pub async fn list_agreements(tx: &mut PgConnection, tenant: &str) -> Result<Vec<StoredAgreement>> {
     Ok(sqlx::query_as!(
         StoredAgreement,
         r#"SELECT agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision
@@ -483,10 +484,7 @@ pub async fn list_recent_entitlements(
 }
 
 /// List recent rental handovers for `tenant`.
-pub async fn list_recent_rentals(
-    tx: &mut PgConnection,
-    tenant: &str,
-) -> Result<Vec<StoredRental>> {
+pub async fn list_recent_rentals(tx: &mut PgConnection, tenant: &str) -> Result<Vec<StoredRental>> {
     Ok(sqlx::query_as!(
         StoredRental,
         r#"SELECT id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision

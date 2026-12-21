@@ -34,7 +34,9 @@ pub async fn upsert_pool(
     unit: &str,
 ) -> Result<()> {
     if resource_key.trim().is_empty() || total_capacity <= 0 {
-        return Err(bad("Capacity pool requires non-empty resourceKey and totalCapacity > 0"));
+        return Err(bad(
+            "Capacity pool requires non-empty resourceKey and totalCapacity > 0",
+        ));
     }
     sqlx::query!(
         r#"INSERT INTO capacity_pools(tenant, resource_key, total_capacity, unit)
@@ -52,11 +54,7 @@ pub async fn upsert_pool(
 }
 
 /// Check whether a tenant-scoped capacity pool exists for `resource_key`.
-pub async fn pool_exists(
-    tx: &mut PgConnection,
-    tenant: &str,
-    resource_key: &str,
-) -> Result<bool> {
+pub async fn pool_exists(tx: &mut PgConnection, tenant: &str, resource_key: &str) -> Result<bool> {
     let exists: Option<i32> = sqlx::query_scalar!(
         "SELECT total_capacity FROM capacity_pools WHERE tenant=$1 AND resource_key=$2 LIMIT 1",
         tenant,

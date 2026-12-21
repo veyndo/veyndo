@@ -97,7 +97,7 @@ pub async fn persist<E: Event>(
     .fetch_one(&mut **tx)
     .await?;
     crate::ports::carts()?
-        .mirror_order_if_not_compact(&mut **tx, t, &cart_id, &o)
+        .mirror_order_if_not_compact(tx, t, &cart_id, o)
         .await?;
     let fields: AuditFields = view(&audit.data);
     let updated = OrderUpdated {

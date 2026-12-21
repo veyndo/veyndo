@@ -36,14 +36,16 @@ pub async fn receipt(
     cart: &str,
     channel: &str,
 ) -> Result<Option<Receipt>> {
-    Ok(veyndo_shop::store::consent_log::receipt(e, tenant, cart, channel)
-        .await?
-        .map(|r| Receipt {
-            cart_id: r.cart_id,
-            policy_version: r.policy_version,
-            data: r.data,
-            fresh: r.fresh,
-        }))
+    Ok(
+        veyndo_shop::store::consent_log::receipt(e, tenant, cart, channel)
+            .await?
+            .map(|r| Receipt {
+                cart_id: r.cart_id,
+                policy_version: r.policy_version,
+                data: r.data,
+                fresh: r.fresh,
+            }),
+    )
 }
 
 /// Locks the cart row so consent changes of one cart serialize.

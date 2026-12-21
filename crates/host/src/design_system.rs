@@ -34,7 +34,8 @@ impl BrandTokens {
                 self.contrast_ratio_body
             ));
         }
-        if self.focus_ring_px < 2 || !self.supports_reduced_motion || self.breakpoints_px.len() < 3 {
+        if self.focus_ring_px < 2 || !self.supports_reduced_motion || self.breakpoints_px.len() < 3
+        {
             return Err("brand tokens must guarantee focus visibility, reduced motion and responsive breakpoints".into());
         }
         Ok(())
@@ -236,7 +237,10 @@ pub fn publish_site(
     let site_map = plan_site_from_tasks(&surface)?;
     let report = audit_direction(&site_map, direction);
     if !report.passed {
-        return Err(format!("design audit failed: {}", report.findings.join("; ")));
+        return Err(format!(
+            "design audit failed: {}",
+            report.findings.join("; ")
+        ));
     }
     Ok(PublishedSiteArtifact {
         profile_id: profile.id.clone(),
@@ -284,7 +288,10 @@ mod tests {
 
         let mut dirs = propose_three_directions("NordMess GmbH").unwrap();
         assert_eq!(dirs.len(), 3);
-        let fonts: BTreeSet<&str> = dirs.iter().map(|d| d.tokens.display_font.as_str()).collect();
+        let fonts: BTreeSet<&str> = dirs
+            .iter()
+            .map(|d| d.tokens.display_font.as_str())
+            .collect();
         assert_eq!(fonts.len(), 3, "directions must be visually differentiated");
 
         let report = audit_direction(&site, &dirs[0]);

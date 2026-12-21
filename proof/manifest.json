@@ -2437,8 +2437,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "4323a0f728b7aff564569537ba02db0ae4b1c0038cc211394691596dfef82d86",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "76ab40928db40956dd06ba13a89762bfd90fb4301d253498ebf277c76791511f",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2447,8 +2447,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "0b20fdbeb7770541fb91691dfbb4ac803356cbc52ce11cceaf088b71c16a39f8",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ed3ed3af1bad6c4304ad9f1eb071ef9bd15921a4f9aaaf22be3d3bc4b8ac7f49",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2542,8 +2542,8 @@
     },
     "components/checkout/src/store/order_snapshot.rs": {
       "status": "unproved",
-      "sha256": "3777f8bf49aa48e6c842ff3440420b8efaa2cc39d6b8eb85ebb15b1a82dc678b",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "07ad09c067e2471ac5ccce6e8bf9ff56d74be6b8439067d5e6313b420863b146",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/checkout/src/store/procurement_carts.rs": {
       "status": "unproved",
@@ -2922,8 +2922,8 @@
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
-      "sha256": "37e28142c64f0e21febeceee0003c1be75e6286fdd3b56c2202614595b412d40",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "3e365fe10ce4ef20efabffa7aa5533d4edb7f4ac46e54b4e20e990d350a0c8c6",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/core/src/store.rs": {
       "status": "unproved",
@@ -3262,8 +3262,8 @@
     },
     "components/identity/src/ports.rs": {
       "status": "unproved",
-      "sha256": "3da1cc2cba87153d93ca9837b01b7df0c8e6dbc9fbc186ed162901f055c61346",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "34c09e582e6573daa2949ba97d5528e50b940ba3ad1393a8cd750288099d4328",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/identity/src/route_policy.rs": {
       "status": "unproved",
@@ -3307,8 +3307,8 @@
     },
     "components/identity/src/store/agent_keys.rs": {
       "status": "unproved",
-      "sha256": "ea1ef862e5697133a74ad9464afaf007455cdadd6bf856310c2c7c99085dfa67",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "b5ce78a449455c91921a093c166331a3a966346b640a64998b8b082302b77772",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/identity/src/store/app_credentials.rs": {
       "status": "unproved",
@@ -3327,8 +3327,8 @@
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
-      "sha256": "10295bebe04fa1fb225733ec9f48f41ec6545167c541fab6e69f7aa9ecb55345",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "fe397c9d71c419439fad41e2a3925db73b85e3db218663825c22b9ce8146ef0c",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/identity/src/store/handoffs.rs": {
       "status": "unproved",
@@ -3577,8 +3577,8 @@
     },
     "components/intelligence/src/knowledge/vectors.rs": {
       "status": "unproved",
-      "sha256": "93e22d140804cf420b94dc58f67c59e66f2cc9ab899ed8e1ddeb3c7baebf20fd",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "61ac88760bd6d5b7ca91e012f466e510a6b52bc1dda241f116127c150c805415",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/knowledge.rs": {
       "status": "unproved",
@@ -3617,8 +3617,8 @@
     },
     "components/intelligence/src/service/autonomy_revert.rs": {
       "status": "unproved",
-      "sha256": "5d108626d82d94a29dc705fd59105e8673e6dcd5ac011361447bd63ad25b00fa",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "20756e898bd10967111f88afa9497ef1e0d2baa6b78bf8918d40be84d85617dd",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/service/behavior.rs": {
       "status": "unproved",
@@ -3822,13 +3822,13 @@
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
-      "sha256": "1c03b3717a45434f1e2c91d427249568671030e8ed5aca3965c3f88d385e0287",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "54ee4b13339ed211d7c2d2ea6b53106ce06ccc90c052d174d9122858219d5fbf",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "b858b76cd811a796fe409709c7c2da07d165f390a5ece4660e28dc043945c28d",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "8c42e962b59c0a3d9a10c90521afd18094ecd0db409075a34d6eb6cfc8c2098e",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -3847,8 +3847,8 @@
     },
     "components/intelligence/src/store/behavior_policies.rs": {
       "status": "unproved",
-      "sha256": "f3c4aed851fac308b7c14a10783411f3f6f282bc2d2aaf05cf03a04b56c6c07c",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "61a5a0788041e8e857df3e6f05988edecd0c4ef69346582731a847b2f115da74",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/category_facts.rs": {
       "status": "unproved",
@@ -3857,8 +3857,8 @@
     },
     "components/intelligence/src/store/consent.rs": {
       "status": "unproved",
-      "sha256": "269b504c96ee07959ac00746541aa114f7a36d815d5f1de8a6386f2d48393108",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "3c906af7ab3b182e3af7b1d90d7365a9ba73583e9ce5578fcab0b0ca90602290",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/context_products.rs": {
       "status": "unproved",
@@ -3882,8 +3882,8 @@
     },
     "components/intelligence/src/store/embedding_jobs.rs": {
       "status": "unproved",
-      "sha256": "90ed1a887559b87ad611c4f9d27d9da6e73bf970cf49965dc4797c183123b134",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "acbc1a5d5256dedbe0af1efd293d5ec8d754b28cd8a28886c68910f4bb45f311",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/evidence.rs": {
       "status": "reviewed-binding",
@@ -3972,8 +3972,8 @@
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
-      "sha256": "fc1280ba8229787608a29ddba7f3394df0a401c7eb336a5812729cd4d72bb9f0",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "3e685a3975daa2468e38114e4e73f91eb8d946852c38ef58e16fda67e462b8f1",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
@@ -4047,8 +4047,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "cb138a787923d1512e63a42b80ee01b713f14d00ea2d86209a7608de92cb8591",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "7bf158b559bfa7c0ea696416480a983923e2b3b7f5c96f72ca212feb6bc101ca",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4552,13 +4552,13 @@
     },
     "components/orders/src/domain/reconciliation.rs": {
       "status": "unproved",
-      "sha256": "6a17b7df2613e48d4fbe00be60fc96bd46084a700094dcbf1bf587e8c7c94363",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "5ef8b574dd18a3cf427dac9d3b2abc479f92657363ce84a437f6bfd5ff110f15",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/domain/rentals.rs": {
       "status": "unproved",
-      "sha256": "1e362734c672e62f2f9a3cd1592ef66be9fd59276756cb322e77632d7a8034bf",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
@@ -4647,8 +4647,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "d0a828dc1e5a0c2cd56fd1b41ef8f72cd404d1d98747eee1af0dbadf230db828",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "3f7dea84c1b7a7484ca7d92218b5154603f8d918a810e1b428f7d5e444d18179",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4702,18 +4702,18 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "f7e798016a3efc4f08c92f2e1d72a832929552a8a831f1ba5eccfc5d0b2f5d6a",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a000dcc8d09a4ae21b21f7ddcd01ed6b9f1cfeb32e159db9b7f42c332eb78ec4",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
-      "sha256": "1bae7951e74b173b342a5461cee005f9cd6ca2406b6d4c854499daa52d6db228",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a08ea3bc424dc3f3385b169f1362ca0607ab35796654027d2a9d20067942e3eb",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "859028ca3b251d1b4467b634080d1b9e8360896cf68d2279070e96a272984526",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "0ccffd36ac369abb8ce00eb084bc77e3b65242fb9794a6e70328716edf3b9b77",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/orders/src/store/order_totals.rs": {
       "status": "unproved",
@@ -4887,8 +4887,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "4af3df792ae92ac3bbc65226968a01a60302e367d3f1b4b6ab6f61c902ec322a",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "a5bc274677f985862ba2f2effcbf1c642b9a0daa2a5114e6810b7c5d9873428c",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5077,8 +5077,8 @@
     },
     "components/payments/src/store/attempts.rs": {
       "status": "unproved",
-      "sha256": "1a3d52091596ff98dbf7950094805894ad68baf604dcf2da15c21cf8cc75288b",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "dbe9a573faad6d6a53039857027304b7c7eda3915b861098164afdce45b16db2",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/capture_admission.rs": {
       "status": "reviewed-binding",
@@ -5092,13 +5092,13 @@
     },
     "components/payments/src/store/commands.rs": {
       "status": "reviewed-binding",
-      "sha256": "b742edfee206e6ea310052e58731ef78702686dfac5431b4b4ff57ce6981a631",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "746806fb534f0c0adfdfc6454f880515e79e9f3ff16961335dc373328587fd5a",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/disputes.rs": {
       "status": "unproved",
-      "sha256": "106923d4dd5c4df196ec11ac838eada4b7e0fa8ece616b2147acab5620ab1b3a",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "8304688c8d5495e91e80fb2f44027ac783f82a08c6aa50f91adcd1102ead6aca",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/funding.rs": {
       "status": "unproved",
@@ -5107,8 +5107,8 @@
     },
     "components/payments/src/store/instructions.rs": {
       "status": "unproved",
-      "sha256": "8d9f40898a70b36a518ced353dc835130737d731ad199d536ccbee4ad96b8b99",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "7cc23126e705c8113fada01922dc54b189dd5021de34cf45692687692f30045f",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/instruments.rs": {
       "status": "unproved",
@@ -5122,8 +5122,8 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "d41f711369ddf2cf9562f4dcefba9682d64663ea9cc1041b67d9fc092c0fddbb",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "c54fee3b31fab113616c5c23ae25e7498201989341451cb6a36145d6f29bc5c4",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5157,8 +5157,8 @@
     },
     "components/payments/src/store/risk.rs": {
       "status": "unproved",
-      "sha256": "23536aa8539b509fdd5e72e026b0685ff2af86fcfb70c31ddadd64e5ca3deb58",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "42aa197edc0a1f94da80324520a2bc39999cce16aac1663e0e1d58bbed45b39d",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
@@ -5382,8 +5382,8 @@
     },
     "components/pricing/src/domain/metering.rs": {
       "status": "unproved",
-      "sha256": "631cf9d8084c11e52724b1d88d16e3389654febf0d457e3218b3d3b11ffea380",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ac395fbddd2ee6a5c1ab03c3d80e7021d6c2afd2094caae23523778f99d76f4d",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/pricing/src/domain/money.rs": {
       "status": "reviewed-binding",
@@ -5837,8 +5837,8 @@
     },
     "components/shop/src/store/operator_metrics.rs": {
       "status": "unproved",
-      "sha256": "31137399740282d1bf6c486adc5fb864cdb8e6a16cdab67b0e658b36f4e6cd3e",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "020e0a99815f7010888103f06a677d31c11cb66edcf9c09fcc29302ff74a822b",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/shop/src/store/operators.rs": {
       "status": "unproved",
@@ -5877,8 +5877,8 @@
     },
     "components/shop/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "5266a897f9a35ace13b766fc1f3d646ab3fd810acd34e46e7a351c65f7290ed9",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "077ce6323695f0cd5c722268eca26fb27bc9476b05b8f878c34c445941b8fbaa",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/shop/src/store/workspace.rs": {
       "status": "unproved",
@@ -6262,8 +6262,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "f3d6c66039263f244f62c83e3a1245057d1bacd5510047e57292d6b9176f0be0",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "339e2b429cd9deb9edd025bbf50895e6eab2a6a03d5425e9efc8e7907c229240",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6307,8 +6307,8 @@
     },
     "components/studio/src/store/reports.rs": {
       "status": "unproved",
-      "sha256": "130ccd18ec99b697ad690b59bd3567fb21aaadc79d0bf3e2fc47ed53efd2e532",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "fc731fa2ca43b4a4bade981d18ff88815a4364185dfcdcb2f2452d22ede62b3d",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
@@ -6332,8 +6332,8 @@
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "8868c6830d466e5fddab6a5b129ff658431d270f9f8235697532ba1b9f90064a",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "34d4da0fee1af89b5596e1a15c1fb5bbf14e46c63b9f9044944c170e88f40449",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
@@ -6577,33 +6577,33 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "9a637b366657615084b2c64d0e98c046b919552fe3bed3bb83aef82617c5502b",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "1b51a8e5227ce8570c9d6494ed38843320239e45077ab2498ce204471140bb00",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
-      "sha256": "5e45b0d4047975f2b8b4adfe30a758e411fd46488a0e3aa1dbfe63480b1de10f",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "f920cd8f3e073c9fa3947c960102f917e3f213b1ea5b640c977ebd26e8e220c6",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/agreement.rs": {
       "status": "unproved",
-      "sha256": "1a247242cff3dd4f6c92acb9e204821c0bce4b6401e35bad79f0732adffa86ef",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "c662b20789d1efe175a1b5a38b6da290536141226851e2aa9c1de91ef2a045d5",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "7686ae9e0d99414ca782192f6f0c2f5a2565d825f34700b9467ba0170beae170",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "f9d242eb9e6beae8b0afe82b1976e737fae790fd38ea3eea8b7accabe0b8628a",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
-      "sha256": "af555f77cd095cee40a7263ad916f20a2f851f61d7c24bb81c13f4872fbd440d",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "f871a5fce20879d06a9e73854caa349c0b32f72be3be6eb20ea5d2bfc95d4299",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/design_system.rs": {
       "status": "unproved",
-      "sha256": "d7911683bd6ded8425936581220d24a95d00988937a7af02b718051cdc2aca24",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ca363045fbf0d73e0f734bac1ef14186c69ab3896bd21027730a324b13b74a60",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/edit.rs": {
       "status": "unproved",
@@ -6612,13 +6612,13 @@
     },
     "crates/host/src/extensions.rs": {
       "status": "unproved",
-      "sha256": "9a506b6f4d83da2b4888ad5423ef230ccbda898ccf83e3579d62c73e88d4d3b9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "811e034d72d5d883abf356e212aa0de416756e37302fa8ab6bad6c8a788c8244",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "694dd0ee816b81bba87e0df2ef267bb9eee29a420dfa6b26329c030926afb031",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "a8235cd8f997cf8cdbaa2ce1291de67999973666e3deeb7d3a8b32b695515e3f",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
@@ -6652,8 +6652,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "4bcf2d1540092955b5fb332d2a1d7f3ce086755d9af0a3174780dafed4a90ccf",
-      "review": "CLI release-check G4 Glass audit verification"
+      "sha256": "58a1a0c6c49621db655b526eb74686a5b0c4759d4883679bba019ecf47b6718a",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -6667,23 +6667,23 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "024f1e82b26bb5bd5e91d3bf18378b1b33b20dee164a52993b4b9a8764daf9c7",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "e59f1d4ad566deef36837bd578b225237f93f24dae08021d3184c4ac6778ff15",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
-      "sha256": "318b7b89e431bc94e580b19830d7bfcaf122a065d82274828f2cb756c3031066",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "2576969210d001c61738ab634b018d77d5b536ea0c92c0af8da071d058e40f7b",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
-      "sha256": "6957b24d43d3b091b906666ed7d31b3dc521b4164205cb04fbd936b98aa66b29",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "87f575724ddf4c30f089fb80bdc43e1f24169084eea74f02d1d9f3d28f3c4961",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/tasks.rs": {
       "status": "unproved",
-      "sha256": "c405864313a2878a62539842ff4c1d966c98986143d4f2c37d71b4c269cd5706",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "0266b240309ddc65e702e129b69408340cb7750490a8653eb47a3df164fb0c02",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/host/src/templates.rs": {
       "status": "unproved",
@@ -6692,18 +6692,18 @@
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
-      "sha256": "fdca513f3956000f06c397f9dd4ddd21cb38f36d7ccc694f460655cf985aaf25",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "3737a44c636af75fef9c505b0f475fa78f1a73d80b2ae6ae882791786aa125bc",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
-      "sha256": "be306a2c8d6f7255b21f3a18928f32be57079ee924899d2397df289021daf51c",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "9cef3c7dd0bbfd6e8e5904b9da662b81dd6f16c5513e854eef42549e2cfd4c93",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
-      "sha256": "76c76281239c9fa35957fc3feae71129a6d81e2aab6581a5c3b37b05e7c74924",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "747adf9812cdefd7dc3b157213cb7a0872a1aad7ff0855bbc283e4f04258c400",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6712,18 +6712,18 @@
     },
     "crates/kernel/src/effects.rs": {
       "status": "unproved",
-      "sha256": "518d757a363c96f1bbcff6d480c364819cf5120bbc59f67d1816ea0b65ef9bb4",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "9840349a2724f8cfcde1ff67f301c3321e12970702609d112b65f2ac46eba0b2",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "77b1382108cb487a42658ce634eefc36663eec59e7125a93593b5d27e8770e83",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "751841cf52f863e21d6815679a5987965c133b34d7ba5dbcbb1458fef43defd5",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
-      "sha256": "a5fbc6ac8ca81ce9024d463323731f48897ee6e726c5489e366862cb51caf3f2",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "77febb1a5e8d09bb33f77ec2256e5b519fb86851b9d60f95ea7486e667126aab",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
@@ -6732,8 +6732,8 @@
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
-      "sha256": "79a91e1c25473b396f556e20f43dfe4057f9b27fca9d2b5e555f6d84bb47b038",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "0ac619f3b407727514b7312611b61c195fb354b5e49cc16d7d50113b32e359ae",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/principal.rs": {
       "status": "unproved",
@@ -6742,23 +6742,23 @@
     },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
-      "sha256": "d75255a312e22ca34ee7c26d1049a1571d34a10f289cbb29ef08618cb8aefe22",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "e807f48861d17f60ab0d23034efd56ebe1bb9fa3ce0b37e6bd8a8909540bb7b8",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "a0f351db9a6359a87161beab3bf826d9af8bc2edfa59d8c8627fd07534f3893b",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
-      "sha256": "c546772c5d3cf2433ea718d5908af654ed62fa63679a4fdd672bcc0431c2675c",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "32f3450216e4433aac98af2dc5717b0c080eb21e9206ac3772e4665b60f2cf1c",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/valuation.rs": {
       "status": "unproved",
-      "sha256": "04d0f25e3f0c26086ceb47e812aa92c946783be25dac6438991f8598c1e54954",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "1200fdbf35b52bbd5ea0eb682a13dec2431600b2e8e2421f81f3d201e5cffc8e",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/src/verified_kernel/access.rs": {
       "status": "extracted-policy",
@@ -6802,23 +6802,23 @@
     },
     "crates/kernel/src/wasm.rs": {
       "status": "unproved",
-      "sha256": "624f90b6af04e889afdbbf5e731e378f2cf43cd073a579def5bb12f1fc69f182",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "42be5c4e62c0896463ec4efd2e4cc077dc2fbf44049defa5f74df070008e7aa6",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/tests/ledger_proptest.rs": {
       "status": "unproved",
-      "sha256": "e55803e0e1a73f33273ece2335d9d148eaeff90665bc79e6d7965bbfb2635d48",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "39c028dd80972b541deb53d2bfb6801483d11bceb15cb7f36197b3c47877cb28",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "1ee93dd60705ff55d7aa52f9385befd82b529b20910849fdb4ea8418775b52ec",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "120d588f24450d9ddb5ac097ad67ec8cdaed4067d5f2be06515ba24ffe270a4d",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "ccde075d44c5380d2069ab3b3ddabdc34ec347ba6d6b2a0dc12c1805292efb27",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "c9c39c7c197bc31480ff68c6050ac16e617852eace55add4f7907b97d2a6b42d",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -6952,8 +6952,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "63226887d58fd94164adf82ab0172aa47b5a3749ee348e951e68ac9016bc900c",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "3c36fdd0644224767566123c4f5bf11c435be88cdb4904c20d6efe21f640125a",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -9427,8 +9427,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "8eaf0048a8f73821aaccf3c87cd780a35211721d694c11855037244ccbd39231",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "71be5cd33e28df20f2ecaa1551550b7e99daa27c268788214716dd13d6a6b09e",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -9977,8 +9977,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "e3b77af147659b75ffc0cc95a25404779dc407310fd0710127c4137957ef1363",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "1803e4cb1a51e48d7a62220cdd389756992c25e18cfa98bddf16dd5db37c8198",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10232,8 +10232,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "e3b27db5f0feb324aa71c2dd8bfe74dbc61d842668b136bad211714ffce2e99d",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "14735618d5e36973253a0bf1a13ce4fc67b3115381f83ef71045df1a3c0fce56",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10667,8 +10667,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "7d9336bb99c7d415cf2bcbf12da2cd19f96a4fbbef0bc1f49c1d669816cb13c8",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a63977a984dc8d0a11b13d6ceaef48376ab796ca197da9912f304fec406b73e9",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
@@ -10702,8 +10702,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "a4badba233e7b8843f84f5db2323704736c7aa3589f483e2cf84a916b27bd828",
-      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
+      "sha256": "1a123f953a6186c7067c3b65850a7dc1819cf2c42d229ab19d7ae8e83fbbacdc",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -10782,8 +10782,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "9b590459bdf9a35029944f18c113921b55597d362edf6e8310988c1d39c87733",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "6c6c5f2902a5d27720056f2afb5ee41c9776aee9ef3a8b8d91aa8634a876e62f",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10817,13 +10817,13 @@
     },
     "src/routes/http_profile.rs": {
       "status": "unproved",
-      "sha256": "e42d04dd8b6fb42690f22d059f5d59cb8f2a4746264d2776cedadefc9fc3853e",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "869d2f873e79fd3e93329eaa94234c6ba7ce8809edae85cbb97ff3575a425547",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "d822148c18588890607b37e1da6b91cc7354fbb8fb7eb7cfdad869c0db49e19c",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "071ec23c186d33380c178f0a1d1239c5bc2a393561ff101ff6bd65ac00a8ee16",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -11032,8 +11032,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "a60171c89d17d28864211c1b66d109bf40a572ec8bff3f0569fc3e36364b33c1",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     }
   },
   "inputs": {
@@ -11450,8 +11450,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "894866003d1d78b29cadf39fab2731c14c917a21588a888dbb0e6a76d965d431",
-      "review": "Harden G4 streaming replica routing, phase-timed OTel PII scrubbing, and lease-fenced SIGABRT crash recovery"
+      "sha256": "5d79f2e6f3dedacefb9cc5be9d34629f9f959f5a8b8c83ba41b9f3cd556d2b72",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11670,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "b30fb06c665bc6531c0b6e6994aa5151b8dc623086096ebb24c05a8d92892de7",
-      "review": "Follow-up PR: fix V2_PLAN.md links, Prettier formatting (12 files + gallery catalog), orders UI coverage floor (1369 tests, 75.38% lines), and 60s release-binary normal load benchmark"
+      "sha256": "8c9a5dba94fd5255e319faa0ffc7d280767563dca15cec9921a2225d9ef6be60",
+      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

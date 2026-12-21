@@ -94,11 +94,17 @@ pub struct ModelRegistry {
 impl ModelRegistry {
     pub fn register(&mut self, def: ModelDefinition) -> Check<()> {
         if def.id.trim().is_empty() || Version::parse(&def.version).is_err() {
-            return Err(format!("invalid model id or semver: {}@{}", def.id, def.version));
+            return Err(format!(
+                "invalid model id or semver: {}@{}",
+                def.id, def.version
+            ));
         }
         let list = self.models.entry(def.id.clone()).or_default();
         if list.iter().any(|m| m.version == def.version) {
-            return Err(format!("duplicate model version {}@{}", def.id, def.version));
+            return Err(format!(
+                "duplicate model version {}@{}",
+                def.id, def.version
+            ));
         }
         list.push(def);
         Ok(())
@@ -180,7 +186,10 @@ impl ModelRegistry {
     ) -> Check<()> {
         let key = format!("{}@{}", def.id, def.version);
         if stack.contains(&key) {
-            return Err(format!("cyclic model composition: {} -> {key}", stack.join(" -> ")));
+            return Err(format!(
+                "cyclic model composition: {} -> {key}",
+                stack.join(" -> ")
+            ));
         }
         // Validate required parameters and reject unknown parameter bindings.
         let mut effective = BTreeMap::new();
@@ -198,7 +207,10 @@ impl ModelRegistry {
             {
                 effective.insert(name.clone(), val.clone());
             } else if spec.required && !prefix.is_empty() {
-                return Err(format!("{prefix}: missing required parameter {name} for {}", def.id));
+                return Err(format!(
+                    "{prefix}: missing required parameter {name} for {}",
+                    def.id
+                ));
             }
         }
         for (name, val) in bindings {
@@ -210,7 +222,10 @@ impl ModelRegistry {
         }
         for (name, val) in &def.values {
             let Some(spec) = def.parameters.get(name) else {
-                return Err(format!("{prefix}: unknown parameter value {name} for {}", def.id));
+                return Err(format!(
+                    "{prefix}: unknown parameter value {name} for {}",
+                    def.id
+                ));
             };
             validate_param_unit_and_value(name, spec, val)?;
             effective.entry(name.clone()).or_insert_with(|| val.clone());
@@ -287,7 +302,10 @@ impl ModelRegistry {
                 || exports.contains(&fq)
                 || def.parameters.contains_key(exp.as_str());
             if !bound {
-                return Err(format!("unbound export '{exp}' in {}@{}", def.id, def.version));
+                return Err(format!(
+                    "unbound export '{exp}' in {}@{}",
+                    def.id, def.version
+                ));
             }
             exports.insert(fq);
         }
@@ -312,7 +330,10 @@ fn validate_param_unit_and_value(name: &str, spec: &ParameterSpec, val: &Value) 
                 && val.get("seconds").and_then(|v| v.as_i64()).is_none()
                 && val.get("value").and_then(|v| v.as_i64()).is_none()
             {
-                return Err(format!("parameter '{name}' expects integer value matching type '{}'", spec.value_type));
+                return Err(format!(
+                    "parameter '{name}' expects integer value matching type '{}'",
+                    spec.value_type
+                ));
             }
         }
         "percentage" => {
@@ -321,13 +342,13 @@ fn validate_param_unit_and_value(name: &str, spec: &ParameterSpec, val: &Value) 
                 .or_else(|| val.get("bps").and_then(|v| v.as_i64()))
                 .ok_or_else(|| format!("parameter '{name}' expects percentage bps integer"))?;
             if !(0..=10_000).contains(&bps) {
-                return Err(format!("parameter '{name}' percentage bps {bps} out of 0..=10000"));
+                return Err(format!(
+                    "parameter '{name}' percentage bps {bps} out of 0..=10000"
+                ));
             }
         }
-        "boolean" | "bool" => {
-            if val.as_bool().is_none() {
-                return Err(format!("parameter '{name}' expects boolean value"));
-            }
+        "boolean" | "bool" if val.as_bool().is_none() => {
+            return Err(format!("parameter '{name}' expects boolean value"));
         }
         _ => {}
     }
@@ -353,9 +374,7 @@ pub fn run(args: Vec<String>) -> Check<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        ModelDefinition, ModelEntry, ModelRegistry, ParameterSpec,
-    };
+    use super::{ModelDefinition, ModelEntry, ModelRegistry, ParameterSpec};
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -387,7 +406,10 @@ mod tests {
                     default: None,
                 },
             )]),
-            values: BTreeMap::from([("deposit".into(), json!({"amountMinor": 500, "unit": "USD"}))]),
+            values: BTreeMap::from([(
+                "deposit".into(),
+                json!({"amountMinor": 500, "unit": "USD"}),
+            )]),
             entries: vec![],
             exports: vec![],
         })
@@ -402,16 +424,16 @@ mod tests {
         reg.register(ModelDefinition {
             id: "recurring-access".into(),
             version: "1.0.0".into(),
-                parameters: BTreeMap::from([(
-                    "period".into(),
-                    ParameterSpec {
-                        value_type: "string".into(),
-                        unit: Some("calendar_period".into()),
-                        required: true,
-                        default: None,
-                    },
-                )]),
-                values: BTreeMap::new(),
+            parameters: BTreeMap::from([(
+                "period".into(),
+                ParameterSpec {
+                    value_type: "string".into(),
+                    unit: Some("calendar_period".into()),
+                    required: true,
+                    default: None,
+                },
+            )]),
+            values: BTreeMap::new(),
             entries: vec![
                 ModelEntry::Capability {
                     entry_id: "entitlement".into(),
@@ -461,7 +483,11 @@ mod tests {
         reg.register(make_bundle(false)).unwrap();
         let compiled_a = reg.compile("dual-sub-bundle", "^1.0.0").unwrap();
         assert!(compiled_a.entries.contains_key("monthly_seat::entitlement"));
-        assert!(compiled_a.entries.contains_key("annual_archive::entitlement"));
+        assert!(
+            compiled_a
+                .entries
+                .contains_key("annual_archive::entitlement")
+        );
         assert_eq!(compiled_a.instances.len(), 2);
 
         let mut reg_b = ModelRegistry::default();

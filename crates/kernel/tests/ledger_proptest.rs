@@ -9,12 +9,7 @@ const ASSETS: [&str; 5] = ["EUR", "USD", "DEPOSIT_EUR", "SEAT_QUOTA", "KWH"];
 fn ledger_conservation_proptest_10000_sequences() {
     let mut runner = TestRunner::new(ProptestConfig::with_cases(10_000));
     let leg_strategy = prop::collection::vec(
-        (
-            0usize..ASSETS.len(),
-            0usize..6,
-            0usize..6,
-            1_i64..5_000_000,
-        ),
+        (0usize..ASSETS.len(), 0usize..6, 0usize..6, 1_i64..5_000_000),
         1..12,
     );
 
@@ -63,7 +58,9 @@ fn ledger_conservation_proptest_10000_sequences() {
 
             // Injecting 1-unit imbalance on any asset MUST deterministically fail.
             let mut corrupt = tx;
-            corrupt.entries.push(LedgerEntry::debit("acct-0", ASSETS[0], 1));
+            corrupt
+                .entries
+                .push(LedgerEntry::debit("acct-0", ASSETS[0], 1));
             prop_assert!(corrupt.verify_conservation().is_err());
 
             Ok(())

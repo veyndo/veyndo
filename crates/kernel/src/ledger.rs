@@ -37,7 +37,11 @@ pub struct LedgerEntry {
 }
 
 impl LedgerEntry {
-    pub fn debit(account_id: impl Into<String>, unit: impl Into<String>, amount_minor: i64) -> Self {
+    pub fn debit(
+        account_id: impl Into<String>,
+        unit: impl Into<String>,
+        amount_minor: i64,
+    ) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             account_id: account_id.into(),
@@ -47,7 +51,11 @@ impl LedgerEntry {
         }
     }
 
-    pub fn credit(account_id: impl Into<String>, unit: impl Into<String>, amount_minor: i64) -> Self {
+    pub fn credit(
+        account_id: impl Into<String>,
+        unit: impl Into<String>,
+        amount_minor: i64,
+    ) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             account_id: account_id.into(),
@@ -82,7 +90,9 @@ impl LedgerTransaction {
     /// Formal Invariant #2: For every unit u in T, sum(debit(e)) - sum(credit(e)) == 0.
     pub fn verify_conservation(&self) -> Result<(), KernelError> {
         if self.entries.is_empty() {
-            return Err(KernelError::validation("ledger transaction must have at least two entries"));
+            return Err(KernelError::validation(
+                "ledger transaction must have at least two entries",
+            ));
         }
         let mut net_by_unit: BTreeMap<&str, i128> = BTreeMap::new();
         for entry in &self.entries {
@@ -93,7 +103,9 @@ impl LedgerTransaction {
                 )));
             }
             if entry.unit.trim().is_empty() {
-                return Err(KernelError::validation("ledger entry unit must not be empty"));
+                return Err(KernelError::validation(
+                    "ledger entry unit must not be empty",
+                ));
             }
             let sum = net_by_unit.entry(entry.unit.as_str()).or_insert(0);
             *sum = sum
@@ -170,7 +182,11 @@ impl LedgerBook {
 
     pub fn apply(&mut self, tx: LedgerTransaction) -> Result<(), KernelError> {
         tx.verify_conservation()?;
-        if self.transactions.iter().any(|t| t.idempotency_key == tx.idempotency_key) {
+        if self
+            .transactions
+            .iter()
+            .any(|t| t.idempotency_key == tx.idempotency_key)
+        {
             return Ok(());
         }
         for entry in &tx.entries {

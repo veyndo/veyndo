@@ -201,8 +201,9 @@ pub async fn run_handover_command(run: &Run, cmd: HandoverCommand) -> Outcome {
             if let Some(out_path) = args.out {
                 let text = serde_json::to_string_pretty(&bundle)
                     .map_err(|e| Failure::usage(format!("serialize handover failed: {e}")))?;
-                std::fs::write(&out_path, text)
-                    .map_err(|e| Failure::usage(format!("failed to write {}: {e}", out_path.display())))?;
+                std::fs::write(&out_path, text).map_err(|e| {
+                    Failure::usage(format!("failed to write {}: {e}", out_path.display()))
+                })?;
             }
             output::json(&bundle);
         }

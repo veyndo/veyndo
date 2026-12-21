@@ -89,11 +89,16 @@ pub async fn find_for_order<'e>(
 }
 
 /// The attempt an order currently names as its payment (a missing row is a database error).
-pub async fn current_of_order(a: &veyndo_core::State, tenant: &str, order: &str) -> Result<Attempt> {
+pub async fn current_of_order(
+    a: &veyndo_core::State,
+    tenant: &str,
+    order: &str,
+) -> Result<Attempt> {
     let mut tx = a.db.begin_read_snapshot().await?;
-    let attempt_id = veyndo_orders::store::payment_ledger::order_attempt_id(&mut *tx, tenant, order)
-        .await?
-        .ok_or_else(|| veyndo_core::Error::from(sqlx::Error::RowNotFound))?;
+    let attempt_id =
+        veyndo_orders::store::payment_ledger::order_attempt_id(&mut *tx, tenant, order)
+            .await?
+            .ok_or_else(|| veyndo_core::Error::from(sqlx::Error::RowNotFound))?;
     Ok(sqlx::query_as!(
         Attempt,
         r#"SELECT id,provider,provider_context AS context,tenant,order_id AS "order",amount_minor AS amount,currency,currency_scale,state,provider_order,capture_id AS capture,refunded_minor AS refunded,adapter_version,environment,bn_code FROM payment_attempts WHERE tenant=$1 AND order_id=$2 AND id=$3"#,

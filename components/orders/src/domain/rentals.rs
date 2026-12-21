@@ -91,8 +91,14 @@ mod tests {
         let mut rental = RentalLifecycle::new(
             "rent-1",
             "ord-9",
-            SubjectRef::external("mobility-co", "external:fleet-app", "vehicle", "bike-09", "3")
-                .unwrap(),
+            SubjectRef::external(
+                "mobility-co",
+                "external:fleet-app",
+                "vehicle",
+                "bike-09",
+                "3",
+            )
+            .unwrap(),
             TermWindow {
                 start_epoch_secs: 1000,
                 end_epoch_secs: 5000,

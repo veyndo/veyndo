@@ -2,8 +2,8 @@
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
-use veyndo_core::access::ChannelSnapshot;
 use veyndo_core::PortFuture;
+use veyndo_core::access::ChannelSnapshot;
 
 /// The content languages of a shop, read from its settings.
 pub trait RoleLanguages: Send + Sync {
@@ -60,8 +60,11 @@ pub fn install_scope(scope: Box<dyn IdentityScope>) {
 }
 
 pub(crate) fn identity_scope() -> veyndo_core::Result<&'static dyn IdentityScope> {
-    IDENTITY_SCOPE.get().map(Box::as_ref).ok_or(veyndo_core::Error(
-        veyndo_core::StatusCode::INTERNAL_SERVER_ERROR,
-        "Identity scope port is not installed".into(),
-    ))
+    IDENTITY_SCOPE
+        .get()
+        .map(Box::as_ref)
+        .ok_or(veyndo_core::Error(
+            veyndo_core::StatusCode::INTERNAL_SERVER_ERROR,
+            "Identity scope port is not installed".into(),
+        ))
 }

@@ -7,7 +7,7 @@ pub async fn key_permitted(a: &State, key: &str, tenant: &str) -> Result<bool> {
     if !veyndo_core::store::tenants::agents_active_for_scope(&mut *tx, tenant).await? {
         return Ok(false);
     }
-    let live = veyndo_core::store::environments::live_parent(&mut *tx, tenant)
+    let live = veyndo_core::store::environments::live_parent(&mut tx, tenant)
         .await?
         .unwrap_or_else(|| tenant.to_owned());
     Ok(sqlx::query_scalar!(

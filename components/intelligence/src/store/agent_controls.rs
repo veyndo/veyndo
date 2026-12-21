@@ -10,9 +10,11 @@ pub async fn key_permitted(a: &veyndo_core::State, key: &str, tenant: &str) -> R
 
 /// The live shop of a shop or sandbox.
 pub async fn live_shop(e: impl PgExecutor<'_>, tenant: &str) -> Result<String> {
-    Ok(veyndo_core::store::environments::live_parent_exec(e, tenant)
-        .await?
-        .unwrap_or_else(|| tenant.to_owned()))
+    Ok(
+        veyndo_core::store::environments::live_parent_exec(e, tenant)
+            .await?
+            .unwrap_or_else(|| tenant.to_owned()),
+    )
 }
 
 /// The live shop's stop switch, locked against concurrent changes.

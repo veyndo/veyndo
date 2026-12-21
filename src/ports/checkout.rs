@@ -110,9 +110,11 @@ impl veyndo_orders::ports::OrderCarts for OrderCartAdapter {
         cart: &'a str,
         order: &'a serde_json::Value,
     ) -> PortFuture<'a, ()> {
-        Box::pin(veyndo_checkout::store::order_snapshot::mirror_if_not_compact(
-            conn, tenant, cart, order,
-        ))
+        Box::pin(
+            veyndo_checkout::store::order_snapshot::mirror_if_not_compact(
+                conn, tenant, cart, order,
+            ),
+        )
     }
     fn custom<'a>(
         &'a self,
@@ -160,9 +162,7 @@ impl veyndo_orders::ports::OrderCarts for OrderCartAdapter {
         tenant: &'a str,
         channel: &'a str,
     ) -> PortFuture<'a, Vec<String>> {
-        Box::pin(veyndo_checkout::store::order_snapshot::ids_in_sales_channel(
-            a, tenant, channel,
-        ))
+        Box::pin(veyndo_checkout::store::order_snapshot::ids_in_sales_channel(a, tenant, channel))
     }
     fn count_in_channel<'a>(
         &'a self,
@@ -182,8 +182,10 @@ impl veyndo_orders::ports::OrderCarts for OrderCartAdapter {
         cart: &'a str,
         token: &'a str,
     ) -> PortFuture<'a, bool> {
-        Box::pin(veyndo_checkout::store::order_snapshot::is_storefront_guest_token(
-            a, tenant, cart, token,
-        ))
+        Box::pin(
+            veyndo_checkout::store::order_snapshot::is_storefront_guest_token(
+                a, tenant, cart, token,
+            ),
+        )
     }
 }

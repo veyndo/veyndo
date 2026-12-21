@@ -24,7 +24,9 @@ use veyndo_host::glass::{
 use veyndo_identity::route_policy::SecureRoutes;
 use veyndo_kernel::effects::{EffectOutcome, OutboxEffect};
 use veyndo_kernel::eis::{build_action_space_report, register_wasm_evaluator_persistent};
-use veyndo_kernel::traits::{EffectAdapterPort, KernelRegistry, PortRuntimeKind, RequestScope, VersionedPortId};
+use veyndo_kernel::traits::{
+    EffectAdapterPort, KernelRegistry, PortRuntimeKind, RequestScope, VersionedPortId,
+};
 use veyndo_studio::store::glass::{
     NewArtifact, NewBuildRun, acquire_resume_lease, complete_build_run, count_verified_artifacts,
     fail_build_run, get_active_deployment, get_artifact, get_build_run, insert_build_run,
@@ -138,7 +140,11 @@ pub(crate) fn record_eis_trace(
     if trace_id.trim().is_empty() {
         return;
     }
-    let outbox_status = if exec_trace.outbox_recorded { "ok" } else { "skipped" };
+    let outbox_status = if exec_trace.outbox_recorded {
+        "ok"
+    } else {
+        "skipped"
+    };
     let adapter_status = if let Some(ext) = receipt.external_status.as_deref() {
         ext.to_string()
     } else if exec_trace.effect_adapter_invoked {
@@ -151,7 +157,8 @@ pub(crate) fn record_eis_trace(
     let t_tx = t_api.saturating_add(u128::from(pre_exec_us / 1000));
     let t_outbox = t_tx.saturating_add(u128::from(exec_trace.acid_tx_duration_us / 1000));
     let t_adapter = t_outbox.saturating_add(u128::from(exec_trace.outbox_duration_us / 1000));
-    let t_receipt = t_adapter.saturating_add(u128::from(exec_trace.effect_adapter_duration_us / 1000));
+    let t_receipt =
+        t_adapter.saturating_add(u128::from(exec_trace.effect_adapter_duration_us / 1000));
     let t_done = t_receipt.saturating_add(u128::from(receipt_encode_us / 1000));
 
     let stages: [(&str, &str, u128, u64, u128, Value); 5] = [
@@ -279,8 +286,8 @@ impl PspHttpEffectAdapter {
 }
 
 fn sign_psp_hmac(secret: &str, ts: i64, body: &[u8]) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
-        .unwrap_or_else(|_| Hmac::<Sha256>::new_from_slice(b"default-secret").expect("mac"));
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC accepts any key length");
     mac.update(ts.to_string().as_bytes());
     mac.update(b".");
     mac.update(body);
@@ -303,18 +310,40 @@ fn verify_psp_hmac(secret: &str, header: &str, body: &[u8]) -> Result<()> {
             }
         }
     }
-    let ts_val = ts.ok_or_else(|| Error(StatusCode::UNAUTHORIZED, "missing signature timestamp".into()))?;
-    let sig_hex = v1.ok_or_else(|| Error(StatusCode::UNAUTHORIZED, "missing v1 signature".into()))?;
+    let ts_val = ts.ok_or_else(|| {
+        Error(
+            StatusCode::UNAUTHORIZED,
+            "missing signature timestamp".into(),
+        )
+    })?;
+    let sig_hex =
+        v1.ok_or_else(|| Error(StatusCode::UNAUTHORIZED, "missing v1 signature".into()))?;
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    if now_secs.abs_diff(ts_val) > 300 {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "stale PSP webhook signature".into(),
+        ));
+    }
     let expected = sign_psp_hmac(secret, ts_val, body);
     if sig_hex.len() != expected.len() {
-        return Err(Error(StatusCode::UNAUTHORIZED, "invalid PSP webhook signature".into()));
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "invalid PSP webhook signature".into(),
+        ));
     }
     let mut diff = 0u8;
     for (a, b) in sig_hex.bytes().zip(expected.bytes()) {
         diff |= a ^ b;
     }
     if diff != 0 {
-        return Err(Error(StatusCode::UNAUTHORIZED, "invalid PSP webhook signature".into()));
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "invalid PSP webhook signature".into(),
+        ));
     }
     Ok(())
 }
@@ -332,7 +361,11 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
             .and_then(|m| m.get("sandboxUrl"))
             .and_then(Value::as_str)
             .map(str::to_owned)
-            .or_else(|| std::env::var("PSP_SANDBOX_URL").ok().filter(|v| !v.is_empty()));
+            .or_else(|| {
+                std::env::var("PSP_SANDBOX_URL")
+                    .ok()
+                    .filter(|v| !v.is_empty())
+            });
         let Some(base) = sandbox_url else {
             return EffectOutcome::Confirmed {
                 external_ref: Self::deterministic_ref(&self.id.port_id, effect),
@@ -357,7 +390,10 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
             "payload": effect.payload,
         }))
         .unwrap_or_default();
-        let ts = 1_700_000_000i64;
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64;
         let sig = format!("t={ts},v1={}", sign_psp_hmac(&secret, ts, &body));
         match self
             .http
@@ -370,7 +406,10 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
         {
             Ok(resp) if resp.status().is_success() => {
                 if let Ok(val) = resp.json::<Value>().await {
-                    let st = val.get("status").and_then(Value::as_str).unwrap_or("confirmed");
+                    let st = val
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or("confirmed");
                     if st == "unknown" {
                         return EffectOutcome::Unknown {
                             detail: "psp sandbox returned uncertain status".into(),
@@ -417,7 +456,11 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
             .and_then(|m| m.get("sandboxUrl"))
             .and_then(Value::as_str)
             .map(str::to_owned)
-            .or_else(|| std::env::var("PSP_SANDBOX_URL").ok().filter(|v| !v.is_empty()));
+            .or_else(|| {
+                std::env::var("PSP_SANDBOX_URL")
+                    .ok()
+                    .filter(|v| !v.is_empty())
+            });
         let Some(base) = sandbox_url else {
             return EffectOutcome::Confirmed {
                 external_ref: effect
@@ -434,7 +477,10 @@ impl EffectAdapterPort for PspHttpEffectAdapter {
         match self.http.get(url).send().await {
             Ok(resp) if resp.status().is_success() => {
                 if let Ok(val) = resp.json::<Value>().await {
-                    let st = val.get("status").and_then(Value::as_str).unwrap_or("confirmed");
+                    let st = val
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or("confirmed");
                     if st == "failed" {
                         return EffectOutcome::Failed {
                             reason: val
@@ -600,19 +646,28 @@ async fn finish_build_run_with_bundle(
                 "auditPassed": false,
                 "reason": reason,
             });
-            let _ = fail_build_run(&mut *tx, t, run_id, "sandbox_security_failed", &checks, &reason).await?;
+            let _ = fail_build_run(
+                &mut tx,
+                t,
+                run_id,
+                "sandbox_security_failed",
+                &checks,
+                &reason,
+            )
+            .await?;
             tx.commit().await?;
             return Err(bad(reason));
         }
     };
 
-    let locked_json = serde_json::to_value(&bundle.locked_regions).map_err(|e| bad(e.to_string()))?;
+    let locked_json =
+        serde_json::to_value(&bundle.locked_regions).map_err(|e| bad(e.to_string()))?;
     let files_json = serde_json::to_value(&bundle.source_files).map_err(|e| bad(e.to_string()))?;
     let sbom_json = serde_json::to_value(&bundle.sbom).map_err(|e| bad(e.to_string()))?;
     let audit_json = serde_json::to_value(&bundle.audit_report).map_err(|e| bad(e.to_string()))?;
 
     let artifact = upsert_artifact(
-        &mut *tx,
+        &mut tx,
         NewArtifact {
             tenant: t,
             digest: &bundle.digest,
@@ -642,7 +697,7 @@ async fn finish_build_run_with_bundle(
         "sbomSha256": bundle.sbom.sha256,
     });
     let updated_run = complete_build_run(
-        &mut *tx,
+        &mut tx,
         t,
         run_id,
         "verified_signed_artifact",
@@ -672,14 +727,17 @@ async fn glass_create_run_http(
             "operator role cannot run untrusted builder codegen; builder role required".into(),
         ));
     }
-    let driver = SandboxDriverKind::from_label(req.sandbox_driver.as_deref().unwrap_or("e2b-compatible"))
-        .map_err(bad)?;
+    let driver =
+        SandboxDriverKind::from_label(req.sandbox_driver.as_deref().unwrap_or("e2b-compatible"))
+            .map_err(bad)?;
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
     if !matches!(surface.as_str(), "storefront" | "admin" | "embed") {
         return Err(bad("surface must be storefront, admin, or embed"));
     }
     let direction_id = req.direction_id.unwrap_or_else(|| "editorial".to_string());
-    let brand_name = req.brand_name.unwrap_or_else(|| "Veyndo Merchant".to_string());
+    let brand_name = req
+        .brand_name
+        .unwrap_or_else(|| "Veyndo Merchant".to_string());
 
     let store = crate::modular_commerce::kernel_store_for_app(&a);
     let registry = crate::modular_commerce::host_kernel_registry();
@@ -729,7 +787,7 @@ async fn glass_create_run_http(
     });
     let mut tx = a.core.db.begin().await?;
     let _run = insert_build_run(
-        &mut *tx,
+        &mut tx,
         NewBuildRun {
             tenant: &t,
             id: &run_id,
@@ -779,7 +837,7 @@ async fn glass_get_run_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let run = get_build_run(&mut *tx, &t, &id)
+    let run = get_build_run(&mut tx, &t, &id)
         .await?
         .ok_or_else(|| Error(StatusCode::NOT_FOUND, "glass build run not found".into()))?;
     tx.commit().await?;
@@ -797,13 +855,13 @@ async fn glass_resume_run_http(
         .lease_owner
         .unwrap_or_else(|| format!("resumed-{}", uuid::Uuid::new_v4().simple()));
     let mut tx = a.core.db.begin().await?;
-    let existing = get_build_run(&mut *tx, &t, &id)
+    let existing = get_build_run(&mut tx, &t, &id)
         .await?
         .ok_or_else(|| Error(StatusCode::NOT_FOUND, "glass build run not found".into()))?;
     if existing.state == "verified"
         && let Some(ref dig) = existing.candidate_digest
     {
-        let art = get_artifact(&mut *tx, &t, dig).await?;
+        let art = get_artifact(&mut tx, &t, dig).await?;
         tx.commit().await?;
         return Ok(Json(json!({
             "run": existing,
@@ -811,7 +869,7 @@ async fn glass_resume_run_http(
             "artifact": art,
         })));
     }
-    let claimed = acquire_resume_lease(&mut *tx, &t, &id, &owner)
+    let claimed = acquire_resume_lease(&mut tx, &t, &id, &owner)
         .await?
         .ok_or_else(|| conflict("build run could not acquire resume lease"))?;
     tx.commit().await?;
@@ -821,18 +879,17 @@ async fn glass_resume_run_http(
     let project_lock = crate::modular_commerce::host_project_lock(registry);
     let action_scope = RequestScope {
         tenant: t.clone(),
-        principal_id: h.principal.user.clone().unwrap_or_else(|| "merchant".to_string()),
+        principal_id: h
+            .principal
+            .user
+            .clone()
+            .unwrap_or_else(|| "merchant".to_string()),
         role: "merchant".into(),
     };
-    let action_space = build_action_space_report(
-        &store,
-        registry,
-        &project_lock,
-        &action_scope,
-        None,
-    )
-    .await
-    .map_err(crate::modular_commerce::map_kernel_err)?;
+    let action_space =
+        build_action_space_report(&store, registry, &project_lock, &action_scope, None)
+            .await
+            .map_err(crate::modular_commerce::map_kernel_err)?;
     let action_descriptors: Vec<Value> = action_space
         .actions
         .iter()
@@ -873,8 +930,8 @@ async fn glass_resume_run_http(
 async fn glass_list_artifacts_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let artifacts = list_artifacts(&mut *tx, &t).await?;
-    let deployments = list_active_deployments(&mut *tx, &t).await?;
+    let artifacts = list_artifacts(&mut tx, &t).await?;
+    let deployments = list_active_deployments(&mut tx, &t).await?;
     tx.commit().await?;
     Ok(Json(json!({
         "artifacts": artifacts,
@@ -889,7 +946,7 @@ async fn glass_get_artifact_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let artifact = get_artifact(&mut *tx, &t, &digest)
+    let artifact = get_artifact(&mut tx, &t, &digest)
         .await?
         .ok_or_else(|| Error(StatusCode::NOT_FOUND, "glass artifact not found".into()))?;
     tx.commit().await?;
@@ -904,14 +961,16 @@ async fn glass_upgrade_sdk_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let row = get_artifact(&mut *tx, &t, &digest)
+    let row = get_artifact(&mut tx, &t, &digest)
         .await?
         .ok_or_else(|| Error(StatusCode::NOT_FOUND, "glass artifact not found".into()))?;
     let source_files: BTreeMap<String, String> =
         serde_json::from_value(row.source_files.clone()).map_err(|e| bad(e.to_string()))?;
-    let locked_regions = serde_json::from_value(row.locked_regions.clone()).map_err(|e| bad(e.to_string()))?;
+    let locked_regions =
+        serde_json::from_value(row.locked_regions.clone()).map_err(|e| bad(e.to_string()))?;
     let sbom = serde_json::from_value(row.sbom.clone()).map_err(|e| bad(e.to_string()))?;
-    let audit_report = serde_json::from_value(row.audit_report.clone()).map_err(|e| bad(e.to_string()))?;
+    let audit_report =
+        serde_json::from_value(row.audit_report.clone()).map_err(|e| bad(e.to_string()))?;
 
     let current_bundle = veyndo_host::glass::GeneratedExperienceBundle {
         digest: row.digest.clone(),
@@ -937,13 +996,16 @@ async fn glass_upgrade_sdk_http(
     )
     .map_err(bad)?;
 
-    let locked_json = serde_json::to_value(&upgraded.locked_regions).map_err(|e| bad(e.to_string()))?;
-    let files_json = serde_json::to_value(&upgraded.source_files).map_err(|e| bad(e.to_string()))?;
+    let locked_json =
+        serde_json::to_value(&upgraded.locked_regions).map_err(|e| bad(e.to_string()))?;
+    let files_json =
+        serde_json::to_value(&upgraded.source_files).map_err(|e| bad(e.to_string()))?;
     let sbom_json = serde_json::to_value(&upgraded.sbom).map_err(|e| bad(e.to_string()))?;
-    let audit_json = serde_json::to_value(&upgraded.audit_report).map_err(|e| bad(e.to_string()))?;
+    let audit_json =
+        serde_json::to_value(&upgraded.audit_report).map_err(|e| bad(e.to_string()))?;
 
     let saved = upsert_artifact(
-        &mut *tx,
+        &mut tx,
         NewArtifact {
             tenant: &t,
             digest: &upgraded.digest,
@@ -979,7 +1041,7 @@ async fn glass_promote_http(
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
     let deployment = promote_deployment_cas(
-        &mut *tx,
+        &mut tx,
         &t,
         &surface,
         &req.candidate_digest,
@@ -1000,14 +1062,8 @@ async fn glass_rollback_http(
     let actor = enforce_operator_role(&h, req.role.as_deref())?;
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
-    let deployment = rollback_deployment(
-        &mut *tx,
-        &t,
-        &surface,
-        req.target_digest.as_deref(),
-        &actor,
-    )
-    .await?;
+    let deployment =
+        rollback_deployment(&mut tx, &t, &surface, req.target_digest.as_deref(), &actor).await?;
     tx.commit().await?;
     Ok(Json(json!({
         "deployment": deployment,
@@ -1023,7 +1079,7 @@ async fn glass_merchant_active_http(
     let t = merchant(&a, &h)?;
     let surface = q.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
-    let active = get_active_deployment(&mut *tx, &t, &surface).await?;
+    let active = get_active_deployment(&mut tx, &t, &surface).await?;
     tx.commit().await?;
     match active {
         Some((dep, art)) => Ok(Json(json!({
@@ -1054,7 +1110,7 @@ async fn glass_storefront_active_http(
     let t = tenant(&h)?;
     let surface = q.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
-    let active = get_active_deployment(&mut *tx, &t, &surface).await?;
+    let active = get_active_deployment(&mut tx, &t, &surface).await?;
     tx.commit().await?;
     match active {
         Some((dep, art)) => {
@@ -1115,8 +1171,8 @@ async fn glass_handover_export_http(
         .map_err(crate::modular_commerce::map_kernel_err)?;
 
     let mut tx = a.core.db.begin().await?;
-    let artifacts = list_artifacts(&mut *tx, &t).await?;
-    let deployments = list_active_deployments(&mut *tx, &t).await?;
+    let artifacts = list_artifacts(&mut tx, &t).await?;
+    let deployments = list_active_deployments(&mut tx, &t).await?;
     tx.commit().await?;
 
     let secret = glass_signing_secret(&a)?;
@@ -1150,7 +1206,59 @@ async fn glass_handover_export_http(
     )
     .map_err(bad)?;
 
-    Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+    Ok(Json(
+        serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?,
+    ))
+}
+
+async fn import_handover_evaluators(
+    store: &veyndo_kernel::store::PgKernelStore,
+    registry: &std::sync::Arc<std::sync::RwLock<KernelRegistry>>,
+    tenant: &str,
+    evaluators: &[Value],
+) -> Result<usize> {
+    let mut count = 0usize;
+    for ev_val in evaluators {
+        let obj = ev_val.as_object();
+        let port_id = obj
+            .and_then(|m| m.get("portId"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let version = obj
+            .and_then(|m| m.get("version"))
+            .and_then(Value::as_str)
+            .unwrap_or("1.0.0");
+        let runtime_kind = obj
+            .and_then(|m| m.get("runtimeKind"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let unit_schema = obj
+            .and_then(|m| m.get("unitSchema"))
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let source_wat = obj
+            .and_then(|m| m.get("metadata"))
+            .and_then(Value::as_object)
+            .and_then(|m| m.get("sourceWat"))
+            .and_then(Value::as_str);
+        if runtime_kind == "wasm"
+            && let Some(wat) = source_wat
+        {
+            register_wasm_evaluator_persistent(
+                store,
+                registry,
+                tenant,
+                port_id,
+                version,
+                wat,
+                unit_schema,
+            )
+            .await
+            .map_err(crate::modular_commerce::map_kernel_err)?;
+            count += 1;
+        }
+    }
+    Ok(count)
 }
 
 async fn glass_handover_import_http(
@@ -1166,43 +1274,8 @@ async fn glass_handover_import_http(
     let store = crate::modular_commerce::kernel_store_for_app(&a);
     let registry = crate::modular_commerce::host_kernel_registry();
 
-    let mut imported_evaluators = 0usize;
-    for ev_val in &bundle.evaluators {
-        let port_id = ev_val
-            .as_object()
-            .and_then(|m| m.get("portId"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        let version = ev_val
-            .as_object()
-            .and_then(|m| m.get("version"))
-            .and_then(Value::as_str)
-            .unwrap_or("1.0.0");
-        let runtime_kind = ev_val
-            .as_object()
-            .and_then(|m| m.get("runtimeKind"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        let unit_schema = ev_val
-            .as_object()
-            .and_then(|m| m.get("unitSchema"))
-            .cloned()
-            .unwrap_or_else(|| json!({}));
-        let source_wat = ev_val
-            .as_object()
-            .and_then(|m| m.get("metadata"))
-            .and_then(Value::as_object)
-            .and_then(|m| m.get("sourceWat"))
-            .and_then(Value::as_str);
-        if runtime_kind == "wasm"
-            && let Some(wat) = source_wat
-        {
-            register_wasm_evaluator_persistent(&store, registry, &t, port_id, version, wat, unit_schema)
-                .await
-                .map_err(crate::modular_commerce::map_kernel_err)?;
-            imported_evaluators += 1;
-        }
-    }
+    let imported_evaluators =
+        import_handover_evaluators(&store, registry, &t, &bundle.evaluators).await?;
 
     let mut imported_pools = 0usize;
     for pool_val in &bundle.pools {
@@ -1248,7 +1321,7 @@ async fn glass_handover_import_http(
         let checks = json!({"importedFromHandover": true, "bundleDigest": bundle.bundle_digest});
         let run_id = format!("grun-imp-{}", uuid::Uuid::new_v4().simple());
         insert_build_run(
-            &mut *tx,
+            &mut tx,
             NewBuildRun {
                 tenant: &t,
                 id: &run_id,
@@ -1268,7 +1341,7 @@ async fn glass_handover_import_http(
         )
         .await?;
         upsert_artifact(
-            &mut *tx,
+            &mut tx,
             NewArtifact {
                 tenant: &t,
                 digest: &row.digest,
@@ -1292,7 +1365,7 @@ async fn glass_handover_import_http(
     for dep_val in &bundle.active_deployments {
         let dep: veyndo_studio::store::glass::GlassDeploymentRow =
             serde_json::from_value(dep_val.clone()).map_err(|e| bad(e.to_string()))?;
-        let _ = promote_deployment_cas(&mut *tx, &t, &dep.surface, &dep.active_digest, None, &actor)
+        let _ = promote_deployment_cas(&mut tx, &t, &dep.surface, &dep.active_digest, None, &actor)
             .await?;
         imported_deployments += 1;
     }
@@ -1399,55 +1472,64 @@ async fn ops_replica_read_http(
         .map_err(crate::modular_commerce::map_kernel_err)?;
     let after = veyndo_runtime::read_replica::metrics().and_then(|m| m.replica);
 
-    let (routed, fallback_reason, replica_configured, in_recovery, admitting, replica_lag_ms, max_safe_lag_ms, replica_reads, fallbacks_json) =
-        match after {
-            Some(snap) => {
-                let prev_reads = before.as_ref().map_or(0, |b| b.replica_reads);
-                if snap.replica_reads > prev_reads {
-                    (
-                        "replica",
-                        None,
-                        snap.configured,
-                        snap.in_recovery,
-                        snap.admitting,
-                        snap.lag_ms,
-                        Some(snap.max_lag_ms),
-                        snap.replica_reads,
-                        serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
-                    )
-                } else {
-                    let prev_fb = before.as_ref().map(|b| &b.fallbacks);
-                    let inc_reason = snap
-                        .fallbacks
-                        .iter()
-                        .find(|(k, v)| prev_fb.and_then(|m| m.get(*k)).copied().unwrap_or(0) < **v)
-                        .map(|(k, _)| (*k).to_string())
-                        .or_else(|| Some("primary_fallback".into()));
-                    (
-                        "primary",
-                        inc_reason,
-                        snap.configured,
-                        snap.in_recovery,
-                        snap.admitting,
-                        snap.lag_ms,
-                        Some(snap.max_lag_ms),
-                        snap.replica_reads,
-                        serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
-                    )
-                }
+    let (
+        routed,
+        fallback_reason,
+        replica_configured,
+        in_recovery,
+        admitting,
+        replica_lag_ms,
+        max_safe_lag_ms,
+        replica_reads,
+        fallbacks_json,
+    ) = match after {
+        Some(snap) => {
+            let prev_reads = before.as_ref().map_or(0, |b| b.replica_reads);
+            if snap.replica_reads > prev_reads {
+                (
+                    "replica",
+                    None,
+                    snap.configured,
+                    snap.in_recovery,
+                    snap.admitting,
+                    snap.lag_ms,
+                    Some(snap.max_lag_ms),
+                    snap.replica_reads,
+                    serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
+                )
+            } else {
+                let prev_fb = before.as_ref().map(|b| &b.fallbacks);
+                let inc_reason = snap
+                    .fallbacks
+                    .iter()
+                    .find(|(k, v)| prev_fb.and_then(|m| m.get(*k)).copied().unwrap_or(0) < **v)
+                    .map(|(k, _)| (*k).to_string())
+                    .or_else(|| Some("primary_fallback".into()));
+                (
+                    "primary",
+                    inc_reason,
+                    snap.configured,
+                    snap.in_recovery,
+                    snap.admitting,
+                    snap.lag_ms,
+                    Some(snap.max_lag_ms),
+                    snap.replica_reads,
+                    serde_json::to_value(&snap.fallbacks).unwrap_or_else(|_| json!({})),
+                )
             }
-            None => (
-                "primary",
-                Some("unconfigured".into()),
-                false,
-                false,
-                false,
-                None,
-                None,
-                0,
-                json!({}),
-            ),
-        };
+        }
+        None => (
+            "primary",
+            Some("unconfigured".into()),
+            false,
+            false,
+            false,
+            None,
+            None,
+            0,
+            json!({}),
+        ),
+    };
 
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -1483,7 +1565,7 @@ pub(crate) async fn check_design_audits_passed(a: &App, tenant_id: Option<&str>)
     if let Some(t) = tenant_id
         && let Ok(mut tx) = a.core.db.begin().await
     {
-        let count = count_verified_artifacts(&mut *tx, t).await.unwrap_or(0);
+        let count = count_verified_artifacts(&mut tx, t).await.unwrap_or(0);
         let _ = tx.commit().await;
         return count > 0;
     }
@@ -1506,10 +1588,16 @@ async fn glass_frame_document_http(
     if let Ok(scoped_t) = tenant(&h)
         && scoped_t != t
     {
-        return Err(Error(StatusCode::FORBIDDEN, "cross-tenant glass frame denied".into()));
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "cross-tenant glass frame denied".into(),
+        ));
     }
     if !matches!(surface.as_str(), "storefront" | "embed") {
-        return Err(Error(StatusCode::FORBIDDEN, "only storefront or embed deployments may load unauthenticated".into()));
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "only storefront or embed deployments may load unauthenticated".into(),
+        ));
     }
     if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad("invalid artifact digest"));
@@ -1518,17 +1606,27 @@ async fn glass_frame_document_http(
         veyndo_runtime::tenant_scope::Scope::Tenant(t.clone()),
         async {
             let mut tx = a.core.db.begin().await?;
-            let active = get_active_deployment(&mut *tx, &t, &surface).await?;
+            let active = get_active_deployment(&mut tx, &t, &surface).await?;
             let (_, art) = active
                 .filter(|(dep, _)| dep.active_digest == digest)
-                .ok_or_else(|| Error(StatusCode::NOT_FOUND, "active glass deployment not found for digest".into()))?;
+                .ok_or_else(|| {
+                    Error(
+                        StatusCode::NOT_FOUND,
+                        "active glass deployment not found for digest".into(),
+                    )
+                })?;
             tx.commit().await?;
             art.source_files
                 .as_object()
                 .and_then(|o| o.get("dist/index.html"))
                 .and_then(Value::as_str)
                 .map(str::to_owned)
-                .ok_or_else(|| Error(StatusCode::NOT_FOUND, "glass bundle missing dist/index.html".into()))
+                .ok_or_else(|| {
+                    Error(
+                        StatusCode::NOT_FOUND,
+                        "glass bundle missing dist/index.html".into(),
+                    )
+                })
         },
     )
     .await?;
@@ -1540,7 +1638,8 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/merchant/commerce/glass/runs",
             &[("POST", "channels.manage")],
-            post(glass_create_run_http).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
+            post(glass_create_run_http)
+                .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .secure_route(
             "/api/merchant/commerce/glass/runs/{id}",
@@ -1550,7 +1649,8 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/merchant/commerce/glass/runs/{id}/resume",
             &[("POST", "channels.manage")],
-            post(glass_resume_run_http).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
+            post(glass_resume_run_http)
+                .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .secure_route(
             "/api/merchant/commerce/glass/artifacts",
@@ -1565,7 +1665,8 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
             &[("POST", "channels.manage")],
-            post(glass_upgrade_sdk_http).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
+            post(glass_upgrade_sdk_http)
+                .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .secure_route(
             "/api/merchant/commerce/glass/promote",
@@ -1590,7 +1691,8 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/merchant/commerce/glass/handover/import",
             &[("POST", "settings.write")],
-            post(glass_handover_import_http).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
+            post(glass_handover_import_http)
+                .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .secure_route(
             "/api/merchant/commerce/ops/traces/{traceId}",
@@ -1619,4 +1721,46 @@ pub(crate) fn router() -> Router<App> {
             "/store-api/commerce/ops/psp/webhook",
             post(store_psp_webhook_http),
         )
+}
+
+#[cfg(test)]
+mod psp_hmac_tests {
+    use super::{sign_psp_hmac, verify_psp_hmac};
+    use axum::http::StatusCode;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn now_epoch() -> i64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64
+    }
+
+    #[test]
+    fn accepts_fresh_signature_and_rejects_stale_future_extreme_or_forged() {
+        let secret = "test-webhook-secret-xyz";
+        let body = br#"{"eventId":"evt-1","eventType":"payment.refunded"}"#;
+        let now = now_epoch();
+
+        let fresh_sig = sign_psp_hmac(secret, now, body);
+        assert!(verify_psp_hmac(secret, &format!("t={now},v1={fresh_sig}"), body).is_ok());
+
+        for (label, ts) in [
+            ("stale_fixed_epoch", 1_700_000_000_i64),
+            ("stale_past_301s", now - 301),
+            ("future_301s", now + 301),
+            ("extreme_i64_min", i64::MIN),
+            ("extreme_i64_max", i64::MAX),
+        ] {
+            let sig = sign_psp_hmac(secret, ts, body);
+            let err = verify_psp_hmac(secret, &format!("t={ts},v1={sig}"), body)
+                .expect_err("out-of-window timestamp must be rejected");
+            assert_eq!(err.0, StatusCode::UNAUTHORIZED, "{label}");
+            assert!(err.1.contains("stale PSP webhook signature"), "{label}");
+        }
+
+        let bad_err = verify_psp_hmac(secret, &format!("t={now},v1=0000dead"), body)
+            .expect_err("forged signature must be rejected");
+        assert_eq!(bad_err.0, StatusCode::UNAUTHORIZED);
+    }
 }

@@ -38,7 +38,10 @@ impl BusinessModelProfile {
 
     /// Return all declaratively embedded userland profiles without branching on model names.
     pub fn embedded_profiles() -> Check<Vec<Self>> {
-        EMBEDDED_PROFILES.iter().map(|raw| Self::from_json(raw)).collect()
+        EMBEDDED_PROFILES
+            .iter()
+            .map(|raw| Self::from_json(raw))
+            .collect()
     }
 
     /// Look up any embedded profile declaratively by id; every profile runs through the same planner.

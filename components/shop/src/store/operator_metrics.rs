@@ -92,8 +92,10 @@ pub async fn shops(
     )
     .fetch_all(&a.db)
     .await?;
-    let channels: std::collections::HashMap<String, i64> =
-        channels_vec.into_iter().map(|r| (r.tenant, r.count)).collect();
+    let channels: std::collections::HashMap<String, i64> = channels_vec
+        .into_iter()
+        .map(|r| (r.tenant, r.count))
+        .collect();
     let products: std::collections::HashMap<String, i64> =
         veyndo_catalog::store::shop_reads::count_by_shop(a, &ids)
             .await?

@@ -77,11 +77,7 @@ pub async fn drop_app_payments(c: &mut sqlx::PgConnection, id: &str) -> Result<(
 }
 
 /// Copies channel settings overrides into the sandbox.
-pub async fn copy_channel_overrides(
-    c: &mut sqlx::PgConnection,
-    t: &str,
-    id: &str,
-) -> Result<()> {
+pub async fn copy_channel_overrides(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!("INSERT INTO commerce_overrides(tenant,channel_id,data) SELECT $2,channel_id,data FROM commerce_overrides WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())
 }

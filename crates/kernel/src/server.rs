@@ -9,11 +9,11 @@ use crate::traits::{
     RequestScope,
 };
 use axum::Json;
+use axum::Router;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -134,9 +134,15 @@ pub fn kernel_router(state: KernelServerState) -> Router {
         .route("/kernel/tables", get(tables_handler))
         .route("/kernel/execute", post(execute_handler))
         .route("/api/v1/kernel/eis/verbs", get(eis_verbs_handler))
-        .route("/api/v1/kernel/eis/action-space", get(eis_action_space_handler))
+        .route(
+            "/api/v1/kernel/eis/action-space",
+            get(eis_action_space_handler),
+        )
         .route("/api/v1/kernel/eis/execute", post(eis_execute_handler))
-        .route("/api/v1/kernel/eis/evaluators", get(eis_list_evaluators_handler).post(eis_register_evaluator_handler))
+        .route(
+            "/api/v1/kernel/eis/evaluators",
+            get(eis_list_evaluators_handler).post(eis_register_evaluator_handler),
+        )
         .route("/mcp", post(kernel_mcp_handler))
         .with_state(state)
 }
@@ -171,7 +177,9 @@ async fn execute_handler(
     Json(req): Json<ExecuteVerbRequest>,
 ) -> Response {
     if req.scope.tenant.trim().is_empty() || req.scope.principal_id.trim().is_empty() {
-        return kernel_error_response(KernelError::unauthorized("tenant and principal_id required"));
+        return kernel_error_response(KernelError::unauthorized(
+            "tenant and principal_id required",
+        ));
     }
     if req.idempotency_key.0.trim().is_empty() {
         return kernel_error_response(KernelError::validation("idempotency_key required"));
@@ -213,10 +221,13 @@ fn current_project_lock(state: &KernelServerState) -> ProjectLock {
 fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
     match verb {
         KernelVerb::InspectProjectLock => ("inspect_project_lock", json!({})),
-        KernelVerb::DiscoverOffers { model_id } => ("discover_offers", json!({ "modelId": model_id })),
-        KernelVerb::InspectActionSpace { agreement_id } => {
-            ("inspect_action_space", json!({ "agreementId": agreement_id }))
+        KernelVerb::DiscoverOffers { model_id } => {
+            ("discover_offers", json!({ "modelId": model_id }))
         }
+        KernelVerb::InspectActionSpace { agreement_id } => (
+            "inspect_action_space",
+            json!({ "agreementId": agreement_id }),
+        ),
         KernelVerb::ReadLedgerStatement {
             account_id,
             agreement_id,
@@ -252,8 +263,13 @@ fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
                 "valuationInput": valuation_input,
             }),
         ),
-        KernelVerb::CommitAgreement { quote_id } => ("commit_agreement", json!({ "quoteId": quote_id })),
-        KernelVerb::ProposeAmendment { agreement_id, reason } => (
+        KernelVerb::CommitAgreement { quote_id } => {
+            ("commit_agreement", json!({ "quoteId": quote_id }))
+        }
+        KernelVerb::ProposeAmendment {
+            agreement_id,
+            reason,
+        } => (
             "propose_amendment",
             json!({ "agreementId": agreement_id, "reason": reason }),
         ),
@@ -348,7 +364,10 @@ async fn eis_action_space_handler(
     let Some(tenant) = q.tenant.or_else(|| header_str(&headers, "x-tenant")) else {
         return kernel_error_response(KernelError::unauthorized("tenant required"));
     };
-    let Some(principal_id) = q.principal_id.or_else(|| header_str(&headers, "x-principal-id")) else {
+    let Some(principal_id) = q
+        .principal_id
+        .or_else(|| header_str(&headers, "x-principal-id"))
+    else {
         return kernel_error_response(KernelError::unauthorized("principalId required"));
     };
     let lock = current_project_lock(&state);
@@ -357,7 +376,15 @@ async fn eis_action_space_handler(
         principal_id,
         role: header_str(&headers, "x-principal-role").unwrap_or_else(|| "operator".into()),
     };
-    match build_action_space_report(&state.store, &state.registry, &lock, &scope, q.agreement_id.as_deref()).await {
+    match build_action_space_report(
+        &state.store,
+        &state.registry,
+        &lock,
+        &scope,
+        q.agreement_id.as_deref(),
+    )
+    .await
+    {
         Ok(report) => (StatusCode::OK, Json(report)).into_response(),
         Err(err) => kernel_error_response(err),
     }
@@ -406,7 +433,9 @@ async fn eis_list_evaluators_handler(
         return kernel_error_response(KernelError::unauthorized("tenant required"));
     };
     match sync_and_collect_evaluators(&state.store, &state.registry, &tenant).await {
-        Ok(evaluators) => (StatusCode::OK, Json(json!({ "evaluators": evaluators }))).into_response(),
+        Ok(evaluators) => {
+            (StatusCode::OK, Json(json!({ "evaluators": evaluators }))).into_response()
+        }
         Err(err) => kernel_error_response(err),
     }
 }
@@ -498,10 +527,16 @@ async fn kernel_mcp_handler(
                 })
             })
         }
-        other => Err(KernelError::validation(format!("unknown MCP method '{other}'"))),
+        other => Err(KernelError::validation(format!(
+            "unknown MCP method '{other}'"
+        ))),
     };
     match result {
-        Ok(res) => (StatusCode::OK, Json(json!({ "jsonrpc": "2.0", "id": id, "result": res }))).into_response(),
+        Ok(res) => (
+            StatusCode::OK,
+            Json(json!({ "jsonrpc": "2.0", "id": id, "result": res })),
+        )
+            .into_response(),
         Err(err) => (
             StatusCode::OK,
             Json(json!({

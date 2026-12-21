@@ -77,7 +77,10 @@ pub struct NewBuildRun<'a> {
     pub checks: &'a Value,
 }
 
-pub async fn insert_build_run(conn: &mut PgConnection, n: NewBuildRun<'_>) -> Result<GlassBuildRun> {
+pub async fn insert_build_run(
+    conn: &mut PgConnection,
+    n: NewBuildRun<'_>,
+) -> Result<GlassBuildRun> {
     let ttl_secs = n.lease_ttl_secs.max(1) as f64;
     Ok(sqlx::query_as!(
         GlassBuildRun,
@@ -273,7 +276,10 @@ pub struct NewArtifact<'a> {
     pub signature: &'a str,
 }
 
-pub async fn upsert_artifact(conn: &mut PgConnection, a: NewArtifact<'_>) -> Result<GlassArtifactRow> {
+pub async fn upsert_artifact(
+    conn: &mut PgConnection,
+    a: NewArtifact<'_>,
+) -> Result<GlassArtifactRow> {
     sqlx::query!(
         r#"
         INSERT INTO public.glass_experience_artifacts (
@@ -329,7 +335,10 @@ pub async fn get_artifact(
     .await?)
 }
 
-pub async fn list_artifacts(conn: &mut PgConnection, tenant: &str) -> Result<Vec<GlassArtifactRow>> {
+pub async fn list_artifacts(
+    conn: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<GlassArtifactRow>> {
     Ok(sqlx::query_as!(
         GlassArtifactRow,
         r#"
@@ -361,7 +370,9 @@ pub async fn promote_deployment_cas(
         .await?
         .ok_or_else(|| bad("candidate experience artifact not found for tenant"))?;
     if artifact.surface != surface {
-        return Err(bad("experience artifact surface does not match promotion target"));
+        return Err(bad(
+            "experience artifact surface does not match promotion target",
+        ));
     }
     let current = sqlx::query!(
         r#"
@@ -381,7 +392,9 @@ pub async fn promote_deployment_cas(
             if let Some(exp) = expected_active_digest
                 && !exp.trim().is_empty()
             {
-                return Err(conflict("expectedActiveDigest provided but no active deployment exists"));
+                return Err(conflict(
+                    "expectedActiveDigest provided but no active deployment exists",
+                ));
             }
             Ok(sqlx::query_as!(
                 GlassDeploymentRow,
@@ -405,9 +418,15 @@ pub async fn promote_deployment_cas(
         Some(cur) => {
             let expected = expected_active_digest
                 .filter(|s| !s.trim().is_empty())
-                .ok_or_else(|| conflict("expectedActiveDigest required when an active deployment already exists"))?;
+                .ok_or_else(|| {
+                    conflict(
+                        "expectedActiveDigest required when an active deployment already exists",
+                    )
+                })?;
             if cur.active_digest != expected {
-                return Err(conflict("promotion CAS conflict: active digest changed concurrently"));
+                return Err(conflict(
+                    "promotion CAS conflict: active digest changed concurrently",
+                ));
             }
             Ok(sqlx::query_as!(
                 GlassDeploymentRow,

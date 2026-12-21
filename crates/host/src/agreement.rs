@@ -62,7 +62,9 @@ impl AgreementLedger {
         let blocking: Vec<&str> = self
             .agreements
             .values()
-            .filter(|a| a.is_open() && a.providers.get(provider).map(String::as_str) == Some(version))
+            .filter(|a| {
+                a.is_open() && a.providers.get(provider).map(String::as_str) == Some(version)
+            })
             .map(|a| a.agreement_id.as_str())
             .collect();
         if !blocking.is_empty() {

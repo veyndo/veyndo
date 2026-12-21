@@ -97,7 +97,7 @@ pub async fn query(
 pub async fn drain(db: &PgPool) -> Result<usize, String> {
     let mut tx = db.begin().await.map_err(|_| "Index transaction")?;
     let lease = uuid::Uuid::new_v4().to_string();
-    let rows = store::claim(&mut *tx, &lease)
+    let rows = store::claim(&mut tx, &lease)
         .await
         .map_err(|_| "Index queue")?;
     tx.commit().await.map_err(|_| "Index claim commit")?;

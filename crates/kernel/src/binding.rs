@@ -129,13 +129,19 @@ pub fn freeze_agreement(
     now_epoch_secs: i64,
 ) -> Result<Agreement, KernelError> {
     if quote.tenant != offer.tenant {
-        return Err(KernelError::unauthorized("tenant mismatch between quote and offer"));
+        return Err(KernelError::unauthorized(
+            "tenant mismatch between quote and offer",
+        ));
     }
     if quote.consumed {
-        return Err(KernelError::conflict("quote has already been committed into an agreement"));
+        return Err(KernelError::conflict(
+            "quote has already been committed into an agreement",
+        ));
     }
     if now_epoch_secs >= quote.expires_at_epoch_secs {
-        return Err(KernelError::conflict("quote expired; request a fresh quote"));
+        return Err(KernelError::conflict(
+            "quote expired; request a fresh quote",
+        ));
     }
     let agreement_digest = compute_agreement_digest(
         &offer.digest,

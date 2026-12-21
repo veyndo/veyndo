@@ -49,23 +49,18 @@ pub async fn resolve_identity_channel(
 ) -> Result<Identity> {
     veyndo_runtime::tenant_scope::scoped(veyndo_runtime::tenant_scope::Scope::System, async {
         let mut tx = a.db.begin_read_snapshot().await?;
-        let r = sqlx::query_file_as!(
-            IdentityRow,
-            "src/store/identity.sql",
-            hash(token),
-            selected
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Error(
-            StatusCode::UNAUTHORIZED,
-            "Session or integration key expired or invalid".into(),
-        ))?;
+        let r = sqlx::query_file_as!(IdentityRow, "src/store/identity.sql", hash(token), selected)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(Error(
+                StatusCode::UNAUTHORIZED,
+                "Session or integration key expired or invalid".into(),
+            ))?;
         if let Some(app_id) = r.app_id.as_deref() {
             let matched = match r.package_digest.as_deref() {
                 Some(digest) => {
                     crate::ports::identity_scope()?
-                        .package_matches_digest(&mut *tx, &r.default_tenant, app_id, digest)
+                        .package_matches_digest(&mut tx, &r.default_tenant, app_id, digest)
                         .await?
                 }
                 None => false,
@@ -84,7 +79,7 @@ pub async fn resolve_identity_channel(
                 let ch_snap = match channel {
                     Some(ch) => {
                         crate::ports::identity_scope()?
-                            .sales_channel(&mut *tx, t, ch)
+                            .sales_channel(&mut tx, t, ch)
                             .await?
                     }
                     None => None,

@@ -96,11 +96,7 @@ pub async fn ids_matching_email(a: &State, tenant: &str, text: &str) -> Result<V
 }
 
 /// Cart IDs bound to `channel` (via `data->>'salesChannel'`, defaulting to `'default'`).
-pub async fn ids_in_sales_channel(
-    a: &State,
-    tenant: &str,
-    channel: &str,
-) -> Result<Vec<String>> {
+pub async fn ids_in_sales_channel(a: &State, tenant: &str, channel: &str) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND coalesce(data->>'salesChannel','default')=$2"#,
         tenant,
