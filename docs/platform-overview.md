@@ -2,7 +2,9 @@
 
 <!-- veyndo-language: de -->
 
-Stand 21. Dezember 2026. Auf der [Projektseite](https://veyndo.github.io/veyndo/#prototype) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten.
+Stand 21. Dezember 2026. Auf der [Projektseite](https://veyndo.github.io/veyndo/#platform) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten.
+
+Im [Modellbaukasten](https://veyndo.github.io/veyndo/?models=1712#prototype) lassen sich alle zwölf Profile kombinieren. Die Vorschau zeigt beispielhafte Aufgaben für Kunden, Betreiber und Agenten. Unter „Source“ stehen die tatsächlichen Anforderungen der Profile. Der [Rust-Test](evidence/architecture-v4/p2-model-composition.md) kompiliert 511 der 4.095 Auswahlen. Bei 3.584 unterscheiden sich die Herkunftsangaben in `derivedFrom`. Von 286 Paaren und Dreiergruppen bestehen 168 den Lebenszyklustest, 118 werden vorher abgewiesen.
 
 Mit [V4 P0](evidence/architecture-v4/p0-foundation.md) zeigt der Server außerdem Abweichungen zwischen bisherigen Vertragsdaten und der neuen Kernel-Sicht. Eine generierte Glass-Oberfläche gilt erst nach einer passenden Browserprüfung als geprüft. Vollständig automatisch erzeugte Anwendungen und die autonome Entwicklung neuer Module bleiben [Entwicklungsziele](plans/agent-commerce/MASTERPLAN.md).
 

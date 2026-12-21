@@ -29,7 +29,7 @@ overflow-safe `±300s` PSP HMAC replay-window hardening, and `psp_hmac_tests`),
 and PR #564 (`7d54dd0c`: `/health` host-resolution order and forced-RLS
 `preview_scope` fixes).
 
-[PR #565](https://github.com/veyndo/veyndo/pull/565) merged the first three P0 changes. [PR #566](https://github.com/veyndo/veyndo/pull/566) followed with integration fixes and an order state index. The [browser comparison](https://veyndo.github.io/veyndo/#prototype) uses fixtures. The [test record](evidence/architecture-v4/p0-foundation.md) distinguishes local retests from full CI acceptance.
+[PR #565](https://github.com/veyndo/veyndo/pull/565) merged the first three P0 changes. [PR #566](https://github.com/veyndo/veyndo/pull/566) followed with integration fixes and an order state index. The [browser comparison](https://veyndo.github.io/veyndo/#platform) uses fixtures. The [test record](evidence/architecture-v4/p0-foundation.md) distinguishes local retests from full CI acceptance.
 
 Active roadmap pivoted to **[Masterplan V4](plans/agent-commerce/MASTERPLAN.md)**
 (`P0`–`P6`: autonomous model synthesis, functional & creative UI generation,

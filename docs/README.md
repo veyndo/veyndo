@@ -8,7 +8,7 @@ explains how the handbook is built and which pages are generated.
 
 ## Start
 
-[Interactive model comparison](https://veyndo.github.io/veyndo/#prototype) · [V4 checklist](plans/agent-commerce/CHECKLIST.md) · [P0 test record](evidence/architecture-v4/p0-foundation.md)
+[Explore all 12 profiles](https://veyndo.github.io/veyndo/#prototype) · [V4 checklist](plans/agent-commerce/CHECKLIST.md) · [P0 test record](evidence/architecture-v4/p0-foundation.md)
 
 | Topic | Owner page |
 | --- | --- |
