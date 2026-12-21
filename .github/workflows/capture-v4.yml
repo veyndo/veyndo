@@ -12,17 +12,46 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --prefix frontend --no-audit --no-fund
-      - run: pip install playwright && playwright install chromium
+          ref: docs/business-model-studio
+      - run: pip install -r site/requirements.txt playwright && playwright install chromium
       - run: |
-          cp docs-capture/preview.* frontend/
-          (cd frontend && ./node_modules/.bin/vite --port 5328) &
-          sleep 4
-          python docs-capture/capture.py
+          python scripts/build_site.py
+          python -m http.server 5353 -d .site >/dev/null 2>&1 &
+          sleep 1
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              page=browser.new_page(reduced_motion="reduce")
+              errors=[]
+              page.on("pageerror", lambda error: errors.append(str(error)))
+              page.goto('http://localhost:5353',wait_until='domcontentloaded')
+              page.add_style_tag(content='html{scroll-behavior:auto!important}')
+              for w,h in [(1440,940),(390,1200),(320,900)]:
+                  page.set_viewport_size(dict(width=w,height=h))
+                  page.screenshot(path=f'shot-{w}.png')
+                  print(w,page.evaluate('document.documentElement.scrollWidth'))
+                  assert page.evaluate('document.querySelector(".vision").scrollWidth <= document.querySelector(".vision").clientWidth+8')
+              page.set_viewport_size(dict(width=1280,height=900))
+              for n in range(16):
+                  for i,button in enumerate(page.locator('[data-term]').all()):
+                      if (button.get_attribute('aria-pressed')=='true') != bool(n & (1<<i)): button.click()
+                  for v in ['buyer','ops','agent']:
+                      page.locator(f'[data-view="{v}"]').click()
+                      s=page.locator('.vx-output').inner_text()
+                      due=(120 if n&1 else 890)+60*bool(n&2)+25*bool(n&4)
+                      assert (['Transfer ownership','Collect on day 7'][n&1] in s if v=='ops' else f'${due}' in s),s
+                      if v=='agent': assert ('Can commit' in s)==(n in [1,3])
+              for b in page.locator('.vx-menu button').all():
+                  b.click()
+                  im=page.locator('.vx-gallery figure:visible img')
+                  im.scroll_into_view_if_needed()
+                  im.evaluate('(img)=>img.decode()')
+                  assert b.get_attribute('data-choice') in im.get_attribute('src')
+              assert not errors,errors
+          PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: v4-screens
-          path: docs/assets/readme/v4-*.png
+          name: preview
+          path: shot-*.png
