@@ -455,6 +455,70 @@ async fn settle_agreement(
     Ok(Json(exec_settle_agreement(&a, &t, req).await?))
 }
 
+fn agreement_parity_response(
+    legacy: Option<veyndo_orders::store::commerce_models::StoredAgreement>,
+    kernel_proj: Option<veyndo_kernel::store::AgreementProjection>,
+) -> Result<Value> {
+    match (legacy, kernel_proj) {
+        (Some(agr), Some(proj)) => {
+            let mut mismatches = Vec::new();
+            let versioned_model = format!("{}@{}", agr.model_id, agr.model_version);
+            if proj.agreement.model_lock_id != agr.model_id
+                && proj.agreement.model_lock_id != versioned_model
+            {
+                mismatches.push(format!(
+                    "modelId: legacy='{}' kernel='{}'",
+                    versioned_model, proj.agreement.model_lock_id
+                ));
+            }
+            if proj.agreement.model_lock_digest != agr.compiled_digest {
+                mismatches.push(format!(
+                    "compiledDigest: legacy='{}' kernel='{}'",
+                    agr.compiled_digest, proj.agreement.model_lock_digest
+                ));
+            }
+            if !proj.agreement.state.eq_ignore_ascii_case(&agr.status) {
+                mismatches.push(format!(
+                    "status: legacy='{}' kernel='{}'",
+                    agr.status, proj.agreement.state
+                ));
+            }
+            let matches = mismatches.is_empty();
+            let mut val = serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?;
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert("authority".into(), json!("dual_migration"));
+                obj.insert(
+                    "parity".into(),
+                    json!({
+                        "matches": matches,
+                        "mismatches": mismatches,
+                    }),
+                );
+                obj.insert(
+                    "kernelProjection".into(),
+                    serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
+                );
+            }
+            Ok(val)
+        }
+        (Some(agr), None) => {
+            let mut val = serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?;
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert("authority".into(), json!("legacy_only"));
+            }
+            Ok(val)
+        }
+        (None, Some(proj)) => {
+            let mut val = serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?;
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert("authority".into(), json!("kernel"));
+            }
+            Ok(val)
+        }
+        (None, None) => Err(Error(StatusCode::NOT_FOUND, "Agreement not found".into())),
+    }
+}
+
 async fn get_agreement(
     State(a): State<App>,
     h: RequestContext,
@@ -471,25 +535,7 @@ async fn get_agreement(
         .rebuild_order_projection(&mut tx, &t, &kernel_lookup)
         .await?;
     tx.commit().await?;
-    match (legacy, kernel_proj) {
-        (Some(agr), Some(proj)) => {
-            let mut val = serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?;
-            if let Some(obj) = val.as_object_mut() {
-                obj.insert(
-                    "kernelProjection".into(),
-                    serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
-                );
-            }
-            Ok(Json(val))
-        }
-        (Some(agr), None) => Ok(Json(
-            serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?,
-        )),
-        (None, Some(proj)) => Ok(Json(
-            serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
-        )),
-        (None, None) => Err(Error(StatusCode::NOT_FOUND, "Agreement not found".into())),
-    }
+    Ok(Json(agreement_parity_response(legacy, kernel_proj)?))
 }
 
 async fn order_kernel_projection(
@@ -1040,6 +1086,8 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
                 "version": m.version,
                 "source": "custom",
                 "digest": m.compiled_digest,
+                "capabilities": [],
+                "parameters": {},
             }));
         }
     }
@@ -1061,11 +1109,14 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
         if seen.insert(id.to_string())
             && let Ok(p) = load_builtin_profile(id)
         {
+            let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
             list.push(json!({
                 "id": p.id,
                 "title": p.title,
                 "version": p.version,
                 "source": "builtin",
+                "capabilities": capabilities,
+                "parameters": p.parameters,
             }));
         }
     }
@@ -3630,5 +3681,87 @@ mod strangler_tests {
         assert_eq!(lock.id, "dtc-retail@1.0.0");
         assert_eq!(lock.definition.obligations.len(), 5);
         assert_eq!(lock.definition.edges.len(), 4);
+    }
+
+    #[test]
+    fn agreement_parity_reports_authority_and_detects_divergence() {
+        use super::agreement_parity_response;
+        use serde_json::json;
+        use std::collections::BTreeMap;
+        use veyndo_kernel::binding::Agreement;
+        use veyndo_kernel::store::AgreementProjection;
+        use veyndo_orders::store::commerce_models::StoredAgreement;
+
+        let legacy = StoredAgreement {
+            agreement_id: "agr_1".into(),
+            model_id: "dtc-retail".into(),
+            model_version: "1.0.0".into(),
+            compiled_digest: "abc123".into(),
+            providers: json!({}),
+            obligations: json!([]),
+            open_obligations: 1,
+            status: "active".into(),
+            revision: 1,
+        };
+        let proj = |lock_id: &str, digest: &str, state: &str| AgreementProjection {
+            agreement: Agreement {
+                tenant: "t1".into(),
+                id: "agr_1".into(),
+                quote_id: "q1".into(),
+                offer_id: "o1".into(),
+                offer_version: 1,
+                offer_digest: "od".into(),
+                model_lock_id: lock_id.into(),
+                model_lock_digest: digest.into(),
+                quote_digest: "qd".into(),
+                pinned_provider_digests: BTreeMap::new(),
+                agreement_digest: "ad".into(),
+                parties: vec!["p1".into()],
+                state: state.into(),
+                idempotency_key: "ik".into(),
+                revision: 1,
+            },
+            obligations: vec![],
+            edges: vec![],
+            ledger_accounts: vec![],
+            outbox_effects: vec![],
+        };
+
+        let legacy_only = agreement_parity_response(Some(legacy.clone()), None).unwrap();
+        assert_eq!(legacy_only["authority"], "legacy_only");
+
+        let kernel_only =
+            agreement_parity_response(None, Some(proj("dtc-retail@1.0.0", "abc123", "active")))
+                .unwrap();
+        assert_eq!(kernel_only["authority"], "kernel");
+
+        let matched = agreement_parity_response(
+            Some(legacy.clone()),
+            Some(proj("dtc-retail@1.0.0", "abc123", "ACTIVE")),
+        )
+        .unwrap();
+        assert_eq!(matched["authority"], "dual_migration");
+        assert_eq!(matched["parity"]["matches"], true);
+
+        let drifted = agreement_parity_response(
+            Some(legacy),
+            Some(proj("rental@2.0.0", "zzz999", "settled")),
+        )
+        .unwrap();
+        assert_eq!(drifted["authority"], "dual_migration");
+        assert_eq!(drifted["parity"]["matches"], false);
+        assert_eq!(drifted["parity"]["mismatches"].as_array().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn rental_and_combined_profiles_declare_loan_and_return_parameter() {
+        for id in ["rental", "combined-messdienst"] {
+            let p = load_builtin_profile(id).expect("builtin profile");
+            assert_eq!(
+                p.parameters.get("fulfilmentMode").and_then(|v| v.as_str()),
+                Some("loan_and_return"),
+                "{id} must declare fulfilmentMode declaratively"
+            );
+        }
     }
 }

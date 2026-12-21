@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Veyndo Masterplan V3 phase order, gate evidence, and adversarial verification coverage."""
+"""Check Veyndo Masterplan V4 phase order, gate evidence, and archived V2/V3 integrity."""
 import argparse
 import hashlib
 import json
@@ -8,9 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/plans/agent-commerce"
-ORDER = ("Phase0", "Phase1", "Phase2", "Phase3", "Phase4")
-GATES = ("G0", "G1", "G2", "G3", "G4")
-ADVERSARIAL = ("A1", "A2", "A3", "A4", "A5")
+ORDER = ("P0", "P1", "P2", "P3", "P4", "P5", "P6")
+GATES = ("V4_G0", "V4_G1", "V4_G2", "V4_G3", "V4_G4", "V4_G5", "V4_G6")
 PHASE_GATES = dict(zip(ORDER, GATES, strict=True))
 
 
@@ -22,11 +21,11 @@ def require(condition, message):
 def read_plan():
     document = (PLAN / "MASTERPLAN.md").read_text(encoding="utf-8")
     pattern = re.compile(
-        r"^### (Phase[0-4]) · (.+?)\n\n\*\*Gate\*\* (G[0-4])\n\n\*\*Arbeitspakete\*\* (.+?)\n\n\*\*Abnahme\*\* (.+)$",
+        r"^### (P[0-6]) · (.+?)\n\n\*\*Gate\*\* (V4_G[0-6])\n\n\*\*Arbeitspakete\*\* (.+?)\n\n\*\*Abnahme\*\* (.+)$",
         re.M,
     )
     matches = pattern.findall(document)
-    require(tuple(m[0] for m in matches) == ORDER, "Expected V3 phases Phase0..Phase4")
+    require(tuple(m[0] for m in matches) == ORDER, "Expected V4 phases P0..P6")
     phases = {}
     all_items = []
     for phase_id, title, gate, items_raw, acceptance in matches:
@@ -86,11 +85,13 @@ def gate_evidence_record(record, phase_id, gate):
 
 
 def validate(phases, state):
-    expected_keys = {"version", "baselineCommit", "v2HistoricalWithdrawn", "gates", "current", "adversarial", "blocker"}
-    require(set(state) == expected_keys, f"Unexpected V3 progress format: {sorted(state)}")
-    require(state["version"] == 3, "Expected Masterplan V3 progress version=3")
+    expected_keys = {"version", "baselineCommit", "v2HistoricalWithdrawn", "v3FrozenArchive", "gates", "current", "blocker"}
+    require(set(state) == expected_keys, f"Unexpected V4 progress format: {sorted(state)}")
+    require(state["version"] == 4, "Expected Masterplan V4 progress version=4")
     require(state["v2HistoricalWithdrawn"] is True, "V2 100% claim must remain explicitly withdrawn")
     require(bool(re.fullmatch(r"[0-9a-f]{40}", state["baselineCommit"])), "Invalid baselineCommit")
+    archive = (ROOT / state["v3FrozenArchive"]).resolve()
+    require(ROOT in archive.parents and archive.is_file(), f"Missing V3 archive snapshot: {state['v3FrozenArchive']}")
 
     gates = state["gates"]
     require(isinstance(gates, dict) and set(gates) <= set(ORDER), "Unknown phase in gates")
@@ -110,14 +111,6 @@ def validate(phases, state):
         require(active and key in phases[active]["items"], f"{key} outside active phase {active}")
         evidence_record(rec, key)
 
-    adv = state["adversarial"]
-    require(isinstance(adv, dict) and set(adv) <= set(ADVERSARIAL), "Unknown adversarial case")
-    for case_id, rec in adv.items():
-        evidence_record(rec, case_id)
-        require(bool(re.fullmatch(r"[0-9a-f]{40}", rec.get("commit", ""))), f"{case_id} missing commit")
-    if "Phase4" in gates:
-        require(set(adv) == set(ADVERSARIAL), "Phase4 / Gate G4 requires all A1..A5 adversarial records")
-
     blocker = state["blocker"]
     if blocker is not None:
         require(active and blocker.get("resume") in phases[active]["items"], "Blocker must point to active phase item")
@@ -133,14 +126,15 @@ def checklist(phases, state):
         done.update(gate_data["delivered"])
     accepted = len(state["gates"])
     total_items = sum(len(p["items"]) for p in phases.values())
+    status_label = "Verified" if accepted == len(ORDER) else "InProgress" if done else "Planned"
     lines = [
-        "# Veyndo · Masterplan V3 Checkliste",
+        "# Veyndo · Masterplan V4 Checkliste",
         "",
-        "[Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)",
+        "[Masterplan V4](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [V3-Archiv](../../evidence/architecture-v3/README.md) · [V2-Archiv](../../evidence/architecture-v2/README.md)",
         "",
-        f"**{accepted} von {len(ORDER)} Phasen abgenommen** · **{len(done)} von {total_items} Arbeitspaketen** · **{len(state['adversarial'])} von {len(ADVERSARIAL)} Adversarial-Szenarien (A1–A5)** · Release-Status: {'Verified' if accepted == len(ORDER) else 'Unverified'}",
+        f"**{accepted} von {len(ORDER)} Phasen abgenommen** · **{len(done)} von {total_items} Arbeitspaketen** · Status: {status_label}",
         "",
-        "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.",
+        "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt zurückgezogen (`docs/evidence/architecture-v2/`); der eingefrorene V3-Stand bleibt unter [`docs/evidence/architecture-v3/v3-progress.json`](../../evidence/architecture-v3/v3-progress.json) archiviert.",
     ]
 
     def row(title, record):
@@ -155,19 +149,6 @@ def checklist(phases, state):
             lines.append(row(item, done.get(item)))
         lines.append(row(f"Gate {p['gate']} Gesamtabnahme", state["gates"].get(phase_id, {}).get("integrated")))
 
-    lines.extend(["", "## Verpflichtende Adversarial-Szenarien (A1–A5)", ""])
-    for case_id in ADVERSARIAL:
-        lines.append(row(case_id, state["adversarial"].get(case_id)))
-
-    lines.extend(
-        [
-            "",
-            "## Ausgelagerte Layer-2-Programme (Start erst nach Gate G4)",
-            "",
-            "- [ ] Layer 2A · Autonome Optimierung & Experimente (pausiert bis G4)",
-            "- [ ] Layer 2B · Markt-Benchmark, 90-Agenten-Studie & Pilotprogramm (pausiert bis G4)",
-        ]
-    )
     return "\n".join(lines) + "\n"
 
 
@@ -176,7 +157,7 @@ def report(args):
     state = json.loads((PLAN / "progress.json").read_text(encoding="utf-8"))
     active = validate(phases, state)
     if args.command == "focus":
-        require(active and args.item in phases[active]["items"], "Outside active V3 phase")
+        require(active and args.item in phases[active]["items"], "Outside active V4 phase")
         if args.edge:
             require(state["blocker"] and state["blocker"]["resume"] == args.item, "Document blocker first")
     else:
@@ -190,13 +171,13 @@ def report(args):
     if args.command == "check":
         require(path.is_file() and path.read_text(encoding="utf-8") == rendered,
                 "Update CHECKLIST.md with python3 scripts/commerce_plan.py checklist")
-        print("PASS commerce plan V3 structure.", rendered.splitlines()[4])
+        print("PASS commerce plan V4 structure.", rendered.splitlines()[4])
         return
     if not active:
-        print("Alle 5 V3-Phasen (G0–G4) und alle Adversarial-Szenarien (A1–A5) sind abgenommen.")
+        print("Alle 7 V4-Phasen (V4_G0–V4_G6) sind abgenommen.")
         return
     p = phases[active]
-    print("Ziel · Atomarer 7-Atom-Ökonomie-Mikrokernel, EIS v1 (14 Verben) & Glass-Layer")
+    print("Ziel · Autonome Geschäftsmodell-Synthese, UI-Generierung & kontinuierliche Optimierung (V4)")
     print("Aktiv ·", active, p["title"], f"(Gate {p['gate']})")
     print("Abnahme ·", p["acceptance"])
     print("Offen ·", " -> ".join(f"{pid} ({phases[pid]['gate']})" for pid in ORDER if pid not in state["gates"]))
