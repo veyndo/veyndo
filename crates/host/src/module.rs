@@ -40,6 +40,18 @@ impl CompositionRing {
             Self::Experience => "ring4-experience",
         }
     }
+
+    /// Parse a serialized ring label back into its composition ring.
+    pub fn from_label(label: &str) -> Option<Self> {
+        match label {
+            "ring0-kernel" => Some(Self::Kernel),
+            "ring1-primitives" => Some(Self::Primitives),
+            "ring2-transactional" => Some(Self::Transactional),
+            "ring3-verticals" => Some(Self::Verticals),
+            "ring4-experience" => Some(Self::Experience),
+            _ => None,
+        }
+    }
 }
 
 /// Unified registration contract for both stateless (`crates/modules`) and stateful (`components/*`) modules.

@@ -154,6 +154,40 @@ pub fn compile_surface_plan(
     })
 }
 
+/// Build a deterministic SurfacePlan directly from validated machine-readable CapabilityContracts
+/// without relying on prefix-based `CAPABILITY_RULES` heuristics (V4 M1/M2/M3).
+pub fn compile_surface_plan_from_contracts(
+    profile_id: &str,
+    profile_version: &str,
+    channel: SurfaceChannel,
+    contracts: &[crate::capability_contract::CapabilityContract],
+    extra_contributions: &[UiPackageContribution],
+) -> Check<SurfacePlan> {
+    let mut tasks = Vec::new();
+    for contract in contracts {
+        if contract.ui_requirements.channels.contains(&channel) {
+            let spec = contract.to_task_spec()?;
+            spec.validate()?;
+            tasks.push(spec);
+        }
+    }
+    for contrib in extra_contributions {
+        contrib.validate()?;
+        for spec in &contrib.tasks {
+            if spec.channels.contains(&channel) {
+                tasks.push(spec.clone());
+            }
+        }
+    }
+    Ok(SurfacePlan {
+        profile_id: profile_id.into(),
+        profile_version: profile_version.into(),
+        channel,
+        tasks,
+        missing_bindings: Vec::new(),
+    })
+}
+
 /// E05: Third-party / app UI package contributing typed TaskSpecs to permitted channels.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
