@@ -1942,7 +1942,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "86dc3e51cc28a4bdf9b3faf77cb91b22b18c37112fb6be9c489e47599d89d1f6",
+    "contractHash": "594a38a26d11e3aa78fe05516fa595e704759a5b6bad40cae1b61a99a037d603",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2400,7 +2400,7 @@
           "merchant.scenario.readiness"
         ],
         "requiresApproval": false,
-        "schemaHash": "b52c35e701536cc34129e3a3e8440a94d458759ee2e0c9e4550cb65afd6a0121"
+        "schemaHash": "c57fb2e1426be3ee54e4ded463963b0653ffd19e13c0aab59ff6dd513e8b4b41"
       },
       "merchant.scenario.list": {
         "hasOutput": true,
@@ -2549,7 +2549,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "fa5206633d5688ed14043a5a2d7120e84a33fd7de5ef5390f299729c9833fe12",
+    "sourceHash": "e7b5563b953e1bb75b3d726c5322a6a3c4936573f10749e454186b6c9b7533f9",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",

@@ -38,7 +38,7 @@ pub async fn invoke(a: &State, h: &RequestContext, name: &str, v: &Value) -> Res
     }
     if name == "knowledge.experiment.suggest" {
         let (settings, _) = config(a, &t).await?;
-        return store::suggest(
+        let mut out = store::suggest(
             a,
             &t,
             store::Basis {
@@ -48,7 +48,14 @@ pub async fn invoke(a: &State, h: &RequestContext, name: &str, v: &Value) -> Res
                 channel: channel(h),
             },
         )
-        .await;
+        .await?;
+        if let Some(obj) = out.as_object_mut() {
+            obj.insert(
+                "mandate".into(),
+                experiment_mandate_contract("knowledge.experiment.create"),
+            );
+        }
+        return Ok(out);
     }
     if name == "knowledge.experiment.report" {
         return store::report(
@@ -72,9 +79,22 @@ pub async fn invoke(a: &State, h: &RequestContext, name: &str, v: &Value) -> Res
     store::change(a, &t, name, v, actor, &currencies).await
 }
 
+/// Machine-readable mandate and rollback guard shared with autonomous optimization loops (V5 AUT3).
+pub fn experiment_mandate_contract(name: &str) -> serde_json::Value {
+    let mutating = changes(name);
+    serde_json::json!({
+        "operation": name,
+        "mutating": mutating,
+        "requiresApproval": mutating,
+        "requiresSettingsWrite": mutating,
+        "autoRollbackRequired": mutating,
+        "authorityOwner": "intelligence_experiments",
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::changes;
+    use super::{changes, experiment_mandate_contract};
 
     #[test]
     fn reads_are_told_apart_from_changes() {
@@ -82,5 +102,11 @@ mod tests {
         assert!(!changes("knowledge.experiment.report"));
         assert!(changes("knowledge.experiment.create"));
         assert!(changes("knowledge.experiment.stop"));
+
+        let read_guard = experiment_mandate_contract("knowledge.experiment.report");
+        assert_eq!(read_guard["requiresApproval"], false);
+        let write_guard = experiment_mandate_contract("knowledge.experiment.create");
+        assert_eq!(write_guard["requiresApproval"], true);
+        assert_eq!(write_guard["autoRollbackRequired"], true);
     }
 }

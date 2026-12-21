@@ -4515,6 +4515,7 @@ export interface MerchantScenarioCreateInputProfilesItem {
   "id": string;
   "locale": string;
   "name": string;
+  "role"?: "customer" | "merchant" | "employee" | "supplier" | "partner" | "accounting" | "procurement_agent" | "development_agent" | "qa_agent";
 }
 
 /** Input of `merchant.scenario.create`. */

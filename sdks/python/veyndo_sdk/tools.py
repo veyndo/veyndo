@@ -5183,6 +5183,7 @@ class MerchantScenarioCreateInputProfilesItem:
     id: str = field(metadata={"json": "id"})
     locale: str = field(metadata={"json": "locale"})
     name: str = field(metadata={"json": "name"})
+    role: Optional[Literal["customer", "merchant", "employee", "supplier", "partner", "accounting", "procurement_agent", "development_agent", "qa_agent"]] = field(default=None, metadata={"json": "role"})
 
 
 @dataclass
