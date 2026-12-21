@@ -26,6 +26,8 @@ try:
     assert cursors()['audit']<event
     assert sql(f"SELECT delivered_at IS NULL FROM outbox WHERE id={event}")=='t'
     print('PASS failed audit projection leaves independent cognition/app/flow cursors advancing, while aggregate delivery stays pending',flush=True)
+    # The other cursors can pass before the audit failure row is written; an update before it would match nothing.
+    wait(lambda:sql("SELECT count(*) FROM outbox_subscriber_failures WHERE tenant='workshop' AND subscriber='audit'")=='1')
     # Accelerate only the disposable final retry count/clock, never production data.
     sql("UPDATE outbox_subscriber_failures SET attempts=7,available_at=now() WHERE tenant='workshop' AND subscriber='audit'")
     wait(lambda:sql("SELECT dead_letter_at IS NOT NULL FROM outbox_subscriber_failures WHERE tenant='workshop' AND subscriber='audit'")=='t')
