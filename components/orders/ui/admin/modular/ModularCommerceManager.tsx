@@ -13,6 +13,10 @@ import {
   type ChannelOptionId,
   type ProfileOptionId,
 } from "./modular-i18n";
+import {
+  DynamicModelWorkspace,
+  type DynamicModelSummary,
+} from "./DynamicModelWorkspace";
 
 const PROFILES: ProfileOptionId[] = [
   "physical-goods",
@@ -175,17 +179,29 @@ export default function ModularCommerceManager({
   const [tools, setTools] = useState<DiscoverView | null>(null);
   const [design, setDesign] = useState<DesignView | null>(null);
   const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [modelsList, setModelsList] = useState<DynamicModelSummary[]>([]);
   const [customJson, setCustomJson] = useState(DEFAULT_CUSTOM_MODEL);
 
   const loadOverview = useCallback(async () => {
     try {
       const ov = (await request("/api/merchant/commerce/overview")) as
-        OverviewData | undefined;
+        | OverviewData
+        | undefined;
       if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
         setOverview(ov);
       }
     } catch {
       /* optional initial hydration; manual button surfaces any errors */
+    }
+    try {
+      const payload = (await request("/store-api/commerce/models")) as
+        | { models?: DynamicModelSummary[] }
+        | undefined;
+      if (Array.isArray(payload?.models)) {
+        setModelsList(payload.models);
+      }
+    } catch {
+      /* optional model hydration when endpoint is absent in isolated mocks */
     }
   }, [request]);
 
@@ -804,6 +820,29 @@ export default function ModularCommerceManager({
           </Button>
         </div>
       </section>
+
+      <DynamicModelWorkspace
+        model={modelsList.find((item) => item.id === profile) ?? modelsList[0]}
+        counts={{
+          agreements: overview?.agreements.length ?? 0,
+          pools: overview?.pools.length ?? 0,
+          rentals: overview?.rentals.length ?? 0,
+          entitlements: overview?.entitlements.length ?? 0,
+          periodRatings: overview?.periodRatings.length ?? 0,
+          splits: overview?.splits.length ?? 0,
+        }}
+        onFocusCommitment={(commitment, key) => {
+          if (key) setResourceKey(key);
+          if (commitment === "meter_usage") {
+            setSubCapability("pricing.metering");
+          } else if (commitment === "grant_access" && key) {
+            setSubjectKey(key);
+          } else if (commitment === "split_settlement" && key) {
+            setPartnerId(key);
+          }
+          setSummary(commitment);
+        }}
+      />
 
       {overview && (
         <section className="panel" aria-label={m("overviewHeading")}>
