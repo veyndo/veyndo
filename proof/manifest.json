@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d60f3b8d2e29f6c36530320ae4c0b75e3bf1655fc1fe8fc68f59d5d810ff668f",
-      "review": "Refresh module catalog after P4 ADM3 Flow Builder kernel lifecycle UI wiring"
+      "sha256": "1c408d77017b4314e05b4597a457ac4f692a061a4eb717e6932ed219ce8480f3",
+      "review": "Refresh module catalog after merging main into Prettier fix"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

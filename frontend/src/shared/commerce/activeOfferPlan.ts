@@ -19,11 +19,18 @@ type RawModelSummary = {
 
 function readLines(model: RawModelSummary | undefined): OfferPlanLineRef[] {
   const plan = model?.offerPlan;
-  if (!plan || plan.authority !== "declared_model" || !Array.isArray(plan.lines))
+  if (
+    !plan ||
+    plan.authority !== "declared_model" ||
+    !Array.isArray(plan.lines)
+  )
     return [];
   const out: OfferPlanLineRef[] = [];
   for (const line of plan.lines) {
-    if (typeof line?.lineId === "string" && typeof line.commitment === "string") {
+    if (
+      typeof line?.lineId === "string" &&
+      typeof line.commitment === "string"
+    ) {
       out.push({
         lineId: line.lineId,
         commitment: line.commitment,

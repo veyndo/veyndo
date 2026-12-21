@@ -325,18 +325,8 @@ const words = {
     "Produit du catalogue",
     "Producto del catálogo",
   ],
-  customSlotStart: [
-    "Start",
-    "Start",
-    "Début",
-    "Inicio",
-  ],
-  customSlotEnd: [
-    "End",
-    "Ende",
-    "Fin",
-    "Fin",
-  ],
+  customSlotStart: ["Start", "Start", "Début", "Inicio"],
+  customSlotEnd: ["End", "Ende", "Fin", "Fin"],
   customSlotReserve: [
     "Reserve window",
     "Zeitfenster reservieren",

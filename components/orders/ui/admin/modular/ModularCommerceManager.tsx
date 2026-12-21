@@ -185,8 +185,7 @@ export default function ModularCommerceManager({
   const loadOverview = useCallback(async () => {
     try {
       const ov = (await request("/api/merchant/commerce/overview")) as
-        | OverviewData
-        | undefined;
+        OverviewData | undefined;
       if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
         setOverview(ov);
       }
@@ -195,8 +194,7 @@ export default function ModularCommerceManager({
     }
     try {
       const payload = (await request("/store-api/commerce/models")) as
-        | { models?: DynamicModelSummary[] }
-        | undefined;
+        { models?: DynamicModelSummary[] } | undefined;
       if (Array.isArray(payload?.models)) {
         setModelsList(payload.models);
       }

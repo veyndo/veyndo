@@ -745,7 +745,10 @@ describe("modular commerce UI surfaces", () => {
     expect(
       parseCustomTimeWindow("2026-12-22T14:00", "2026-12-22T12:00"),
     ).toBeNull();
-    const slot = parseCustomTimeWindow("2026-12-22T10:00Z", "2026-12-22T14:00Z");
+    const slot = parseCustomTimeWindow(
+      "2026-12-22T10:00Z",
+      "2026-12-22T14:00Z",
+    );
     expect(slot).not.toBeNull();
     const rentalBuilt = buildOfferCartItems(
       {
@@ -753,7 +756,10 @@ describe("modular commerce UI surfaces", () => {
         title: "Rental",
         source: "builtin",
         capabilities: ["inventory.reservations"],
-        parameters: { allocationMode: "time_window", fulfilmentMode: "loan_and_return" },
+        parameters: {
+          allocationMode: "time_window",
+          fulfilmentMode: "loan_and_return",
+        },
         offerPlan: {
           profileId: "rental",
           profileVersion: "1.0.0",

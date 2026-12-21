@@ -68,9 +68,9 @@ describe("activeOfferPlan", () => {
         },
       ],
     };
-    expect(extractActiveOfferPlanLines(builtinsOnly, { customOnly: true })).toEqual(
-      [],
-    );
+    expect(
+      extractActiveOfferPlanLines(builtinsOnly, { customOnly: true }),
+    ).toEqual([]);
     expect(extractActiveOfferPlanLines(builtinsOnly)).toEqual([
       { lineId: "std", commitment: "deliver" },
     ]);
