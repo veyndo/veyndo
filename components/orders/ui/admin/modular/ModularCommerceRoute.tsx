@@ -1,15 +1,32 @@
-/** Studio route wrapper for the Modular Commerce Admin workspace. */
+/** Studio route wrapper for the Modular Commerce Admin workspace with scoped Glass -> Experience Designer proposal handoff. */
 import ModularCommerceManager from "./ModularCommerceManager";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 
 export default function ModularCommerceRoute() {
-  const { request, token, environment, workspace } = useStudio();
+  const {
+    request,
+    token,
+    environment,
+    workspace,
+    setDesignProposal,
+    selectTab,
+  } = useStudio();
   return (
     <ModularCommerceManager
       request={request}
       headers={{
         Authorization: `Bearer ${token}`,
         "x-tenant": environment || workspace,
+      }}
+      onStudioProposal={(proposal) => {
+        setDesignProposal({
+          workspace,
+          environment: environment || undefined,
+          region: proposal.region,
+          instruction: proposal.instruction,
+          activeDigest: proposal.activeDigest ?? null,
+        });
+        selectTab("design");
       }}
     />
   );

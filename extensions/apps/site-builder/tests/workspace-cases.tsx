@@ -130,6 +130,34 @@ it("saves the native baseline before exporting a coding-agent task without apply
   expect(request.mock.calls).toHaveLength(1);
 });
 
+it("pre-fills an isolated Glass proposal in DesignAgent without auto-executing it", () => {
+  const request = vi.fn(),
+    consumed = vi.fn();
+  render(
+    <DesignAgent
+      request={request}
+      page={home}
+      selected=""
+      disabled={false}
+      initialProposal={{
+        region: "hero",
+        instruction: "Tighten hero card spacing",
+        activeDigest: "art-42",
+      }}
+      onProposalConsumed={consumed}
+      onPreview={vi.fn()}
+      onApplied={vi.fn()}
+      onPrepare={vi.fn()}
+    />,
+  );
+  const input = screen.getByRole("textbox", {
+    name: "What would you like to change?",
+  }) as HTMLTextAreaElement;
+  expect(input.value).toBe("[hero] Tighten hero card spacing");
+  expect(consumed).toHaveBeenCalledOnce();
+  expect(request).not.toHaveBeenCalled();
+});
+
 it("targets the selected section by default and keeps an explicit whole-page choice until selection changes", async () => {
   const request = vi.fn(async () => ({ resultTemplate: {} }));
   const page = {

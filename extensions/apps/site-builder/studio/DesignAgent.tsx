@@ -28,9 +28,17 @@ export default function DesignAgent({
   onPrepare,
   onViewport,
   initialReference,
+  initialProposal,
+  onProposalConsumed,
 }: {
   request: RequestFn;
   initialReference?: string;
+  initialProposal?: {
+    region: string;
+    instruction: string;
+    activeDigest?: string | null;
+  };
+  onProposalConsumed?: () => void;
   onViewport?: (device: "desktop" | "mobile") => void;
   page?: Page;
   selected: string;
@@ -42,7 +50,14 @@ export default function DesignAgent({
   const t = useEditorText(),
     w = useWorkspaceText(),
     i = useInteractionText();
-  const [instruction, setInstruction] = useState(""),
+  const [instruction, setInstruction] = useState(() =>
+      initialProposal
+        ? `[${initialProposal.region}] ${initialProposal.instruction}`.slice(
+            0,
+            2000,
+          )
+        : "",
+    ),
     [engine, setEngine] = useState<AgentEngine>("platform"),
     [task, setTask] = useState<unknown>(),
     [urls, setUrls] = useState(initialReference ?? ""),
@@ -65,6 +80,12 @@ export default function DesignAgent({
   latest.current = fingerprint;
   currentRequest.current = request;
   const prepared = useRef<string | undefined>(undefined);
+  const consumedProposal = useRef(false);
+  useEffect(() => {
+    if (!initialProposal || consumedProposal.current) return;
+    consumedProposal.current = true;
+    onProposalConsumed?.();
+  }, [initialProposal, onProposalConsumed]);
   useEffect(() => {
     setScope(selected ? "selected" : "page");
   }, [selected]);

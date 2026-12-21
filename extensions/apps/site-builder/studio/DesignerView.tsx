@@ -63,6 +63,8 @@ export default function DesignerView({
   workspace,
   shopName,
   initialReference,
+  initialProposal,
+  onProposalConsumed,
   rights,
   sandbox,
   onEnvironments,
@@ -85,9 +87,11 @@ export default function DesignerView({
       window.matchMedia("(max-width: 650px)").matches ? "mobile" : "desktop",
     ),
     [showPages, setShowPages] = useState(resumeLayout),
-    [overview, setOverview] = useState(!initialReference && !designIntent()),
+    [overview, setOverview] = useState(
+      !initialReference && !initialProposal && !designIntent(),
+    ),
     [toolsOpen, setToolsOpen] = useState(
-      !!initialReference || !!designIntent(),
+      !!initialReference || !!initialProposal || !!designIntent(),
     ),
     [pendingChannel, setPendingChannel] = useState<string>(),
     [pendingHome, setPendingHome] = useState(false);
@@ -98,7 +102,7 @@ export default function DesignerView({
   );
 
   const [mode, setMode] = useState<DesignerMode>(
-    initialReference || designIntent() === "agent"
+    initialReference || initialProposal || designIntent() === "agent"
       ? "agent"
       : designIntent() === "blocks"
         ? "blocks"
@@ -623,6 +627,8 @@ export default function DesignerView({
                   width={panels.widths.inspector}
                   onWidth={(value) => panels.resize("inspector", value)}
                   initialReference={initialReference}
+                  initialProposal={initialProposal}
+                  onProposalConsumed={onProposalConsumed}
                   onViewport={setDevice}
                   scopeKey={`${workspace}:${d.channel}`}
                   d={d}

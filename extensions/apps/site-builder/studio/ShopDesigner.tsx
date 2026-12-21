@@ -3,11 +3,18 @@ import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { ContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import useDesigner from "./useDesigner";
 import DesignerView from "./DesignerView";
+export type DesignProposalInput = {
+  region: string;
+  instruction: string;
+  activeDigest?: string | null;
+};
 export type Props = {
   request: RequestFn;
   workspace: string;
   shopName?: string;
   initialReference?: string;
+  initialProposal?: DesignProposalInput;
+  onProposalConsumed?: () => void;
   rights: string[];
   sandbox: boolean;
   onEnvironments: () => void;

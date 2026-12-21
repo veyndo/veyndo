@@ -379,15 +379,25 @@ it("keeps a private design handoff through route remounts, scoped to the current
     url: "https://source.example",
   };
   act(() => result.current.setDesignReference(reference));
+  const proposal = {
+    workspace: result.current.workspace,
+    environment: "stage",
+    region: "hero",
+    instruction: "Tighten hero spacing",
+    activeDigest: "art-99",
+  };
+  act(() => result.current.setDesignProposal(proposal));
   act(() => {
     result.current.setEnvironment("stage");
     result.current.selectTab("design");
   });
-  await waitFor(() =>
-    expect(result.current.designReference).toEqual(reference),
-  );
+  await waitFor(() => {
+    expect(result.current.designReference).toEqual(reference);
+    expect(result.current.designProposal).toEqual(proposal);
+  });
   act(() => result.current.setToken("other-account-token"));
   expect(result.current.designReference).toBeUndefined();
+  expect(result.current.designProposal).toBeUndefined();
 });
 
 it.each([
