@@ -14,7 +14,8 @@ pub struct ResourceRef {
 
 impl ResourceRef {
     pub fn validate(&self) -> Result<(), KernelError> {
-        if self.owner.trim().is_empty() || self.kind.trim().is_empty() || self.id.trim().is_empty() {
+        if self.owner.trim().is_empty() || self.kind.trim().is_empty() || self.id.trim().is_empty()
+        {
             return Err(KernelError::validation(
                 "ResourceRef requires non-empty owner, kind, and id",
             ));
@@ -128,6 +129,7 @@ pub fn active_used_quantity(
 }
 
 /// Verify scarcity invariant and admit a new reservation without exceeding pool capacity.
+#[allow(clippy::too_many_arguments)]
 pub fn try_reserve_allocation(
     pool: &ResourcePool,
     existing: &[Allocation],
@@ -140,9 +142,14 @@ pub fn try_reserve_allocation(
 ) -> Result<Allocation, KernelError> {
     pool.resource.validate()?;
     if quantity <= 0 {
-        return Err(KernelError::validation("allocation quantity must be positive"));
+        return Err(KernelError::validation(
+            "allocation quantity must be positive",
+        ));
     }
-    if let Some(dup) = existing.iter().find(|a| a.idempotency_key == idempotency_key) {
+    if let Some(dup) = existing
+        .iter()
+        .find(|a| a.idempotency_key == idempotency_key)
+    {
         return Ok(dup.clone());
     }
     let used = active_used_quantity(existing, window, now_epoch_secs);

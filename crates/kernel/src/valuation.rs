@@ -1,5 +1,7 @@
 //! Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator.
-use crate::traits::{PolicyError, PortRuntimeKind, ValuationPort, VersionedPortId, canonical_sha256};
+use crate::traits::{
+    PolicyError, PortRuntimeKind, ValuationPort, VersionedPortId, canonical_sha256,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -103,13 +105,19 @@ impl ReferenceLinearValuation {
             return Err(PolicyError("unit_minor must be non-negative".into()));
         }
         if currency.len() != 3 || !currency.bytes().all(|b| b.is_ascii_uppercase()) {
-            return Err(PolicyError(format!("invalid ISO currency code '{currency}'")));
+            return Err(PolicyError(format!(
+                "invalid ISO currency code '{currency}'"
+            )));
         }
         let qty_i128 = i128::from(quantity);
         let usage_i128 = i128::from(usage_units);
-        let billable_units = qty_i128.checked_add(usage_i128).ok_or_else(|| PolicyError("units overflow".into()))?;
+        let billable_units = qty_i128
+            .checked_add(usage_i128)
+            .ok_or_else(|| PolicyError("units overflow".into()))?;
         if billable_units <= 0 {
-            return Err(PolicyError("quantity + usage_units must be positive".into()));
+            return Err(PolicyError(
+                "quantity + usage_units must be positive".into(),
+            ));
         }
         let gross_or_net = i128::from(unit_minor)
             .checked_mul(billable_units)
@@ -120,8 +128,8 @@ impl ReferenceLinearValuation {
             .ok_or_else(|| PolicyError("tax overflow".into()))?;
         let total_minor = i64::try_from(gross_or_net + tax_128)
             .map_err(|_| PolicyError("total_minor out of i64 range".into()))?;
-        let tax_minor = i64::try_from(tax_128)
-            .map_err(|_| PolicyError("tax_minor out of i64 range".into()))?;
+        let tax_minor =
+            i64::try_from(tax_128).map_err(|_| PolicyError("tax_minor out of i64 range".into()))?;
         let line = PricedLine {
             line_id: selection_key.to_string(),
             unit: currency.to_string(),
@@ -133,7 +141,8 @@ impl ReferenceLinearValuation {
         };
         let tax = TaxBreakdown {
             tax_bps,
-            base_minor: i64::try_from(gross_or_net).map_err(|_| PolicyError("base overflow".into()))?,
+            base_minor: i64::try_from(gross_or_net)
+                .map_err(|_| PolicyError("base overflow".into()))?,
             tax_minor,
             currency: currency.to_string(),
         };

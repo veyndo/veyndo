@@ -1,9 +1,9 @@
 //! Autonomous agent development, ephemeral sandboxes, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
+use crate::Catalog;
 use crate::Check;
 use crate::plan::{self, Frozen};
 use crate::profile::BusinessModelProfile;
 use crate::tasks::{ActionBinding, SurfaceChannel, compile_surface_plan};
-use crate::Catalog;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -121,13 +121,7 @@ pub fn handover_to_production(
     policy: &DeveloperRolePolicy,
     operator_approved: bool,
 ) -> Check<PortableProjectBundle> {
-    handover_to_production_with_definitions(
-        catalog,
-        profile,
-        policy,
-        operator_approved,
-        Vec::new(),
-    )
+    handover_to_production_with_definitions(catalog, profile, policy, operator_approved, Vec::new())
 }
 
 /// N08 & F07: Verify and freeze a profile alongside all persisted recursive model definitions without secrets.
@@ -140,7 +134,10 @@ pub fn handover_to_production_with_definitions(
 ) -> Check<PortableProjectBundle> {
     policy.can_publish_production(operator_approved)?;
     let lock = profile.freeze(catalog)?;
-    let digest = plan::digest(&(&plan::resolve(catalog, profile.to_project_spec()?)?, &definitions));
+    let digest = plan::digest(&(
+        &plan::resolve(catalog, profile.to_project_spec()?)?,
+        &definitions,
+    ));
     let mut surface_task_counts = BTreeMap::new();
     for (name, ch) in [
         ("agent", SurfaceChannel::Agent),
@@ -251,7 +248,10 @@ mod tests {
         let m = |id: &str, req: &[&str]| Module {
             id: id.into(),
             version: "1.2.0".into(),
-            bindings: req.iter().map(|r| ((*r).into(), Binding::Required)).collect(),
+            bindings: req
+                .iter()
+                .map(|r| ((*r).into(), Binding::Required))
+                .collect(),
             operations: BTreeMap::new(),
             ports: vec![],
             routes: vec![],
@@ -270,9 +270,15 @@ mod tests {
             ("catalog".into(), m("catalog.resources", &["core"])),
             ("pricing".into(), m("pricing.quote", &["core"])),
             ("inventory".into(), m("inventory.reservations", &["core"])),
-            ("checkout".into(), m("checkout.purchase", &["core", "pricing"])),
+            (
+                "checkout".into(),
+                m("checkout.purchase", &["core", "pricing"]),
+            ),
             ("orders".into(), m("orders.fulfilment", &["core"])),
-            ("payments".into(), m("payments.settlement", &["core", "orders"])),
+            (
+                "payments".into(),
+                m("payments.settlement", &["core", "orders"]),
+            ),
         ])
     }
 
@@ -308,11 +314,19 @@ mod tests {
             assert!(bundle.surface_task_counts.values().all(|&c| c > 0));
 
             // Tool discovery respects permissions (F03).
-            let unprivileged = discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
-            assert!(unprivileged.iter().all(|t| t.action_id != "capture_payment"));
-            let privileged =
-                discover_tools_for_goal(&profile, "payments", &BTreeSet::from(["payments.manage".into()]))
-                    .unwrap();
+            let unprivileged =
+                discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
+            assert!(
+                unprivileged
+                    .iter()
+                    .all(|t| t.action_id != "capture_payment")
+            );
+            let privileged = discover_tools_for_goal(
+                &profile,
+                "payments",
+                &BTreeSet::from(["payments.manage".into()]),
+            )
+            .unwrap();
             assert!(privileged.iter().any(|t| t.action_id == "capture_payment"));
         }
 

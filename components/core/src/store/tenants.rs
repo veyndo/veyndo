@@ -83,7 +83,9 @@ pub async fn all<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<(
 }
 
 /// Active live shop IDs (excluding sandboxes/previews).
-pub async fn active_live_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<String>> {
+pub async fn active_live_ids<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT t.id AS "id!" FROM tenants t WHERE t.status='active' AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) ORDER BY t.id"#
     )
@@ -93,15 +95,17 @@ pub async fn active_live_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> 
 
 /// All active tenant IDs (live shops and active environments).
 pub async fn active_all_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM tenants WHERE status='active' ORDER BY id"#
+    Ok(
+        sqlx::query_scalar!(r#"SELECT id AS "id!" FROM tenants WHERE status='active' ORDER BY id"#)
+            .fetch_all(db)
+            .await?,
     )
-    .fetch_all(db)
-    .await?)
 }
 
 /// Active shop IDs plus all sandboxes/previews belonging to active live shops.
-pub async fn active_scope_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<String>> {
+pub async fn active_scope_ids<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT t.id AS "id!" FROM tenants t WHERE t.status='active' AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id)
            UNION ALL
@@ -126,7 +130,10 @@ pub async fn active_scope_owners<'e>(
 }
 
 /// Whether `tenant` is an active live shop (not a sandbox/preview).
-pub async fn is_active_live<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<bool> {
+pub async fn is_active_live<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+) -> Result<bool> {
     Ok(sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM tenants t WHERE t.id=$1 AND t.status='active' AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id)) AS "ok!""#,
         tenant
@@ -203,9 +210,11 @@ pub async fn live_totals<'e>(db: impl Executor<'e, Database = Postgres>) -> Resu
 
 /// All sandbox/preview tenant identifiers.
 pub async fn sandbox_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(r#"SELECT tenant AS "tenant!" FROM shop_environments"#)
-        .fetch_all(db)
-        .await?)
+    Ok(
+        sqlx::query_scalar!(r#"SELECT tenant AS "tenant!" FROM shop_environments"#)
+            .fetch_all(db)
+            .await?,
+    )
 }
 
 /// Metadata row for cursor-paginated operator shop listing.
@@ -241,12 +250,14 @@ pub async fn live_page<'e>(
 }
 
 /// All non-sandboxed tenant IDs (or resolved live owner IDs) in deterministic order.
-pub async fn live_tenant_ids<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM tenants ORDER BY id"#
+pub async fn live_tenant_ids<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+) -> Result<Vec<String>> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT id AS "id!" FROM tenants ORDER BY id"#)
+            .fetch_all(db)
+            .await?,
     )
-    .fetch_all(db)
-    .await?)
 }
 
 /// Whether agents are enabled for the live shop behind `tenant` (resolving staging environments).

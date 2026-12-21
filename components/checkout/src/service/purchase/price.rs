@@ -238,7 +238,7 @@ mod tests {
             offer: None,
         };
         // Non-stock rental succeeds even with no stock entry at all.
-        assert!(check_stock(&[rental.clone()], |_| None).is_ok());
+        assert!(check_stock(std::slice::from_ref(&rental), |_| None).is_ok());
         // Mixed cart enforces stock strictly on the physical line.
         assert!(
             check_stock(&[rental.clone(), physical.clone()], |id| {

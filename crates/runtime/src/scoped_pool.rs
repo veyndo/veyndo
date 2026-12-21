@@ -182,14 +182,17 @@ impl ScopedPool {
         let mut last_err = None;
         for attempt in 0..3u64 {
             let waiting = crate::pool_metrics::wait(label);
-            let begun = pool.begin_with(sqlx::AssertSqlSafe(statement.clone())).await;
+            let begun = pool
+                .begin_with(sqlx::AssertSqlSafe(statement.clone()))
+                .await;
             waiting.finish(&begun);
             match begun {
                 Ok(mut tx) => match crate::store::bind_ticket(&mut tx, ticket.clone()).await {
                     Ok(()) => return Ok(tx),
                     Err(err) if attempt < 2 && is_transient_begin_error(&err) => {
                         last_err = Some(err);
-                        tokio::time::sleep(std::time::Duration::from_millis(15 * (attempt + 1))).await;
+                        tokio::time::sleep(std::time::Duration::from_millis(15 * (attempt + 1)))
+                            .await;
                     }
                     Err(err) => return Err(err),
                 },
@@ -207,9 +210,12 @@ impl ScopedPool {
 fn is_transient_begin_error(error: &Error) -> bool {
     match error {
         Error::Io(_) | Error::PoolTimedOut | Error::Protocol(_) => true,
-        Error::Database(db_err) => db_err
-            .code()
-            .is_some_and(|code| matches!(code.as_ref(), "57P01" | "57P02" | "57P03" | "53300" | "08006")),
+        Error::Database(db_err) => db_err.code().is_some_and(|code| {
+            matches!(
+                code.as_ref(),
+                "57P01" | "57P02" | "57P03" | "53300" | "08006"
+            )
+        }),
         _ => false,
     }
 }

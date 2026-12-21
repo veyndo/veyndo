@@ -22,7 +22,8 @@ pub async fn publish(
 ) -> Result<()> {
     let input: PublishInput = view(context);
     let mut order =
-        veyndo_orders::store::payment_ledger::order_document(&mut **tx, &p.tenant, &p.order).await?;
+        veyndo_orders::store::payment_ledger::order_document(&mut **tx, &p.tenant, &p.order)
+            .await?;
     strip_cart_token(&mut order)?;
     let available = InstructionsAvailable {
         order_id: &p.order,

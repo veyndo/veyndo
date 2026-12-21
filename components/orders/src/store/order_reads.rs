@@ -120,7 +120,7 @@ pub async fn note(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value) -
     .fetch_one(&mut *tx)
     .await?;
     crate::ports::carts()?
-        .mirror_order_if_not_compact(&mut *tx, t, &updated_row.cart_id, &updated_row.data)
+        .mirror_order_if_not_compact(&mut tx, t, &updated_row.cart_id, &updated_row.data)
         .await?;
     tx.commit().await?;
     Ok(())

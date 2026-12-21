@@ -261,6 +261,71 @@ async fn take_stock(
         .await
 }
 
+fn build_party_context(
+    c: &StoredCart,
+    h: &RequestContext,
+    prepared_locale: Option<&String>,
+    priced: &Priced<'_>,
+) -> PartyContext {
+    let economic_party = if let Some(company) = &c.data.company {
+        PartyRef {
+            tenant: c.tenant.clone(),
+            kind: PartyKind::Organization,
+            source: "b2b".into(),
+            id: company.clone(),
+        }
+    } else {
+        PartyRef {
+            tenant: c.tenant.clone(),
+            kind: PartyKind::Person,
+            source: "customers".into(),
+            id: c
+                .data
+                .customer_id
+                .clone()
+                .unwrap_or_else(|| c.data.session.clone()),
+        }
+    };
+    let acting_actor = if let Some(admin) = &c.data.admin_actor {
+        ActorRef {
+            kind: ActorKind::Merchant,
+            id: admin.clone(),
+            delegation: None,
+        }
+    } else if h.agent_purchase.is_some() {
+        ActorRef {
+            kind: ActorKind::Agent,
+            id: c.data.session.clone(),
+            delegation: None,
+        }
+    } else {
+        ActorRef {
+            kind: ActorKind::Customer,
+            id: c
+                .data
+                .customer_id
+                .clone()
+                .unwrap_or_else(|| c.data.session.clone()),
+            delegation: None,
+        }
+    };
+    PartyContext {
+        economic_party,
+        acting_actor,
+        scope: CommercialScope {
+            channel: c.data.sales_channel.clone(),
+            locale: prepared_locale.cloned().unwrap_or_else(|| "en-US".into()),
+            region: priced
+                .selected
+                .billing_address
+                .as_ref()
+                .map(|a| a.country.clone())
+                .unwrap_or_else(|| "DE".into()),
+            currency: priced.money.currency().code().into(),
+        },
+    }
+}
+
 /// Commits the order with its stock, company budget, promotion uses, downloads, payment and outbox event.
 pub(super) async fn run<P: Purchase>(
     port: &P,
@@ -308,69 +373,8 @@ pub(super) async fn run<P: Purchase>(
     let has_typed_offers = priced.items.iter().any(|i| i.offer.is_some());
     let obligations =
         has_typed_offers.then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
-    let party_context = has_typed_offers.then(|| {
-        let economic_party = if let Some(company) = &c.data.company {
-            PartyRef {
-                tenant: c.tenant.clone(),
-                kind: PartyKind::Organization,
-                source: "b2b".into(),
-                id: company.clone(),
-            }
-        } else {
-            PartyRef {
-                tenant: c.tenant.clone(),
-                kind: PartyKind::Person,
-                source: "customers".into(),
-                id: c
-                    .data
-                    .customer_id
-                    .clone()
-                    .unwrap_or_else(|| c.data.session.clone()),
-            }
-        };
-        let acting_actor = if let Some(admin) = &c.data.admin_actor {
-            ActorRef {
-                kind: ActorKind::Merchant,
-                id: admin.clone(),
-                delegation: None,
-            }
-        } else if h.agent_purchase.is_some() {
-            ActorRef {
-                kind: ActorKind::Agent,
-                id: c.data.session.clone(),
-                delegation: None,
-            }
-        } else {
-            ActorRef {
-                kind: ActorKind::Customer,
-                id: c
-                    .data
-                    .customer_id
-                    .clone()
-                    .unwrap_or_else(|| c.data.session.clone()),
-                delegation: None,
-            }
-        };
-        PartyContext {
-            economic_party,
-            acting_actor,
-            scope: CommercialScope {
-                channel: c.data.sales_channel.clone(),
-                locale: prepared
-                    .locale_chain
-                    .first()
-                    .cloned()
-                    .unwrap_or_else(|| "en-US".into()),
-                region: priced
-                    .selected
-                    .billing_address
-                    .as_ref()
-                    .map(|a| a.country.clone())
-                    .unwrap_or_else(|| "DE".into()),
-                currency: priced.money.currency().code().into(),
-            },
-        }
-    });
+    let party_context = has_typed_offers
+        .then(|| build_party_context(&c, h, prepared.locale_chain.first(), &priced));
     merge(
         &mut order,
         OrderTerms {

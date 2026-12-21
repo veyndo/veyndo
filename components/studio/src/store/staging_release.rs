@@ -12,15 +12,17 @@ pub struct Environment {
 
 /// The live shop's private (non-preview) environments, newest first.
 pub async fn environments(a: &State, t: &str) -> Result<Vec<Environment>> {
-    Ok(veyndo_core::store::environments::private_environments(&a.db, t)
-        .await?
-        .into_iter()
-        .map(|e| Environment {
-            tenant: e.tenant,
-            name: e.name,
-            created_at: e.created_at,
-        })
-        .collect())
+    Ok(
+        veyndo_core::store::environments::private_environments(&a.db, t)
+            .await?
+            .into_iter()
+            .map(|e| Environment {
+                tenant: e.tenant,
+                name: e.name,
+                created_at: e.created_at,
+            })
+            .collect(),
+    )
 }
 
 /// One published release.

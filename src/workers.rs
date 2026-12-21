@@ -140,7 +140,8 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             });
         }
     }
-    if ["all", "translation-worker"].contains(&role) && crate::project::process_includes("catalog") {
+    if ["all", "translation-worker"].contains(&role) && crate::project::process_includes("catalog")
+    {
         let worker = a.clone();
         veyndo::tenant_scope::spawn(async move {
             let mut ticks = work_signal::subscribe();
@@ -212,7 +213,8 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             });
         }
         start_projections(a);
-        if crate::project::process_includes("marketing") || crate::project::process_includes("apps") {
+        if crate::project::process_includes("marketing") || crate::project::process_includes("apps")
+        {
             for subscriber in outbox::SUBSCRIBERS {
                 let worker = a.clone();
                 veyndo::tenant_scope::spawn(async move {

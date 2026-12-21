@@ -187,9 +187,7 @@ async fn credential_checks(anonymous: &Client, suffix: &str) {
         limit: Some(5),
         ..MerchantProductsInput::default()
     };
-    assert!(
-        integration.mcp().call(&input).await.unwrap().extra["elements"].is_array()
-    );
+    assert!(integration.mcp().call(&input).await.unwrap().extra["elements"].is_array());
     let query = MerchantProductsListQuery {
         limit: Some(5),
         sort: Some("-price".into()),

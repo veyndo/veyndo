@@ -37,7 +37,7 @@ pub async fn revert(
 ) -> Result<Value> {
     let (s, _) = config(a, t).await?;
     let mut tx = a.db.begin().await?;
-    let rows = store::changed_locked(&mut *tx, t, only).await?;
+    let rows = store::changed_locked(&mut tx, t, only).await?;
     let (mut reverted, mut skipped) = (Vec::new(), Vec::new());
     for row in rows {
         let (id, code) = (row.product_id, row.currency);

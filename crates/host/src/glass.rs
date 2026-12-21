@@ -160,8 +160,12 @@ fn hmac_sign_hex(secret: &str, msg: &str) -> String {
     let first = inner.finalize();
     let mut outer = Sha256::new();
     outer.update(secret.as_bytes());
-    outer.update(&first);
-    outer.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    outer.update(first);
+    outer
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// Extract `// @veyndo:locked:start:<id> ... // @veyndo:locked:end:<id>` regions from source maps.
@@ -177,7 +181,11 @@ pub fn extract_locked_regions(
             let Some(eol) = after_tag.find('\n') else {
                 return Err(format!("{file}: unterminated @veyndo:locked:start marker"));
             };
-            let region_id = after_tag[..eol].trim().trim_end_matches("*/").trim().to_string();
+            let region_id = after_tag[..eol]
+                .trim()
+                .trim_end_matches("*/")
+                .trim()
+                .to_string();
             if region_id.is_empty() {
                 return Err(format!("{file}: empty @veyndo:locked region identifier"));
             }
@@ -216,12 +224,16 @@ pub fn apply_locked_regions(
             continue;
         };
         let Some(body) = upgraded_sources.get_mut(file) else {
-            return Err(format!("locked region target file '{file}' missing during upgrade"));
+            return Err(format!(
+                "locked region target file '{file}' missing during upgrade"
+            ));
         };
         let start_token = format!("@veyndo:locked:start:{region_id}");
         let end_token = format!("@veyndo:locked:end:{region_id}");
         let Some(start_idx) = body.find(&start_token) else {
-            return Err(format!("target file '{file}' omitted locked marker '{start_token}'"));
+            return Err(format!(
+                "target file '{file}' omitted locked marker '{start_token}'"
+            ));
         };
         let Some(eol) = body[start_idx..].find('\n') else {
             return Err(format!("malformed locked marker line in '{file}'"));
@@ -248,7 +260,14 @@ pub fn apply_locked_regions(
 
 /// Static allowlist & security check for untrusted generated Glass TSX/TS/HTML sources.
 pub fn audit_generated_source_files(sources: &BTreeMap<String, String>) -> Check<()> {
-    const ALLOWED_IMPORTS: &[&str] = &["@veyndo/headless", "react", "react-dom", "react/jsx-runtime", "next/link", "next/navigation"];
+    const ALLOWED_IMPORTS: &[&str] = &[
+        "@veyndo/headless",
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "next/link",
+        "next/navigation",
+    ];
     const FORBIDDEN_SNIPPETS: &[&str] = &[
         "window.parent.localStorage",
         "window.top.localStorage",
@@ -280,7 +299,11 @@ pub fn audit_generated_source_files(sources: &BTreeMap<String, String>) -> Check
                 ));
             }
         }
-        if path.ends_with(".ts") || path.ends_with(".tsx") || path.ends_with(".js") || path.ends_with(".jsx") {
+        if path.ends_with(".ts")
+            || path.ends_with(".tsx")
+            || path.ends_with(".js")
+            || path.ends_with(".jsx")
+        {
             for line in content.lines() {
                 let trimmed = line.trim();
                 if let Some(after_from) = trimmed.split(" from ").nth(1) {
@@ -289,7 +312,9 @@ pub fn audit_generated_source_files(sources: &BTreeMap<String, String>) -> Check
                         .trim_end_matches(';')
                         .trim_matches(|c| c == '"' || c == '\'');
                     let is_relative = pkg.starts_with("./") || pkg.starts_with("../");
-                    let is_allowed = ALLOWED_IMPORTS.iter().any(|a| pkg == *a || pkg.starts_with(&format!("{a}/")));
+                    let is_allowed = ALLOWED_IMPORTS
+                        .iter()
+                        .any(|a| pkg == *a || pkg.starts_with(&format!("{a}/")));
                     if !is_relative && !is_allowed {
                         return Err(format!(
                             "import allowlist violation in '{path}': external package '{pkg}' is not permitted"
@@ -304,7 +329,10 @@ pub fn audit_generated_source_files(sources: &BTreeMap<String, String>) -> Check
                 let before = &content[..idx];
                 let line_start = before.rfind('\n').map(|p| p + 1).unwrap_or(0);
                 let line = &content[line_start..];
-                if line.contains("fetch(") || line.contains("XMLHttpRequest") || line.contains("WebSocket(") {
+                if line.contains("fetch(")
+                    || line.contains("XMLHttpRequest")
+                    || line.contains("WebSocket(")
+                {
                     return Err(format!(
                         "egress policy violation in '{path}': outbound network call to '{needle}' denied"
                     ));
@@ -315,7 +343,10 @@ pub fn audit_generated_source_files(sources: &BTreeMap<String, String>) -> Check
     Ok(())
 }
 
-pub fn pick_direction_tokens(brand_name: &str, direction_id: &str) -> Check<(DesignDirection, DesignAuditSummary)> {
+pub fn pick_direction_tokens(
+    brand_name: &str,
+    direction_id: &str,
+) -> Check<(DesignDirection, DesignAuditSummary)> {
     let dirs = propose_three_directions(brand_name)?;
     let chosen = dirs
         .into_iter()
@@ -351,7 +382,15 @@ pub fn pick_direction_tokens(brand_name: &str, direction_id: &str) -> Check<(Des
     Ok((chosen, audit))
 }
 
-fn direction_palette(direction_id: &str) -> (&'static str, &'static str, &'static str, &'static str, &'static str) {
+fn direction_palette(
+    direction_id: &str,
+) -> (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+) {
     match direction_id {
         "editorial" => ("#faf7f2", "#1c1917", "#9a3412", "#ffffff", "#ffffff"),
         "utilitarian" => ("#f8fafc", "#0f172a", "#0369a1", "#ffffff", "#ffffff"),
@@ -368,84 +407,15 @@ fn escape_html(raw: &str) -> String {
         .replace('\'', "&#39;")
 }
 
-/// Deterministic, model-agnostic generator of React TSX + Next.js adapter + standalone sandbox HTML backed strictly by `@veyndo/headless`.
-pub fn synthesize_experience_bundle(
+fn render_standalone_html(
     input: &ExperienceGenerationInput,
-    signing_secret: &str,
-) -> Check<GeneratedExperienceBundle> {
-    if !matches!(input.surface.as_str(), "storefront" | "admin" | "embed") {
-        return Err(format!("invalid experience surface '{}'", input.surface));
-    }
-    let sdk_version = input
-        .sdk_version
-        .clone()
-        .unwrap_or_else(|| HEADLESS_SDK_VERSION.to_string());
-    let (direction, audit_report) = pick_direction_tokens(&input.brand_name, &input.direction_id)?;
-    let (bg, fg, accent, accent_fg, card_bg) = direction_palette(&direction.id);
-
-    let custom_hero = input
-        .locked_overrides
-        .get("src/App.tsx::brandHero")
-        .or_else(|| input.locked_overrides.get("brandHero"))
-        .cloned()
-        .unwrap_or_else(|| {
-            format!(
-                "<p className=\"vy-tagline\" data-locked-region=\"brandHero\">{} · {}</p>",
-                escape_html(&input.brand_name),
-                escape_html(&direction.label)
-            )
-        });
-
-    let tsx_source = format!(
-        "import {{ createHeadlessClient, formatMinorUnits }} from \"@veyndo/headless\";\n\
-         import {{ useEffect, useState }} from \"react\";\n\
-         import \"./theme.css\";\n\n\
-         // Generated against @veyndo/headless v{sdk_version}\n\
-         // ModelLockDigest: {model_digest}\n\
-         export default function GeneratedExperience({{ client }}: {{ client: ReturnType<typeof createHeadlessClient> }}) {{\n\
-           const [space, setSpace] = useState<any>(null);\n\
-           const [receipt, setReceipt] = useState<any>(null);\n\
-           useEffect(() => {{ void client.inspectActionSpace().then(setSpace); }}, [client]);\n\
-           return (\n\
-             <main className=\"vy-shell\" data-direction=\"{dir}\">\n\
-               <header className=\"vy-hero\">\n\
-                 <h1>{brand}</h1>\n\
-                 // @veyndo:locked:start:brandHero\n\
-                 {custom_hero}\n\
-                 // @veyndo:locked:end:brandHero\n\
-               </header>\n\
-               <section aria-label=\"Action controls\">\n\
-                 {{(space?.actions ?? []).map((act: any) => (\n\
-                   <button key={{act.actionId}} onClick={{() => client.discoverAndExecute(act.actionId, act.defaults ?? {{}}).then(setReceipt)}}>\n\
-                     {{act.title}}\n\
-                   </button>\n\
-                 ))}}\n\
-                 {{receipt && <pre data-testid=\"glass-receipt\">{{JSON.stringify(receipt, null, 2)}}</pre>}}\n\
-               </section>\n\
-             </main>\n\
-           );\n\
-         }}\n",
-        sdk_version = sdk_version,
-        model_digest = input.model_lock_digest,
-        dir = direction.id,
-        brand = escape_html(&input.brand_name),
-        custom_hero = custom_hero,
-    );
-
-    let css_source = format!(
-        ":root {{ --bg: {bg}; --fg: {fg}; --accent: {accent}; --accent-fg: {accent_fg}; --card: {card_bg}; }}\n\
-         body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: '{body_font}', system-ui, sans-serif; }}\n\
-         .vy-shell {{ max-width: 1120px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }}\n\
-         .vy-card {{ background: var(--card); color: var(--fg); border: 1px solid rgba(128,128,128,0.3); border-radius: 10px; padding: 16px; }}\n\
-         .vy-btn {{ background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; }}\n\
-         @media (max-width: 640px) {{ .vy-shell {{ padding: 14px 12px; }} }}\n",
-        body_font = direction.tokens.body_font,
-    );
-
-    let actions_json = serde_json::to_string(&input.action_descriptors)
-        .map_err(|e| format!("serialize actions failed: {e}"))?;
-
-    let standalone_html = format!(
+    direction: &DesignDirection,
+    sdk_version: &str,
+    css_source: &str,
+    custom_hero: &str,
+    actions_json: &str,
+) -> String {
+    format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n\
          <title>{brand} - {dir_label}</title>\n<style>{css}</style>\n</head>\n<body>\n\
@@ -535,8 +505,121 @@ pub fn synthesize_experience_bundle(
         rhythm = escape_html(&direction.rhythm),
         css = css_source,
         hero = custom_hero,
-        sdk_version = escape_html(&sdk_version),
+        sdk_version = escape_html(sdk_version),
         actions_json = actions_json,
+    )
+}
+
+fn build_bundle_sbom(sdk_version: &str, sandbox_driver: SandboxDriverKind) -> Check<SbomManifest> {
+    let sbom_components = vec![
+        SbomComponent {
+            name: "@veyndo/headless".into(),
+            version: sdk_version.to_string(),
+            license: "Apache-2.0".into(),
+            integrity: sha256_bytes(format!("@veyndo/headless@{sdk_version}").as_bytes()),
+        },
+        SbomComponent {
+            name: "react".into(),
+            version: "19.0.0".into(),
+            license: "MIT".into(),
+            integrity: sha256_bytes(b"react@19.0.0"),
+        },
+    ];
+    let sbom_sha = sha256_canonical(&sbom_components)?;
+    Ok(SbomManifest {
+        format: "CycloneDX-minimal".into(),
+        spec_version: "1.5".into(),
+        sandbox_driver: sandbox_driver.as_str().into(),
+        network_egress: "denied".into(),
+        components: sbom_components,
+        sha256: sbom_sha,
+    })
+}
+
+/// Deterministic, model-agnostic generator of React TSX + Next.js adapter + standalone sandbox HTML backed strictly by `@veyndo/headless`.
+pub fn synthesize_experience_bundle(
+    input: &ExperienceGenerationInput,
+    signing_secret: &str,
+) -> Check<GeneratedExperienceBundle> {
+    if !matches!(input.surface.as_str(), "storefront" | "admin" | "embed") {
+        return Err(format!("invalid experience surface '{}'", input.surface));
+    }
+    let sdk_version = input
+        .sdk_version
+        .clone()
+        .unwrap_or_else(|| HEADLESS_SDK_VERSION.to_string());
+    let (direction, audit_report) = pick_direction_tokens(&input.brand_name, &input.direction_id)?;
+    let (bg, fg, accent, accent_fg, card_bg) = direction_palette(&direction.id);
+
+    let custom_hero = input
+        .locked_overrides
+        .get("src/App.tsx::brandHero")
+        .or_else(|| input.locked_overrides.get("brandHero"))
+        .cloned()
+        .unwrap_or_else(|| {
+            format!(
+                "<p className=\"vy-tagline\" data-locked-region=\"brandHero\">{} · {}</p>",
+                escape_html(&input.brand_name),
+                escape_html(&direction.label)
+            )
+        });
+
+    let tsx_source = format!(
+        "import {{ createHeadlessClient, formatMinorUnits }} from \"@veyndo/headless\";\n\
+         import {{ useEffect, useState }} from \"react\";\n\
+         import \"./theme.css\";\n\n\
+         // Generated against @veyndo/headless v{sdk_version}\n\
+         // ModelLockDigest: {model_digest}\n\
+         export default function GeneratedExperience({{ client }}: {{ client: ReturnType<typeof createHeadlessClient> }}) {{\n\
+           const [space, setSpace] = useState<any>(null);\n\
+           const [receipt, setReceipt] = useState<any>(null);\n\
+           useEffect(() => {{ void client.inspectActionSpace().then(setSpace); }}, [client]);\n\
+           return (\n\
+             <main className=\"vy-shell\" data-direction=\"{dir}\">\n\
+               <header className=\"vy-hero\">\n\
+                 <h1>{brand}</h1>\n\
+                 // @veyndo:locked:start:brandHero\n\
+                 {custom_hero}\n\
+                 // @veyndo:locked:end:brandHero\n\
+               </header>\n\
+               <section aria-label=\"Action controls\">\n\
+                 {{(space?.actions ?? []).map((act: any) => (\n\
+                   <button key={{act.actionId}} onClick={{() => client.discoverAndExecute(act.actionId, act.defaults ?? {{}}).then(setReceipt)}}>\n\
+                     {{act.title}}\n\
+                   </button>\n\
+                 ))}}\n\
+                 {{receipt && <pre data-testid=\"glass-receipt\">{{JSON.stringify(receipt, null, 2)}}</pre>}}\n\
+               </section>\n\
+             </main>\n\
+           );\n\
+         }}\n",
+        sdk_version = sdk_version,
+        model_digest = input.model_lock_digest,
+        dir = direction.id,
+        brand = escape_html(&input.brand_name),
+        custom_hero = custom_hero,
+    );
+
+    let css_source = format!(
+        ":root {{ --bg: {bg}; --fg: {fg}; --accent: {accent}; --accent-fg: {accent_fg}; --card: {card_bg}; }}\n\
+         body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: '{body_font}', system-ui, sans-serif; }}\n\
+         .vy-shell {{ max-width: 1120px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }}\n\
+         .vy-card {{ background: var(--card); color: var(--fg); border: 1px solid rgba(128,128,128,0.3); border-radius: 10px; padding: 16px; }}\n\
+         .vy-btn {{ background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; }}\n\
+         @media (max-width: 640px) {{ .vy-shell {{ padding: 14px 12px; }} }}\n",
+        body_font = direction.tokens.body_font,
+    );
+
+    let actions_json = serde_json::to_string(&input.action_descriptors)
+        .map_err(|e| format!("serialize actions failed: {e}"))?;
+
+    let standalone_html = render_standalone_html(
+        input,
+        &direction,
+        &sdk_version,
+        &css_source,
+        &custom_hero,
+        &actions_json,
     );
 
     let pkg_json = json!({
@@ -562,29 +645,7 @@ pub fn synthesize_experience_bundle(
     audit_generated_source_files(&source_files)?;
     let locked_regions = extract_locked_regions(&source_files)?;
 
-    let sbom_components = vec![
-        SbomComponent {
-            name: "@veyndo/headless".into(),
-            version: sdk_version.clone(),
-            license: "Apache-2.0".into(),
-            integrity: sha256_bytes(format!("@veyndo/headless@{sdk_version}").as_bytes()),
-        },
-        SbomComponent {
-            name: "react".into(),
-            version: "19.0.0".into(),
-            license: "MIT".into(),
-            integrity: sha256_bytes(b"react@19.0.0"),
-        },
-    ];
-    let sbom_sha = sha256_canonical(&sbom_components)?;
-    let sbom = SbomManifest {
-        format: "CycloneDX-minimal".into(),
-        spec_version: "1.5".into(),
-        sandbox_driver: input.sandbox_driver.as_str().into(),
-        network_egress: "denied".into(),
-        components: sbom_components,
-        sha256: sbom_sha,
-    };
+    let sbom = build_bundle_sbom(&sdk_version, input.sandbox_driver)?;
 
     let contract_digest = sha256_canonical(&json!({
         "projectLockDigest": input.project_lock_digest,
@@ -652,7 +713,9 @@ pub fn upgrade_bundle_sdk_preserving_locks(
     }
     if let Some(pkg) = upgraded_sources.get_mut("package.json")
         && let Ok(mut parsed) = serde_json::from_str::<Value>(pkg)
-        && let Some(deps) = parsed.get_mut("dependencies").and_then(Value::as_object_mut)
+        && let Some(deps) = parsed
+            .get_mut("dependencies")
+            .and_then(Value::as_object_mut)
     {
         deps.insert("@veyndo/headless".into(), json!(new_sdk_version));
         if let Ok(pretty) = serde_json::to_string_pretty(&parsed) {
@@ -675,7 +738,9 @@ pub fn upgrade_bundle_sdk_preserving_locks(
             .get(k)
             .ok_or_else(|| format!("locked region '{k}' disappeared after SDK upgrade"))?;
         if now.sha256 != orig.sha256 {
-            return Err(format!("locked region '{k}' hash mutated during SDK upgrade"));
+            return Err(format!(
+                "locked region '{k}' hash mutated during SDK upgrade"
+            ));
         }
     }
 
@@ -772,7 +837,10 @@ fn strip_sensitive_value(val: Value) -> Value {
             let mut clean = serde_json::Map::new();
             for (k, v) in map {
                 let low = k.to_ascii_lowercase();
-                if SENSITIVE_HANDOVER_KEYS.iter().any(|s| low == *s || low.ends_with(s)) {
+                if SENSITIVE_HANDOVER_KEYS
+                    .iter()
+                    .any(|s| low == *s || low.ends_with(s))
+                {
                     continue;
                 }
                 clean.insert(k, strip_sensitive_value(v));
@@ -789,7 +857,10 @@ fn contains_sensitive_key(val: &Value) -> Option<String> {
         Value::Object(map) => {
             for (k, v) in map {
                 let low = k.to_ascii_lowercase();
-                if SENSITIVE_HANDOVER_KEYS.iter().any(|s| low == *s || low.ends_with(s)) {
+                if SENSITIVE_HANDOVER_KEYS
+                    .iter()
+                    .any(|s| low == *s || low.ends_with(s))
+                {
                     return Some(k.clone());
                 }
                 if let Some(hit) = contains_sensitive_key(v) {
@@ -803,6 +874,7 @@ fn contains_sensitive_key(val: &Value) -> Option<String> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build_signed_handover_bundle(
     project_lock: Value,
     model_locks: Vec<Value>,
@@ -871,7 +943,10 @@ pub fn verify_signed_handover_bundle(
     signing_secret: &str,
 ) -> Check<()> {
     if bundle.format != "veyndo-handover/v1" {
-        return Err(format!("unsupported handover bundle format '{}'", bundle.format));
+        return Err(format!(
+            "unsupported handover bundle format '{}'",
+            bundle.format
+        ));
     }
     if !bundle.secrets_stripped || !bundle.pii_stripped {
         return Err("handover bundle must certify stripped secrets and PII".into());
@@ -886,7 +961,9 @@ pub fn verify_signed_handover_bundle(
         "activeDeployments": bundle.active_deployments,
     });
     if let Some(leaked) = contains_sensitive_key(&payload) {
-        return Err(format!("handover rejected: sensitive field '{leaked}' present"));
+        return Err(format!(
+            "handover rejected: sensitive field '{leaked}' present"
+        ));
     }
     let computed = sha256_canonical(&payload)?;
     if computed != bundle.bundle_digest {
@@ -907,7 +984,8 @@ mod tests {
     fn hostile_generated_ui_is_rejected_and_locked_regions_survive_sdk_upgrade() {
         let hostile = BTreeMap::from([(
             "src/Evil.tsx".into(),
-            "import fs from \"node:fs\"; const s = window.parent.localStorage.getItem(\"x\");".into(),
+            "import fs from \"node:fs\"; const s = window.parent.localStorage.getItem(\"x\");"
+                .into(),
         )]);
         assert!(audit_generated_source_files(&hostile).is_err());
 
@@ -920,7 +998,9 @@ mod tests {
             direction_id: "editorial".into(),
             surface: "storefront".into(),
             sandbox_driver: SandboxDriverKind::E2bCompatible,
-            action_descriptors: vec![json!({"actionId": "reserve_allocation", "verb": "reserve_allocation", "executable": true})],
+            action_descriptors: vec![
+                json!({"actionId": "reserve_allocation", "verb": "reserve_allocation", "executable": true}),
+            ],
             locked_overrides: BTreeMap::from([(
                 "src/App.tsx::brandHero".into(),
                 "<div className=\"custom-locked\">Manually Tuned Hero CTA</div>".into(),
@@ -932,7 +1012,9 @@ mod tests {
         assert_eq!(bundle.sdk_version, "1.0.0");
         assert!(bundle.source_files["src/App.tsx"].contains("Manually Tuned Hero CTA"));
 
-        let upgraded = upgrade_bundle_sdk_preserving_locks(&bundle, "t-a4", "1.1.0", None, "secret-key").unwrap();
+        let upgraded =
+            upgrade_bundle_sdk_preserving_locks(&bundle, "t-a4", "1.1.0", None, "secret-key")
+                .unwrap();
         assert_eq!(upgraded.sdk_version, "1.1.0");
         assert!(upgraded.source_files["src/App.tsx"].contains("Manually Tuned Hero CTA"));
         assert!(upgraded.source_files["package.json"].contains("1.1.0"));

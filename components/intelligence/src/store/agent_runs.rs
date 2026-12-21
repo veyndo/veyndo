@@ -275,7 +275,11 @@ pub async fn transition(
         &mut *tx,
         t,
         id,
-        if state == "cancelled" { "cancelled" } else { "queued" },
+        if state == "cancelled" {
+            "cancelled"
+        } else {
+            "queued"
+        },
     )
     .await?;
     Ok(())

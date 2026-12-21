@@ -146,10 +146,16 @@ pub async fn customer(a: &State, h: &RequestContext, id: &str) -> Result<()> {
     let t = tenant(h)?;
     let tok = token(h)?;
     let ok = match crate::store::attempts::find(&a.db, &t, id).await? {
-        Some(p) => match veyndo_orders::store::payment_ledger::order_cart_id(&a.db, &t, &p.order).await? {
-            Some(cart_id) => crate::ports::carts()?.has_token(a, &t, &cart_id, tok).await?,
-            None => false,
-        },
+        Some(p) => {
+            match veyndo_orders::store::payment_ledger::order_cart_id(&a.db, &t, &p.order).await? {
+                Some(cart_id) => {
+                    crate::ports::carts()?
+                        .has_token(a, &t, &cart_id, tok)
+                        .await?
+                }
+                None => false,
+            }
+        }
         None => false,
     };
     if !ok {

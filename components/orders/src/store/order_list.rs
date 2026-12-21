@@ -25,7 +25,11 @@ pub async fn rows(
 ) -> Result<Vec<OrderRow>> {
     let (sort, direction) = c.sort_for("orders")?;
     let query_carts = if !c.query.is_empty() {
-        Some(crate::ports::carts()?.ids_matching_email(a, t, &c.query).await?)
+        Some(
+            crate::ports::carts()?
+                .ids_matching_email(a, t, &c.query)
+                .await?,
+        )
     } else {
         None
     };

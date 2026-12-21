@@ -83,8 +83,9 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
         ModelCommand::Compile { file } => {
             let raw = std::fs::read_to_string(&file)
                 .map_err(|e| Failure::invalid(format!("Cannot read {}: {e}", file.display())))?;
-            let body: Value = serde_json::from_str(&raw)
-                .map_err(|e| Failure::invalid(format!("Invalid JSON in {}: {e}", file.display())))?;
+            let body: Value = serde_json::from_str(&raw).map_err(|e| {
+                Failure::invalid(format!("Invalid JSON in {}: {e}", file.display()))
+            })?;
             let val = json!(
                 client
                     .host()

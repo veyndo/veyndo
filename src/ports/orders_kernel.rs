@@ -22,14 +22,19 @@ pub(crate) async fn load_projection_in_conn(
     tenant: &str,
     agreement_or_idempotency: &str,
 ) -> Result<Option<AgreementProjection>> {
-    let agreement = if let Some(found) =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *conn, tenant, agreement_or_idempotency)
-            .await
-            .map_err(map_kernel_err)?
+    let agreement = if let Some(found) = PgKernelStore::find_agreement_by_idempotency_in_conn(
+        &mut *conn,
+        tenant,
+        agreement_or_idempotency,
+    )
+    .await
+    .map_err(map_kernel_err)?
     {
         found
     } else {
-        match PgKernelStore::get_agreement_in_conn(&mut *conn, tenant, agreement_or_idempotency).await {
+        match PgKernelStore::get_agreement_in_conn(&mut *conn, tenant, agreement_or_idempotency)
+            .await
+        {
             Ok(a) => a,
             Err(e) if e.code == "validation_error" => return Ok(None),
             Err(e) => return Err(map_kernel_err(e)),
@@ -41,12 +46,14 @@ pub(crate) async fn load_projection_in_conn(
     let edges = PgKernelStore::list_obligation_edges_in_conn(&mut *conn, tenant, &agreement.id)
         .await
         .map_err(map_kernel_err)?;
-    let ledger_accounts = PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, Some(&agreement.id))
-        .await
-        .map_err(map_kernel_err)?;
-    let outbox_effects = PgKernelStore::list_outbox_effects_in_conn(&mut *conn, tenant, &agreement.id)
-        .await
-        .map_err(map_kernel_err)?;
+    let ledger_accounts =
+        PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, Some(&agreement.id))
+            .await
+            .map_err(map_kernel_err)?;
+    let outbox_effects =
+        PgKernelStore::list_outbox_effects_in_conn(&mut *conn, tenant, &agreement.id)
+            .await
+            .map_err(map_kernel_err)?;
     Ok(Some(AgreementProjection {
         agreement,
         obligations,
@@ -76,6 +83,10 @@ impl OrderKernelProjection for KernelOrderAdapter {
         tenant: &'a str,
         agreement_or_idempotency: &'a str,
     ) -> PortFuture<'a, Option<AgreementProjection>> {
-        Box::pin(load_projection_in_conn(conn, tenant, agreement_or_idempotency))
+        Box::pin(load_projection_in_conn(
+            conn,
+            tenant,
+            agreement_or_idempotency,
+        ))
     }
 }

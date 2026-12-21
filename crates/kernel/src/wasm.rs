@@ -1,6 +1,10 @@
 //! Ring-1 isolated Wasmtime/WIT ValuationPort with deterministic fuel & memory limits.
-use crate::traits::{PolicyError, PortRuntimeKind, ValuationPort, VersionedPortId, canonical_sha256};
-use crate::valuation::{PricedLine, ReferenceLinearValuation, TaxBreakdown, ValuationInput, ValuationOutput};
+use crate::traits::{
+    PolicyError, PortRuntimeKind, ValuationPort, VersionedPortId, canonical_sha256,
+};
+use crate::valuation::{
+    PricedLine, ReferenceLinearValuation, TaxBreakdown, ValuationInput, ValuationOutput,
+};
 use std::sync::Arc;
 use wasmtime::component::{Component, Linker};
 use wasmtime::{Config, Engine, Store, StoreLimits, StoreLimitsBuilder};
@@ -52,14 +56,16 @@ impl WasmValuationPort {
         let mut cfg = Config::new();
         cfg.wasm_component_model(true);
         cfg.consume_fuel(true);
-        let engine = Engine::new(&cfg).map_err(|e| PolicyError(format!("wasmtime engine error: {e}")))?;
+        let engine =
+            Engine::new(&cfg).map_err(|e| PolicyError(format!("wasmtime engine error: {e}")))?;
         let wasm_bytes = wat::parse_str(wat_source)
             .map_err(|e| PolicyError(format!("invalid WAT component source: {e}")))?;
         let component = Component::new(&engine, &wasm_bytes)
             .map_err(|e| PolicyError(format!("invalid Wasm component: {e}")))?;
         let digest = canonical_sha256(&(port_name, version, wat_source)).map_err(PolicyError)?;
-        let port_id = VersionedPortId::new(port_name, version, PortRuntimeKind::WasmComponent, digest)
-            .map_err(|e| PolicyError(e.0))?;
+        let port_id =
+            VersionedPortId::new(port_name, version, PortRuntimeKind::WasmComponent, digest)
+                .map_err(|e| PolicyError(e.0))?;
         Ok(Self {
             engine: Arc::new(engine),
             component,
@@ -77,12 +83,14 @@ impl WasmValuationPort {
         let mut cfg = Config::new();
         cfg.wasm_component_model(true);
         cfg.consume_fuel(true);
-        let engine = Engine::new(&cfg).map_err(|e| PolicyError(format!("wasmtime engine error: {e}")))?;
+        let engine =
+            Engine::new(&cfg).map_err(|e| PolicyError(format!("wasmtime engine error: {e}")))?;
         let component = Component::new(&engine, wasm_bytes)
             .map_err(|e| PolicyError(format!("invalid Wasm component bytes: {e}")))?;
         let digest = canonical_sha256(&(port_name, version, wasm_bytes)).map_err(PolicyError)?;
-        let port_id = VersionedPortId::new(port_name, version, PortRuntimeKind::WasmComponent, digest)
-            .map_err(|e| PolicyError(e.0))?;
+        let port_id =
+            VersionedPortId::new(port_name, version, PortRuntimeKind::WasmComponent, digest)
+                .map_err(|e| PolicyError(e.0))?;
         Ok(Self {
             engine: Arc::new(engine),
             component,
@@ -105,7 +113,10 @@ impl ValuationPort for WasmValuationPort {
             return Err(PolicyError("unit_minor must be non-negative".into()));
         }
         if input.currency.len() != 3 || !input.currency.bytes().all(|b| b.is_ascii_uppercase()) {
-            return Err(PolicyError(format!("invalid currency '{}'", input.currency)));
+            return Err(PolicyError(format!(
+                "invalid currency '{}'",
+                input.currency
+            )));
         }
         let input_digest = canonical_sha256(&input).map_err(PolicyError)?;
 
@@ -144,7 +155,10 @@ impl ValuationPort for WasmValuationPort {
             .map_err(|e| PolicyError(format!("wasm evaluation aborted: {e:#}")))?;
 
         if !result.accepted {
-            return Err(PolicyError(format!("wasm policy rejected: {}", result.reason_code)));
+            return Err(PolicyError(format!(
+                "wasm policy rejected: {}",
+                result.reason_code
+            )));
         }
         let expected_line = ReferenceLinearValuation::compute_line(
             &input.selection_key,
@@ -431,6 +445,9 @@ mod tests {
                 context: Default::default(),
             })
             .expect_err("infinite loop must trap on fuel limit");
-        assert!(err.0.contains("wasm evaluation aborted"), "unexpected error: {err}");
+        assert!(
+            err.0.contains("wasm evaluation aborted"),
+            "unexpected error: {err}"
+        );
     }
 }

@@ -162,7 +162,8 @@ pub async fn list(
     .fetch_all(&mut *tx)
     .await?;
     let order_ids: Vec<String> = rows.iter().map(|d| d.order_id.clone()).collect();
-    let numbers = veyndo_orders::store::payment_ledger::order_numbers(&mut *tx, tenant, &order_ids).await?;
+    let numbers =
+        veyndo_orders::store::payment_ledger::order_numbers(&mut *tx, tenant, &order_ids).await?;
     for row in &mut rows {
         if let Some(num) = numbers.get(&row.order_id) {
             row.order_number = num.clone();
@@ -172,11 +173,7 @@ pub async fn list(
 }
 
 /// One dispute of the shop.
-pub async fn get(
-    a: &veyndo_core::State,
-    tenant: &str,
-    id: &str,
-) -> Result<Option<Dispute>> {
+pub async fn get(a: &veyndo_core::State, tenant: &str, id: &str) -> Result<Option<Dispute>> {
     let mut tx = a.db.begin_read_snapshot().await?;
     let mut row = sqlx::query_as!(
         Dispute,

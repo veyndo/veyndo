@@ -28,7 +28,9 @@ async fn main() {
         module_requirements: Default::default(),
         required_capabilities: Vec::new(),
     };
-    let lock = registry.resolve(spec).expect("resolve empty host project lock");
+    let lock = registry
+        .resolve(spec)
+        .expect("resolve empty host project lock");
     let lock_digest = canonical_sha256(&lock).unwrap_or(lock.lock_digest.clone());
 
     let pool = PgPoolOptions::new()
@@ -38,7 +40,10 @@ async fn main() {
         .expect("connect kernel PostgreSQL pool");
     let store = PgKernelStore::new(pool);
 
-    if args.iter().any(|a| a == "--migrate-only" || a == "--check-tables") {
+    if args
+        .iter()
+        .any(|a| a == "--migrate-only" || a == "--check-tables")
+    {
         store
             .apply_kernel_migrations()
             .await
@@ -47,7 +52,10 @@ async fn main() {
             .table_inventory()
             .await
             .expect("inspect kernel table inventory");
-        println!("{}", serde_json::to_string_pretty(&tables).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&tables).unwrap_or_default()
+        );
         return;
     }
 

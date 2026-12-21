@@ -152,15 +152,12 @@ async fn traffic(
     }
     // Only bundled SQL fragments are composed. The underlying consent filter resolves consented carts through shop's consent store.
     let policies_json = json!(policies);
-    let consented_carts: Vec<Value> = veyndo_shop::store::consent_log::analytics_carts_for_policies(
-        &mut **tx,
-        t,
-        &policies_json,
-    )
-    .await?
-    .into_iter()
-    .map(|(channel, cart_id)| json!({"channel": channel, "cart_id": cart_id}))
-    .collect();
+    let consented_carts: Vec<Value> =
+        veyndo_shop::store::consent_log::analytics_carts_for_policies(&mut **tx, t, &policies_json)
+            .await?
+            .into_iter()
+            .map(|(channel, cart_id)| json!({"channel": channel, "cart_id": cart_id}))
+            .collect();
     let eligible = x.eligible;
     let sql = format!(
         "{}, policies AS (SELECT * FROM jsonb_to_recordset($10::jsonb) AS p(channel text,days int,version text)), consented_carts AS (SELECT * FROM jsonb_to_recordset($11::jsonb) AS c(channel text,cart_id text)), events AS ({eligible}) {}",

@@ -80,7 +80,9 @@ impl ObligationDag {
         let mut keys = BTreeSet::new();
         for n in &self.nodes {
             if n.node_key.trim().is_empty() {
-                return Err(KernelError::validation("obligation node_key must not be empty"));
+                return Err(KernelError::validation(
+                    "obligation node_key must not be empty",
+                ));
             }
             if !keys.insert(n.node_key.clone()) {
                 return Err(KernelError::validation(format!(
@@ -90,8 +92,10 @@ impl ObligationDag {
             }
         }
 
-        let mut indegree: BTreeMap<&str, usize> = keys.iter().map(|k| (k.as_str(), 0usize)).collect();
-        let mut adj: BTreeMap<&str, BTreeSet<&str>> = keys.iter().map(|k| (k.as_str(), BTreeSet::new())).collect();
+        let mut indegree: BTreeMap<&str, usize> =
+            keys.iter().map(|k| (k.as_str(), 0usize)).collect();
+        let mut adj: BTreeMap<&str, BTreeSet<&str>> =
+            keys.iter().map(|k| (k.as_str(), BTreeSet::new())).collect();
 
         for edge in &self.edges {
             if edge.from_node == edge.to_node {
@@ -111,7 +115,9 @@ impl ObligationDag {
                 .expect("checked node")
                 .insert(edge.to_node.as_str())
             {
-                *indegree.get_mut(edge.to_node.as_str()).expect("checked target") += 1;
+                *indegree
+                    .get_mut(edge.to_node.as_str())
+                    .expect("checked target") += 1;
             }
         }
 

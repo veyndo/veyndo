@@ -2,6 +2,7 @@
 use crate::Check;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::path::Path;
 
 /// K01: Explicit tenant placement, budgets, load profile and upgrade track for independent operational groups.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,7 +40,9 @@ pub struct HotPathIsolation {
 impl HotPathIsolation {
     pub fn verify(&self) -> Check<()> {
         if self.checkout_requires_inference || self.checkout_requires_generation_queue {
-            return Err("hot commerce path must never require inference or generation queues".into());
+            return Err(
+                "hot commerce path must never require inference or generation queues".into(),
+            );
         }
         if self.domain_load_counters.is_empty() {
             return Err("separate per-domain load telemetry is required".into());
@@ -81,7 +84,8 @@ pub const REQUIRED_GATES: [&str; 5] = ["G0", "G1", "G2", "G3", "G4"];
 pub const REQUIRED_ADVERSARIAL: [&str; 5] = ["A1", "A2", "A3", "A4", "A5"];
 pub const WITHDRAWN_V2_COMMIT_PREFIX: &str = "bc5059c5";
 pub const DEFAULT_RELEASE_LEDGER_PATH: &str = "docs/evidence/architecture-v3/release-ledger.json";
-pub const FOREIGN_TABLE_TRIAGE_PATH: &str = "docs/evidence/architecture-v2/foreign-table-triage.json";
+pub const FOREIGN_TABLE_TRIAGE_PATH: &str =
+    "docs/evidence/architecture-v2/foreign-table-triage.json";
 
 /// Machine-readable test run protocol linked from gate evidence.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,7 +285,12 @@ fn safe_relative_path(rel: &str) -> Check<std::path::PathBuf> {
     Ok(path.to_path_buf())
 }
 
-fn check_file_sha256(root: &std::path::Path, rel: &str, expected_hex: &str, label: &str) -> Check<()> {
+fn check_file_sha256(
+    root: &std::path::Path,
+    rel: &str,
+    expected_hex: &str,
+    label: &str,
+) -> Check<()> {
     if !is_sha256_hex(expected_hex) || is_all_zero_hex(expected_hex) {
         return Err(format!("{label}: invalid SHA-256 digest '{expected_hex}'"));
     }
@@ -338,12 +347,10 @@ pub fn detect_current_commit(root: Option<&std::path::Path>) -> Option<String> {
     if !out.status.success() {
         return None;
     }
-    let sha = String::from_utf8_lossy(&out.stdout).trim().to_ascii_lowercase();
-    if is_hex(&sha, 7, 40) {
-        Some(sha)
-    } else {
-        None
-    }
+    let sha = String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .to_ascii_lowercase();
+    if is_hex(&sha, 7, 40) { Some(sha) } else { None }
 }
 
 /// Canonical SHA-256 over git-tracked files + non-evidence dirty files, excluding volatile gate evidence/plan checklist files.
@@ -454,6 +461,476 @@ fn verify_ancestor_and_only_evidence_diff(
     Ok(())
 }
 
+fn load_release_manifest(
+    inputs: &ReleaseInputs,
+    root_ref: Option<&Path>,
+    rejection_reasons: &mut Vec<String>,
+) -> (Option<String>, Option<ReleaseEvidenceManifest>) {
+    let env_manifest_path = std::env::var("VEYNDO_RELEASE_LEDGER_PATH")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .map(std::path::PathBuf::from);
+    let explicit_path = inputs.manifest_path.clone().or(env_manifest_path);
+
+    if let Some(inline) = inputs.inline_manifest.clone() {
+        let parsed = match serde_json::from_value::<ReleaseEvidenceManifest>(inline) {
+            Ok(m) => Some(m),
+            Err(e) => {
+                rejection_reasons.push(format!("invalid release manifest schema: {e}"));
+                None
+            }
+        };
+        return (Some("<inline-manifest>".into()), parsed);
+    }
+    if let Some(path) = explicit_path {
+        let label = Some(path.display().to_string());
+        let parsed = match std::fs::read_to_string(&path) {
+            Ok(raw) => match serde_json::from_str::<ReleaseEvidenceManifest>(&raw) {
+                Ok(m) => Some(m),
+                Err(e) => {
+                    rejection_reasons.push(format!(
+                        "corrupted release manifest at {}: {e}",
+                        path.display()
+                    ));
+                    None
+                }
+            },
+            Err(e) => {
+                rejection_reasons.push(format!(
+                    "configured release ledger missing at {}: {e}",
+                    path.display()
+                ));
+                None
+            }
+        };
+        return (label, parsed);
+    }
+    if let Some(root) = root_ref {
+        let default_file = root.join(DEFAULT_RELEASE_LEDGER_PATH);
+        let label = Some(DEFAULT_RELEASE_LEDGER_PATH.into());
+        if !default_file.exists() {
+            return (label, None);
+        }
+        let parsed = match std::fs::read_to_string(&default_file) {
+            Ok(raw) => match serde_json::from_str::<ReleaseEvidenceManifest>(&raw) {
+                Ok(m) => Some(m),
+                Err(e) => {
+                    rejection_reasons.push(format!(
+                        "corrupted release manifest at {DEFAULT_RELEASE_LEDGER_PATH}: {e}"
+                    ));
+                    None
+                }
+            },
+            Err(e) => {
+                rejection_reasons.push(format!(
+                    "unreadable release manifest at {DEFAULT_RELEASE_LEDGER_PATH}: {e}"
+                ));
+                None
+            }
+        };
+        return (label, parsed);
+    }
+    (None, None)
+}
+
+fn validate_manifest_commit_and_pg(
+    manifest: &ReleaseEvidenceManifest,
+    inputs: &ReleaseInputs,
+    root_ref: Option<&Path>,
+    rejection_reasons: &mut Vec<String>,
+) {
+    let claims_any_verified = manifest.claimed_status == Some(ReleaseStatus::Verified)
+        || manifest
+            .gates
+            .values()
+            .any(|g| g.state == GateState::Verified)
+        || manifest
+            .adversarial
+            .values()
+            .any(|s| *s == GateState::Verified);
+    if manifest.commit.is_empty() && !claims_any_verified {
+        return;
+    }
+    if let Some(current_commit) = inputs.current_commit.as_deref() {
+        if manifest.commit.is_empty() {
+            rejection_reasons
+                .push("release manifest claims verified evidence without a bound commit".into());
+        } else if !commits_match(&manifest.commit, current_commit) {
+            if let (Some(root), Some(expected_tree), Some(manifest_tree)) = (
+                root_ref,
+                inputs.source_tree_sha.as_deref(),
+                manifest.source_tree_sha.as_deref(),
+            ) {
+                if manifest_tree != expected_tree {
+                    rejection_reasons.push(format!(
+                        "stale sourceTreeSha '{manifest_tree}' != current '{expected_tree}' (commit '{}')",
+                        manifest.commit
+                    ));
+                } else if let Err(msg) =
+                    verify_ancestor_and_only_evidence_diff(root, &manifest.commit, current_commit)
+                {
+                    rejection_reasons.push(msg);
+                }
+            } else {
+                rejection_reasons.push(format!(
+                    "commit mismatch: manifest commit '{}' != current commit '{}'",
+                    manifest.commit, current_commit
+                ));
+            }
+        } else if let (Some(expected_tree), Some(manifest_tree)) = (
+            inputs.source_tree_sha.as_deref(),
+            manifest.source_tree_sha.as_deref(),
+        ) && manifest_tree != expected_tree
+        {
+            rejection_reasons.push(format!(
+                "working tree modified since evidence generation: sourceTreeSha '{manifest_tree}' != '{expected_tree}'"
+            ));
+        }
+    } else {
+        rejection_reasons
+            .push("current git/build commit unknown; cannot accept verified gate claims".into());
+    }
+
+    if let (Some(live_pg), false) = (
+        inputs.postgres_version.as_deref(),
+        manifest.postgres_version.is_empty(),
+    ) && inputs.database_checked
+        && normalize_pg_version(&manifest.postgres_version) != normalize_pg_version(live_pg)
+    {
+        rejection_reasons.push(format!(
+            "PostgreSQL version mismatch: manifest '{}' != live '{}'",
+            manifest.postgres_version, live_pg
+        ));
+    }
+}
+
+fn validate_verified_gate(
+    gate_id: &str,
+    ev: &GateEvidence,
+    manifest: &ReleaseEvidenceManifest,
+    inputs: &ReleaseInputs,
+    root_ref: Option<&Path>,
+    prior_failed_or_missing: bool,
+    rejection_reasons: &mut Vec<String>,
+) -> bool {
+    let mut gate_ok = true;
+    let mut reject = |msg: String| {
+        gate_ok = false;
+        rejection_reasons.push(msg);
+    };
+    if prior_failed_or_missing {
+        reject(format!(
+            "gate {gate_id} claims Verified while an earlier required gate is unverified"
+        ));
+    }
+    if ev.commit.is_empty() || !commits_match(&ev.commit, &manifest.commit) {
+        reject(format!(
+            "gate {gate_id} commit '{}' does not match manifest commit '{}'",
+            ev.commit, manifest.commit
+        ));
+    }
+    if ev
+        .commit
+        .to_ascii_lowercase()
+        .starts_with(WITHDRAWN_V2_COMMIT_PREFIX)
+    {
+        reject(format!(
+            "gate {gate_id} references withdrawn V2 commit '{}'",
+            ev.commit
+        ));
+    }
+    if ev.postgres_version.trim().is_empty()
+        || mentions_forbidden_db(&ev.postgres_version)
+        || !ev
+            .postgres_version
+            .to_ascii_lowercase()
+            .contains("postgresql")
+    {
+        reject(format!(
+            "gate {gate_id} invalid PostgreSQL version '{}'",
+            ev.postgres_version
+        ));
+    } else if inputs.database_checked
+        && let Some(live_pg) = inputs.postgres_version.as_deref()
+        && normalize_pg_version(&ev.postgres_version) != normalize_pg_version(live_pg)
+    {
+        reject(format!(
+            "gate {gate_id} PostgreSQL version '{}' != live '{}'",
+            ev.postgres_version, live_pg
+        ));
+    }
+    if ev.independent_reviewer.trim().is_empty() {
+        reject(format!("gate {gate_id} missing independentReviewer"));
+    }
+    if ev.verified_at.trim().is_empty() {
+        reject(format!("gate {gate_id} missing verifiedAt timestamp"));
+    }
+    if let Some(root) = root_ref {
+        if let Err(err) = check_file_sha256(
+            root,
+            &ev.evidence_path,
+            &ev.evidence_sha256,
+            &format!("gate {gate_id}"),
+        ) {
+            reject(err);
+        }
+        if ev.test_protocols.is_empty() {
+            reject(format!(
+                "gate {gate_id} requires non-empty testProtocols evidence"
+            ));
+        }
+        for proto in &ev.test_protocols {
+            if proto.name.trim().is_empty() || proto.passed == 0 || proto.failed > 0 {
+                reject(format!(
+                    "gate {gate_id} protocol '{}' invalid counts (passed={}, failed={})",
+                    proto.name, proto.passed, proto.failed
+                ));
+            }
+            if let Err(err) = check_file_sha256(
+                root,
+                &proto.log_path,
+                &proto.sha256,
+                &format!("gate {gate_id} protocol '{}'", proto.name),
+            ) {
+                reject(err);
+            }
+        }
+        if gate_id == "G0" {
+            let triage_file = root.join(FOREIGN_TABLE_TRIAGE_PATH);
+            match std::fs::read_to_string(&triage_file)
+                .ok()
+                .and_then(|s| serde_json::from_str::<TriageSummaryDoc>(&s).ok())
+            {
+                Some(doc) => {
+                    let unclassified = doc.unclassified_count;
+                    if unclassified != 0 || doc.total_entries == 0 {
+                        reject(format!(
+                            "G0 requires foreign-table-triage unclassifiedCount == 0 and totalEntries > 0 (found unclassified={unclassified}, total={})",
+                            doc.total_entries
+                        ));
+                    }
+                }
+                None => {
+                    reject(format!(
+                        "G0 missing readable triage artifact at {FOREIGN_TABLE_TRIAGE_PATH}"
+                    ));
+                }
+            }
+        }
+    } else {
+        reject(format!(
+            "gate {gate_id} cannot be verified without workspaceRoot for SHA-256 verification"
+        ));
+    }
+
+    if matches!(gate_id, "G1" | "G2" | "G3" | "G4") {
+        match ev.project_lock_digest.as_deref() {
+            Some(d) if is_sha256_hex(d) && !is_all_zero_hex(d) => {}
+            _ => reject(format!(
+                "gate {gate_id} requires non-zero 64-hex projectLockDigest"
+            )),
+        }
+    }
+    if matches!(gate_id, "G2" | "G3" | "G4") {
+        if ev.model_lock_digests.is_empty()
+            || ev
+                .model_lock_digests
+                .iter()
+                .any(|d| !is_sha256_hex(d) || is_all_zero_hex(d))
+        {
+            reject(format!(
+                "gate {gate_id} requires valid non-empty modelLockDigests"
+            ));
+        }
+        if ev.foreign_tables_remaining != Some(0) || manifest.foreign_tables_remaining != 0 {
+            reject(format!(
+                "gate {gate_id} requires foreignTablesRemaining == 0"
+            ));
+        }
+    }
+    if gate_id == "G0" && manifest.foreign_tables_unclassified != 0 {
+        reject(format!(
+            "G0 requires foreignTablesUnclassified == 0 (found {})",
+            manifest.foreign_tables_unclassified
+        ));
+    }
+    if gate_id == "G4" && !inputs.design_audits_passed {
+        reject("G4 requires designAuditsPassed == true".into());
+    }
+    gate_ok
+}
+
+fn build_status_tiers(
+    status: &ReleaseStatus,
+    approved_gates: &[String],
+    missing_gates: &[String],
+    missing_adversarial: &[String],
+    inputs: &ReleaseInputs,
+    foreign_tables_remaining: u64,
+) -> BTreeMap<String, String> {
+    BTreeMap::from([
+        (
+            "release_status".into(),
+            format!(
+                "{status:?} ({}/{} gates approved)",
+                approved_gates.len(),
+                REQUIRED_GATES.len()
+            ),
+        ),
+        (
+            "gate_coverage".into(),
+            if missing_gates.is_empty() {
+                "all V3 gates G0-G4 certified".into()
+            } else {
+                format!("missing gates: {}", missing_gates.join(", "))
+            },
+        ),
+        (
+            "adversarial_coverage".into(),
+            if missing_adversarial.is_empty() {
+                "A1-A5 verified".into()
+            } else {
+                format!(
+                    "pending adversarial checks: {}",
+                    missing_adversarial.join(", ")
+                )
+            },
+        ),
+        (
+            "tenant_state".into(),
+            if inputs.database_checked {
+                format!(
+                    "{} stored models, {} open obligations, {} foreign table accesses remaining",
+                    inputs.custom_models_stored, inputs.open_obligations, foreign_tables_remaining
+                )
+            } else {
+                "offline check (database not connected)".into()
+            },
+        ),
+    ])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn evaluate_manifest_gates(
+    manifest: &ReleaseEvidenceManifest,
+    inputs: &ReleaseInputs,
+    root_ref: Option<&Path>,
+    approved_gates: &mut Vec<String>,
+    missing_gates: &mut Vec<String>,
+    verified_adversarial: &mut Vec<String>,
+    missing_adversarial: &mut Vec<String>,
+    rejection_reasons: &mut Vec<String>,
+) {
+    if manifest.schema_version != 3 {
+        rejection_reasons.push(format!(
+            "unsupported manifest schemaVersion {}, expected 3",
+            manifest.schema_version
+        ));
+    }
+    if !manifest.v2_historical_withdrawn {
+        rejection_reasons.push(
+            "v2HistoricalWithdrawn must be true (prior V2 completion claim is withdrawn under ADR-001)"
+                .into(),
+        );
+    }
+    if !manifest.postgres_version.is_empty() && mentions_forbidden_db(&manifest.postgres_version) {
+        rejection_reasons.push(format!(
+            "manifest references non-PostgreSQL substitute '{}'",
+            manifest.postgres_version
+        ));
+    }
+    if !manifest.commit.is_empty()
+        && manifest
+            .commit
+            .to_ascii_lowercase()
+            .starts_with(WITHDRAWN_V2_COMMIT_PREFIX)
+    {
+        rejection_reasons.push(format!(
+            "historical V2 commit '{}' cannot certify V3 gates",
+            manifest.commit
+        ));
+    }
+    validate_manifest_commit_and_pg(manifest, inputs, root_ref, rejection_reasons);
+    for key in manifest.gates.keys() {
+        if !REQUIRED_GATES.contains(&key.as_str()) {
+            rejection_reasons.push(format!("unknown gate identifier '{key}' in manifest"));
+        }
+    }
+    for key in manifest.adversarial.keys() {
+        if !REQUIRED_ADVERSARIAL.contains(&key.as_str()) {
+            rejection_reasons.push(format!("unknown adversarial check '{key}' in manifest"));
+        }
+    }
+
+    missing_gates.clear();
+    let mut prior_failed_or_missing = false;
+    for gate_id in REQUIRED_GATES {
+        let Some(ev) = manifest.gates.get(gate_id) else {
+            missing_gates.push(gate_id.into());
+            prior_failed_or_missing = true;
+            continue;
+        };
+        if ev.gate != gate_id {
+            rejection_reasons.push(format!(
+                "gate key '{gate_id}' disagrees with record gate '{}'",
+                ev.gate
+            ));
+            missing_gates.push(gate_id.into());
+            prior_failed_or_missing = true;
+            continue;
+        }
+        match ev.state {
+            GateState::Pending => {
+                missing_gates.push(gate_id.into());
+                prior_failed_or_missing = true;
+            }
+            GateState::Failed | GateState::Rejected => {
+                rejection_reasons.push(format!("gate {gate_id} recorded state {:?}", ev.state));
+                missing_gates.push(gate_id.into());
+                prior_failed_or_missing = true;
+            }
+            GateState::Verified => {
+                if validate_verified_gate(
+                    gate_id,
+                    ev,
+                    manifest,
+                    inputs,
+                    root_ref,
+                    prior_failed_or_missing,
+                    rejection_reasons,
+                ) {
+                    approved_gates.push(gate_id.into());
+                } else {
+                    missing_gates.push(gate_id.into());
+                    prior_failed_or_missing = true;
+                }
+            }
+        }
+    }
+
+    missing_adversarial.clear();
+    for adv in REQUIRED_ADVERSARIAL {
+        match manifest.adversarial.get(adv) {
+            Some(GateState::Verified) => verified_adversarial.push(adv.into()),
+            Some(GateState::Failed | GateState::Rejected) => {
+                rejection_reasons.push(format!("adversarial scenario {adv} failed"));
+                missing_adversarial.push(adv.into());
+            }
+            _ => missing_adversarial.push(adv.into()),
+        }
+    }
+    if manifest.claimed_status == Some(ReleaseStatus::Verified)
+        && (!missing_gates.is_empty()
+            || !missing_adversarial.is_empty()
+            || !rejection_reasons.is_empty())
+    {
+        rejection_reasons.push(format!(
+            "self-certification rejected: manifest claims Verified while missing gates {:?} / adversarial {:?}",
+            missing_gates, missing_adversarial
+        ));
+    }
+}
+
 impl ReleaseLedger {
     /// Evaluate release readiness strictly from workspace, git commit, PG version, and SHA-256-verified evidence.
     pub fn evaluate_strict(mut inputs: ReleaseInputs) -> Self {
@@ -483,75 +960,11 @@ impl ReleaseLedger {
             rejection_reasons.push(format!("forbidden database engine reported: {pg}"));
         }
 
-        let env_manifest_path = std::env::var("VEYNDO_RELEASE_LEDGER_PATH")
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .map(std::path::PathBuf::from);
-        let explicit_path = inputs.manifest_path.clone().or(env_manifest_path);
-        let mut evidence_path_label: Option<String> = None;
-
-        let parsed_manifest: Option<ReleaseEvidenceManifest> =
-            if let Some(inline) = inputs.inline_manifest.clone() {
-                evidence_path_label = Some("<inline-manifest>".into());
-                match serde_json::from_value::<ReleaseEvidenceManifest>(inline) {
-                    Ok(m) => Some(m),
-                    Err(e) => {
-                        rejection_reasons.push(format!("invalid release manifest schema: {e}"));
-                        None
-                    }
-                }
-            } else if let Some(path) = explicit_path {
-                evidence_path_label = Some(path.display().to_string());
-                match std::fs::read_to_string(&path) {
-                    Ok(raw) => match serde_json::from_str::<ReleaseEvidenceManifest>(&raw) {
-                        Ok(m) => Some(m),
-                        Err(e) => {
-                            rejection_reasons.push(format!(
-                                "corrupted release manifest at {}: {e}",
-                                path.display()
-                            ));
-                            None
-                        }
-                    },
-                    Err(e) => {
-                        rejection_reasons.push(format!(
-                            "configured release ledger missing at {}: {e}",
-                            path.display()
-                        ));
-                        None
-                    }
-                }
-            } else if let Some(root) = root_ref {
-                let default_file = root.join(DEFAULT_RELEASE_LEDGER_PATH);
-                evidence_path_label = Some(DEFAULT_RELEASE_LEDGER_PATH.into());
-                if default_file.exists() {
-                    match std::fs::read_to_string(&default_file) {
-                        Ok(raw) => match serde_json::from_str::<ReleaseEvidenceManifest>(&raw) {
-                            Ok(m) => Some(m),
-                            Err(e) => {
-                                rejection_reasons.push(format!(
-                                    "corrupted release manifest at {DEFAULT_RELEASE_LEDGER_PATH}: {e}"
-                                ));
-                                None
-                            }
-                        },
-                        Err(e) => {
-                            rejection_reasons.push(format!(
-                                "unreadable release manifest at {DEFAULT_RELEASE_LEDGER_PATH}: {e}"
-                            ));
-                            None
-                        }
-                    }
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
+        let (evidence_path_label, parsed_manifest) =
+            load_release_manifest(&inputs, root_ref, &mut rejection_reasons);
 
         let mut approved_gates = Vec::new();
-        let mut missing_gates: Vec<String> =
-            REQUIRED_GATES.iter().map(|s| (*s).into()).collect();
+        let mut missing_gates: Vec<String> = REQUIRED_GATES.iter().map(|s| (*s).into()).collect();
         let mut verified_adversarial = Vec::new();
         let mut missing_adversarial: Vec<String> =
             REQUIRED_ADVERSARIAL.iter().map(|s| (*s).into()).collect();
@@ -563,330 +976,16 @@ impl ReleaseLedger {
             if inputs.foreign_tables_remaining.is_none() {
                 foreign_tables_remaining = manifest.foreign_tables_remaining;
             }
-
-            if manifest.schema_version != 3 {
-                rejection_reasons.push(format!(
-                    "unsupported manifest schemaVersion {}, expected 3",
-                    manifest.schema_version
-                ));
-            }
-            if !manifest.v2_historical_withdrawn {
-                rejection_reasons.push(
-                    "v2HistoricalWithdrawn must be true (prior V2 completion claim is withdrawn under ADR-001)"
-                        .into(),
-                );
-            }
-            if !manifest.postgres_version.is_empty()
-                && mentions_forbidden_db(&manifest.postgres_version)
-            {
-                rejection_reasons.push(format!(
-                    "manifest references non-PostgreSQL substitute '{}'",
-                    manifest.postgres_version
-                ));
-            }
-            if !manifest.commit.is_empty()
-                && manifest
-                    .commit
-                    .to_ascii_lowercase()
-                    .starts_with(WITHDRAWN_V2_COMMIT_PREFIX)
-            {
-                rejection_reasons.push(format!(
-                    "historical V2 commit '{}' cannot certify V3 gates",
-                    manifest.commit
-                ));
-            }
-
-            let claims_any_verified = manifest.claimed_status == Some(ReleaseStatus::Verified)
-                || manifest
-                    .gates
-                    .values()
-                    .any(|g| g.state == GateState::Verified)
-                || manifest
-                    .adversarial
-                    .values()
-                    .any(|s| *s == GateState::Verified);
-
-            if !manifest.commit.is_empty() || claims_any_verified {
-                if let Some(current_commit) = inputs.current_commit.as_deref() {
-                    if manifest.commit.is_empty() {
-                        rejection_reasons.push(
-                            "release manifest claims verified evidence without a bound commit".into(),
-                        );
-                    } else if !commits_match(&manifest.commit, current_commit) {
-                        if let (Some(root), Some(expected_tree), Some(manifest_tree)) = (
-                            root_ref,
-                            inputs.source_tree_sha.as_deref(),
-                            manifest.source_tree_sha.as_deref(),
-                        ) {
-                            if manifest_tree != expected_tree {
-                                rejection_reasons.push(format!(
-                                    "stale sourceTreeSha '{manifest_tree}' != current '{expected_tree}' (commit '{}')",
-                                    manifest.commit
-                                ));
-                            } else if let Err(msg) = verify_ancestor_and_only_evidence_diff(
-                                root,
-                                &manifest.commit,
-                                current_commit,
-                            ) {
-                                rejection_reasons.push(msg);
-                            }
-                        } else {
-                            rejection_reasons.push(format!(
-                                "commit mismatch: manifest commit '{}' != current commit '{}'",
-                                manifest.commit, current_commit
-                            ));
-                        }
-                    } else if let (Some(expected_tree), Some(manifest_tree)) = (
-                        inputs.source_tree_sha.as_deref(),
-                        manifest.source_tree_sha.as_deref(),
-                    ) && manifest_tree != expected_tree
-                    {
-                        rejection_reasons.push(format!(
-                            "working tree modified since evidence generation: sourceTreeSha '{manifest_tree}' != '{expected_tree}'"
-                        ));
-                    }
-                } else {
-                    rejection_reasons.push(
-                        "current git/build commit unknown; cannot accept verified gate claims"
-                            .into(),
-                    );
-                }
-
-                if let (Some(live_pg), false) = (
-                    inputs.postgres_version.as_deref(),
-                    manifest.postgres_version.is_empty(),
-                ) && inputs.database_checked
-                    && normalize_pg_version(&manifest.postgres_version)
-                        != normalize_pg_version(live_pg)
-                {
-                    rejection_reasons.push(format!(
-                        "PostgreSQL version mismatch: manifest '{}' != live '{}'",
-                        manifest.postgres_version, live_pg
-                    ));
-                }
-            }
-
-            // Reject unknown gate names so typos or synthetic gates never pass silently.
-            for key in manifest.gates.keys() {
-                if !REQUIRED_GATES.contains(&key.as_str()) {
-                    rejection_reasons.push(format!("unknown gate identifier '{key}' in manifest"));
-                }
-            }
-            for key in manifest.adversarial.keys() {
-                if !REQUIRED_ADVERSARIAL.contains(&key.as_str()) {
-                    rejection_reasons
-                        .push(format!("unknown adversarial check '{key}' in manifest"));
-                }
-            }
-
-            missing_gates.clear();
-            let mut prior_failed_or_missing = false;
-            for gate_id in REQUIRED_GATES {
-                let Some(ev) = manifest.gates.get(gate_id) else {
-                    missing_gates.push(gate_id.into());
-                    prior_failed_or_missing = true;
-                    continue;
-                };
-                if ev.gate != gate_id {
-                    rejection_reasons.push(format!(
-                        "gate key '{gate_id}' disagrees with record gate '{}'",
-                        ev.gate
-                    ));
-                    missing_gates.push(gate_id.into());
-                    prior_failed_or_missing = true;
-                    continue;
-                }
-                match ev.state {
-                    GateState::Pending => {
-                        missing_gates.push(gate_id.into());
-                        prior_failed_or_missing = true;
-                    }
-                    GateState::Failed | GateState::Rejected => {
-                        rejection_reasons
-                            .push(format!("gate {gate_id} recorded state {:?}", ev.state));
-                        missing_gates.push(gate_id.into());
-                        prior_failed_or_missing = true;
-                    }
-                    GateState::Verified => {
-                        let mut gate_ok = true;
-                        let mut reject = |msg: String| {
-                            gate_ok = false;
-                            rejection_reasons.push(msg);
-                        };
-                        if prior_failed_or_missing {
-                            reject(format!(
-                                "gate {gate_id} claims Verified while an earlier required gate is unverified"
-                            ));
-                        }
-                        if ev.commit.is_empty() || !commits_match(&ev.commit, &manifest.commit) {
-                            reject(format!(
-                                "gate {gate_id} commit '{}' does not match manifest commit '{}'",
-                                ev.commit, manifest.commit
-                            ));
-                        }
-                        if ev.commit
-                            .to_ascii_lowercase()
-                            .starts_with(WITHDRAWN_V2_COMMIT_PREFIX)
-                        {
-                            reject(format!(
-                                "gate {gate_id} references withdrawn V2 commit '{}'",
-                                ev.commit
-                            ));
-                        }
-                        if ev.postgres_version.trim().is_empty()
-                            || mentions_forbidden_db(&ev.postgres_version)
-                            || !ev.postgres_version.to_ascii_lowercase().contains("postgresql")
-                        {
-                            reject(format!(
-                                "gate {gate_id} invalid PostgreSQL version '{}'",
-                                ev.postgres_version
-                            ));
-                        } else if inputs.database_checked
-                            && let Some(live_pg) = inputs.postgres_version.as_deref()
-                            && normalize_pg_version(&ev.postgres_version)
-                                != normalize_pg_version(live_pg)
-                        {
-                            reject(format!(
-                                "gate {gate_id} PostgreSQL version '{}' != live '{}'",
-                                ev.postgres_version, live_pg
-                            ));
-                        }
-                        if ev.independent_reviewer.trim().is_empty() {
-                            reject(format!("gate {gate_id} missing independentReviewer"));
-                        }
-                        if ev.verified_at.trim().is_empty() {
-                            reject(format!("gate {gate_id} missing verifiedAt timestamp"));
-                        }
-                        if let Some(root) = root_ref {
-                            if let Err(err) = check_file_sha256(
-                                root,
-                                &ev.evidence_path,
-                                &ev.evidence_sha256,
-                                &format!("gate {gate_id}"),
-                            ) {
-                                reject(err);
-                            }
-                            if ev.test_protocols.is_empty() {
-                                reject(format!(
-                                    "gate {gate_id} requires non-empty testProtocols evidence"
-                                ));
-                            }
-                            for proto in &ev.test_protocols {
-                                if proto.name.trim().is_empty()
-                                    || proto.passed == 0
-                                    || proto.failed > 0
-                                {
-                                    reject(format!(
-                                        "gate {gate_id} protocol '{}' invalid counts (passed={}, failed={})",
-                                        proto.name, proto.passed, proto.failed
-                                    ));
-                                }
-                                if let Err(err) = check_file_sha256(
-                                    root,
-                                    &proto.log_path,
-                                    &proto.sha256,
-                                    &format!("gate {gate_id} protocol '{}'", proto.name),
-                                ) {
-                                    reject(err);
-                                }
-                            }
-                            if gate_id == "G0" {
-                                let triage_file = root.join(FOREIGN_TABLE_TRIAGE_PATH);
-                                match std::fs::read_to_string(&triage_file)
-                                    .ok()
-                                    .and_then(|s| serde_json::from_str::<TriageSummaryDoc>(&s).ok())
-                                {
-                                    Some(doc) => {
-                                        let unclassified = doc.unclassified_count;
-                                        if unclassified != 0 || doc.total_entries == 0 {
-                                            reject(format!(
-                                                "G0 requires foreign-table-triage unclassifiedCount == 0 and totalEntries > 0 (found unclassified={unclassified}, total={})",
-                                                doc.total_entries
-                                            ));
-                                        }
-                                    }
-                                    None => {
-                                        reject(format!(
-                                            "G0 missing readable triage artifact at {FOREIGN_TABLE_TRIAGE_PATH}"
-                                        ));
-                                    }
-                                }
-                            }
-                        } else {
-                            reject(format!(
-                                "gate {gate_id} cannot be verified without workspaceRoot for SHA-256 verification"
-                            ));
-                        }
-
-                        if matches!(gate_id, "G1" | "G2" | "G3" | "G4") {
-                            match ev.project_lock_digest.as_deref() {
-                                Some(d) if is_sha256_hex(d) && !is_all_zero_hex(d) => {}
-                                _ => reject(format!(
-                                    "gate {gate_id} requires non-zero 64-hex projectLockDigest"
-                                )),
-                            }
-                        }
-                        if matches!(gate_id, "G2" | "G3" | "G4") {
-                            if ev.model_lock_digests.is_empty()
-                                || ev
-                                    .model_lock_digests
-                                    .iter()
-                                    .any(|d| !is_sha256_hex(d) || is_all_zero_hex(d))
-                            {
-                                reject(format!(
-                                    "gate {gate_id} requires valid non-empty modelLockDigests"
-                                ));
-                            }
-                            if ev.foreign_tables_remaining != Some(0)
-                                || manifest.foreign_tables_remaining != 0
-                            {
-                                reject(format!(
-                                    "gate {gate_id} requires foreignTablesRemaining == 0"
-                                ));
-                            }
-                        }
-                        if gate_id == "G0" && manifest.foreign_tables_unclassified != 0 {
-                            reject(format!(
-                                "G0 requires foreignTablesUnclassified == 0 (found {})",
-                                manifest.foreign_tables_unclassified
-                            ));
-                        }
-                        if gate_id == "G4" && !inputs.design_audits_passed {
-                            reject("G4 requires designAuditsPassed == true".into());
-                        }
-
-                        if gate_ok {
-                            approved_gates.push(gate_id.into());
-                        } else {
-                            missing_gates.push(gate_id.into());
-                            prior_failed_or_missing = true;
-                        }
-                    }
-                }
-            }
-
-            missing_adversarial.clear();
-            for adv in REQUIRED_ADVERSARIAL {
-                match manifest.adversarial.get(adv) {
-                    Some(GateState::Verified) => verified_adversarial.push(adv.into()),
-                    Some(GateState::Failed | GateState::Rejected) => {
-                        rejection_reasons.push(format!("adversarial scenario {adv} failed"));
-                        missing_adversarial.push(adv.into());
-                    }
-                    _ => missing_adversarial.push(adv.into()),
-                }
-            }
-
-            if manifest.claimed_status == Some(ReleaseStatus::Verified)
-                && (!missing_gates.is_empty()
-                    || !missing_adversarial.is_empty()
-                    || !rejection_reasons.is_empty())
-            {
-                rejection_reasons.push(format!(
-                    "self-certification rejected: manifest claims Verified while missing gates {:?} / adversarial {:?}",
-                    missing_gates, missing_adversarial
-                ));
-            }
+            evaluate_manifest_gates(
+                &manifest,
+                &inputs,
+                root_ref,
+                &mut approved_gates,
+                &mut missing_gates,
+                &mut verified_adversarial,
+                &mut missing_adversarial,
+                &mut rejection_reasons,
+            );
         }
 
         let status = if !rejection_reasons.is_empty() {
@@ -900,41 +999,14 @@ impl ReleaseLedger {
             ReleaseStatus::Unverified
         };
 
-        let status_tiers = BTreeMap::from([
-            (
-                "release_status".into(),
-                format!("{status:?} ({}/{} gates approved)", approved_gates.len(), REQUIRED_GATES.len()),
-            ),
-            (
-                "gate_coverage".into(),
-                if missing_gates.is_empty() {
-                    "all V3 gates G0-G4 certified".into()
-                } else {
-                    format!("missing gates: {}", missing_gates.join(", "))
-                },
-            ),
-            (
-                "adversarial_coverage".into(),
-                if missing_adversarial.is_empty() {
-                    "A1-A5 verified".into()
-                } else {
-                    format!("pending adversarial checks: {}", missing_adversarial.join(", "))
-                },
-            ),
-            (
-                "tenant_state".into(),
-                if inputs.database_checked {
-                    format!(
-                        "{} stored models, {} open obligations, {} foreign table accesses remaining",
-                        inputs.custom_models_stored,
-                        inputs.open_obligations,
-                        foreign_tables_remaining
-                    )
-                } else {
-                    "offline check (database not connected)".into()
-                },
-            ),
-        ]);
+        let status_tiers = build_status_tiers(
+            &status,
+            &approved_gates,
+            &missing_gates,
+            &missing_adversarial,
+            &inputs,
+            foreign_tables_remaining,
+        );
 
         Self {
             status,
@@ -991,7 +1063,10 @@ pub fn evaluate_release_status_report(inputs: ReleaseInputs) -> Check<ReleaseSta
     isolation.verify()?;
 
     let recovery = RecoveryStatus {
-        installed_versions: BTreeMap::from([("veyndo-host".into(), env!("CARGO_PKG_VERSION").into())]),
+        installed_versions: BTreeMap::from([(
+            "veyndo-host".into(),
+            env!("CARGO_PKG_VERSION").into(),
+        )]),
         open_obligations: inputs.open_obligations,
         rollback_command: "veyndo --serve-project veyndo.lock.previous.json".into(),
         can_switch_version_safely: inputs.open_obligations == 0,
@@ -1074,7 +1149,9 @@ pub fn run_with_args(args: Vec<String>) -> Check<String> {
                 inputs.current_commit = Some(c);
             }
             "--pg-version" => {
-                let v = iter.next().ok_or("--pg-version requires a version string")?;
+                let v = iter
+                    .next()
+                    .ok_or("--pg-version requires a version string")?;
                 inputs.postgres_version = Some(v);
                 inputs.database_checked = true;
             }
@@ -1127,7 +1204,11 @@ mod tests {
         dir
     }
 
-    fn write_valid_g0_workspace(dir: &std::path::Path, commit: &str, pg: &str) -> serde_json::Value {
+    fn write_valid_g0_workspace(
+        dir: &std::path::Path,
+        commit: &str,
+        pg: &str,
+    ) -> serde_json::Value {
         let ev_rel = "docs/evidence/architecture-v3/g0-baseline.json";
         let log_rel = "docs/evidence/architecture-v3/g0-load.log";
         let ev_bytes = b"{\"gate\":\"G0\",\"loadRuns\":3}";
@@ -1189,7 +1270,10 @@ mod tests {
         .unwrap();
         assert_eq!(val["status"], "Unverified");
         assert_eq!(val["v2HistoricalWithdrawn"], true);
-        assert_eq!(val["missingGates"], serde_json::json!(["G0", "G1", "G2", "G3", "G4"]));
+        assert_eq!(
+            val["missingGates"],
+            serde_json::json!(["G0", "G1", "G2", "G3", "G4"])
+        );
         assert_eq!(val["recovery"]["openObligations"], 2);
         assert_eq!(val["recovery"]["canSwitchVersionSafely"], false);
         let _ = std::fs::remove_dir_all(dir);
@@ -1213,7 +1297,10 @@ mod tests {
         .unwrap();
         assert_eq!(val["status"], "Unverified", "{val}");
         assert_eq!(val["approvedGates"], serde_json::json!(["G0"]));
-        assert_eq!(val["missingGates"], serde_json::json!(["G1", "G2", "G3", "G4"]));
+        assert_eq!(
+            val["missingGates"],
+            serde_json::json!(["G1", "G2", "G3", "G4"])
+        );
         assert_eq!(val["rejectionReasons"], serde_json::json!([]));
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1239,7 +1326,11 @@ mod tests {
         assert_eq!(stale["status"], "Blocked");
 
         // 2. Tampered file contents -> SHA-256 mismatch
-        std::fs::write(dir.join("docs/evidence/architecture-v3/g0-baseline.json"), b"tampered").unwrap();
+        std::fs::write(
+            dir.join("docs/evidence/architecture-v3/g0-baseline.json"),
+            b"tampered",
+        )
+        .unwrap();
         let tampered = evaluate_release_status(ReleaseInputs {
             database_checked: true,
             current_commit: Some(commit.into()),

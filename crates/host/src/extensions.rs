@@ -158,8 +158,7 @@ impl ExtensionRegistry {
         if cont.correlation_id.trim().is_empty() {
             return Err("continuation requires correlation_id".into());
         }
-        self.continuations
-            .insert(cont.correlation_id.clone(), cont);
+        self.continuations.insert(cont.correlation_id.clone(), cont);
         Ok(())
     }
 
@@ -240,21 +239,29 @@ mod tests {
             timeout_ms: 2000,
         })
         .unwrap();
-        assert!(reg.adapter("meter-gw").unwrap().permits_host("telemetry.example.com"));
-        assert!(!reg.adapter("meter-gw").unwrap().permits_host("evil.example.com"));
+        assert!(
+            reg.adapter("meter-gw")
+                .unwrap()
+                .permits_host("telemetry.example.com")
+        );
+        assert!(
+            !reg.adapter("meter-gw")
+                .unwrap()
+                .permits_host("evil.example.com")
+        );
 
         // Event continuation tracks multi-provider state & allowed next steps (E04).
         reg.upsert_continuation(EventContinuation {
             correlation_id: "corr-42".into(),
             current_state: "awaiting_device_return".into(),
             waiting_on_provider: Some("fleet".into()),
-            allowed_next: vec!["rentals.complete_return".into(), "rentals.claim_damage".into()],
+            allowed_next: vec![
+                "rentals.complete_return".into(),
+                "rentals.claim_damage".into(),
+            ],
             completed: false,
         })
         .unwrap();
-        assert_eq!(
-            reg.continuation("corr-42").unwrap().allowed_next.len(),
-            2
-        );
+        assert_eq!(reg.continuation("corr-42").unwrap().allowed_next.len(), 2);
     }
 }

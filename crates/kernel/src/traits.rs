@@ -204,10 +204,14 @@ impl KernelRegistry {
     }
 
     pub fn register_release(&mut self, release: ModuleRelease) -> Result<(), ContractError> {
-        Version::parse(&release.version)
-            .map_err(|e| ContractError(format!("invalid module version '{}': {e}", release.version)))?;
+        Version::parse(&release.version).map_err(|e| {
+            ContractError(format!("invalid module version '{}': {e}", release.version))
+        })?;
         if release.artifact_digest.len() != 64
-            || !release.artifact_digest.bytes().all(|b| b.is_ascii_hexdigit())
+            || !release
+                .artifact_digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit())
         {
             return Err(ContractError(format!(
                 "module '{}' artifactDigest must be 64 hex characters",
@@ -225,7 +229,10 @@ impl KernelRegistry {
         Ok(())
     }
 
-    pub fn register_valuation(&mut self, port: std::sync::Arc<dyn ValuationPort>) -> Result<(), ContractError> {
+    pub fn register_valuation(
+        &mut self,
+        port: std::sync::Arc<dyn ValuationPort>,
+    ) -> Result<(), ContractError> {
         let id = port.port_id().port_id.clone();
         if self.valuations.contains_key(&id) {
             return Err(ContractError(format!("duplicate valuation port '{id}'")));
@@ -266,7 +273,10 @@ impl KernelRegistry {
     }
 
     #[cfg(feature = "async-runtime")]
-    pub fn effect_adapter(&self, adapter_id: &str) -> Option<std::sync::Arc<dyn EffectAdapterPort>> {
+    pub fn effect_adapter(
+        &self,
+        adapter_id: &str,
+    ) -> Option<std::sync::Arc<dyn EffectAdapterPort>> {
         self.adapters.get(adapter_id).cloned()
     }
 }
@@ -352,8 +362,11 @@ pub fn resolve_project(
     let mut reqs_by_module: BTreeMap<String, Vec<VersionReq>> = BTreeMap::new();
 
     while let Some((mod_id, raw_req)) = pending.pop() {
-        let req = VersionReq::parse(&raw_req)
-            .map_err(|e| ResolveError(format!("invalid version requirement '{raw_req}' for '{mod_id}': {e}")))?;
+        let req = VersionReq::parse(&raw_req).map_err(|e| {
+            ResolveError(format!(
+                "invalid version requirement '{raw_req}' for '{mod_id}': {e}"
+            ))
+        })?;
         reqs_by_module.entry(mod_id.clone()).or_default().push(req);
 
         let candidates = by_id
@@ -362,16 +375,20 @@ pub fn resolve_project(
 
         let mut matching: Vec<(Version, &ModuleRelease)> = Vec::new();
         for c in candidates {
-            let ver = Version::parse(&c.version)
-                .map_err(|e| ResolveError(format!("invalid release version '{}': {e}", c.version)))?;
+            let ver = Version::parse(&c.version).map_err(|e| {
+                ResolveError(format!("invalid release version '{}': {e}", c.version))
+            })?;
             if reqs_by_module[&mod_id].iter().all(|r| r.matches(&ver)) {
                 matching.push((ver, *c));
             }
         }
-        matching.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.artifact_digest.cmp(&b.1.artifact_digest)));
-        let (_, chosen) = matching
-            .first()
-            .ok_or_else(|| ResolveError(format!("no release matches all constraints for '{mod_id}'")))?;
+        matching.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| a.1.artifact_digest.cmp(&b.1.artifact_digest))
+        });
+        let (_, chosen) = matching.first().ok_or_else(|| {
+            ResolveError(format!("no release matches all constraints for '{mod_id}'"))
+        })?;
 
         let replaced = selected.get(&mod_id).map(|old| &old.version) != Some(&chosen.version);
         if replaced {
@@ -479,19 +496,64 @@ pub struct IdempotencyKey(pub String);
 #[serde(tag = "verb", content = "params", rename_all = "snake_case")]
 pub enum KernelVerb {
     InspectProjectLock,
-    DiscoverOffers { model_id: Option<String> },
-    InspectActionSpace { agreement_id: Option<String> },
-    ReadLedgerStatement { account_id: Option<String>, agreement_id: Option<String> },
-    ReserveAllocation { pool_id: String, quantity: i64, ttl_seconds: u64, slot_start_ms: Option<i64>, slot_end_ms: Option<i64> },
-    RequestQuote { offer_id: String, offer_version: i32, valuation_input: ValuationInput },
-    CommitAgreement { quote_id: String },
-    ProposeAmendment { agreement_id: String, reason: String },
-    AcceptAmendment { amendment_id: String },
-    SubmitAttestation { agreement_id: String, obligation_id: String, attestation_type: String, proof_digest: String, evidence: serde_json::Value },
-    RecordMeterReading { agreement_id: String, period_key: String, meter_key: String, quantity: i64, unit: String },
-    CloseBillingPeriod { agreement_id: String, period_key: String, valuation_port_id: String },
-    ApproveMandateAction { mandate_id: String, approval_digest: String },
-    ReconcileEffect { effect_id: String },
+    DiscoverOffers {
+        model_id: Option<String>,
+    },
+    InspectActionSpace {
+        agreement_id: Option<String>,
+    },
+    ReadLedgerStatement {
+        account_id: Option<String>,
+        agreement_id: Option<String>,
+    },
+    ReserveAllocation {
+        pool_id: String,
+        quantity: i64,
+        ttl_seconds: u64,
+        slot_start_ms: Option<i64>,
+        slot_end_ms: Option<i64>,
+    },
+    RequestQuote {
+        offer_id: String,
+        offer_version: i32,
+        valuation_input: ValuationInput,
+    },
+    CommitAgreement {
+        quote_id: String,
+    },
+    ProposeAmendment {
+        agreement_id: String,
+        reason: String,
+    },
+    AcceptAmendment {
+        amendment_id: String,
+    },
+    SubmitAttestation {
+        agreement_id: String,
+        obligation_id: String,
+        attestation_type: String,
+        proof_digest: String,
+        evidence: serde_json::Value,
+    },
+    RecordMeterReading {
+        agreement_id: String,
+        period_key: String,
+        meter_key: String,
+        quantity: i64,
+        unit: String,
+    },
+    CloseBillingPeriod {
+        agreement_id: String,
+        period_key: String,
+        valuation_port_id: String,
+    },
+    ApproveMandateAction {
+        mandate_id: String,
+        approval_digest: String,
+    },
+    ReconcileEffect {
+        effect_id: String,
+    },
 }
 
 /// Canonical receipt produced identically across HTTP, SDK, CLI, and MCP channels.
@@ -519,7 +581,9 @@ pub async fn execute_verb_in_memory(
     lock: &ProjectLock,
 ) -> Result<OperationReceipt, KernelError> {
     if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
-        return Err(KernelError::unauthorized("tenant and principal_id required"));
+        return Err(KernelError::unauthorized(
+            "tenant and principal_id required",
+        ));
     }
     if idempotency.0.trim().is_empty() {
         return Err(KernelError::validation("idempotency key required"));

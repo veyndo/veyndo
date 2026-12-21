@@ -60,7 +60,9 @@ def pg_tool(psql_bin: str, tool_name: str) -> str:
     raise RuntimeError(f"Missing PostgreSQL binary {tool_name} next to {psql_bin}")
 
 
-def sign_psp_webhook(body_bytes: bytes, secret: str = PSP_WEBHOOK_SECRET, ts: int = 1_700_000_000) -> str:
+def sign_psp_webhook(body_bytes: bytes, secret: str = PSP_WEBHOOK_SECRET, ts: int | None = None) -> str:
+    if ts is None:
+        ts = int(time.time())
     msg = f"{ts}.".encode("utf-8") + body_bytes
     sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
     return f"t={ts},v1={sig}"
@@ -622,7 +624,7 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
 
     # 3. Webhook Spoof rejection (401), Refund webhook + Duplicate webhook + Dispute webhook!
     spoof_body = json.dumps({"eventId": "evt-spoof-1", "eventType": "payment.refunded", "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()
-    st_spoof, _, _ = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", spoof_body, headers={**hdrs, "X-Psp-Signature": "t=1700000000,v1=0000dead"})
+    st_spoof, _, _ = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", spoof_body, headers={**hdrs, "X-Psp-Signature": f"t={int(time.time())},v1=0000dead"})
     assert st_spoof == 401, f"Spoofed webhook must return 401, got {st_spoof}"
 
     refund_body = json.dumps({"eventId": "evt-refund-1", "eventType": "payment.refunded", "effectId": eff_id, "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()

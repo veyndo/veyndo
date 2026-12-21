@@ -195,7 +195,12 @@ pub struct ChannelProjectionBundle {
     pub cli_commands: Vec<String>,
 }
 
-fn localized_title(en: &str, de: &str, es: &str, fr: &str) -> BTreeMap<String, BTreeMap<String, String>> {
+fn localized_title(
+    en: &str,
+    de: &str,
+    es: &str,
+    fr: &str,
+) -> BTreeMap<String, BTreeMap<String, String>> {
     BTreeMap::from([
         ("en".into(), BTreeMap::from([("title".into(), en.into())])),
         ("de".into(), BTreeMap::from([("title".into(), de.into())])),
@@ -218,11 +223,17 @@ pub fn task_spec_for_capability(cap: &str) -> TaskSpec {
             rule.pattern.to_string(),
             rule.task_id.map(str::to_string),
             localized_title(rule.title_en, rule.title_de, rule.title_es, rule.title_fr),
-            rule.states.iter().map(|s| (*s).to_string()).collect::<Vec<_>>(),
+            rule.states
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect::<Vec<_>>(),
             rule.bindings
                 .iter()
                 .map(|b| ActionBinding {
-                    id: b.action_id.map(str::to_string).unwrap_or_else(|| format!("eis.{}", b.eis_verb)),
+                    id: b
+                        .action_id
+                        .map(str::to_string)
+                        .unwrap_or_else(|| format!("eis.{}", b.eis_verb)),
                     operation: format!("commerce.eis.{}", b.eis_verb),
                     label_key: "title".into(),
                     required_permissions: if b.permission.is_empty() {
@@ -280,7 +291,10 @@ pub fn task_spec_for_capability(cap: &str) -> TaskSpec {
 }
 
 /// Compile every capability of any declarative BusinessModelProfile through ActionSpace rules cleanly.
-pub fn task_specs_for_profile(profile: &BusinessModelProfile, channel: SurfaceChannel) -> Check<Vec<TaskSpec>> {
+pub fn task_specs_for_profile(
+    profile: &BusinessModelProfile,
+    channel: SurfaceChannel,
+) -> Check<Vec<TaskSpec>> {
     profile.validate()?;
     let cap_ids: BTreeSet<&str> = profile.capabilities.iter().map(|c| c.id.as_str()).collect();
     let mut specs = Vec::new();
@@ -361,7 +375,11 @@ pub fn compile_channel_projections(
         .iter()
         .map(|a| serde_json::to_value(a).unwrap_or_default())
         .collect();
-    let sdk_operations: Vec<String> = report.actions.iter().map(|a| a.mcp_tool_name.clone()).collect();
+    let sdk_operations: Vec<String> = report
+        .actions
+        .iter()
+        .map(|a| a.mcp_tool_name.clone())
+        .collect();
     let cli_commands: Vec<String> = report
         .actions
         .iter()
@@ -459,9 +477,23 @@ mod tests {
             &[],
             &[mandate],
         );
-        assert!(report.actions.iter().any(|a| a.mcp_tool_name == "eis.port.holdout_dynamic_wasm_1_2_3"));
-        assert!(bundle.mcp_tools.iter().any(|t| t["name"] == "eis.port.holdout_dynamic_wasm_1_2_3"));
-        assert!(bundle.sdk_operations.contains(&"eis.port.holdout_dynamic_wasm_1_2_3".to_string()));
+        assert!(
+            report
+                .actions
+                .iter()
+                .any(|a| a.mcp_tool_name == "eis.port.holdout_dynamic_wasm_1_2_3")
+        );
+        assert!(
+            bundle
+                .mcp_tools
+                .iter()
+                .any(|t| t["name"] == "eis.port.holdout_dynamic_wasm_1_2_3")
+        );
+        assert!(
+            bundle
+                .sdk_operations
+                .contains(&"eis.port.holdout_dynamic_wasm_1_2_3".to_string())
+        );
     }
 
     #[test]
@@ -472,6 +504,9 @@ mod tests {
         .unwrap();
         let specs = task_specs_for_profile(&p, SurfaceChannel::Agent).unwrap();
         assert_eq!(specs.len(), 1);
-        assert_eq!(specs[0].actions[0].operation, "commerce.eis.inspect_action_space");
+        assert_eq!(
+            specs[0].actions[0].operation,
+            "commerce.eis.inspect_action_space"
+        );
     }
 }

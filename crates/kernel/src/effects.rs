@@ -27,7 +27,10 @@ impl EffectState {
     }
 
     pub fn requires_reconciliation(&self) -> bool {
-        matches!(self, Self::Dispatched | Self::AwaitingReconciliation | Self::Unknown)
+        matches!(
+            self,
+            Self::Dispatched | Self::AwaitingReconciliation | Self::Unknown
+        )
     }
 }
 
@@ -35,16 +38,9 @@ impl EffectState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "camelCase")]
 pub enum EffectOutcome {
-    Confirmed {
-        external_ref: String,
-    },
-    Failed {
-        reason: String,
-        retryable: bool,
-    },
-    Unknown {
-        detail: String,
-    },
+    Confirmed { external_ref: String },
+    Failed { reason: String, retryable: bool },
+    Unknown { detail: String },
 }
 
 /// Committed local outbox record to execute asynchronously outside any PostgreSQL TX.

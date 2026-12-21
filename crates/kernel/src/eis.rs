@@ -19,7 +19,9 @@ use crate::ledger::{LedgerAccount, LedgerEntry};
 #[cfg(feature = "postgres")]
 use crate::store::{AmendmentDelta, NewOutboxEffect, PgKernelStore, StoredEvaluator};
 #[cfg(feature = "postgres")]
-use crate::traits::{IdempotencyKey, KernelRegistry, OperationReceipt, RequestScope, ValuationPort};
+use crate::traits::{
+    IdempotencyKey, KernelRegistry, OperationReceipt, RequestScope, ValuationPort,
+};
 #[cfg(feature = "postgres")]
 use std::sync::{Arc, RwLock};
 
@@ -104,11 +106,13 @@ const EXPECTED_RECEIPT_FIELDS: &[&str] = &[
 ];
 
 fn receipt_fields_vec() -> Vec<String> {
-    EXPECTED_RECEIPT_FIELDS.iter().map(|s| (*s).to_string()).collect()
+    EXPECTED_RECEIPT_FIELDS
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect()
 }
 
-/// Return the canonical list of all 14 EIS v1 verbs with schemas and risk levels.
-pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
+fn discovery_eis_verbs() -> Vec<EisVerbDescriptor> {
     vec![
         EisVerbDescriptor {
             verb: "inspect_project_lock",
@@ -169,6 +173,11 @@ pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "additionalProperties": false
             }),
         },
+    ]
+}
+
+fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
+    vec![
         EisVerbDescriptor {
             verb: "reserve_allocation",
             group: "binding",
@@ -283,6 +292,11 @@ pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "additionalProperties": false
             }),
         },
+    ]
+}
+
+fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
+    vec![
         EisVerbDescriptor {
             verb: "submit_attestation",
             group: "execution",
@@ -386,6 +400,14 @@ pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
     ]
 }
 
+/// Return the canonical list of all 14 EIS v1 verbs with schemas and risk levels.
+pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
+    let mut verbs = discovery_eis_verbs();
+    verbs.extend(binding_eis_verbs());
+    verbs.extend(execution_eis_verbs());
+    verbs
+}
+
 /// Normalize verb name aliases (`commerce.eis.<verb>`, `eis.<verb>`, `<verb>`) or return None if unknown.
 pub fn normalize_eis_verb_name(raw: &str) -> Option<&'static str> {
     let stripped = raw
@@ -409,15 +431,25 @@ pub fn port_mcp_tool_name(port_id: &str, version: &str) -> String {
 }
 
 /// Normalize an MCP/HTTP dynamic evaluator name back to a matching active evaluator port.
-pub fn match_port_tool_name(raw_name: &str, evaluators: &[EvaluatorSummary]) -> Option<(String, String)> {
+pub fn match_port_tool_name(
+    raw_name: &str,
+    evaluators: &[EvaluatorSummary],
+) -> Option<(String, String)> {
     let trimmed = raw_name.trim();
     evaluators
         .iter()
-        .find(|e| e.status == "active" && (e.mcp_tool_name == trimmed || e.id == trimmed || e.port_id == trimmed))
+        .find(|e| {
+            e.status == "active"
+                && (e.mcp_tool_name == trimmed || e.id == trimmed || e.port_id == trimmed)
+        })
         .map(|e| (e.port_id.clone(), e.version.clone()))
 }
 
-fn evaluate_mandate_permission(mandates: &[Mandate], verb: &str, requires_approval_check: bool) -> (bool, Option<String>) {
+fn evaluate_mandate_permission(
+    mandates: &[Mandate],
+    verb: &str,
+    requires_approval_check: bool,
+) -> (bool, Option<String>) {
     let active: Vec<&Mandate> = mandates.iter().filter(|m| m.active).collect();
     if active.is_empty() {
         return (false, Some("principal holds no active mandate".into()));
@@ -475,9 +507,11 @@ fn default_valuation_input(
             .and_then(Value::as_str)
             .map(str::to_string)
             .or_else(|| {
-                params
-                    .values()
-                    .find_map(|v| v.get("currency").and_then(Value::as_str).map(str::to_string))
+                params.values().find_map(|v| {
+                    v.get("currency")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
             })
     };
     let currency = offer
@@ -492,7 +526,14 @@ fn default_valuation_input(
         .unwrap_or_else(|| "EUR".into());
     let tax_bps = offer
         .and_then(|o| o.parameters.get("taxBps").and_then(Value::as_i64))
-        .or_else(|| model_lock.and_then(|m| m.definition.parameters.get("taxBps").and_then(Value::as_i64)))
+        .or_else(|| {
+            model_lock.and_then(|m| {
+                m.definition
+                    .parameters
+                    .get("taxBps")
+                    .and_then(Value::as_i64)
+            })
+        })
         .unwrap_or(0);
     json!({
         "selectionKey": selection,
@@ -502,6 +543,611 @@ fn default_valuation_input(
         "taxBps": tax_bps,
         "currency": currency,
     })
+}
+
+fn schema_of_descriptor(descriptors: &[EisVerbDescriptor], verb: &str) -> Value {
+    descriptors
+        .iter()
+        .find(|d| d.verb == verb)
+        .map(|d| d.input_schema.clone())
+        .unwrap_or_else(|| json!({}))
+}
+
+fn push_action_entry(
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked_actions: &mut Vec<ActionSpaceEntry>,
+    entry: ActionSpaceEntry,
+) {
+    if entry.executable && entry.permitted {
+        actions.push(entry);
+    } else {
+        blocked_actions.push(entry);
+    }
+}
+
+fn push_discovery_and_binding_actions(
+    descriptors: &[EisVerbDescriptor],
+    pools: &[crate::allocation::ResourcePool],
+    agreement_id: Option<&str>,
+    mandates: &[Mandate],
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked: &mut Vec<ActionSpaceEntry>,
+) {
+    for verb in [
+        "inspect_project_lock",
+        "discover_offers",
+        "inspect_action_space",
+        "read_ledger_statement",
+    ] {
+        let desc = descriptors.iter().find(|d| d.verb == verb).unwrap();
+        let (permitted, denial) = evaluate_mandate_permission(mandates, verb, false);
+        let mut defaults = json!({});
+        if (verb == "inspect_action_space" || verb == "read_ledger_statement")
+            && let Some(aid) = agreement_id
+        {
+            defaults = json!({ "agreementId": aid });
+        }
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: verb.into(),
+                verb: verb.into(),
+                title: verb.replace('_', " "),
+                description: desc.description.into(),
+                obligation_node_key: None,
+                model_lock_id: None,
+                port_id: None,
+                mcp_tool_name: format!("eis.{verb}"),
+                input_schema: desc.input_schema.clone(),
+                risk_level: desc.risk_level.into(),
+                requires_confirmation: desc.requires_confirmation,
+                requires_mandate_approval: false,
+                permitted,
+                executable: permitted,
+                denial_reason: denial,
+                defaults,
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+
+    let (permitted, denial) = evaluate_mandate_permission(mandates, "reserve_allocation", false);
+    let pool_enum: Vec<Value> = pools.iter().map(|p| Value::String(p.id.clone())).collect();
+    let mut schema = schema_of_descriptor(descriptors, "reserve_allocation");
+    if !pool_enum.is_empty()
+        && let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut)
+    {
+        props.insert(
+            "poolId".into(),
+            json!({ "type": "string", "enum": pool_enum }),
+        );
+    }
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: "reserve_allocation".into(),
+            verb: "reserve_allocation".into(),
+            title: "Reserve scarce resource allocation".into(),
+            description: "Reserve pool units or time window with TTL under PostgreSQL concurrency."
+                .into(),
+            obligation_node_key: None,
+            model_lock_id: None,
+            port_id: None,
+            mcp_tool_name: "eis.reserve_allocation".into(),
+            input_schema: schema,
+            risk_level: "low".into(),
+            requires_confirmation: false,
+            requires_mandate_approval: false,
+            permitted,
+            executable: permitted,
+            denial_reason: denial,
+            defaults: json!({
+                "poolId": pools.first().map(|p| p.id.clone()).unwrap_or_default(),
+                "quantity": 1,
+                "ttlSeconds": 300
+            }),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_offer_and_eval_actions(
+    descriptors: &[EisVerbDescriptor],
+    model_locks: &[ModelLock],
+    offers: &[OfferVersion],
+    active_evals: &[&EvaluatorSummary],
+    mandates: &[Mandate],
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked: &mut Vec<ActionSpaceEntry>,
+) {
+    let eval_ids: Vec<Value> = active_evals
+        .iter()
+        .map(|e| Value::String(e.id.clone()))
+        .collect();
+    let locks_by_id: BTreeMap<&str, &ModelLock> =
+        model_locks.iter().map(|l| (l.id.as_str(), l)).collect();
+    for offer in offers.iter().filter(|o| o.active) {
+        let model_lock = locks_by_id.get(offer.model_lock_id.as_str()).copied();
+        let (permitted, denial) = evaluate_mandate_permission(mandates, "request_quote", false);
+        let mut schema = schema_of_descriptor(descriptors, "request_quote");
+        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            props.insert(
+                "offerId".into(),
+                json!({ "type": "string", "const": offer.id }),
+            );
+            props.insert(
+                "offerVersion".into(),
+                json!({ "type": "integer", "const": offer.offer_version }),
+            );
+            if !eval_ids.is_empty() {
+                props.insert(
+                    "valuationPortId".into(),
+                    json!({ "type": "string", "enum": eval_ids }),
+                );
+            }
+            if let Some(lock) = model_lock {
+                props.insert(
+                    "modelParameters".into(),
+                    serde_json::to_value(&lock.definition.parameters).unwrap_or_default(),
+                );
+            }
+        }
+        let default_port = active_evals
+            .first()
+            .map(|e| Value::String(e.id.clone()))
+            .unwrap_or(Value::Null);
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: format!("request_quote:{}@v{}", offer.id, offer.offer_version),
+                verb: "request_quote".into(),
+                title: format!(
+                    "Request quote for offer {} v{}",
+                    offer.id, offer.offer_version
+                ),
+                description: format!(
+                    "Compute deterministic server Quote using active Rust/Wasm ValuationPort for model {}.",
+                    offer.model_lock_id
+                ),
+                obligation_node_key: None,
+                model_lock_id: Some(offer.model_lock_id.clone()),
+                port_id: None,
+                mcp_tool_name: "eis.request_quote".into(),
+                input_schema: schema,
+                risk_level: "low".into(),
+                requires_confirmation: false,
+                requires_mandate_approval: false,
+                permitted,
+                executable: permitted,
+                denial_reason: denial,
+                defaults: json!({
+                    "offerId": offer.id,
+                    "offerVersion": offer.offer_version,
+                    "valuationPortId": default_port,
+                    "valuationInput": default_valuation_input(Some(offer), model_locks, mandates),
+                }),
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+
+    for ev in active_evals {
+        let (permitted, denial) = evaluate_mandate_permission(mandates, "request_quote", false);
+        let mut schema = schema_of_descriptor(descriptors, "request_quote");
+        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            props.insert(
+                "valuationPortId".into(),
+                json!({ "type": "string", "const": ev.id }),
+            );
+            props.insert("evaluatorUnitSchema".into(), ev.unit_schema.clone());
+        }
+        let runtime_kind = if ev.runtime_kind == "wasm" {
+            PortRuntimeKind::WasmComponent
+        } else {
+            PortRuntimeKind::NativeRust
+        };
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: ev.mcp_tool_name.clone(),
+                verb: "request_quote".into(),
+                title: format!("Evaluate with {} ({})", ev.port_id, ev.version),
+                description: format!(
+                    "Auto-discovered {} valuation evaluator {}@{} (digest {}).",
+                    ev.runtime_kind,
+                    ev.port_id,
+                    ev.version,
+                    &ev.artifact_digest[..ev.artifact_digest.len().min(12)]
+                ),
+                obligation_node_key: None,
+                model_lock_id: offers.first().map(|o| o.model_lock_id.clone()),
+                port_id: Some(VersionedPortId {
+                    port_id: ev.port_id.clone(),
+                    version: ev.version.clone(),
+                    runtime_kind,
+                    digest: ev.artifact_digest.clone(),
+                }),
+                mcp_tool_name: ev.mcp_tool_name.clone(),
+                input_schema: schema,
+                risk_level: "low".into(),
+                requires_confirmation: false,
+                requires_mandate_approval: false,
+                permitted,
+                executable: permitted,
+                denial_reason: denial,
+                defaults: json!({
+                    "offerId": offers.first().map(|o| o.id.clone()).unwrap_or_default(),
+                    "offerVersion": offers.first().map(|o| o.offer_version).unwrap_or(1),
+                    "valuationPortId": ev.id,
+                    "valuationInput": default_valuation_input(offers.first(), model_locks, mandates),
+                }),
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+}
+
+fn push_commit_and_mandate_actions(
+    descriptors: &[EisVerbDescriptor],
+    mandates: &[Mandate],
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked: &mut Vec<ActionSpaceEntry>,
+) {
+    let (permitted, denial) = evaluate_mandate_permission(mandates, "commit_agreement", true);
+    let needs_threshold = mandates
+        .iter()
+        .any(|m| m.active && m.approval_threshold_minor.is_some());
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: "commit_agreement".into(),
+            verb: "commit_agreement".into(),
+            title: "Commit binding Agreement".into(),
+            description: "Freeze Quote into immutable Agreement, Obligation DAG, and balanced Ledger entries.".into(),
+            obligation_node_key: None,
+            model_lock_id: None,
+            port_id: None,
+            mcp_tool_name: "eis.commit_agreement".into(),
+            input_schema: schema_of_descriptor(descriptors, "commit_agreement"),
+            risk_level: "financial".into(),
+            requires_confirmation: true,
+            requires_mandate_approval: needs_threshold,
+            permitted,
+            executable: permitted,
+            denial_reason: denial,
+            defaults: json!({}),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+    let (permitted, denial) =
+        evaluate_mandate_permission(mandates, "approve_mandate_action", false);
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: "approve_mandate_action".into(),
+            verb: "approve_mandate_action".into(),
+            title: "Approve mandate threshold action".into(),
+            description: "Authorize a specific digest-bound commitment above mandate threshold."
+                .into(),
+            obligation_node_key: None,
+            model_lock_id: None,
+            port_id: None,
+            mcp_tool_name: "eis.approve_mandate_action".into(),
+            input_schema: schema_of_descriptor(descriptors, "approve_mandate_action"),
+            risk_level: "irreversible".into(),
+            requires_confirmation: true,
+            requires_mandate_approval: true,
+            permitted,
+            executable: permitted,
+            denial_reason: denial,
+            defaults: json!({ "mandateId": mandates.first().map(|m| m.id.clone()).unwrap_or_default() }),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_agreement_actions(
+    descriptors: &[EisVerbDescriptor],
+    agr: &Agreement,
+    obligations: &[(String, ObligationNode)],
+    amendments: &[Amendment],
+    meter_readings: &[MeterReading],
+    outbox_effects: &[OutboxEffect],
+    mandates: &[Mandate],
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked: &mut Vec<ActionSpaceEntry>,
+) {
+    for (ob_id, node) in obligations {
+        if matches!(
+            node.state,
+            ObligationState::Satisfied | ObligationState::Cancelled
+        ) {
+            continue;
+        }
+        let (permitted, mandate_denial) =
+            evaluate_mandate_permission(mandates, "submit_attestation", false);
+        let mut schema = schema_of_descriptor(descriptors, "submit_attestation");
+        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            props.insert(
+                "agreementId".into(),
+                json!({ "type": "string", "const": agr.id }),
+            );
+            props.insert(
+                "obligationId".into(),
+                json!({ "type": "string", "const": ob_id }),
+            );
+            props.insert(
+                "attestationType".into(),
+                json!({ "type": "string", "default": node.node_key }),
+            );
+        }
+        let ready = node.state == ObligationState::Ready;
+        let denial = if !ready {
+            Some(format!(
+                "obligation '{}' is {:?}, preconditions unmet",
+                node.node_key, node.state
+            ))
+        } else {
+            mandate_denial
+        };
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: format!("submit_attestation:{ob_id}"),
+                verb: "submit_attestation".into(),
+                title: format!("Attest obligation {}", node.node_key),
+                description: format!(
+                    "Fulfill DAG node '{}' ({} -> {}, {}).",
+                    node.node_key, node.debtor_party, node.creditor_party, node.type_uri
+                ),
+                obligation_node_key: Some(node.node_key.clone()),
+                model_lock_id: Some(agr.model_lock_id.clone()),
+                port_id: None,
+                mcp_tool_name: "eis.submit_attestation".into(),
+                input_schema: schema,
+                risk_level: "financial".into(),
+                requires_confirmation: true,
+                requires_mandate_approval: false,
+                permitted: ready && permitted,
+                executable: ready && permitted,
+                denial_reason: denial,
+                defaults: json!({
+                    "agreementId": agr.id,
+                    "obligationId": ob_id,
+                    "attestationType": node.node_key,
+                }),
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+    push_agreement_lifecycle_actions(
+        descriptors,
+        agr,
+        amendments,
+        meter_readings,
+        outbox_effects,
+        mandates,
+        actions,
+        blocked,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_agreement_lifecycle_actions(
+    descriptors: &[EisVerbDescriptor],
+    agr: &Agreement,
+    amendments: &[Amendment],
+    meter_readings: &[MeterReading],
+    outbox_effects: &[OutboxEffect],
+    mandates: &[Mandate],
+    actions: &mut Vec<ActionSpaceEntry>,
+    blocked: &mut Vec<ActionSpaceEntry>,
+) {
+    let (perm_meter, den_meter) =
+        evaluate_mandate_permission(mandates, "record_meter_reading", false);
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: format!("record_meter_reading:{}", agr.id),
+            verb: "record_meter_reading".into(),
+            title: "Record metered usage reading".into(),
+            description:
+                "Append deduplicated metered consumption unit before closing billing period.".into(),
+            obligation_node_key: None,
+            model_lock_id: Some(agr.model_lock_id.clone()),
+            port_id: None,
+            mcp_tool_name: "eis.record_meter_reading".into(),
+            input_schema: schema_of_descriptor(descriptors, "record_meter_reading"),
+            risk_level: "low".into(),
+            requires_confirmation: false,
+            requires_mandate_approval: false,
+            permitted: perm_meter,
+            executable: perm_meter,
+            denial_reason: den_meter,
+            defaults: json!({ "agreementId": agr.id }),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+
+    let open_periods: BTreeSet<&str> = meter_readings
+        .iter()
+        .filter(|r| !r.period_closed)
+        .map(|r| r.period_key.as_str())
+        .collect();
+    let (perm_close, den_close) =
+        evaluate_mandate_permission(mandates, "close_billing_period", false);
+    let default_period = open_periods.iter().next().copied().unwrap_or("2026-12");
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: format!("close_billing_period:{}", agr.id),
+            verb: "close_billing_period".into(),
+            title: "Close metered billing period".into(),
+            description: "Close open metered period once via pinned ValuationPort and post conserved ledger receivable/revenue.".into(),
+            obligation_node_key: None,
+            model_lock_id: Some(agr.model_lock_id.clone()),
+            port_id: None,
+            mcp_tool_name: "eis.close_billing_period".into(),
+            input_schema: schema_of_descriptor(descriptors, "close_billing_period"),
+            risk_level: "financial".into(),
+            requires_confirmation: true,
+            requires_mandate_approval: false,
+            permitted: perm_close,
+            executable: perm_close,
+            denial_reason: den_close,
+            defaults: json!({
+                "agreementId": agr.id,
+                "periodKey": default_period,
+                "valuationPortId": agr.pinned_provider_digests.keys().next().cloned().unwrap_or_default(),
+            }),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+
+    let (perm_prop, den_prop) = evaluate_mandate_permission(mandates, "propose_amendment", false);
+    push_action_entry(
+        actions,
+        blocked,
+        ActionSpaceEntry {
+            action_id: format!("propose_amendment:{}", agr.id),
+            verb: "propose_amendment".into(),
+            title: "Propose agreement amendment".into(),
+            description: "Propose a versioned compensating DAG/ledger change against Agreement."
+                .into(),
+            obligation_node_key: None,
+            model_lock_id: Some(agr.model_lock_id.clone()),
+            port_id: None,
+            mcp_tool_name: "eis.propose_amendment".into(),
+            input_schema: schema_of_descriptor(descriptors, "propose_amendment"),
+            risk_level: "low".into(),
+            requires_confirmation: false,
+            requires_mandate_approval: false,
+            permitted: perm_prop,
+            executable: perm_prop,
+            denial_reason: den_prop,
+            defaults: json!({ "agreementId": agr.id }),
+            expected_receipt_fields: receipt_fields_vec(),
+        },
+    );
+
+    for am in amendments.iter().filter(|a| a.state == "proposed") {
+        let (perm_acc, den_acc) = evaluate_mandate_permission(mandates, "accept_amendment", false);
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: format!("accept_amendment:{}", am.id),
+                verb: "accept_amendment".into(),
+                title: format!("Accept amendment #{}", am.amendment_seq),
+                description: "Verify acyclicity & conservation and append Amendment to Agreement."
+                    .into(),
+                obligation_node_key: None,
+                model_lock_id: Some(agr.model_lock_id.clone()),
+                port_id: None,
+                mcp_tool_name: "eis.accept_amendment".into(),
+                input_schema: schema_of_descriptor(descriptors, "accept_amendment"),
+                risk_level: "financial".into(),
+                requires_confirmation: true,
+                requires_mandate_approval: false,
+                permitted: perm_acc,
+                executable: perm_acc,
+                denial_reason: den_acc,
+                defaults: json!({ "agreementId": agr.id, "amendmentId": am.id }),
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+
+    for eff in outbox_effects.iter().filter(|e| {
+        matches!(
+            e.state,
+            EffectState::Unknown | EffectState::AwaitingReconciliation | EffectState::Dispatched
+        )
+    }) {
+        let (perm_rec, den_rec) = evaluate_mandate_permission(mandates, "reconcile_effect", false);
+        push_action_entry(
+            actions,
+            blocked,
+            ActionSpaceEntry {
+                action_id: format!("reconcile_effect:{}", eff.id),
+                verb: "reconcile_effect".into(),
+                title: format!("Reconcile uncertain effect {}", eff.action),
+                description: "Query adapter reconcile path outside TX before retrying unknown external mutation.".into(),
+                obligation_node_key: eff.obligation_id.clone(),
+                model_lock_id: Some(agr.model_lock_id.clone()),
+                port_id: None,
+                mcp_tool_name: "eis.reconcile_effect".into(),
+                input_schema: schema_of_descriptor(descriptors, "reconcile_effect"),
+                risk_level: "financial".into(),
+                requires_confirmation: true,
+                requires_mandate_approval: false,
+                permitted: perm_rec,
+                executable: perm_rec,
+                denial_reason: den_rec,
+                defaults: json!({ "effectId": eff.id }),
+                expected_receipt_fields: receipt_fields_vec(),
+            },
+        );
+    }
+}
+
+fn build_mcp_tools(
+    descriptors: &[EisVerbDescriptor],
+    active_evals: &[&EvaluatorSummary],
+) -> Vec<Value> {
+    let mut mcp_tools: Vec<Value> = descriptors
+        .iter()
+        .map(|d| {
+            json!({
+                "name": format!("eis.{}", d.verb),
+                "description": d.description,
+                "inputSchema": d.input_schema,
+                "annotations": {
+                    "readOnlyHint": !d.mutating,
+                    "destructiveHint": d.risk_level == "irreversible",
+                    "idempotentHint": true
+                }
+            })
+        })
+        .collect();
+    for ev in active_evals {
+        let mut schema = schema_of_descriptor(descriptors, "request_quote");
+        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            props.insert(
+                "valuationPortId".into(),
+                json!({ "type": "string", "const": ev.id }),
+            );
+            props.insert("evaluatorUnitSchema".into(), ev.unit_schema.clone());
+        }
+        mcp_tools.push(json!({
+            "name": ev.mcp_tool_name,
+            "description": format!(
+                "Dynamic {} evaluator {}@{} (digest {}). Computes quote via EIS request_quote.",
+                ev.runtime_kind, ev.port_id, ev.version, ev.artifact_digest
+            ),
+            "inputSchema": schema,
+            "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "portId": ev.id,
+                "runtimeKind": ev.runtime_kind,
+                "artifactDigest": ev.artifact_digest,
+            }
+        }));
+    }
+    mcp_tools
 }
 
 /// Pure deterministic computation of HATEOAS ActionSpace & MCP tool descriptors from live Ring-0 state + Registry.
@@ -525,457 +1171,42 @@ pub fn compute_action_space(
     let mut actions = Vec::new();
     let mut blocked_actions = Vec::new();
     let agreement_id = agreement.map(|a| a.id.clone());
-
-    let mut push_entry = |entry: ActionSpaceEntry| {
-        if entry.executable && entry.permitted {
-            actions.push(entry);
-        } else {
-            blocked_actions.push(entry);
-        }
-    };
-
     let descriptors = all_eis_verbs();
-    let schema_of = |verb: &str| -> Value {
-        descriptors
-            .iter()
-            .find(|d| d.verb == verb)
-            .map(|d| d.input_schema.clone())
-            .unwrap_or_else(|| json!({}))
-    };
+    let active_evals: Vec<&EvaluatorSummary> =
+        evaluators.iter().filter(|e| e.status == "active").collect();
 
-    // Always surface discovery verbs gated cleanly by caller mandates
-    for verb in [
-        "inspect_project_lock",
-        "discover_offers",
-        "inspect_action_space",
-        "read_ledger_statement",
-    ] {
-        let desc = descriptors.iter().find(|d| d.verb == verb).unwrap();
-        let (permitted, denial) = evaluate_mandate_permission(mandates, verb, false);
-        let mut defaults = json!({});
-        if verb == "inspect_action_space" || verb == "read_ledger_statement" {
-            if let Some(aid) = &agreement_id {
-                defaults = json!({ "agreementId": aid });
-            }
-        }
-        push_entry(ActionSpaceEntry {
-            action_id: verb.into(),
-            verb: verb.into(),
-            title: verb.replace('_', " "),
-            description: desc.description.into(),
-            obligation_node_key: None,
-            model_lock_id: None,
-            port_id: None,
-            mcp_tool_name: format!("eis.{verb}"),
-            input_schema: desc.input_schema.clone(),
-            risk_level: desc.risk_level.into(),
-            requires_confirmation: desc.requires_confirmation,
-            requires_mandate_approval: false,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults,
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-
-    let active_evals: Vec<&EvaluatorSummary> = evaluators.iter().filter(|e| e.status == "active").collect();
-    let eval_ids: Vec<Value> = active_evals.iter().map(|e| Value::String(e.id.clone())).collect();
-
-    // Scarcity allocation affordances derived from active tenant resource pools
-    {
-        let (permitted, denial) = evaluate_mandate_permission(mandates, "reserve_allocation", false);
-        let pool_enum: Vec<Value> = pools.iter().map(|p| Value::String(p.id.clone())).collect();
-        let mut schema = schema_of("reserve_allocation");
-        if !pool_enum.is_empty() {
-            if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
-                props.insert("poolId".into(), json!({ "type": "string", "enum": pool_enum }));
-            }
-        }
-        push_entry(ActionSpaceEntry {
-            action_id: "reserve_allocation".into(),
-            verb: "reserve_allocation".into(),
-            title: "Reserve scarce resource allocation".into(),
-            description: "Reserve pool units or time window with TTL under PostgreSQL concurrency.".into(),
-            obligation_node_key: None,
-            model_lock_id: None,
-            port_id: None,
-            mcp_tool_name: "eis.reserve_allocation".into(),
-            input_schema: schema,
-            risk_level: "low".into(),
-            requires_confirmation: false,
-            requires_mandate_approval: false,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults: json!({
-                "poolId": pools.first().map(|p| p.id.clone()).unwrap_or_default(),
-                "quantity": 1,
-                "ttlSeconds": 300
-            }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-
-    // Binding affordances for each published active OfferVersion (parameter schemas sourced from ModelLock!)
-    let locks_by_id: BTreeMap<&str, &ModelLock> = model_locks.iter().map(|l| (l.id.as_str(), l)).collect();
-    for offer in offers.iter().filter(|o| o.active) {
-        let model_lock = locks_by_id.get(offer.model_lock_id.as_str()).copied();
-        let (permitted, denial) = evaluate_mandate_permission(mandates, "request_quote", false);
-        let mut schema = schema_of("request_quote");
-        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
-            props.insert("offerId".into(), json!({ "type": "string", "const": offer.id }));
-            props.insert("offerVersion".into(), json!({ "type": "integer", "const": offer.offer_version }));
-            if !eval_ids.is_empty() {
-                props.insert("valuationPortId".into(), json!({ "type": "string", "enum": eval_ids }));
-            }
-            if let Some(lock) = model_lock {
-                props.insert(
-                    "modelParameters".into(),
-                    serde_json::to_value(&lock.definition.parameters).unwrap_or_default(),
-                );
-            }
-        }
-        let default_port = active_evals
-            .first()
-            .map(|e| Value::String(e.id.clone()))
-            .unwrap_or(Value::Null);
-        push_entry(ActionSpaceEntry {
-            action_id: format!("request_quote:{}@v{}", offer.id, offer.offer_version),
-            verb: "request_quote".into(),
-            title: format!("Request quote for offer {} v{}", offer.id, offer.offer_version),
-            description: format!("Compute deterministic server Quote using active Rust/Wasm ValuationPort for model {}.", offer.model_lock_id),
-            obligation_node_key: None,
-            model_lock_id: Some(offer.model_lock_id.clone()),
-            port_id: None,
-            mcp_tool_name: "eis.request_quote".into(),
-            input_schema: schema,
-            risk_level: "low".into(),
-            requires_confirmation: false,
-            requires_mandate_approval: false,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults: json!({
-                "offerId": offer.id,
-                "offerVersion": offer.offer_version,
-                "valuationPortId": default_port,
-                "valuationInput": default_valuation_input(Some(offer), model_locks, mandates),
-            }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-
-    // Dynamic auto-discovery of EVERY registered Rust & unknown 3rd-party Wasm ValuationPort!
-    for ev in &active_evals {
-        let (permitted, denial) = evaluate_mandate_permission(mandates, "request_quote", false);
-        let mut schema = schema_of("request_quote");
-        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
-            props.insert("valuationPortId".into(), json!({ "type": "string", "const": ev.id }));
-            props.insert("evaluatorUnitSchema".into(), ev.unit_schema.clone());
-        }
-        let runtime_kind = if ev.runtime_kind == "wasm" {
-            PortRuntimeKind::WasmComponent
-        } else {
-            PortRuntimeKind::NativeRust
-        };
-        push_entry(ActionSpaceEntry {
-            action_id: ev.mcp_tool_name.clone(),
-            verb: "request_quote".into(),
-            title: format!("Evaluate with {} ({})", ev.port_id, ev.version),
-            description: format!(
-                "Auto-discovered {} valuation evaluator {}@{} (digest {}).",
-                ev.runtime_kind,
-                ev.port_id,
-                ev.version,
-                &ev.artifact_digest[..ev.artifact_digest.len().min(12)]
-            ),
-            obligation_node_key: None,
-            model_lock_id: offers.first().map(|o| o.model_lock_id.clone()),
-            port_id: Some(VersionedPortId {
-                port_id: ev.port_id.clone(),
-                version: ev.version.clone(),
-                runtime_kind,
-                digest: ev.artifact_digest.clone(),
-            }),
-            mcp_tool_name: ev.mcp_tool_name.clone(),
-            input_schema: schema,
-            risk_level: "low".into(),
-            requires_confirmation: false,
-            requires_mandate_approval: false,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults: json!({
-                "offerId": offers.first().map(|o| o.id.clone()).unwrap_or_default(),
-                "offerVersion": offers.first().map(|o| o.offer_version).unwrap_or(1),
-                "valuationPortId": ev.id,
-                "valuationInput": default_valuation_input(offers.first(), model_locks, mandates),
-            }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-
-    // Commit agreement & approve mandate affordances
-    {
-        let (permitted, denial) = evaluate_mandate_permission(mandates, "commit_agreement", true);
-        let needs_threshold = mandates
-            .iter()
-            .any(|m| m.active && m.approval_threshold_minor.is_some());
-        push_entry(ActionSpaceEntry {
-            action_id: "commit_agreement".into(),
-            verb: "commit_agreement".into(),
-            title: "Commit binding Agreement".into(),
-            description: "Freeze Quote into immutable Agreement, Obligation DAG, and balanced Ledger entries.".into(),
-            obligation_node_key: None,
-            model_lock_id: None,
-            port_id: None,
-            mcp_tool_name: "eis.commit_agreement".into(),
-            input_schema: schema_of("commit_agreement"),
-            risk_level: "financial".into(),
-            requires_confirmation: true,
-            requires_mandate_approval: needs_threshold,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults: json!({}),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-    {
-        let (permitted, denial) = evaluate_mandate_permission(mandates, "approve_mandate_action", false);
-        push_entry(ActionSpaceEntry {
-            action_id: "approve_mandate_action".into(),
-            verb: "approve_mandate_action".into(),
-            title: "Approve mandate threshold action".into(),
-            description: "Authorize a specific digest-bound commitment above mandate threshold.".into(),
-            obligation_node_key: None,
-            model_lock_id: None,
-            port_id: None,
-            mcp_tool_name: "eis.approve_mandate_action".into(),
-            input_schema: schema_of("approve_mandate_action"),
-            risk_level: "irreversible".into(),
-            requires_confirmation: true,
-            requires_mandate_approval: true,
-            permitted,
-            executable: permitted,
-            denial_reason: denial,
-            defaults: json!({ "mandateId": mandates.first().map(|m| m.id.clone()).unwrap_or_default() }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-    }
-
-    // Agreement-specific DAG-driven affordances (omit terminal Satisfied/Cancelled nodes; Pending stays in blockedActions until preconditions settle).
+    push_discovery_and_binding_actions(
+        &descriptors,
+        pools,
+        agreement_id.as_deref(),
+        mandates,
+        &mut actions,
+        &mut blocked_actions,
+    );
+    push_offer_and_eval_actions(
+        &descriptors,
+        model_locks,
+        offers,
+        &active_evals,
+        mandates,
+        &mut actions,
+        &mut blocked_actions,
+    );
+    push_commit_and_mandate_actions(&descriptors, mandates, &mut actions, &mut blocked_actions);
     if let Some(agr) = agreement {
-        for (ob_id, node) in obligations {
-            if matches!(node.state, ObligationState::Satisfied | ObligationState::Cancelled) {
-                continue;
-            }
-            let (permitted, mandate_denial) = evaluate_mandate_permission(mandates, "submit_attestation", false);
-            let mut schema = schema_of("submit_attestation");
-            if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
-                props.insert("agreementId".into(), json!({ "type": "string", "const": agr.id }));
-                props.insert("obligationId".into(), json!({ "type": "string", "const": ob_id }));
-                props.insert("attestationType".into(), json!({ "type": "string", "default": node.node_key }));
-            }
-            let ready = node.state == ObligationState::Ready;
-            let denial = if !ready {
-                Some(format!("obligation '{}' is {:?}, preconditions unmet", node.node_key, node.state))
-            } else {
-                mandate_denial
-            };
-            push_entry(ActionSpaceEntry {
-                action_id: format!("submit_attestation:{ob_id}"),
-                verb: "submit_attestation".into(),
-                title: format!("Attest obligation {}", node.node_key),
-                description: format!("Fulfill DAG node '{}' ({} -> {}, {}).", node.node_key, node.debtor_party, node.creditor_party, node.type_uri),
-                obligation_node_key: Some(node.node_key.clone()),
-                model_lock_id: Some(agr.model_lock_id.clone()),
-                port_id: None,
-                mcp_tool_name: "eis.submit_attestation".into(),
-                input_schema: schema,
-                risk_level: "financial".into(),
-                requires_confirmation: true,
-                requires_mandate_approval: false,
-                permitted: ready && permitted,
-                executable: ready && permitted,
-                denial_reason: denial,
-                defaults: json!({
-                    "agreementId": agr.id,
-                    "obligationId": ob_id,
-                    "attestationType": node.node_key,
-                }),
-                expected_receipt_fields: receipt_fields_vec(),
-            });
-        }
-
-        // Metered usage & billing period closing
-        let (perm_meter, den_meter) = evaluate_mandate_permission(mandates, "record_meter_reading", false);
-        push_entry(ActionSpaceEntry {
-            action_id: format!("record_meter_reading:{}", agr.id),
-            verb: "record_meter_reading".into(),
-            title: "Record metered usage reading".into(),
-            description: "Append deduplicated metered consumption unit before closing billing period.".into(),
-            obligation_node_key: None,
-            model_lock_id: Some(agr.model_lock_id.clone()),
-            port_id: None,
-            mcp_tool_name: "eis.record_meter_reading".into(),
-            input_schema: schema_of("record_meter_reading"),
-            risk_level: "low".into(),
-            requires_confirmation: false,
-            requires_mandate_approval: false,
-            permitted: perm_meter,
-            executable: perm_meter,
-            denial_reason: den_meter,
-            defaults: json!({ "agreementId": agr.id }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-
-        let open_periods: BTreeSet<&str> = meter_readings
-            .iter()
-            .filter(|r| !r.period_closed)
-            .map(|r| r.period_key.as_str())
-            .collect();
-        let (perm_close, den_close) = evaluate_mandate_permission(mandates, "close_billing_period", false);
-        let default_period = open_periods.iter().next().copied().unwrap_or("2026-12");
-        push_entry(ActionSpaceEntry {
-            action_id: format!("close_billing_period:{}", agr.id),
-            verb: "close_billing_period".into(),
-            title: "Close metered billing period".into(),
-            description: "Close open metered period once via pinned ValuationPort and post conserved ledger receivable/revenue.".into(),
-            obligation_node_key: None,
-            model_lock_id: Some(agr.model_lock_id.clone()),
-            port_id: None,
-            mcp_tool_name: "eis.close_billing_period".into(),
-            input_schema: schema_of("close_billing_period"),
-            risk_level: "financial".into(),
-            requires_confirmation: true,
-            requires_mandate_approval: false,
-            permitted: perm_close,
-            executable: perm_close,
-            denial_reason: den_close,
-            defaults: json!({
-                "agreementId": agr.id,
-                "periodKey": default_period,
-                "valuationPortId": agr.pinned_provider_digests.keys().next().cloned().unwrap_or_default(),
-            }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-
-        // Amendment proposal & acceptance
-        let (perm_prop, den_prop) = evaluate_mandate_permission(mandates, "propose_amendment", false);
-        push_entry(ActionSpaceEntry {
-            action_id: format!("propose_amendment:{}", agr.id),
-            verb: "propose_amendment".into(),
-            title: "Propose agreement amendment".into(),
-            description: "Propose a versioned compensating DAG/ledger change against Agreement.".into(),
-            obligation_node_key: None,
-            model_lock_id: Some(agr.model_lock_id.clone()),
-            port_id: None,
-            mcp_tool_name: "eis.propose_amendment".into(),
-            input_schema: schema_of("propose_amendment"),
-            risk_level: "low".into(),
-            requires_confirmation: false,
-            requires_mandate_approval: false,
-            permitted: perm_prop,
-            executable: perm_prop,
-            denial_reason: den_prop,
-            defaults: json!({ "agreementId": agr.id }),
-            expected_receipt_fields: receipt_fields_vec(),
-        });
-
-        for am in amendments.iter().filter(|a| a.state == "proposed") {
-            let (perm_acc, den_acc) = evaluate_mandate_permission(mandates, "accept_amendment", false);
-            push_entry(ActionSpaceEntry {
-                action_id: format!("accept_amendment:{}", am.id),
-                verb: "accept_amendment".into(),
-                title: format!("Accept amendment #{}", am.amendment_seq),
-                description: "Verify acyclicity & conservation and append Amendment to Agreement.".into(),
-                obligation_node_key: None,
-                model_lock_id: Some(agr.model_lock_id.clone()),
-                port_id: None,
-                mcp_tool_name: "eis.accept_amendment".into(),
-                input_schema: schema_of("accept_amendment"),
-                risk_level: "financial".into(),
-                requires_confirmation: true,
-                requires_mandate_approval: false,
-                permitted: perm_acc,
-                executable: perm_acc,
-                denial_reason: den_acc,
-                defaults: json!({ "agreementId": agr.id, "amendmentId": am.id }),
-                expected_receipt_fields: receipt_fields_vec(),
-            });
-        }
-
-        // External effect reconciliation
-        for eff in outbox_effects.iter().filter(|e| {
-            matches!(
-                e.state,
-                EffectState::Unknown | EffectState::AwaitingReconciliation | EffectState::Dispatched
-            )
-        }) {
-            let (perm_rec, den_rec) = evaluate_mandate_permission(mandates, "reconcile_effect", false);
-            push_entry(ActionSpaceEntry {
-                action_id: format!("reconcile_effect:{}", eff.id),
-                verb: "reconcile_effect".into(),
-                title: format!("Reconcile uncertain effect {}", eff.action),
-                description: "Query adapter reconcile path outside TX before retrying unknown external mutation.".into(),
-                obligation_node_key: eff.obligation_id.clone(),
-                model_lock_id: Some(agr.model_lock_id.clone()),
-                port_id: None,
-                mcp_tool_name: "eis.reconcile_effect".into(),
-                input_schema: schema_of("reconcile_effect"),
-                risk_level: "financial".into(),
-                requires_confirmation: true,
-                requires_mandate_approval: false,
-                permitted: perm_rec,
-                executable: perm_rec,
-                denial_reason: den_rec,
-                defaults: json!({ "effectId": eff.id }),
-                expected_receipt_fields: receipt_fields_vec(),
-            });
-        }
+        push_agreement_actions(
+            &descriptors,
+            agr,
+            obligations,
+            amendments,
+            meter_readings,
+            outbox_effects,
+            mandates,
+            &mut actions,
+            &mut blocked_actions,
+        );
     }
-
-    // Build unified MCP tool descriptors for all 14 EIS verbs + dynamically discovered active evaluator ports
-    let mut mcp_tools: Vec<Value> = descriptors
-        .iter()
-        .map(|d| {
-            json!({
-                "name": format!("eis.{}", d.verb),
-                "description": d.description,
-                "inputSchema": d.input_schema,
-                "annotations": {
-                    "readOnlyHint": !d.mutating,
-                    "destructiveHint": d.risk_level == "irreversible",
-                    "idempotentHint": true
-                }
-            })
-        })
-        .collect();
-    for ev in &active_evals {
-        let mut schema = schema_of("request_quote");
-        if let Some(props) = schema.get_mut("properties").and_then(Value::as_object_mut) {
-            props.insert("valuationPortId".into(), json!({ "type": "string", "const": ev.id }));
-            props.insert("evaluatorUnitSchema".into(), ev.unit_schema.clone());
-        }
-        mcp_tools.push(json!({
-            "name": ev.mcp_tool_name,
-            "description": format!(
-                "Dynamic {} evaluator {}@{} (digest {}). Computes quote via EIS request_quote.",
-                ev.runtime_kind, ev.port_id, ev.version, ev.artifact_digest
-            ),
-            "inputSchema": schema,
-            "annotations": {
-                "readOnlyHint": false,
-                "destructiveHint": false,
-                "idempotentHint": true,
-                "portId": ev.id,
-                "runtimeKind": ev.runtime_kind,
-                "artifactDigest": ev.artifact_digest,
-            }
-        }));
-    }
+    let mcp_tools = build_mcp_tools(&descriptors, &active_evals);
 
     ActionSpaceReport {
         tenant: tenant.into(),
@@ -1237,7 +1468,9 @@ pub fn validate_eis_payload(raw_operation: &str, args: Value) -> Result<&'static
             let _: ReconcileEffectArgs = parse_typed_args(verb, args)?;
         }
         other => {
-            return Err(KernelError::validation(format!("unknown EIS verb '{other}'")));
+            return Err(KernelError::validation(format!(
+                "unknown EIS verb '{other}'"
+            )));
         }
     }
     Ok(verb)
@@ -1320,28 +1553,28 @@ pub async fn sync_and_collect_evaluators(
                 .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
                 .valuation(&row.port_id)
                 .is_some();
-            if !already_loaded {
-                if let Ok(meta) = serde_json::from_value::<PersistedWasmMetadata>(row.metadata.clone())
-                    && !meta.source_wat.trim().is_empty()
-                {
-                    let port = Arc::new(WasmValuationPort::from_wat(
-                        &row.port_id,
-                        &row.version,
-                        &meta.source_wat,
-                        WasmResourceBudget::default(),
-                    )?);
-                    if port.port_id().digest != row.artifact_digest {
-                        return Err(KernelError::conflict(format!(
-                            "persisted Wasm evaluator '{}' digest mismatch against verified binary",
-                            row.id
-                        )));
-                    }
-                    let mut guard = registry
-                        .write()
-                        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-                    if guard.valuation(&row.port_id).is_none() {
-                        guard.register_valuation(port)?;
-                    }
+            if !already_loaded
+                && let Ok(meta) =
+                    serde_json::from_value::<PersistedWasmMetadata>(row.metadata.clone())
+                && !meta.source_wat.trim().is_empty()
+            {
+                let port = Arc::new(WasmValuationPort::from_wat(
+                    &row.port_id,
+                    &row.version,
+                    &meta.source_wat,
+                    WasmResourceBudget::default(),
+                )?);
+                if port.port_id().digest != row.artifact_digest {
+                    return Err(KernelError::conflict(format!(
+                        "persisted Wasm evaluator '{}' digest mismatch against verified binary",
+                        row.id
+                    )));
+                }
+                let mut guard = registry
+                    .write()
+                    .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
+                if guard.valuation(&row.port_id).is_none() {
+                    guard.register_valuation(port)?;
                 }
             }
         }
@@ -1405,22 +1638,20 @@ fn resolve_valuation_port(
         if let Some(p) = guard.valuation(bare) {
             return Ok(p);
         }
-        if let Some(matched) = evaluators
-            .iter()
-            .find(|e| e.status == "active" && (e.id == req || e.port_id == req || e.mcp_tool_name == req))
+        if let Some(matched) = evaluators.iter().find(|e| {
+            e.status == "active" && (e.id == req || e.port_id == req || e.mcp_tool_name == req)
+        }) && let Some(p) = guard.valuation(&matched.port_id)
         {
-            if let Some(p) = guard.valuation(&matched.port_id) {
-                return Ok(p);
-            }
+            return Ok(p);
         }
         return Err(KernelError::validation(format!(
             "missing binding: valuation port '{req}' is not registered"
         )));
     }
-    if let Some(first) = evaluators.iter().find(|e| e.status == "active") {
-        if let Some(p) = guard.valuation(&first.port_id) {
-            return Ok(p);
-        }
+    if let Some(first) = evaluators.iter().find(|e| e.status == "active")
+        && let Some(p) = guard.valuation(&first.port_id)
+    {
+        return Ok(p);
     }
     guard
         .valuation_entries()
@@ -1460,7 +1691,9 @@ pub async fn build_action_space_report(
     let model_locks = store.list_model_locks(&scope.tenant).await?;
     let offers = store.list_offers(&scope.tenant, None).await?;
     let pools = store.list_resource_pools(&scope.tenant).await?;
-    let mandates = store.list_mandates(&scope.tenant, Some(&scope.principal_id)).await?;
+    let mandates = store
+        .list_mandates(&scope.tenant, Some(&scope.principal_id))
+        .await?;
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
@@ -1472,7 +1705,14 @@ pub async fn build_action_space_report(
             let ef = store.list_outbox_effects(&scope.tenant, aid).await?;
             (Some(agr), obs, edg, ams, rd, ef)
         } else {
-            (None, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new())
+            (
+                None,
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+            )
         };
 
     Ok(compute_action_space(
@@ -1493,7 +1733,10 @@ pub async fn build_action_space_report(
     ))
 }
 
-fn parse_typed_args<T: for<'de> Deserialize<'de>>(verb: &str, args: Value) -> Result<T, KernelError> {
+fn parse_typed_args<T: for<'de> Deserialize<'de>>(
+    verb: &str,
+    args: Value,
+) -> Result<T, KernelError> {
     let normalized = if args.is_null() { json!({}) } else { args };
     serde_json::from_value(normalized)
         .map_err(|e| KernelError::validation(format!("invalid schema for EIS verb '{verb}': {e}")))
@@ -1523,75 +1766,48 @@ pub async fn execute_eis_verb(
     args: Value,
     idempotency: IdempotencyKey,
 ) -> Result<OperationReceipt, KernelError> {
-    execute_eis_verb_traced(store, registry, project_lock, scope, raw_operation, args, idempotency)
-        .await
-        .map(|(receipt, _)| receipt)
+    execute_eis_verb_traced(
+        store,
+        registry,
+        project_lock,
+        scope,
+        raw_operation,
+        args,
+        idempotency,
+    )
+    .await
+    .map(|(receipt, _)| receipt)
 }
 
 /// Fail-closed Ring-0 PostgreSQL EIS dispatcher returning both the receipt and real phase durations.
 #[cfg(feature = "postgres")]
+struct EisExecState {
+    revision: i64,
+    affected_ids: Vec<String>,
+    events: Vec<String>,
+    external_status: Option<String>,
+    agreement_hint: Option<String>,
+    exec_trace: EisExecutionTrace,
+}
+
+#[cfg(feature = "postgres")]
 #[allow(clippy::too_many_arguments)]
-pub async fn execute_eis_verb_traced(
+async fn eis_exec_discovery_verb(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     project_lock: &ProjectLock,
-    scope: RequestScope,
-    raw_operation: &str,
-    mut args: Value,
-    idempotency: IdempotencyKey,
-) -> Result<(OperationReceipt, EisExecutionTrace), KernelError> {
-    if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
-        return Err(KernelError::unauthorized("tenant and principalId required"));
-    }
-
-    let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
-
-    // Resolve either canonical 14 EIS verbs OR auto-discovered evaluator MCP tool names (`eis.port.*`)
-    let canonical_verb = if let Some(v) = normalize_eis_verb_name(raw_operation) {
-        v
-    } else if let Some((port_id, version)) = match_port_tool_name(raw_operation, &evaluators) {
-        if let Some(obj) = args.as_object_mut() {
-            obj.entry("valuationPortId".to_string())
-                .or_insert_with(|| Value::String(format!("{port_id}@{version}")));
-        }
-        "request_quote"
-    } else {
-        return Err(KernelError::validation(format!(
-            "unknown EIS verb '{raw_operation}'"
-        )));
-    };
-
-    let verb_desc = all_eis_verbs()
-        .into_iter()
-        .find(|d| d.verb == canonical_verb)
-        .ok_or_else(|| KernelError::internal("missing canonical verb descriptor"))?;
-
-    if verb_desc.mutating && idempotency.0.trim().is_empty() {
-        return Err(KernelError::validation(format!(
-            "non-empty Idempotency-Key required for mutating verb '{canonical_verb}'"
-        )));
-    }
-    let idem_str = if idempotency.0.trim().is_empty() {
-        format!("read-{}", uuid::Uuid::new_v4())
-    } else {
-        idempotency.0.clone()
-    };
-
-    let mut revision: i64 = 1;
-    let mut affected_ids: Vec<String> = Vec::new();
-    let mut events: Vec<String> = vec![format!("kernel.{canonical_verb}")];
-    let mut external_status: Option<String> = None;
-    let mut agreement_hint: Option<String> = None;
-    let mut exec_trace = EisExecutionTrace::default();
-    let verb_started = std::time::Instant::now();
-    let result_json: Value;
-
+    scope: &RequestScope,
+    evaluators: &[EvaluatorSummary],
+    canonical_verb: &str,
+    args: Value,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
     match canonical_verb {
         "inspect_project_lock" => {
             let _: EmptyArgs = parse_typed_args(canonical_verb, args)?;
             let model_locks = store.list_model_locks(&scope.tenant).await?;
-            affected_ids.push(project_lock.project_id.clone());
-            result_json = json!({
+            st.affected_ids.push(project_lock.project_id.clone());
+            Ok(json!({
                 "projectLock": project_lock,
                 "modelLocks": model_locks.iter().map(|m| json!({
                     "id": m.id,
@@ -1601,7 +1817,7 @@ pub async fn execute_eis_verb_traced(
                     "parameters": m.definition.parameters,
                 })).collect::<Vec<_>>(),
                 "evaluators": evaluators,
-            });
+            }))
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
@@ -1609,11 +1825,12 @@ pub async fn execute_eis_verb_traced(
                 .list_offers(&scope.tenant, parsed.model_id.as_deref())
                 .await?;
             let model_locks = store.list_model_locks(&scope.tenant).await?;
-            let lock_map: BTreeMap<&str, &ModelLock> = model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
+            let lock_map: BTreeMap<&str, &ModelLock> =
+                model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
             let enriched: Vec<Value> = offers
                 .iter()
                 .map(|o| {
-                    affected_ids.push(o.id.clone());
+                    st.affected_ids.push(o.id.clone());
                     let ml = lock_map.get(o.model_lock_id.as_str());
                     json!({
                         "offer": o,
@@ -1623,30 +1840,30 @@ pub async fn execute_eis_verb_traced(
                     })
                 })
                 .collect();
-            result_json = json!({ "offers": enriched, "evaluators": evaluators });
+            Ok(json!({ "offers": enriched, "evaluators": evaluators }))
         }
         "inspect_action_space" => {
             let parsed: InspectActionSpaceArgs = parse_typed_args(canonical_verb, args)?;
-            agreement_hint = parsed.agreement_id.clone();
+            st.agreement_hint = parsed.agreement_id.clone();
             let report = build_action_space_report(
                 store,
                 registry,
                 project_lock,
-                &scope,
+                scope,
                 parsed.agreement_id.as_deref(),
             )
             .await?;
             if let Some(aid) = &parsed.agreement_id {
-                affected_ids.push(aid.clone());
+                st.affected_ids.push(aid.clone());
             } else {
-                affected_ids.push(scope.tenant.clone());
+                st.affected_ids.push(scope.tenant.clone());
             }
-            result_json = serde_json::to_value(&report)
-                .map_err(|e| KernelError::internal(format!("serialize action space failed: {e}")))?;
+            serde_json::to_value(&report)
+                .map_err(|e| KernelError::internal(format!("serialize action space failed: {e}")))
         }
-        "read_ledger_statement" => {
+        _ => {
             let parsed: ReadLedgerStatementArgs = parse_typed_args(canonical_verb, args)?;
-            agreement_hint = parsed.agreement_id.clone();
+            st.agreement_hint = parsed.agreement_id.clone();
             let mut accounts = store
                 .read_ledger_accounts(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
@@ -1657,36 +1874,192 @@ pub async fn execute_eis_verb_traced(
                 .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
             for a in &accounts {
-                affected_ids.push(a.id.clone());
+                st.affected_ids.push(a.id.clone());
             }
-            let net_by_unit: BTreeMap<String, i64> = if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
-                let mut acc = BTreeMap::new();
-                for tx in &txs {
-                    for e in &tx.entries {
-                        let signed = match e.side {
-                            crate::ledger::EntrySide::Debit => e.amount_minor,
-                            crate::ledger::EntrySide::Credit => -e.amount_minor,
-                        };
-                        *acc.entry(e.unit.clone()).or_insert(0) += signed;
+            let net_by_unit: BTreeMap<String, i64> =
+                if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
+                    let mut acc = BTreeMap::new();
+                    for tx in &txs {
+                        for e in &tx.entries {
+                            let signed = match e.side {
+                                crate::ledger::EntrySide::Debit => e.amount_minor,
+                                crate::ledger::EntrySide::Credit => -e.amount_minor,
+                            };
+                            *acc.entry(e.unit.clone()).or_insert(0) += signed;
+                        }
                     }
-                }
-                acc
-            } else {
-                accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
-                    *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
                     acc
-                })
-            };
-            result_json = json!({
+                } else {
+                    accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
+                        *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
+                        acc
+                    })
+                };
+            Ok(json!({
                 "accounts": accounts,
                 "transactions": txs,
                 "conservedNetByUnit": net_by_unit,
-            });
+            }))
         }
+    }
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_commit_agreement(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    scope: &RequestScope,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    let parsed: CommitAgreementArgs = parse_typed_args("commit_agreement", args)?;
+    let quote = store.get_quote(&scope.tenant, &parsed.quote_id).await?;
+    store
+        .authorize_mandate(
+            &scope.tenant,
+            &scope.principal_id,
+            "commit_agreement",
+            Some((quote.total_minor, &quote.currency)),
+            parsed.approval_digest.as_deref(),
+        )
+        .await?;
+    if let Some(existing_agr) = store
+        .find_agreement_by_idempotency(&scope.tenant, idem_str)
+        .await?
+    {
+        st.revision = existing_agr.revision;
+        st.agreement_hint = Some(existing_agr.id.clone());
+        st.affected_ids.push(existing_agr.id.clone());
+        st.events.push("kernel.agreement.replayed".into());
+        return Ok(json!({ "agreement": existing_agr }));
+    }
+    let offers = store.list_offers(&scope.tenant, None).await?;
+    let offer = offers
+        .iter()
+        .find(|o| o.id == quote.offer_id && o.offer_version == quote.offer_version)
+        .ok_or_else(|| KernelError::validation("quote references missing offer version"))?;
+    let model_lock = store
+        .get_model_lock(&scope.tenant, &offer.model_lock_id)
+        .await?;
+    let mut party_set: BTreeSet<String> = parsed.party_ids.into_iter().collect();
+    party_set.insert(scope.principal_id.clone());
+    for ob in &model_lock.definition.obligations {
+        party_set.insert(ob.debtor_party.clone());
+        party_set.insert(ob.creditor_party.clone());
+    }
+    let mut pinned = BTreeMap::new();
+    let quote_port_digest = quote
+        .valuation_output
+        .get("portDigest")
+        .and_then(Value::as_str);
+    let quote_port_id = quote.valuation_output.get("portId").and_then(Value::as_str);
+    for (eval_id, port) in registry
+        .read()
+        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
+        .valuation_entries()
+    {
+        let matches_digest = quote_port_digest.is_some_and(|d| port.port_id().digest == d);
+        let matches_id =
+            quote_port_id.is_some_and(|id| eval_id == id || port.port_id().port_id == id);
+        if matches_digest || matches_id {
+            pinned.insert(
+                port.port_id().port_id.clone(),
+                port.port_id().digest.clone(),
+            );
+        }
+    }
+    let initial_ledger = if let Some(explicit_tx) = parsed.ledger_transaction {
+        Some(explicit_tx)
+    } else if !parsed.skip_initial_ledger.unwrap_or(false) && quote.total_minor > 0 {
+        let buyer_acct = parsed
+            .buyer_account_id
+            .unwrap_or_else(|| format!("acct:ar:{}:{}", quote.id, quote.currency));
+        let seller_acct = parsed
+            .seller_account_id
+            .unwrap_or_else(|| format!("acct:rev:{}:{}", model_lock.model_id, quote.currency));
+        store
+            .ensure_ledger_account(&LedgerAccount {
+                tenant: scope.tenant.clone(),
+                id: buyer_acct.clone(),
+                agreement_id: None,
+                holder_ref: scope.principal_id.clone(),
+                account_kind: "receivable".into(),
+                unit: quote.currency.clone(),
+                balance_minor: 0,
+                revision: 1,
+            })
+            .await?;
+        store
+            .ensure_ledger_account(&LedgerAccount {
+                tenant: scope.tenant.clone(),
+                id: seller_acct.clone(),
+                agreement_id: None,
+                holder_ref: "counterparty".into(),
+                account_kind: "revenue".into(),
+                unit: quote.currency.clone(),
+                balance_minor: 0,
+                revision: 1,
+            })
+            .await?;
+        Some(LedgerTransaction {
+            tenant: scope.tenant.clone(),
+            id: format!("ltx-commit-{}", &idem_str[..idem_str.len().min(32)]),
+            agreement_id: None,
+            idempotency_key: format!("ledger:commit:{idem_str}"),
+            description: format!("EIS commit agreement ledger recognition ({})", quote.id),
+            reversals_tx_id: None,
+            entries: vec![
+                LedgerEntry::debit(buyer_acct, &quote.currency, quote.total_minor),
+                LedgerEntry::credit(seller_acct, &quote.currency, quote.total_minor),
+            ],
+        })
+    } else {
+        None
+    };
+    let agr = store
+        .commit_agreement(
+            &scope.tenant,
+            &quote.id,
+            &parsed.allocation_ids,
+            party_set.into_iter().collect(),
+            pinned,
+            initial_ledger,
+            Vec::new(),
+            idem_str,
+        )
+        .await?;
+    st.revision = agr.revision;
+    st.agreement_hint = Some(agr.id.clone());
+    st.affected_ids.push(agr.id.clone());
+    st.affected_ids.push(quote.id.clone());
+    st.events.push("kernel.agreement.committed".into());
+    Ok(json!({ "agreement": agr }))
+}
+
+#[cfg(feature = "postgres")]
+#[allow(clippy::too_many_arguments)]
+async fn eis_exec_binding_verb(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    scope: &RequestScope,
+    evaluators: &[EvaluatorSummary],
+    canonical_verb: &str,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    match canonical_verb {
         "reserve_allocation" => {
             let parsed: ReserveAllocationArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb, None, None)
+                .authorize_mandate(
+                    &scope.tenant,
+                    &scope.principal_id,
+                    canonical_verb,
+                    None,
+                    None,
+                )
                 .await?;
             let window = match (parsed.slot_start_secs, parsed.slot_end_secs) {
                 (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
@@ -1705,18 +2078,19 @@ pub async fn execute_eis_verb_traced(
                     parsed.quantity,
                     parsed.ttl_seconds,
                     window,
-                    &idem_str,
+                    idem_str,
                 )
                 .await?;
-            revision = alloc.revision;
-            affected_ids.push(alloc.id.clone());
-            affected_ids.push(alloc.pool_id.clone());
-            events.push("kernel.allocation.reserved".into());
-            result_json = json!({ "allocation": alloc });
+            st.revision = alloc.revision;
+            st.affected_ids.push(alloc.id.clone());
+            st.affected_ids.push(alloc.pool_id.clone());
+            st.events.push("kernel.allocation.reserved".into());
+            Ok(json!({ "allocation": alloc }))
         }
         "request_quote" => {
             let parsed: RequestQuoteArgs = parse_typed_args(canonical_verb, args)?;
-            let port = resolve_valuation_port(registry, parsed.valuation_port_id.as_deref(), &evaluators)?;
+            let port =
+                resolve_valuation_port(registry, parsed.valuation_port_id.as_deref(), evaluators)?;
             let _pre_val = port
                 .evaluate(parsed.valuation_input.clone())
                 .map_err(|e| KernelError::validation(format!("valuation rejected input: {e}")))?;
@@ -1729,8 +2103,16 @@ pub async fn execute_eis_verb_traced(
                     None,
                 )
                 .await?;
-            // Ensure idempotent quote ID determinism if called with explicit idempotency key
-            let quote_id = format!("q-{}", &crate::traits::canonical_sha256(&(&scope.tenant, &parsed.offer_id, parsed.offer_version, &idem_str)).map_err(KernelError::internal)?[..16]);
+            let quote_id = format!(
+                "q-{}",
+                &crate::traits::canonical_sha256(&(
+                    &scope.tenant,
+                    &parsed.offer_id,
+                    parsed.offer_version,
+                    idem_str
+                ))
+                .map_err(KernelError::internal)?[..16]
+            );
             let existing = store.get_quote(&scope.tenant, &quote_id).await.ok();
             let quote = if let Some(q) = existing {
                 q
@@ -1748,340 +2130,392 @@ pub async fn execute_eis_verb_traced(
                     )
                     .await?
             };
-            affected_ids.push(quote.id.clone());
-            events.push("kernel.quote.created".into());
-            result_json = json!({
-                "quote": quote,
-                "valuationPort": port.port_id(),
-            });
+            st.affected_ids.push(quote.id.clone());
+            st.events.push("kernel.quote.created".into());
+            Ok(json!({ "quote": quote, "valuationPort": port.port_id() }))
         }
         "commit_agreement" => {
-            let parsed: CommitAgreementArgs = parse_typed_args(canonical_verb, args)?;
-            let quote = store.get_quote(&scope.tenant, &parsed.quote_id).await?;
-            store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    Some((quote.total_minor, &quote.currency)),
-                    parsed.approval_digest.as_deref(),
-                )
-                .await?;
-            if let Some(existing_agr) = store
-                .find_agreement_by_idempotency(&scope.tenant, &idem_str)
-                .await?
-            {
-                revision = existing_agr.revision;
-                agreement_hint = Some(existing_agr.id.clone());
-                affected_ids.push(existing_agr.id.clone());
-                events.push("kernel.agreement.replayed".into());
-                result_json = json!({ "agreement": existing_agr });
-            } else {
-                let offers = store.list_offers(&scope.tenant, None).await?;
-                let offer = offers
-                    .iter()
-                    .find(|o| o.id == quote.offer_id && o.offer_version == quote.offer_version)
-                    .ok_or_else(|| KernelError::validation("quote references missing offer version"))?;
-                let model_lock = store.get_model_lock(&scope.tenant, &offer.model_lock_id).await?;
-                let mut party_set: BTreeSet<String> = parsed.party_ids.into_iter().collect();
-                party_set.insert(scope.principal_id.clone());
-                for ob in &model_lock.definition.obligations {
-                    party_set.insert(ob.debtor_party.clone());
-                    party_set.insert(ob.creditor_party.clone());
-                }
-                let mut pinned = BTreeMap::new();
-                let quote_port_digest = quote
-                    .valuation_output
-                    .get("portDigest")
-                    .and_then(Value::as_str);
-                let quote_port_id = quote
-                    .valuation_output
-                    .get("portId")
-                    .and_then(Value::as_str);
-                for (eval_id, port) in registry
-                    .read()
-                    .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-                    .valuation_entries()
-                {
-                    let matches_digest =
-                        quote_port_digest.is_some_and(|d| port.port_id().digest == d);
-                    let matches_id = quote_port_id
-                        .is_some_and(|id| eval_id == id || port.port_id().port_id == id);
-                    if matches_digest || matches_id {
-                        pinned.insert(port.port_id().port_id.clone(), port.port_id().digest.clone());
-                    }
-                }
-                let initial_ledger = if let Some(explicit_tx) = parsed.ledger_transaction {
-                    Some(explicit_tx)
-                } else if !parsed.skip_initial_ledger.unwrap_or(false) && quote.total_minor > 0 {
-                    let buyer_acct = parsed
-                        .buyer_account_id
-                        .unwrap_or_else(|| format!("acct:ar:{}:{}", quote.id, quote.currency));
-                    let seller_acct = parsed
-                        .seller_account_id
-                        .unwrap_or_else(|| format!("acct:rev:{}:{}", model_lock.model_id, quote.currency));
-                    store
-                        .ensure_ledger_account(&LedgerAccount {
-                            tenant: scope.tenant.clone(),
-                            id: buyer_acct.clone(),
-                            agreement_id: None,
-                            holder_ref: scope.principal_id.clone(),
-                            account_kind: "receivable".into(),
-                            unit: quote.currency.clone(),
-                            balance_minor: 0,
-                            revision: 1,
-                        })
-                        .await?;
-                    store
-                        .ensure_ledger_account(&LedgerAccount {
-                            tenant: scope.tenant.clone(),
-                            id: seller_acct.clone(),
-                            agreement_id: None,
-                            holder_ref: "counterparty".into(),
-                            account_kind: "revenue".into(),
-                            unit: quote.currency.clone(),
-                            balance_minor: 0,
-                            revision: 1,
-                        })
-                        .await?;
-                    Some(LedgerTransaction {
-                        tenant: scope.tenant.clone(),
-                        id: format!("ltx-commit-{}", &idem_str[..idem_str.len().min(32)]),
-                        agreement_id: None,
-                        idempotency_key: format!("ledger:commit:{idem_str}"),
-                        description: format!("EIS commit agreement ledger recognition ({})", quote.id),
-                        reversals_tx_id: None,
-                        entries: vec![
-                            LedgerEntry::debit(buyer_acct, &quote.currency, quote.total_minor),
-                            LedgerEntry::credit(seller_acct, &quote.currency, quote.total_minor),
-                        ],
-                    })
-                } else {
-                    None
-                };
-                let agr = store
-                    .commit_agreement(
-                        &scope.tenant,
-                        &quote.id,
-                        &parsed.allocation_ids,
-                        party_set.into_iter().collect(),
-                        pinned,
-                        initial_ledger,
-                        Vec::new(),
-                        &idem_str,
-                    )
-                    .await?;
-                revision = agr.revision;
-                agreement_hint = Some(agr.id.clone());
-                affected_ids.push(agr.id.clone());
-                affected_ids.push(quote.id.clone());
-                events.push("kernel.agreement.committed".into());
-                result_json = json!({ "agreement": agr });
-            }
+            eis_exec_commit_agreement(store, registry, scope, args, idem_str, st).await
         }
-        "propose_amendment" => {
-            let parsed: ProposeAmendmentArgs = parse_typed_args(canonical_verb, args)?;
-            store
-                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb, None, None)
-                .await?;
-            let existing_ams = store
-                .list_amendments(&scope.tenant, &parsed.agreement_id)
-                .await?;
-            let next_seq = existing_ams
-                .iter()
-                .map(|a| a.amendment_seq)
-                .max()
-                .unwrap_or(0)
-                + 1;
-            let am_id = parsed
-                .amendment_id
-                .unwrap_or_else(|| format!("am-{}", &crate::traits::canonical_sha256(&(&parsed.agreement_id, &idem_str)).unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]));
-            let delta_dag_val = parsed.delta_dag.unwrap_or_else(|| {
-                json!({
-                    "reason": parsed.reason,
-                    "add_nodes": [],
-                    "add_edges": []
-                })
-            });
-            let delta_ledger_val = parsed
-                .delta_ledger
-                .as_ref()
-                .map(|tx| serde_json::to_value(tx).unwrap_or_default())
-                .unwrap_or_else(|| json!({}));
-            let digest = crate::traits::canonical_sha256(&(
-                &parsed.agreement_id,
-                next_seq,
-                &delta_dag_val,
-                &delta_ledger_val,
-            ))
-            .map_err(KernelError::internal)?;
-            let am = store
-                .propose_amendment(&Amendment {
-                    tenant: scope.tenant.clone(),
-                    id: am_id,
-                    agreement_id: parsed.agreement_id.clone(),
-                    amendment_seq: next_seq,
-                    delta_dag: delta_dag_val,
-                    delta_ledger: delta_ledger_val,
-                    state: "proposed".into(),
-                    proposer_principal_id: scope.principal_id.clone(),
-                    approved_by_principal_id: None,
-                    digest,
-                    idempotency_key: idem_str.clone(),
-                })
-                .await?;
-            agreement_hint = Some(parsed.agreement_id.clone());
-            affected_ids.push(am.id.clone());
-            affected_ids.push(parsed.agreement_id);
-            events.push("kernel.amendment.proposed".into());
-            result_json = json!({ "amendment": am });
-        }
-        "accept_amendment" => {
-            let parsed: AcceptAmendmentArgs = parse_typed_args(canonical_verb, args)?;
-            store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    parsed.approval_digest.as_deref(),
-                )
-                .await?;
-            let am = store.get_amendment(&scope.tenant, &parsed.amendment_id).await?;
-            #[derive(Default, Deserialize)]
-            #[serde(default)]
-            struct DeltaDagWire {
-                add_nodes: Vec<ObligationNode>,
-                add_edges: Vec<ObligationEdge>,
-            }
-            let dag_wire: DeltaDagWire = serde_json::from_value(am.delta_dag.clone()).unwrap_or_default();
-            let delta_ledger: Option<LedgerTransaction> = if am.delta_ledger.is_object()
-                && am.delta_ledger.get("entries").and_then(Value::as_array).is_some()
-            {
-                Some(
-                    serde_json::from_value(am.delta_ledger.clone())
-                        .map_err(|e| KernelError::validation(format!("invalid amendment deltaLedger: {e}")))?,
-                )
-            } else {
-                None
-            };
-            let updated = store
-                .accept_amendment(
-                    &scope.tenant,
-                    &parsed.agreement_id,
-                    &parsed.amendment_id,
-                    &scope.principal_id,
-                    AmendmentDelta {
-                        added_obligations: dag_wire.add_nodes,
-                        added_edges: dag_wire.add_edges,
-                        cancel_node_keys: Vec::new(),
-                        ledger_tx: delta_ledger,
-                        effects: Vec::new(),
-                    },
-                )
-                .await?;
-            revision = updated.revision;
-            agreement_hint = Some(updated.id.clone());
-            affected_ids.push(updated.id.clone());
-            affected_ids.push(parsed.amendment_id);
-            events.push("kernel.amendment.accepted".into());
-            result_json = json!({ "agreement": updated });
-        }
-        "submit_attestation" => {
-            let parsed: SubmitAttestationArgs = parse_typed_args(canonical_verb, args)?;
-            store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    parsed.approval_digest.as_deref(),
-                )
-                .await?;
-            let att_id = format!(
-                "att-{}",
-                &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, &idem_str))
+        "propose_amendment" => eis_exec_propose_amendment(store, scope, args, idem_str, st).await,
+        _ => eis_exec_accept_amendment(store, scope, args, st).await,
+    }
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_propose_amendment(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    let parsed: ProposeAmendmentArgs = parse_typed_args("propose_amendment", args)?;
+    store
+        .authorize_mandate(
+            &scope.tenant,
+            &scope.principal_id,
+            "propose_amendment",
+            None,
+            None,
+        )
+        .await?;
+    let existing_ams = store
+        .list_amendments(&scope.tenant, &parsed.agreement_id)
+        .await?;
+    let next_seq = existing_ams
+        .iter()
+        .map(|a| a.amendment_seq)
+        .max()
+        .unwrap_or(0)
+        + 1;
+    let am_id = parsed.amendment_id.unwrap_or_else(|| {
+        format!(
+            "am-{}",
+            &crate::traits::canonical_sha256(&(&parsed.agreement_id, idem_str))
+                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
+        )
+    });
+    let delta_dag_val = parsed.delta_dag.unwrap_or_else(|| {
+        json!({
+            "reason": parsed.reason,
+            "add_nodes": [],
+            "add_edges": []
+        })
+    });
+    let delta_ledger_val = parsed
+        .delta_ledger
+        .as_ref()
+        .map(|tx| serde_json::to_value(tx).unwrap_or_default())
+        .unwrap_or_else(|| json!({}));
+    let digest = crate::traits::canonical_sha256(&(
+        &parsed.agreement_id,
+        next_seq,
+        &delta_dag_val,
+        &delta_ledger_val,
+    ))
+    .map_err(KernelError::internal)?;
+    let am = store
+        .propose_amendment(&Amendment {
+            tenant: scope.tenant.clone(),
+            id: am_id,
+            agreement_id: parsed.agreement_id.clone(),
+            amendment_seq: next_seq,
+            delta_dag: delta_dag_val,
+            delta_ledger: delta_ledger_val,
+            state: "proposed".into(),
+            proposer_principal_id: scope.principal_id.clone(),
+            approved_by_principal_id: None,
+            digest,
+            idempotency_key: idem_str.to_string(),
+        })
+        .await?;
+    st.agreement_hint = Some(parsed.agreement_id.clone());
+    st.affected_ids.push(am.id.clone());
+    st.affected_ids.push(parsed.agreement_id);
+    st.events.push("kernel.amendment.proposed".into());
+    Ok(json!({ "amendment": am }))
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_accept_amendment(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    args: Value,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    let parsed: AcceptAmendmentArgs = parse_typed_args("accept_amendment", args)?;
+    store
+        .authorize_mandate(
+            &scope.tenant,
+            &scope.principal_id,
+            "accept_amendment",
+            None,
+            parsed.approval_digest.as_deref(),
+        )
+        .await?;
+    let am = store
+        .get_amendment(&scope.tenant, &parsed.amendment_id)
+        .await?;
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct DeltaDagWire {
+        add_nodes: Vec<ObligationNode>,
+        add_edges: Vec<ObligationEdge>,
+    }
+    let dag_wire: DeltaDagWire = serde_json::from_value(am.delta_dag.clone()).unwrap_or_default();
+    let delta_ledger: Option<LedgerTransaction> = if am.delta_ledger.is_object()
+        && am
+            .delta_ledger
+            .get("entries")
+            .and_then(Value::as_array)
+            .is_some()
+    {
+        Some(
+            serde_json::from_value(am.delta_ledger.clone()).map_err(|e| {
+                KernelError::validation(format!("invalid amendment deltaLedger: {e}"))
+            })?,
+        )
+    } else {
+        None
+    };
+    let updated = store
+        .accept_amendment(
+            &scope.tenant,
+            &parsed.agreement_id,
+            &parsed.amendment_id,
+            &scope.principal_id,
+            AmendmentDelta {
+                added_obligations: dag_wire.add_nodes,
+                added_edges: dag_wire.add_edges,
+                cancel_node_keys: Vec::new(),
+                ledger_tx: delta_ledger,
+                effects: Vec::new(),
+            },
+        )
+        .await?;
+    st.revision = updated.revision;
+    st.agreement_hint = Some(updated.id.clone());
+    st.affected_ids.push(updated.id.clone());
+    st.affected_ids.push(parsed.amendment_id);
+    st.events.push("kernel.amendment.accepted".into());
+    Ok(json!({ "agreement": updated }))
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_submit_attestation(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    scope: &RequestScope,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    let parsed: SubmitAttestationArgs = parse_typed_args("submit_attestation", args)?;
+    store
+        .authorize_mandate(
+            &scope.tenant,
+            &scope.principal_id,
+            "submit_attestation",
+            None,
+            parsed.approval_digest.as_deref(),
+        )
+        .await?;
+    let att_id = format!(
+        "att-{}",
+        &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, idem_str))
+            .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
+    );
+    let (stored_att, newly_satisfied) = store
+        .submit_attestation(&Attestation {
+            tenant: scope.tenant.clone(),
+            id: att_id,
+            agreement_id: parsed.agreement_id.clone(),
+            obligation_id: parsed.obligation_id.clone(),
+            attester_principal_id: scope.principal_id.clone(),
+            attestation_type: parsed.attestation_type,
+            proof_digest: parsed.proof_digest,
+            evidence: parsed.evidence,
+            idempotency_key: idem_str.to_string(),
+        })
+        .await?;
+    let mut dispatched_effect: Option<OutboxEffect> = None;
+    if let Some(eff_spec) = parsed.outbox_effect {
+        let outbox_started = std::time::Instant::now();
+        let eff = store
+            .enqueue_outbox_effect(&NewOutboxEffect {
+                tenant: scope.tenant.clone(),
+                id: format!(
+                    "eff-{}",
+                    &crate::traits::canonical_sha256(&(
+                        &parsed.agreement_id,
+                        &eff_spec.action,
+                        idem_str
+                    ))
                     .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-            );
-            let (stored_att, newly_satisfied) = store
-                .submit_attestation(&Attestation {
-                    tenant: scope.tenant.clone(),
-                    id: att_id,
-                    agreement_id: parsed.agreement_id.clone(),
-                    obligation_id: parsed.obligation_id.clone(),
-                    attester_principal_id: scope.principal_id.clone(),
-                    attestation_type: parsed.attestation_type,
-                    proof_digest: parsed.proof_digest,
-                    evidence: parsed.evidence,
-                    idempotency_key: idem_str.clone(),
-                })
-                .await?;
-            let mut dispatched_effect: Option<OutboxEffect> = None;
-            if let Some(eff_spec) = parsed.outbox_effect {
-                let outbox_started = std::time::Instant::now();
-                let eff = store
-                    .enqueue_outbox_effect(&NewOutboxEffect {
-                        tenant: scope.tenant.clone(),
-                        id: format!(
-                            "eff-{}",
-                            &crate::traits::canonical_sha256(&(&parsed.agreement_id, &eff_spec.action, &idem_str))
-                                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-                        ),
-                        agreement_id: Some(parsed.agreement_id.clone()),
-                        obligation_id: Some(parsed.obligation_id.clone()),
-                        adapter_id: eff_spec.adapter_id.clone(),
-                        action: eff_spec.action,
-                        payload: eff_spec.payload,
-                        idempotency_key: format!("eff:{idem_str}"),
-                    })
+                ),
+                agreement_id: Some(parsed.agreement_id.clone()),
+                obligation_id: Some(parsed.obligation_id.clone()),
+                adapter_id: eff_spec.adapter_id.clone(),
+                action: eff_spec.action,
+                payload: eff_spec.payload,
+                idempotency_key: format!("eff:{idem_str}"),
+            })
+            .await?;
+        st.exec_trace.outbox_recorded = true;
+        st.exec_trace.outbox_duration_us = outbox_started.elapsed().as_micros() as u64;
+        st.exec_trace.outbox_effect_id = Some(eff.id.clone());
+        st.exec_trace.effect_adapter_id = Some(eff_spec.adapter_id.clone());
+        if eff_spec.dispatch_outside_tx {
+            let adapter_opt = registry
+                .read()
+                .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
+                .effect_adapter(&eff_spec.adapter_id);
+            if let Some(adapter) = adapter_opt {
+                let adapter_started = std::time::Instant::now();
+                let updated = store
+                    .dispatch_effect_outside_tx(&scope.tenant, &eff.id, adapter.as_ref())
                     .await?;
-                exec_trace.outbox_recorded = true;
-                exec_trace.outbox_duration_us = outbox_started.elapsed().as_micros() as u64;
-                exec_trace.outbox_effect_id = Some(eff.id.clone());
-                exec_trace.effect_adapter_id = Some(eff_spec.adapter_id.clone());
-                if eff_spec.dispatch_outside_tx {
-                    let adapter_opt = registry
-                        .read()
-                        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-                        .effect_adapter(&eff_spec.adapter_id);
-                    if let Some(adapter) = adapter_opt {
-                        let adapter_started = std::time::Instant::now();
-                        let updated = store
-                            .dispatch_effect_outside_tx(&scope.tenant, &eff.id, adapter.as_ref())
-                            .await?;
-                        exec_trace.effect_adapter_invoked = true;
-                        exec_trace.effect_adapter_duration_us =
-                            adapter_started.elapsed().as_micros() as u64;
-                        external_status = Some(format!("{:?}", updated.state).to_lowercase());
-                        dispatched_effect = Some(updated);
-                    } else {
-                        external_status = Some("pending".into());
-                        dispatched_effect = Some(eff);
-                    }
-                } else {
-                    external_status = Some(format!("{:?}", eff.state).to_lowercase());
-                    dispatched_effect = Some(eff);
-                }
+                st.exec_trace.effect_adapter_invoked = true;
+                st.exec_trace.effect_adapter_duration_us =
+                    adapter_started.elapsed().as_micros() as u64;
+                st.external_status = Some(format!("{:?}", updated.state).to_lowercase());
+                dispatched_effect = Some(updated);
+            } else {
+                st.external_status = Some("pending".into());
+                dispatched_effect = Some(eff);
             }
-            agreement_hint = Some(parsed.agreement_id.clone());
-            affected_ids.push(stored_att.id.clone());
-            affected_ids.push(parsed.obligation_id);
-            events.push("kernel.attestation.submitted".into());
-            result_json = json!({
-                "attestation": stored_att,
-                "newlySatisfied": newly_satisfied,
-                "outboxEffect": dispatched_effect,
-            });
+        } else {
+            st.external_status = Some(format!("{:?}", eff.state).to_lowercase());
+            dispatched_effect = Some(eff);
+        }
+    }
+    st.agreement_hint = Some(parsed.agreement_id.clone());
+    st.affected_ids.push(stored_att.id.clone());
+    st.affected_ids.push(parsed.obligation_id);
+    st.events.push("kernel.attestation.submitted".into());
+    Ok(json!({
+        "attestation": stored_att,
+        "newlySatisfied": newly_satisfied,
+        "outboxEffect": dispatched_effect,
+    }))
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_close_billing_period(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    scope: &RequestScope,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    let parsed: CloseBillingPeriodArgs = parse_typed_args("close_billing_period", args)?;
+    let agr = store
+        .get_agreement(&scope.tenant, &parsed.agreement_id)
+        .await?;
+    let requested_port = parsed
+        .valuation_port_id
+        .as_deref()
+        .or_else(|| {
+            agr.pinned_provider_digests
+                .keys()
+                .next()
+                .map(String::as_str)
+        })
+        .ok_or_else(|| {
+            KernelError::validation("valuationPortId required to close billing period")
+        })?;
+    let port = resolve_valuation_port_including_retired(registry, requested_port)?;
+    if let Some(pinned_digest) = agr.pinned_provider_digests.get(&port.port_id().port_id)
+        && pinned_digest != &port.port_id().digest
+    {
+        return Err(KernelError::conflict(format!(
+            "valuation port '{}' digest does not match agreement pinned provider digest",
+            port.port_id().port_id
+        )));
+    }
+    let unit_minor = parsed.unit_minor_per_unit.unwrap_or(100);
+    let currency = parsed.currency.unwrap_or_else(|| "EUR".into());
+    let buyer_acct = parsed
+        .buyer_account_id
+        .unwrap_or_else(|| format!("acct:ar:{}:{}", agr.id, currency));
+    let seller_acct = parsed
+        .seller_account_id
+        .unwrap_or_else(|| format!("acct:rev:{}:{}", agr.id, currency));
+    store
+        .authorize_mandate(
+            &scope.tenant,
+            &scope.principal_id,
+            "close_billing_period",
+            None,
+            parsed.approval_digest.as_deref(),
+        )
+        .await?;
+    store
+        .ensure_ledger_account(&LedgerAccount {
+            tenant: scope.tenant.clone(),
+            id: buyer_acct.clone(),
+            agreement_id: Some(agr.id.clone()),
+            holder_ref: scope.principal_id.clone(),
+            account_kind: "receivable".into(),
+            unit: currency.clone(),
+            balance_minor: 0,
+            revision: 1,
+        })
+        .await?;
+    store
+        .ensure_ledger_account(&LedgerAccount {
+            tenant: scope.tenant.clone(),
+            id: seller_acct.clone(),
+            agreement_id: Some(agr.id.clone()),
+            holder_ref: "counterparty".into(),
+            account_kind: "revenue".into(),
+            unit: currency.clone(),
+            balance_minor: 0,
+            revision: 1,
+        })
+        .await?;
+    let (ltx, total_qty) = store
+        .close_billing_period(
+            &scope.tenant,
+            &parsed.agreement_id,
+            &parsed.period_key,
+            port.as_ref(),
+            &buyer_acct,
+            &seller_acct,
+            unit_minor,
+            parsed.tax_bps.unwrap_or(0),
+            &currency,
+            idem_str,
+        )
+        .await?;
+    st.agreement_hint = Some(agr.id.clone());
+    st.affected_ids.push(agr.id);
+    if let Some(ref t) = ltx {
+        st.affected_ids.push(t.id.clone());
+    }
+    st.events.push("kernel.billing_period.closed".into());
+    Ok(json!({
+        "periodKey": parsed.period_key,
+        "totalQuantity": total_qty,
+        "ledgerTransaction": ltx,
+    }))
+}
+
+#[cfg(feature = "postgres")]
+async fn eis_exec_execution_verb(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    scope: &RequestScope,
+    canonical_verb: &str,
+    args: Value,
+    idem_str: &str,
+    st: &mut EisExecState,
+) -> Result<Value, KernelError> {
+    match canonical_verb {
+        "submit_attestation" => {
+            eis_exec_submit_attestation(store, registry, scope, args, idem_str, st).await
         }
         "record_meter_reading" => {
             let parsed: RecordMeterReadingArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb, None, None)
+                .authorize_mandate(
+                    &scope.tenant,
+                    &scope.principal_id,
+                    canonical_verb,
+                    None,
+                    None,
+                )
                 .await?;
             let mr_id = format!(
                 "mr-{}",
-                &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.period_key, &idem_str))
-                    .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
+                &crate::traits::canonical_sha256(&(
+                    &parsed.agreement_id,
+                    &parsed.period_key,
+                    idem_str
+                ))
+                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
             );
             let inserted = store
                 .record_meter_reading(&MeterReading {
@@ -2092,104 +2526,20 @@ pub async fn execute_eis_verb_traced(
                     meter_key: parsed.meter_key,
                     quantity: parsed.quantity,
                     unit: parsed.unit,
-                    idempotency_key: idem_str.clone(),
+                    idempotency_key: idem_str.to_string(),
                     period_closed: false,
                 })
                 .await?;
-            agreement_hint = Some(parsed.agreement_id);
-            affected_ids.push(mr_id);
-            events.push("kernel.meter_reading.recorded".into());
-            result_json = json!({ "recorded": inserted });
+            st.agreement_hint = Some(parsed.agreement_id);
+            st.affected_ids.push(mr_id);
+            st.events.push("kernel.meter_reading.recorded".into());
+            Ok(json!({ "recorded": inserted }))
         }
         "close_billing_period" => {
-            let parsed: CloseBillingPeriodArgs = parse_typed_args(canonical_verb, args)?;
-            let agr = store
-                .get_agreement(&scope.tenant, &parsed.agreement_id)
-                .await?;
-            let requested_port = parsed
-                .valuation_port_id
-                .as_deref()
-                .or_else(|| agr.pinned_provider_digests.keys().next().map(String::as_str))
-                .ok_or_else(|| KernelError::validation("valuationPortId required to close billing period"))?;
-            let port = resolve_valuation_port_including_retired(registry, requested_port)?;
-            if let Some(pinned_digest) = agr.pinned_provider_digests.get(&port.port_id().port_id) {
-                if pinned_digest != &port.port_id().digest {
-                    return Err(KernelError::conflict(format!(
-                        "valuation port '{}' digest does not match agreement pinned provider digest",
-                        port.port_id().port_id
-                    )));
-                }
-            }
-            let unit_minor = parsed.unit_minor_per_unit.unwrap_or(100);
-            let currency = parsed.currency.unwrap_or_else(|| "EUR".into());
-            let buyer_acct = parsed
-                .buyer_account_id
-                .unwrap_or_else(|| format!("acct:ar:{}:{}", agr.id, currency));
-            let seller_acct = parsed
-                .seller_account_id
-                .unwrap_or_else(|| format!("acct:rev:{}:{}", agr.id, currency));
-            store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    parsed.approval_digest.as_deref(),
-                )
-                .await?;
-            store
-                .ensure_ledger_account(&LedgerAccount {
-                    tenant: scope.tenant.clone(),
-                    id: buyer_acct.clone(),
-                    agreement_id: Some(agr.id.clone()),
-                    holder_ref: scope.principal_id.clone(),
-                    account_kind: "receivable".into(),
-                    unit: currency.clone(),
-                    balance_minor: 0,
-                    revision: 1,
-                })
-                .await?;
-            store
-                .ensure_ledger_account(&LedgerAccount {
-                    tenant: scope.tenant.clone(),
-                    id: seller_acct.clone(),
-                    agreement_id: Some(agr.id.clone()),
-                    holder_ref: "counterparty".into(),
-                    account_kind: "revenue".into(),
-                    unit: currency.clone(),
-                    balance_minor: 0,
-                    revision: 1,
-                })
-                .await?;
-            let (ltx, total_qty) = store
-                .close_billing_period(
-                    &scope.tenant,
-                    &parsed.agreement_id,
-                    &parsed.period_key,
-                    port.as_ref(),
-                    &buyer_acct,
-                    &seller_acct,
-                    unit_minor,
-                    parsed.tax_bps.unwrap_or(0),
-                    &currency,
-                    &idem_str,
-                )
-                .await?;
-            agreement_hint = Some(agr.id.clone());
-            affected_ids.push(agr.id);
-            if let Some(ref t) = ltx {
-                affected_ids.push(t.id.clone());
-            }
-            events.push("kernel.billing_period.closed".into());
-            result_json = json!({
-                "periodKey": parsed.period_key,
-                "totalQuantity": total_qty,
-                "ledgerTransaction": ltx,
-            });
+            eis_exec_close_billing_period(store, registry, scope, args, idem_str, st).await
         }
         "approve_mandate_action" => {
             let parsed: ApproveMandateActionArgs = parse_typed_args(canonical_verb, args)?;
-            // Caller must hold an active mandate authorizing approval authority on this tenant
             let caller_mandates = store
                 .list_mandates(&scope.tenant, Some(&scope.principal_id))
                 .await?;
@@ -2208,9 +2558,9 @@ pub async fn execute_eis_verb_traced(
             store
                 .approve_mandate_action(&scope.tenant, &parsed.mandate_id, &parsed.approval_digest)
                 .await?;
-            affected_ids.push(parsed.mandate_id);
-            events.push("kernel.mandate.approved".into());
-            result_json = json!({ "approvedDigest": parsed.approval_digest });
+            st.affected_ids.push(parsed.mandate_id);
+            st.events.push("kernel.mandate.approved".into());
+            Ok(json!({ "approvedDigest": parsed.approval_digest }))
         }
         "reconcile_effect" => {
             let parsed: ReconcileEffectArgs = parse_typed_args(canonical_verb, args)?;
@@ -2240,33 +2590,131 @@ pub async fn execute_eis_verb_traced(
             let updated = store
                 .reconcile_effect_outside_tx(&scope.tenant, &effect.id, adapter.as_ref())
                 .await?;
-            exec_trace.outbox_recorded = true;
-            exec_trace.outbox_effect_id = Some(updated.id.clone());
-            exec_trace.effect_adapter_invoked = true;
-            exec_trace.effect_adapter_duration_us = adapter_started.elapsed().as_micros() as u64;
-            exec_trace.effect_adapter_id = Some(updated.adapter_id.clone());
-            agreement_hint = updated.agreement_id.clone();
-            affected_ids.push(updated.id.clone());
-            external_status = Some(format!("{:?}", updated.state).to_lowercase());
-            events.push("kernel.effect.reconciled".into());
-            result_json = json!({ "outboxEffect": updated });
+            st.exec_trace.outbox_recorded = true;
+            st.exec_trace.outbox_effect_id = Some(updated.id.clone());
+            st.exec_trace.effect_adapter_invoked = true;
+            st.exec_trace.effect_adapter_duration_us = adapter_started.elapsed().as_micros() as u64;
+            st.exec_trace.effect_adapter_id = Some(updated.adapter_id.clone());
+            st.agreement_hint = updated.agreement_id.clone();
+            st.affected_ids.push(updated.id.clone());
+            st.external_status = Some(format!("{:?}", updated.state).to_lowercase());
+            st.events.push("kernel.effect.reconciled".into());
+            Ok(json!({ "outboxEffect": updated }))
         }
-        other => {
-            return Err(KernelError::validation(format!("unknown EIS verb '{other}'")));
-        }
+        other => Err(KernelError::validation(format!(
+            "unknown EIS verb '{other}'"
+        ))),
     }
+}
+
+#[cfg(feature = "postgres")]
+#[allow(clippy::too_many_arguments)]
+pub async fn execute_eis_verb_traced(
+    store: &PgKernelStore,
+    registry: &Arc<RwLock<KernelRegistry>>,
+    project_lock: &ProjectLock,
+    scope: RequestScope,
+    raw_operation: &str,
+    mut args: Value,
+    idempotency: IdempotencyKey,
+) -> Result<(OperationReceipt, EisExecutionTrace), KernelError> {
+    if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
+        return Err(KernelError::unauthorized("tenant and principalId required"));
+    }
+    let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
+    let canonical_verb = if let Some(v) = normalize_eis_verb_name(raw_operation) {
+        v
+    } else if let Some((port_id, version)) = match_port_tool_name(raw_operation, &evaluators) {
+        if let Some(obj) = args.as_object_mut() {
+            obj.entry("valuationPortId".to_string())
+                .or_insert_with(|| Value::String(format!("{port_id}@{version}")));
+        }
+        "request_quote"
+    } else {
+        return Err(KernelError::validation(format!(
+            "unknown EIS verb '{raw_operation}'"
+        )));
+    };
+    let verb_desc = all_eis_verbs()
+        .into_iter()
+        .find(|d| d.verb == canonical_verb)
+        .ok_or_else(|| KernelError::internal("missing canonical verb descriptor"))?;
+    if verb_desc.mutating && idempotency.0.trim().is_empty() {
+        return Err(KernelError::validation(format!(
+            "non-empty Idempotency-Key required for mutating verb '{canonical_verb}'"
+        )));
+    }
+    let idem_str = if idempotency.0.trim().is_empty() {
+        format!("read-{}", uuid::Uuid::new_v4())
+    } else {
+        idempotency.0.clone()
+    };
+
+    let mut st = EisExecState {
+        revision: 1,
+        affected_ids: Vec::new(),
+        events: vec![format!("kernel.{canonical_verb}")],
+        external_status: None,
+        agreement_hint: None,
+        exec_trace: EisExecutionTrace::default(),
+    };
+    let verb_started = std::time::Instant::now();
+    let result_json = match canonical_verb {
+        "inspect_project_lock"
+        | "discover_offers"
+        | "inspect_action_space"
+        | "read_ledger_statement" => {
+            eis_exec_discovery_verb(
+                store,
+                registry,
+                project_lock,
+                &scope,
+                &evaluators,
+                canonical_verb,
+                args,
+                &mut st,
+            )
+            .await?
+        }
+        "reserve_allocation" | "request_quote" | "commit_agreement" | "propose_amendment"
+        | "accept_amendment" => {
+            eis_exec_binding_verb(
+                store,
+                registry,
+                &scope,
+                &evaluators,
+                canonical_verb,
+                args,
+                &idem_str,
+                &mut st,
+            )
+            .await?
+        }
+        _ => {
+            eis_exec_execution_verb(
+                store,
+                registry,
+                &scope,
+                canonical_verb,
+                args,
+                &idem_str,
+                &mut st,
+            )
+            .await?
+        }
+    };
 
     let total_verb_us = verb_started.elapsed().as_micros() as u64;
-    exec_trace.acid_tx_duration_us = total_verb_us
-        .saturating_sub(exec_trace.outbox_duration_us)
-        .saturating_sub(exec_trace.effect_adapter_duration_us);
+    st.exec_trace.acid_tx_duration_us = total_verb_us
+        .saturating_sub(st.exec_trace.outbox_duration_us)
+        .saturating_sub(st.exec_trace.effect_adapter_duration_us);
 
     let post_space = build_action_space_report(
         store,
         registry,
         project_lock,
         &scope,
-        agreement_hint.as_deref(),
+        st.agreement_hint.as_deref(),
     )
     .await?;
     let next_actions: Vec<String> = post_space
@@ -2278,17 +2726,17 @@ pub async fn execute_eis_verb_traced(
     Ok((
         OperationReceipt {
             operation: canonical_verb.into(),
-            revision,
+            revision: st.revision,
             tenant: scope.tenant,
             actor: scope.principal_id,
             idempotency_key: idem_str,
-            affected_ids,
-            events,
-            external_status,
+            affected_ids: st.affected_ids,
+            events: st.events,
+            external_status: st.external_status,
             next_actions,
             result: result_json,
         },
-        exec_trace,
+        st.exec_trace,
     ))
 }
 
@@ -2299,8 +2747,18 @@ mod tests {
     use crate::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
     use crate::principal::Mandate;
 
-    #[test]
-    fn action_space_filters_blocked_obligations_and_surfaces_dynamic_wasm() {
+    struct ActionSpaceFixture {
+        project_lock: ProjectLock,
+        model_lock: ModelLock,
+        offer: OfferVersion,
+        wasm_eval: EvaluatorSummary,
+        agr: Agreement,
+        obs: Vec<(String, ObligationNode)>,
+        edges: Vec<ObligationEdge>,
+        mandate: Mandate,
+    }
+
+    fn action_space_test_fixture() -> ActionSpaceFixture {
         let project_lock = ProjectLock {
             project_id: "test-proj".into(),
             modules: BTreeMap::new(),
@@ -2419,30 +2877,80 @@ mod tests {
             active: true,
             revision: 1,
         };
+        ActionSpaceFixture {
+            project_lock,
+            model_lock,
+            offer,
+            wasm_eval,
+            agr,
+            obs,
+            edges,
+            mandate,
+        }
+    }
+
+    #[test]
+    fn action_space_filters_blocked_obligations_and_surfaces_dynamic_wasm() {
+        let f = action_space_test_fixture();
 
         let space = compute_action_space(
             "t",
             "buyer",
-            &project_lock,
-            &[model_lock],
-            &[offer],
+            &f.project_lock,
+            &[f.model_lock],
+            &[f.offer],
             &[],
-            &[wasm_eval],
-            Some(&agr),
-            &obs,
-            &edges,
+            &[f.wasm_eval],
+            Some(&f.agr),
+            &f.obs,
+            &f.edges,
             &[],
             &[],
             &[],
-            &[mandate],
+            &[f.mandate],
         );
 
-        assert!(!space.actions.iter().any(|a| a.action_id == "submit_attestation:ob-0"));
-        assert!(!space.blocked_actions.iter().any(|a| a.action_id == "submit_attestation:ob-0"));
-        assert!(space.actions.iter().any(|a| a.action_id == "submit_attestation:ob-1"));
-        assert!(!space.actions.iter().any(|a| a.action_id == "submit_attestation:ob-2"));
-        assert!(space.blocked_actions.iter().any(|a| a.action_id == "submit_attestation:ob-2"));
-        assert!(space.actions.iter().any(|a| a.mcp_tool_name == "eis.port.thirdparty_surcharge_1_0_0"));
-        assert!(space.mcp_tools.iter().any(|t| t["name"] == "eis.port.thirdparty_surcharge_1_0_0"));
+        assert!(
+            !space
+                .actions
+                .iter()
+                .any(|a| a.action_id == "submit_attestation:ob-0")
+        );
+        assert!(
+            !space
+                .blocked_actions
+                .iter()
+                .any(|a| a.action_id == "submit_attestation:ob-0")
+        );
+        assert!(
+            space
+                .actions
+                .iter()
+                .any(|a| a.action_id == "submit_attestation:ob-1")
+        );
+        assert!(
+            !space
+                .actions
+                .iter()
+                .any(|a| a.action_id == "submit_attestation:ob-2")
+        );
+        assert!(
+            space
+                .blocked_actions
+                .iter()
+                .any(|a| a.action_id == "submit_attestation:ob-2")
+        );
+        assert!(
+            space
+                .actions
+                .iter()
+                .any(|a| a.mcp_tool_name == "eis.port.thirdparty_surcharge_1_0_0")
+        );
+        assert!(
+            space
+                .mcp_tools
+                .iter()
+                .any(|t| t["name"] == "eis.port.thirdparty_surcharge_1_0_0")
+        );
     }
 }

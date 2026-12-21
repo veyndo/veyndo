@@ -57,7 +57,10 @@ impl TaskSpec {
             || self.states.is_empty()
             || self.actions.is_empty()
         {
-            return Err(format!("TaskSpec {} is missing required contract fields", self.id));
+            return Err(format!(
+                "TaskSpec {} is missing required contract fields",
+                self.id
+            ));
         }
         let state_set: BTreeSet<&str> = self.states.iter().map(String::as_str).collect();
         if !state_set.contains(self.initial_state.as_str()) {
@@ -163,7 +166,9 @@ pub struct UiPackageContribution {
 impl UiPackageContribution {
     pub fn validate(&self) -> Check<()> {
         if self.package_id.trim().is_empty() || self.tasks.is_empty() {
-            return Err("UI package contribution requires package_id and at least one TaskSpec".into());
+            return Err(
+                "UI package contribution requires package_id and at least one TaskSpec".into(),
+            );
         }
         for t in &self.tasks {
             t.validate()?;
@@ -248,8 +253,14 @@ mod tests {
 
         let spec = crate::action_space::task_spec_for_capability("payments.settlement");
         let customer_perms = BTreeSet::new();
-        assert!(spec.allowed_actions_for("authorized", &customer_perms).is_empty());
+        assert!(
+            spec.allowed_actions_for("authorized", &customer_perms)
+                .is_empty()
+        );
         let finance_perms = BTreeSet::from(["payments.manage".into()]);
-        assert_eq!(spec.allowed_actions_for("authorized", &finance_perms).len(), 1);
+        assert_eq!(
+            spec.allowed_actions_for("authorized", &finance_perms).len(),
+            1
+        );
     }
 }

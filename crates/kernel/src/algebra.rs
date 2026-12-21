@@ -70,15 +70,15 @@ impl AlgebraicParameterSpec {
         param_name: &str,
         value: &serde_json::Value,
     ) -> Result<(), CompileError> {
-        if let Some(obj) = value.as_object() {
-            if let Some(declared_unit) = obj.get("unit").and_then(|v| v.as_str()) {
-                let parsed = UnitKind::parse(declared_unit)?;
-                if parsed != self.unit {
-                    return Err(CompileError(format!(
-                        "unit conflict for '{param_name}': expected '{:?}', got '{:?}' ('{declared_unit}')",
-                        self.unit, parsed
-                    )));
-                }
+        if let Some(obj) = value.as_object()
+            && let Some(declared_unit) = obj.get("unit").and_then(|v| v.as_str())
+        {
+            let parsed = UnitKind::parse(declared_unit)?;
+            if parsed != self.unit {
+                return Err(CompileError(format!(
+                    "unit conflict for '{param_name}': expected '{:?}', got '{:?}' ('{declared_unit}')",
+                    self.unit, parsed
+                )));
             }
         }
         match self.unit {
@@ -108,14 +108,20 @@ impl AlgebraicParameterSpec {
                 let qty = value
                     .as_i64()
                     .or_else(|| value.get("value").and_then(|v| v.as_i64()))
-                    .ok_or_else(|| CompileError(format!("parameter '{param_name}' expects Quantity integer")))?;
+                    .ok_or_else(|| {
+                        CompileError(format!("parameter '{param_name}' expects Quantity integer"))
+                    })?;
                 self.check_range(param_name, qty)?;
             }
             UnitKind::Percentage => {
                 let bps = value
                     .as_i64()
                     .or_else(|| value.get("bps").and_then(|v| v.as_i64()))
-                    .ok_or_else(|| CompileError(format!("parameter '{param_name}' expects Percentage basis-points integer")))?;
+                    .ok_or_else(|| {
+                        CompileError(format!(
+                            "parameter '{param_name}' expects Percentage basis-points integer"
+                        ))
+                    })?;
                 self.check_range(param_name, bps)?;
                 if !(0..=10_000).contains(&bps) {
                     return Err(CompileError(format!(
@@ -124,10 +130,21 @@ impl AlgebraicParameterSpec {
                 }
             }
             UnitKind::ResourceRef => {
-                let valid_str = value.as_str().is_some_and(|s| s.split(':').count() >= 3 && !s.trim().is_empty());
-                let valid_obj = value.get("owner").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty())
-                    && value.get("kind").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty())
-                    && value.get("id").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty());
+                let valid_str = value
+                    .as_str()
+                    .is_some_and(|s| s.split(':').count() >= 3 && !s.trim().is_empty());
+                let valid_obj = value
+                    .get("owner")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty())
+                    && value
+                        .get("kind")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| !s.is_empty())
+                    && value
+                        .get("id")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| !s.is_empty());
                 if !valid_str && !valid_obj {
                     return Err(CompileError(format!(
                         "parameter '{param_name}' expects ResourceRef ('owner:kind:id' or object)"
@@ -136,7 +153,10 @@ impl AlgebraicParameterSpec {
             }
             UnitKind::PrincipalRole => {
                 let ok = value.as_str().is_some_and(|s| !s.trim().is_empty())
-                    || value.get("role").and_then(|v| v.as_str()).is_some_and(|s| !s.trim().is_empty());
+                    || value
+                        .get("role")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| !s.trim().is_empty());
                 if !ok {
                     return Err(CompileError(format!(
                         "parameter '{param_name}' expects non-empty PrincipalRole string"
@@ -151,12 +171,16 @@ impl AlgebraicParameterSpec {
         if let Some(lo) = self.min
             && v < lo
         {
-            return Err(CompileError(format!("parameter '{param_name}'={v} below min {lo}")));
+            return Err(CompileError(format!(
+                "parameter '{param_name}'={v} below min {lo}"
+            )));
         }
         if let Some(hi) = self.max
             && v > hi
         {
-            return Err(CompileError(format!("parameter '{param_name}'={v} above max {hi}")));
+            return Err(CompileError(format!(
+                "parameter '{param_name}'={v} above max {hi}"
+            )));
         }
         Ok(())
     }
@@ -213,11 +237,16 @@ pub fn compile_algebraic_model(
     let mut by_key: BTreeMap<(String, String), &AlgebraicBlueprint> = BTreeMap::new();
     for bp in blueprints {
         if bp.model_id.trim().is_empty() || bp.version.trim().is_empty() {
-            return Err(CompileError("blueprint model_id and version are required".into()));
+            return Err(CompileError(
+                "blueprint model_id and version are required".into(),
+            ));
         }
         semver::Version::parse(&bp.version)
             .map_err(|e| CompileError(format!("invalid model version '{}': {e}", bp.version)))?;
-        if by_key.insert((bp.model_id.clone(), bp.version.clone()), bp).is_some() {
+        if by_key
+            .insert((bp.model_id.clone(), bp.version.clone()), bp)
+            .is_some()
+        {
             return Err(CompileError(format!(
                 "duplicate blueprint '{}@{}'",
                 bp.model_id, bp.version
@@ -228,7 +257,11 @@ pub fn compile_algebraic_model(
     let root = by_key
         .get(&(root_id.to_string(), root_version.to_string()))
         .copied()
-        .ok_or_else(|| CompileError(format!("root blueprint '{root_id}@{root_version}' not found")))?;
+        .ok_or_else(|| {
+            CompileError(format!(
+                "root blueprint '{root_id}@{root_version}' not found"
+            ))
+        })?;
 
     let mut stack = Vec::new();
     let mut all_caps: BTreeSet<String> = BTreeSet::new();
@@ -317,6 +350,60 @@ pub fn compile_algebraic_model(
     })
 }
 
+fn validate_and_resolve_params(
+    bp: &AlgebraicBlueprint,
+    prefix: &str,
+    bound_values: &BTreeMap<String, serde_json::Value>,
+    expected_units: &BTreeMap<String, UnitKind>,
+    resolved_params: &mut BTreeMap<String, serde_json::Value>,
+    resolved_units: &mut BTreeMap<String, UnitKind>,
+) -> Result<BTreeSet<String>, CompileError> {
+    for (name, expected_u) in expected_units {
+        let spec = bp.parameters.get(name).ok_or_else(|| {
+            CompileError(format!(
+                "unknown unit expectation '{name}' on '{}'",
+                bp.model_id
+            ))
+        })?;
+        if spec.unit != *expected_u {
+            return Err(CompileError(format!(
+                "unit mismatch on '{}.{}': caller expects {:?}, blueprint declares {:?}",
+                prefix, name, expected_u, spec.unit
+            )));
+        }
+    }
+    for name in bound_values.keys() {
+        if !bp.parameters.contains_key(name) {
+            return Err(CompileError(format!(
+                "unknown parameter binding '{name}' for model '{}'",
+                bp.model_id
+            )));
+        }
+    }
+    let mut local_param_names = BTreeSet::new();
+    for (name, spec) in &bp.parameters {
+        let val = bound_values
+            .get(name)
+            .or_else(|| bp.values.get(name))
+            .or(spec.default.as_ref());
+        let Some(concrete) = val else {
+            if spec.required {
+                return Err(CompileError(format!(
+                    "missing required parameter '{}' ({:?}) on '{}'",
+                    name, spec.unit, bp.model_id
+                )));
+            }
+            continue;
+        };
+        spec.validate_value(name, concrete)?;
+        let scoped_name = qualify(prefix, name);
+        resolved_params.insert(scoped_name.clone(), concrete.clone());
+        resolved_units.insert(scoped_name, spec.unit);
+        local_param_names.insert(name.clone());
+    }
+    Ok(local_param_names)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn expand_blueprint(
     bp: &AlgebraicBlueprint,
@@ -362,47 +449,14 @@ fn expand_blueprint(
         all_ports.insert(scoped, port.clone());
     }
 
-    // Validate parameters, units, and bindings fail-closed
-    for (name, expected_u) in expected_units {
-        let spec = bp.parameters.get(name).ok_or_else(|| {
-            CompileError(format!("unknown unit expectation '{name}' on '{}'", bp.model_id))
-        })?;
-        if spec.unit != *expected_u {
-            return Err(CompileError(format!(
-                "unit mismatch on '{}.{}': caller expects {:?}, blueprint declares {:?}",
-                prefix, name, expected_u, spec.unit
-            )));
-        }
-    }
-    for name in bound_values.keys() {
-        if !bp.parameters.contains_key(name) {
-            return Err(CompileError(format!(
-                "unknown parameter binding '{name}' for model '{}'",
-                bp.model_id
-            )));
-        }
-    }
-    let mut local_param_names = BTreeSet::new();
-    for (name, spec) in &bp.parameters {
-        let val = bound_values
-            .get(name)
-            .or_else(|| bp.values.get(name))
-            .or(spec.default.as_ref());
-        let Some(concrete) = val else {
-            if spec.required {
-                return Err(CompileError(format!(
-                    "missing required parameter '{}' ({:?}) on '{}'",
-                    name, spec.unit, bp.model_id
-                )));
-            }
-            continue;
-        };
-        spec.validate_value(name, concrete)?;
-        let scoped_name = qualify(prefix, name);
-        resolved_params.insert(scoped_name.clone(), concrete.clone());
-        resolved_units.insert(scoped_name, spec.unit);
-        local_param_names.insert(name.clone());
-    }
+    let local_param_names = validate_and_resolve_params(
+        bp,
+        prefix,
+        bound_values,
+        expected_units,
+        resolved_params,
+        resolved_units,
+    )?;
 
     stack.push(key);
 
@@ -432,7 +486,9 @@ fn expand_blueprint(
     let mut child_exports: BTreeSet<String> = BTreeSet::new();
     for mount in &bp.submodels {
         if mount.instance_id.trim().is_empty() {
-            return Err(CompileError("submodel instance_id must not be empty".into()));
+            return Err(CompileError(
+                "submodel instance_id must not be empty".into(),
+            ));
         }
         if !child_instances.insert(mount.instance_id.clone()) {
             return Err(CompileError(format!(
@@ -474,7 +530,8 @@ fn expand_blueprint(
     }
 
     // Cross-instance edges within this scope (must target valid local or child nodes)
-    let available_qualified: BTreeSet<String> = all_nodes.iter().map(|n| n.node_key.clone()).collect();
+    let available_qualified: BTreeSet<String> =
+        all_nodes.iter().map(|n| n.node_key.clone()).collect();
     for ce in &bp.cross_edges {
         let fq_from = qualify(prefix, &ce.from_node);
         let fq_to = qualify(prefix, &ce.to_node);
@@ -519,31 +576,29 @@ fn qualify(prefix: &str, name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{AlgebraicBlueprint, AlgebraicParameterSpec, SubmodelMount, UnitKind, compile_algebraic_model};
+    use super::{
+        AlgebraicBlueprint, AlgebraicParameterSpec, SubmodelMount, UnitKind,
+        compile_algebraic_model,
+    };
     use crate::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
     use crate::traits::{PortRuntimeKind, ProjectSpec, VersionedPortId, resolve_project};
     use serde_json::json;
     use std::collections::BTreeMap;
 
-    #[test]
-    fn double_submodel_namespaces_and_unit_mismatch_and_unbound_export_guards() {
-        let lock = resolve_project(
-            ProjectSpec {
-                project_id: "alg-test".into(),
-                module_requirements: BTreeMap::new(),
-                required_capabilities: Vec::new(),
-            },
-            &[],
-        )
-        .unwrap();
-
-        let tier_bp = AlgebraicBlueprint {
+    fn sample_tier_blueprint() -> AlgebraicBlueprint {
+        AlgebraicBlueprint {
             model_id: "device.tier".into(),
             version: "1.0.0".into(),
             required_capabilities: Vec::new(),
             pinned_ports: BTreeMap::from([(
                 "tariffs".into(),
-                VersionedPortId::new("eval.wasm", "1.0.0", PortRuntimeKind::WasmComponent, &"a".repeat(64)).unwrap(),
+                VersionedPortId::new(
+                    "eval.wasm",
+                    "1.0.0",
+                    PortRuntimeKind::WasmComponent,
+                    "a".repeat(64),
+                )
+                .unwrap(),
             )]),
             parameters: BTreeMap::from([
                 (
@@ -583,7 +638,22 @@ mod tests {
             submodels: Vec::new(),
             cross_edges: Vec::new(),
             exports: vec!["handover".into()],
-        };
+        }
+    }
+
+    #[test]
+    fn double_submodel_namespaces_and_unit_mismatch_and_unbound_export_guards() {
+        let lock = resolve_project(
+            ProjectSpec {
+                project_id: "alg-test".into(),
+                module_requirements: BTreeMap::new(),
+                required_capabilities: Vec::new(),
+            },
+            &[],
+        )
+        .unwrap();
+
+        let tier_bp = sample_tier_blueprint();
 
         let bundle_bp = AlgebraicBlueprint {
             model_id: "fleet.bundle".into(),
@@ -628,21 +698,51 @@ mod tests {
             exports: vec!["heavy_crane::handover".into(), "settlement".into()],
         };
 
-        let compiled = compile_algebraic_model("fleet.bundle", "1.0.0", &[tier_bp.clone(), bundle_bp.clone()], &lock)
-            .expect("compile double submodel composite");
-        assert!(compiled.definition.obligations.iter().any(|n| n.node_key == "heavy_crane::handover"));
-        assert!(compiled.definition.obligations.iter().any(|n| n.node_key == "light_lift::handover"));
-        assert_eq!(compiled.definition.parameters.get("heavy_crane::deposit"), Some(&json!(50_000)));
-        assert_eq!(compiled.definition.parameters.get("light_lift::deposit"), Some(&json!(12_000)));
+        let compiled = compile_algebraic_model(
+            "fleet.bundle",
+            "1.0.0",
+            &[tier_bp.clone(), bundle_bp.clone()],
+            &lock,
+        )
+        .expect("compile double submodel composite");
+        assert!(
+            compiled
+                .definition
+                .obligations
+                .iter()
+                .any(|n| n.node_key == "heavy_crane::handover")
+        );
+        assert!(
+            compiled
+                .definition
+                .obligations
+                .iter()
+                .any(|n| n.node_key == "light_lift::handover")
+        );
+        assert_eq!(
+            compiled.definition.parameters.get("heavy_crane::deposit"),
+            Some(&json!(50_000))
+        );
+        assert_eq!(
+            compiled.definition.parameters.get("light_lift::deposit"),
+            Some(&json!(12_000))
+        );
 
         // Unit mismatch MUST fail at compile time
         let mut wrong_unit = bundle_bp.clone();
-        wrong_unit.submodels[0].expected_units.insert("deposit".into(), UnitKind::Duration);
+        wrong_unit.submodels[0]
+            .expected_units
+            .insert("deposit".into(), UnitKind::Duration);
         assert!(
-            compile_algebraic_model("fleet.bundle", "1.0.0", &[tier_bp.clone(), wrong_unit], &lock)
-                .unwrap_err()
-                .0
-                .contains("unit mismatch")
+            compile_algebraic_model(
+                "fleet.bundle",
+                "1.0.0",
+                &[tier_bp.clone(), wrong_unit],
+                &lock
+            )
+            .unwrap_err()
+            .0
+            .contains("unit mismatch")
         );
 
         // Unbound export MUST fail at compile time

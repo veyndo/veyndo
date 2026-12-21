@@ -100,11 +100,7 @@ pub async fn lock_of_attempt(
 }
 
 /// One assessment of the shop with its payment state and order number.
-pub async fn get(
-    a: &veyndo_core::State,
-    tenant: &str,
-    id: &str,
-) -> Result<Option<AssessmentRow>> {
+pub async fn get(a: &veyndo_core::State, tenant: &str, id: &str) -> Result<Option<AssessmentRow>> {
     let mut tx = a.db.begin_read_snapshot().await?;
     let mut row = sqlx::query_as!(
         AssessmentRow,
