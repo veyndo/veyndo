@@ -124,7 +124,11 @@ export function registerFlowElement(
             onSelectAction={(task, action) =>
               this.dispatchEvent(
                 new CustomEvent(openEvent, {
-                  detail: { kind: "line", id: `${task.id}:${action.id}`, operation: action.operation },
+                  detail: {
+                    kind: "line",
+                    id: `${task.id}:${action.id}`,
+                    operation: action.operation,
+                  },
                   bubbles: true,
                   composed: true,
                 }),

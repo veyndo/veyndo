@@ -175,7 +175,8 @@ export default function ModularCommerceManager({
 
   const loadOverview = useCallback(async () => {
     try {
-      const ov = (await request("/api/merchant/commerce/overview")) as OverviewData | undefined;
+      const ov = (await request("/api/merchant/commerce/overview")) as
+        OverviewData | undefined;
       if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
         setOverview(ov);
       }
@@ -285,23 +286,25 @@ export default function ModularCommerceManager({
         <div className="field-row">
           <label>
             <span>{m("profileLabel")}</span>
-              <select
-                value={profile}
-                onChange={(e) => setProfile(e.target.value)}
-              >
-                {PROFILES.map((id) => (
-                  <option key={id} value={id}>
-                    {profileName(id)}
+            <select
+              value={profile}
+              onChange={(e) => setProfile(e.target.value)}
+            >
+              {PROFILES.map((id) => (
+                <option key={id} value={id}>
+                  {profileName(id)}
+                </option>
+              ))}
+              {(overview?.models ?? [])
+                .filter(
+                  (mod) => !PROFILES.includes(mod.modelId as ProfileOptionId),
+                )
+                .map((mod) => (
+                  <option key={mod.modelId} value={mod.modelId}>
+                    {mod.modelId}
                   </option>
                 ))}
-                {(overview?.models ?? [])
-                  .filter((mod) => !PROFILES.includes(mod.modelId as ProfileOptionId))
-                  .map((mod) => (
-                    <option key={mod.modelId} value={mod.modelId}>
-                      {mod.modelId}
-                    </option>
-                  ))}
-              </select>
+            </select>
           </label>
           <label>
             <span>{m("channelLabel")}</span>
@@ -328,7 +331,9 @@ export default function ModularCommerceManager({
                   ) as Promise<TaskPlanView>,
                 (plan) => {
                   setTasks(plan);
-                  setSummary(`${plan.profileId} · ${plan.channel} (${plan.tasks.length})`);
+                  setSummary(
+                    `${plan.profileId} · ${plan.channel} (${plan.tasks.length})`,
+                  );
                 },
               )
             }
@@ -397,7 +402,10 @@ export default function ModularCommerceManager({
                   });
                   return compiled;
                 },
-                (compiled) => setSummary(`${profile} + ${subCapability} · ${compiled.digest.slice(0, 12)}`),
+                (compiled) =>
+                  setSummary(
+                    `${profile} + ${subCapability} · ${compiled.digest.slice(0, 12)}`,
+                  ),
               )
             }
           >
@@ -421,7 +429,8 @@ export default function ModularCommerceManager({
                     operationsCount: number;
                     modulesCount: number;
                   }>,
-                (rel) => setSummary(`${rel.operationsCount} / ${rel.modulesCount}`),
+                (rel) =>
+                  setSummary(`${rel.operationsCount} / ${rel.modulesCount}`),
               )
             }
           >
@@ -507,7 +516,10 @@ export default function ModularCommerceManager({
                 () =>
                   request("/api/merchant/commerce/capacity/pools", {
                     resourceKey,
-                    totalCapacity: Math.max(1, Number.parseInt(capacity, 10) || 1),
+                    totalCapacity: Math.max(
+                      1,
+                      Number.parseInt(capacity, 10) || 1,
+                    ),
                     unit: "unit",
                   }),
                 () => setSummary(`${resourceKey} (${capacity})`),
@@ -521,7 +533,10 @@ export default function ModularCommerceManager({
         <div className="field-row">
           <label>
             <span>{m("meterSubLabel")}</span>
-            <TextInput value={subId} onChange={(e) => setSubId(e.target.value)} />
+            <TextInput
+              value={subId}
+              onChange={(e) => setSubId(e.target.value)}
+            />
           </label>
           <label>
             <span>{m("meterQtyLabel")}</span>
@@ -547,20 +562,26 @@ export default function ModularCommerceManager({
                     quantity: qty,
                     periodKey: "2026-12",
                   });
-                  return (await request("/api/merchant/commerce/metering/rate", {
-                    subscriptionId: subId,
-                    periodKey: "2026-12",
-                    tariffVersion: "v1",
-                    currency: "EUR",
-                    meterUnit: "unit",
-                    tariff: {
-                      baseMinor: 500,
-                      includedUnits: 100,
-                      minorPerUnit: 5,
+                  return (await request(
+                    "/api/merchant/commerce/metering/rate",
+                    {
+                      subscriptionId: subId,
+                      periodKey: "2026-12",
+                      tariffVersion: "v1",
+                      currency: "EUR",
+                      meterUnit: "unit",
+                      tariff: {
+                        baseMinor: 500,
+                        includedUnits: 100,
+                        minorPerUnit: 5,
+                      },
                     },
-                  })) as { totalUnits: number; rated: { totalMinor: number } };
+                  )) as { totalUnits: number; rated: { totalMinor: number } };
                 },
-                (rated) => setSummary(`${subId}: ${rated.rated.totalMinor} (${rated.totalUnits})`),
+                (rated) =>
+                  setSummary(
+                    `${subId}: ${rated.rated.totalMinor} (${rated.totalUnits})`,
+                  ),
               )
             }
           >
@@ -571,11 +592,17 @@ export default function ModularCommerceManager({
         <div className="field-row">
           <label>
             <span>{m("orderIdLabel")}</span>
-            <TextInput value={orderId} onChange={(e) => setOrderId(e.target.value)} />
+            <TextInput
+              value={orderId}
+              onChange={(e) => setOrderId(e.target.value)}
+            />
           </label>
           <label>
             <span>{m("subjectLabel")}</span>
-            <TextInput value={subjectKey} onChange={(e) => setSubjectKey(e.target.value)} />
+            <TextInput
+              value={subjectKey}
+              onChange={(e) => setSubjectKey(e.target.value)}
+            />
           </label>
           <Button
             type="button"
@@ -604,16 +631,22 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 async () => {
-                  const created = (await request("/api/merchant/commerce/rentals", {
-                    orderId,
-                    resourceKey,
-                    depositMinor: 5000,
-                  })) as { id: string; revision: number };
-                  return (await request("/api/merchant/commerce/rentals/transition", {
-                    id: created.id,
-                    action: "handover",
-                    revision: created.revision,
-                  })) as { rental: { id: string; state: string } };
+                  const created = (await request(
+                    "/api/merchant/commerce/rentals",
+                    {
+                      orderId,
+                      resourceKey,
+                      depositMinor: 5000,
+                    },
+                  )) as { id: string; revision: number };
+                  return (await request(
+                    "/api/merchant/commerce/rentals/transition",
+                    {
+                      id: created.id,
+                      action: "handover",
+                      revision: created.revision,
+                    },
+                  )) as { rental: { id: string; state: string } };
                 },
                 (res) => setSummary(`${res.rental.id} (${res.rental.state})`),
               )
@@ -623,7 +656,10 @@ export default function ModularCommerceManager({
           </Button>
           <label>
             <span>{m("partnerLabel")}</span>
-            <TextInput value={partnerId} onChange={(e) => setPartnerId(e.target.value)} />
+            <TextInput
+              value={partnerId}
+              onChange={(e) => setPartnerId(e.target.value)}
+            />
           </label>
           <Button
             type="button"
@@ -632,35 +668,41 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 async () => {
-                  const split = (await request("/api/merchant/commerce/splits", {
-                    orderId,
-                    split: {
-                      currency: "EUR",
-                      currencyScale: 2,
-                      grossMinor: 10000,
-                      shares: [
-                        {
-                          partyId: partnerId,
-                          role: "service",
-                          obligationId: "ob-svc",
-                          shareMinor: 2500,
-                          providerVerified: true,
-                        },
-                        {
-                          partyId: "platform",
-                          role: "executor",
-                          obligationId: "ob-main",
-                          shareMinor: 7500,
-                          providerVerified: true,
-                        },
-                      ],
+                  const split = (await request(
+                    "/api/merchant/commerce/splits",
+                    {
+                      orderId,
+                      split: {
+                        currency: "EUR",
+                        currencyScale: 2,
+                        grossMinor: 10000,
+                        shares: [
+                          {
+                            partyId: partnerId,
+                            role: "service",
+                            obligationId: "ob-svc",
+                            shareMinor: 2500,
+                            providerVerified: true,
+                          },
+                          {
+                            partyId: "platform",
+                            role: "executor",
+                            obligationId: "ob-main",
+                            shareMinor: 7500,
+                            providerVerified: true,
+                          },
+                        ],
+                      },
                     },
-                  })) as { revision: number };
-                  return (await request("/api/merchant/commerce/splits/release", {
-                    orderId,
-                    partyId: partnerId,
-                    revision: split.revision,
-                  })) as { releasedMinor: number };
+                  )) as { revision: number };
+                  return (await request(
+                    "/api/merchant/commerce/splits/release",
+                    {
+                      orderId,
+                      partyId: partnerId,
+                      revision: split.revision,
+                    },
+                  )) as { releasedMinor: number };
                 },
                 (rel) => setSummary(`${partnerId}: ${rel.releasedMinor}`),
               )
@@ -675,10 +717,14 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 () =>
-                  request("/api/merchant/commerce/overview") as Promise<OverviewData>,
+                  request(
+                    "/api/merchant/commerce/overview",
+                  ) as Promise<OverviewData>,
                 (ov) => {
                   setOverview(ov);
-                  setSummary(`${ov.models.length} / ${ov.agreements.length} / ${ov.pools.length}`);
+                  setSummary(
+                    `${ov.models.length} / ${ov.agreements.length} / ${ov.pools.length}`,
+                  );
                 },
               )
             }
@@ -735,12 +781,18 @@ export default function ModularCommerceManager({
                   } catch {
                     throw new Error(m("invalidJsonErr"));
                   }
-                  return (await request("/api/merchant/commerce/models/compile", parsed)) as {
+                  return (await request(
+                    "/api/merchant/commerce/models/compile",
+                    parsed,
+                  )) as {
                     rootId: string;
                     digest: string;
                   };
                 },
-                (compiled) => setSummary(`${compiled.rootId} · ${compiled.digest.slice(0, 12)}`),
+                (compiled) =>
+                  setSummary(
+                    `${compiled.rootId} · ${compiled.digest.slice(0, 12)}`,
+                  ),
               )
             }
           >
@@ -778,8 +830,8 @@ export default function ModularCommerceManager({
               <ul>
                 {overview.agreements.map((agr) => (
                   <li key={agr.agreementId}>
-                    <strong>{agr.agreementId}</strong> · {agr.modelId}@{agr.modelVersion} ·{" "}
-                    {agr.status} ({agr.openObligations})
+                    <strong>{agr.agreementId}</strong> · {agr.modelId}@
+                    {agr.modelVersion} · {agr.status} ({agr.openObligations})
                   </li>
                 ))}
               </ul>
@@ -791,7 +843,8 @@ export default function ModularCommerceManager({
               <ul>
                 {overview.pools.map((pool) => (
                   <li key={pool.resourceKey}>
-                    <strong>{pool.resourceKey}</strong> · {pool.totalCapacity} ({pool.unit}){" "}
+                    <strong>{pool.resourceKey}</strong> · {pool.totalCapacity} (
+                    {pool.unit}){" "}
                     <Button
                       type="button"
                       tone="secondary"
@@ -807,14 +860,15 @@ export default function ModularCommerceManager({
               </ul>
             </>
           )}
-          {(overview.entitlements.length > 0 || overview.rentals.length > 0) && (
+          {(overview.entitlements.length > 0 ||
+            overview.rentals.length > 0) && (
             <>
               <h3>{m("entitlementsHeading")}</h3>
               <ul>
                 {overview.entitlements.map((ent) => (
                   <li key={ent.id}>
-                    <strong>{ent.subjectId}</strong> · {ent.orderId} ({ent.state}) ·{" "}
-                    {ent.usedCount}/{ent.maxUses ?? "∞"}{" "}
+                    <strong>{ent.subjectId}</strong> · {ent.orderId} (
+                    {ent.state}) · {ent.usedCount}/{ent.maxUses ?? "∞"}{" "}
                     <Button
                       type="button"
                       tone="secondary"
@@ -829,8 +883,8 @@ export default function ModularCommerceManager({
                 ))}
                 {overview.rentals.map((rent) => (
                   <li key={rent.id}>
-                    <strong>{rent.resourceKey}</strong> · {rent.orderId} ({rent.state} ·{" "}
-                    {rent.depositMinor}){" "}
+                    <strong>{rent.resourceKey}</strong> · {rent.orderId} (
+                    {rent.state} · {rent.depositMinor}){" "}
                     <Button
                       type="button"
                       tone="secondary"
@@ -846,14 +900,15 @@ export default function ModularCommerceManager({
               </ul>
             </>
           )}
-          {(overview.splits.length > 0 || overview.periodRatings.length > 0) && (
+          {(overview.splits.length > 0 ||
+            overview.periodRatings.length > 0) && (
             <>
               <h3>{m("splitsHeading")}</h3>
               <ul>
                 {overview.splits.map((sp) => (
                   <li key={sp.orderId}>
-                    <strong>{sp.orderId}</strong> · {sp.grossMinor} {sp.currency} (
-                    {sp.releasedParties.length}){" "}
+                    <strong>{sp.orderId}</strong> · {sp.grossMinor}{" "}
+                    {sp.currency} ({sp.releasedParties.length}){" "}
                     <Button
                       type="button"
                       tone="secondary"
@@ -865,8 +920,8 @@ export default function ModularCommerceManager({
                 ))}
                 {overview.periodRatings.map((rt) => (
                   <li key={`${rt.subscriptionId}:${rt.periodKey}`}>
-                    <strong>{rt.subscriptionId}</strong> · {rt.periodKey} · {rt.totalUnits} →{" "}
-                    {rt.totalMinor} {rt.currency}{" "}
+                    <strong>{rt.subscriptionId}</strong> · {rt.periodKey} ·{" "}
+                    {rt.totalUnits} → {rt.totalMinor} {rt.currency}{" "}
                     <Button
                       type="button"
                       tone="secondary"
@@ -911,18 +966,28 @@ export default function ModularCommerceManager({
                                   method: "tools/call",
                                   params: {
                                     name: act.operation,
-                                    arguments: mcpArgsForOperation(act.operation),
+                                    arguments: mcpArgsForOperation(
+                                      act.operation,
+                                    ),
                                   },
                                 }) as Promise<{
-                                  result?: { isError?: boolean; content?: Array<{ text?: string }> };
+                                  result?: {
+                                    isError?: boolean;
+                                    content?: Array<{ text?: string }>;
+                                  };
                                 }>,
                               (rpc) => {
                                 const failed = rpc?.result?.isError;
-                                const text = rpc?.result?.content?.[0]?.text ?? "";
+                                const text =
+                                  rpc?.result?.content?.[0]?.text ?? "";
                                 if (failed) {
-                                  setError(`${act.operation}: ${text.slice(0, 140)}`);
+                                  setError(
+                                    `${act.operation}: ${text.slice(0, 140)}`,
+                                  );
                                 } else {
-                                  setSummary(`${act.operation} · ${text.slice(0, 80)}`);
+                                  setSummary(
+                                    `${act.operation} · ${text.slice(0, 80)}`,
+                                  );
                                 }
                               },
                             )
@@ -959,7 +1024,8 @@ export default function ModularCommerceManager({
           <ul>
             {design.directions.map((dir, i) => (
               <li key={dir.id}>
-                <strong>{dir.label}</strong> ({dir.rhythm} · {dir.tokens.displayFont} ·{" "}
+                <strong>{dir.label}</strong> ({dir.rhythm} ·{" "}
+                {dir.tokens.displayFont} ·{" "}
                 {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
                 {design.audits[i]?.passed ? m("statusReady") : m("statusBusy")}
               </li>

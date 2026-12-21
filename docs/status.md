@@ -76,8 +76,9 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   `scripts/testing/image_context.py`, `test_ci_scope.py`, `test_ci_gate.py`,
   `tooling_tests.py`, `test_parallel_check.py`, `test_integration_partitions.py`,
   `test_partition_coverage.py`, `nightly_alarm.py self-test`.
-- **Frontend:** `localization`, `architecture`, `vitest` (237/237 files, 1,368/1,368
-  tests), `build` (`dist/`, `dist/mcp/`, `dist/gallery/`).
+- **Frontend:** `format:check`, `localization`, `architecture`, `test:coverage`
+  (237/237 files, 1,369/1,369 tests, 75.38% lines), `coverage_report.py --frontend-only`
+  (all component floors green), `build` (`dist/`, `dist/mcp/`, `dist/gallery/`).
 - **Rust & PostgreSQL 17.11:** `cargo build --offline --workspace --bins`,
   `schema_baseline.py` (3,099 statements), `schema_upgrade.py` from `fd460e03`
   (5/5 checks incl. side-by-side serving), `veyndo-host` (26/26),
@@ -89,17 +90,22 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   streaming replica lag fallback, cold `pg_dump` restore), `glass_browser_suite.py`
   (G4/A4, 0 axe violations), `architecture_counterexamples.py` (11 offline checks),
   and fail-closed `PSP_WEBHOOK_SECRET` negative control (`503`).
-- **Uncontended 30s load smoke** ([`load-smoke-consolidated.json`](evidence/architecture-v3/load-smoke-consolidated.json),
-  debug binary, local PG 17.11, `SEED_DEMO=true`, 0.00% errors, 33.27/s achieved):
-  every measured endpoint >= 33 samples and well within SLOs (`navigation` p95
-  9.0 ms / 40 ms, `product-list` 8.6 ms / 50 ms, `search` 13.1 ms / 120 ms,
-  `category-page` 14.5 ms / 50 ms, `product-detail` 18.5 ms / 60 ms, `cart-add`
-  31.4 ms / 60 ms, `order-place` 38.6 ms / 150 ms with 48 samples).
+- **60s release-binary `normal` benchmark** ([`load-release-normal-60s.json`](evidence/architecture-v3/load-release-normal-60s.json),
+  `target/release/veyndo` + `veyndo-load`, `--scale 0.5`, local PG 17.11,
+  `SEED_DEMO=true` + `MERCHANT_TOKEN`, 154.57 req/s achieved, 0.00% errors,
+  `PASS within SLOs, thresholds and correctness`): `product-list` p95 2.4 ms /
+  50 ms, `navigation` 3.1 ms / 40 ms, `category-page` 3.8 ms / 50 ms,
+  `product-detail` 4.3 ms / 60 ms, `merchant-products` 4.8 ms / 120 ms, `search`
+  5.7 ms / 120 ms, `cart-add` 17.7 ms / 60 ms, `order-place` **25.9 ms / 150 ms**
+  (136 samples, p99 31.9 ms / 300 ms). Earlier 30s debug smoke:
+  [`load-smoke-consolidated.json`](evidence/architecture-v3/load-smoke-consolidated.json).
 
 ## Open before release certification & Layer 2A/2B
 
-- **GitHub Actions CI & `main` PR:** Pass the full `verify.yml` run on the
-  consolidated head commit and merge to `main` through a protected PR.
+- **Full nightly/dispatch `verify.yml` (`frontend` + `native`):** `main` (`9306d197`)
+  passed quick `Verify prototype` and `Verify and publish Rust migration service`;
+  `Publish documentation` broken-link fix, Prettier formatting and `orders` UI
+  coverage floor fix ship in the follow-up PR.
 - **External PSP sandbox certification:** No live Stripe/PayPal sandbox
   credentials are present in this environment; `recovery_and_release.py` tests
   against a local HTTP `PspSandboxServer`.
@@ -107,10 +113,10 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   `sandbox="allow-scripts allow-forms"`, `SecurityError` on cookies/parent
   storage) is verified locally; remote E2B cloud build sandbox execution requires
   external credentials.
-- **Release-binary sustained load soak:** Re-run `veyndo-load` with release builds
-  and merchant/import datasets before production capacity sign-off.
-- **Re-certify `release-ledger.json`:** Update once CI and external evidence gaps
-  are closed; keep `veyndo-host --release-check` fail-closed until then.
+- **Multi-IP / cloud M-L-XL load soak:** Local release benchmark uses
+  `builtin-demo` on single-host macOS; `import` scenario needs `ImportRequests`.
+- **Re-certify `release-ledger.json`:** Update once full CI and external evidence
+  gaps are closed; keep `veyndo-host --release-check` fail-closed until then.
 
 ## Hosted pilot (earlier release)
 

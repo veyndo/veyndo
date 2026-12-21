@@ -11670,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8fdd4061915c007d52301cbb1507192bdb877f48a22fb26b29ea3705f6b1adf0",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "b30fb06c665bc6531c0b6e6994aa5151b8dc623086096ebb24c05a8d92892de7",
+      "review": "Follow-up PR: fix V2_PLAN.md links, Prettier formatting (12 files + gallery catalog), orders UI coverage floor (1369 tests, 75.38% lines), and 60s release-binary normal load benchmark"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

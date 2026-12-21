@@ -331,13 +331,17 @@ export const patternEntries: CatalogEntry[] = [
           quantity: z.number().int().min(1),
         }),
       },
-      open: { description: "The buyer inspected a component line.", payload: opened },
+      open: {
+        description: "The buyer inspected a component line.",
+        payload: opened,
+      },
     },
     surfaces: ["storefront", "mcp-app"],
     a11y: {
       role: "region",
       name: "content",
-      notes: "Each bundle line states its fulfilment commitment and pricing cadence.",
+      notes:
+        "Each bundle line states its fulfilment commitment and pricing cadence.",
     },
   }),
   pattern({
@@ -423,7 +427,10 @@ export const patternEntries: CatalogEntry[] = [
       },
     ],
     events: {
-      open: { description: "The holder activated or redeemed an entitlement.", payload: opened },
+      open: {
+        description: "The holder activated or redeemed an entitlement.",
+        payload: opened,
+      },
     },
     surfaces: ["storefront", "mcp-app"],
     a11y: {
@@ -437,7 +444,15 @@ export const patternEntries: CatalogEntry[] = [
     part: usageMeter,
     description:
       "Verified metered consumption readout with free quota allowance and rated charge.",
-    hostData: ["title", "periodKey", "unit", "consumed", "included", "ratedCharge", "currency"],
+    hostData: [
+      "title",
+      "periodKey",
+      "unit",
+      "consumed",
+      "included",
+      "ratedCharge",
+      "currency",
+    ],
     examples: [
       {
         id: "metered-month",
