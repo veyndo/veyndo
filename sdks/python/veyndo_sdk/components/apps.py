@@ -118,6 +118,11 @@ class AppsApi:
         """`GET /api/apps/surfaces`. Permission `catalog.read`."""
         return self._transport.request("GET", "/api/apps/surfaces", {}, body=body, query=query, headers=headers)
 
+    def get_apps_system_index(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/apps/system-index`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/apps/system-index", {}, body=body, query=query, headers=headers)
+
     def get_developer(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/developer`. Permission `developer.read`."""
@@ -277,6 +282,11 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/apps/{id}/surfaces/{surface}/grant`. Permission `read`."""
         return self._transport.request("POST", "/api/apps/{id}/surfaces/{surface}/grant", {"id": id, "surface": surface}, body=body, query=query, headers=headers)
+
+    def post_apps_capability_contracts_merge_action(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/apps/capability-contracts/merge-action`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/apps/capability-contracts/merge-action", {}, body=body, query=query, headers=headers)
 
     def post_apps_capability_contracts_to_manifest_action(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
