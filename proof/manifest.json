@@ -3677,8 +3677,8 @@
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
-      "sha256": "2f42c1ab33f551c92293bc1c0d9aa71b0539d391c8535d32a217bf1ce21d0dfd",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "705d7a6fcf0ff729087c3543b31edbb1015f140ad8ca8f2a9aeb825992d4f973",
+      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
     },
     "components/intelligence/src/service/extraction.rs": {
       "status": "unproved",
@@ -3747,8 +3747,8 @@
     },
     "components/intelligence/src/service/retrieval.rs": {
       "status": "unproved",
-      "sha256": "cbbe54b11767b5480f112ad761761a73d2ae7acfe1cb86b88c59744801368aa8",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0fe5c3f463ac760d348278bb714d1f0930969047b1c9902b89f1af3f3d48a216",
+      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
@@ -3797,8 +3797,8 @@
     },
     "components/intelligence/src/service/scenarios.rs": {
       "status": "unproved",
-      "sha256": "ddc4e5dfd1531e803c3693647cddc578d2f017b9644670289411505792f5f634",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "072dbd8edb947a7d84467f80e5cec5bc0febddebd4ab556f17ef41a9f058e9de",
+      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
     },
     "components/intelligence/src/service/signed_offer.rs": {
       "status": "reviewed-binding",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c1650b669f74343aab883dea19c53ca0bb2e4e83838ff9b2cadb7cf185e92a2d",
-      "review": "P0 A1 capacity and metering writes through kernel first"
+      "sha256": "c70a61f7e3464a3c2922fc2a54fef83927ac5c1bcd10cacd7c841632a4e363fb",
+      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

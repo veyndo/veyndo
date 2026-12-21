@@ -616,6 +616,7 @@ interface inputs {
     %id: string,
     %locale: string,
     %name: string,
+    %role: option<string>,
   }
   record merchant-scenario-create-input {
     %inference: option<merchant-scenario-create-input-inference>,

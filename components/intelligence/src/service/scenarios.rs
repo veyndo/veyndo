@@ -72,6 +72,7 @@ pub fn schema(name: &str) -> Option<Value> {
     }
     let profile = json!({"type":"object","required":["id","name","goal","budgetMinor","locale","country"],"additionalProperties":false,"properties":{
         "id":{"type":"string","minLength":1,"maxLength":24},"name":{"type":"string","minLength":1,"maxLength":80},
+        "role":{"type":"string","enum":["customer","merchant","employee","supplier","partner","accounting","procurement_agent","development_agent","qa_agent"]},
         "goal":{"type":"string","minLength":1,"maxLength":800},"budgetMinor":{"type":"integer","minimum":1,"maximum":100000000},
         "locale":{"type":"string","maxLength":35},"country":{"type":"string","minLength":2,"maxLength":2}}});
     Some(match name {
@@ -134,6 +135,8 @@ struct ScenarioOperation {
 struct ProfileKeys {
     #[serde(deserialize_with = "lenient")]
     id: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    role: Option<String>,
     #[serde(deserialize_with = "lenient")]
     locale: Option<String>,
     #[serde(deserialize_with = "lenient")]
@@ -215,8 +218,9 @@ pub async fn invoke<H: AgentHost>(
         // a partially queued cohort without recharging or duplicating earlier members.
         let mut runs = Vec::new();
         for (index, (profile, keys)) in profiles.iter().zip(&keys).enumerate() {
+            let role = keys.role.as_deref().unwrap_or("customer");
             let request = json!({"instruction":input.instruction,"requestId":format!("{group}-{index}"),"locale":keys.locale,"channel":channel_id(h),"inference":v.get("inference"),
-                "scenario":{"group":group,"title":input.title,"profile":profile,"instruction":input.instruction,"channel":channel_id(h),"inference":v.get("inference"),"index":index,"comparisonDigest":comparison,"currency":currency.code,"scale":currency.scale,"inputDigest":digest,"members":profiles.len(),"stepLimit":8,"source":source}});
+                "scenario":{"group":group,"title":input.title,"profile":profile,"role":role,"instruction":input.instruction,"channel":channel_id(h),"inference":v.get("inference"),"index":index,"comparisonDigest":comparison,"currency":currency.code,"scale":currency.scale,"inputDigest":digest,"members":profiles.len(),"stepLimit":8,"source":source}});
             runs.push(enqueue(a, h, request, None).await?);
         }
         return Ok(json!({"id":group,"runs":runs,"private":true,"synthetic":true}));
@@ -357,4 +361,51 @@ struct RunPreview {
 #[serde(default, rename_all = "camelCase")]
 struct ScenarioEvidence {
     configuration_evidence: Value,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::schema;
+    use serde_json::json;
+    use veyndo_core::model_contract::validate_native;
+
+    #[test]
+    fn scenario_schema_supports_all_v5_actor_roles_and_rejects_unknown_roles() {
+        let s = schema("merchant.scenario.create").expect("create schema");
+        let base = |role: Option<&str>| {
+            let mut profile = json!({
+                "id": "actor_1",
+                "name": "Actor One",
+                "goal": "Complete procurement check",
+                "budgetMinor": 5000,
+                "locale": "en-GB",
+                "country": "DE"
+            });
+            if let Some(r) = role {
+                profile["role"] = json!(r);
+            }
+            json!({
+                "requestId": "req_1",
+                "title": "Multi-actor",
+                "instruction": "Test workflow",
+                "profiles": [profile]
+            })
+        };
+        validate_native(&s, &base(None)).expect("legacy profile without role stays valid");
+        for role in [
+            "customer",
+            "merchant",
+            "employee",
+            "supplier",
+            "partner",
+            "accounting",
+            "procurement_agent",
+            "development_agent",
+            "qa_agent",
+        ] {
+            validate_native(&s, &base(Some(role)))
+                .unwrap_or_else(|e| panic!("role {role} rejected: {e:?}"));
+        }
+        assert!(validate_native(&s, &base(Some("anonymous_hacker"))).is_err());
+    }
 }

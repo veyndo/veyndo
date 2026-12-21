@@ -35293,6 +35293,20 @@
                   "maxLength": 80,
                   "minLength": 1,
                   "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "customer",
+                    "merchant",
+                    "employee",
+                    "supplier",
+                    "partner",
+                    "accounting",
+                    "procurement_agent",
+                    "development_agent",
+                    "qa_agent"
+                  ],
+                  "type": "string"
                 }
               },
               "required": [

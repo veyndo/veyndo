@@ -5,7 +5,7 @@ use crate::knowledge;
 use crate::store::context_products::localized_products;
 use crate::store::documents as sources;
 use crate::store::vectors as store;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_cognition::inference::budget::is_budgeted;
 use veyndo_core::document::{lenient, merge, view};
@@ -13,6 +13,92 @@ use veyndo_core::store::lease::Lease;
 use veyndo_core::{Result, State, bad};
 use veyndo_pricing::domain::catalog::Product;
 use veyndo_shop::service::read_cache::config;
+
+/// The four V5 Knowledge Graph domains, strictly separated from authoritative kernel ledgers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KnowledgeDomain {
+    Enterprise,
+    BusinessModel,
+    SoftwareArchitecture,
+    Experience,
+}
+
+impl KnowledgeDomain {
+    pub const ALL: [Self; 4] = [
+        Self::Enterprise,
+        Self::BusinessModel,
+        Self::SoftwareArchitecture,
+        Self::Experience,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Enterprise => "enterprise",
+            Self::BusinessModel => "business_model",
+            Self::SoftwareArchitecture => "software_architecture",
+            Self::Experience => "experience",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "enterprise" => Some(Self::Enterprise),
+            "business_model" => Some(Self::BusinessModel),
+            "software_architecture" => Some(Self::SoftwareArchitecture),
+            "experience" => Some(Self::Experience),
+            _ => None,
+        }
+    }
+
+    /// Knowledge Graph retrieval never mutates authoritative stock, payment, booking, or agreement ledgers.
+    pub fn allows_authoritative_ledger_write(self) -> bool {
+        false
+    }
+}
+
+/// Maps a knowledge source tag onto its V5 domain without creating a second storage layer.
+pub fn classify_source_domain(source_kind: &str) -> KnowledgeDomain {
+    match source_kind.trim().to_ascii_lowercase().as_str() {
+        "model" | "profile" | "offer_plan" | "pricing" | "policy" => KnowledgeDomain::BusinessModel,
+        "manifest" | "app" | "contract" | "route" | "api" | "operation" => {
+            KnowledgeDomain::SoftwareArchitecture
+        }
+        "experiment" | "scenario" | "feedback" | "repair" | "ui_qa" => KnowledgeDomain::Experience,
+        _ => KnowledgeDomain::Enterprise,
+    }
+}
+
+/// Domain-tagged persistent PG+Qdrant retrieval over the existing `sources` store.
+pub async fn retrieve_domain(
+    m: Models<'_>,
+    t: &str,
+    domain: KnowledgeDomain,
+    query: &str,
+    locale: &str,
+) -> Result<Value> {
+    let mut result = search_in(
+        m,
+        t,
+        SourceQuery {
+            product: None,
+            query: &format!("[domain:{}] {query}", domain.as_str()),
+            public: false,
+            locale,
+            semantic: true,
+        },
+    )
+    .await?;
+    merge(
+        &mut result,
+        json!({
+            "domain": domain.as_str(),
+            "authoritativeLedger": domain.allows_authoritative_ledger_write(),
+            "storageOwner": "intelligence_pg_qdrant",
+        }),
+    )?;
+    Ok(result)
+}
 
 /// Hybrid product search; the vector half needs indexed products and the reranker a free slot.
 pub async fn retrieve(m: Models<'_>, t: &str, q: &str) -> Result<Value> {
@@ -109,7 +195,7 @@ pub async fn knowledge_status(a: &State, t: &str) -> Result<Value> {
     let status = store::index_status(&a.db, t).await?;
     let errors = store::index_errors(&a.db, t).await?;
     Ok(
-        json!({"indexedProducts":status.as_ref().map(|r|r.indexed_products).unwrap_or(0),"pending":status.as_ref().map(|r|r.pending_jobs).unwrap_or(0),"errors":errors,"documentsLimit":200,"documents":rows.iter().map(|r|json!({"productId":r.product_id,"model":r.embedding_model,"contentHash":r.content_hash,"vectorDigest":r.vector_digest})).collect::<Vec<_>>()}),
+        json!({"indexedProducts":status.as_ref().map(|r|r.indexed_products).unwrap_or(0),"pending":status.as_ref().map(|r|r.pending_jobs).unwrap_or(0),"errors":errors,"documentsLimit":200,"domains":KnowledgeDomain::ALL.iter().map(|d|d.as_str()).collect::<Vec<_>>(),"authoritativeLedger":false,"documents":rows.iter().map(|r|json!({"productId":r.product_id,"model":r.embedding_model,"contentHash":r.content_hash,"vectorDigest":r.vector_digest})).collect::<Vec<_>>()}),
     )
 }
 
@@ -127,4 +213,35 @@ struct Search {
 struct Hit {
     #[serde(deserialize_with = "lenient")]
     id: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{KnowledgeDomain, classify_source_domain};
+
+    #[test]
+    fn four_knowledge_domains_stay_separated_from_authoritative_ledgers() {
+        assert_eq!(KnowledgeDomain::ALL.len(), 4);
+        for d in KnowledgeDomain::ALL {
+            assert_eq!(KnowledgeDomain::parse(d.as_str()), Some(d));
+            assert!(!d.allows_authoritative_ledger_write());
+        }
+        assert_eq!(KnowledgeDomain::parse("ledger"), None);
+        assert_eq!(
+            classify_source_domain("manifest"),
+            KnowledgeDomain::SoftwareArchitecture
+        );
+        assert_eq!(
+            classify_source_domain("offer_plan"),
+            KnowledgeDomain::BusinessModel
+        );
+        assert_eq!(
+            classify_source_domain("experiment"),
+            KnowledgeDomain::Experience
+        );
+        assert_eq!(
+            classify_source_domain("document"),
+            KnowledgeDomain::Enterprise
+        );
+    }
 }

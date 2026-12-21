@@ -245,6 +245,16 @@ export interface Inputs8 {
       id: string;
       locale: string;
       name: string;
+      role?:
+        | "customer"
+        | "merchant"
+        | "employee"
+        | "supplier"
+        | "partner"
+        | "accounting"
+        | "procurement_agent"
+        | "development_agent"
+        | "qa_agent";
     }>;
     requestId: string;
     sourceTaskId?: string;

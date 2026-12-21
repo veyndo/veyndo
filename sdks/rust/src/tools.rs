@@ -10197,6 +10197,8 @@ pub struct MerchantScenarioCreateInputProfilesItem {
     pub locale: String,
     #[serde(rename = "name")]
     pub name: String,
+    #[serde(rename = "role", default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
 }
 
 /// Input of `merchant.scenario.create`: Run a bounded fictional customer cohort in a private sandbox
