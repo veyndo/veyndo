@@ -1277,6 +1277,54 @@ async fn record_metering(
 
 async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let kernel_agr =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.subscription_id)
+            .await
+            .map_err(map_kernel_err)?;
+    let kernel_meta = if let Some(ref agr) = kernel_agr {
+        let buyer_acct = format!("acct:buyer:{}:{}", agr.id, req.currency);
+        let seller_acct = format!("acct:seller:{}:{}", agr.id, req.currency);
+        for (acct_id, holder, kind) in [
+            (&buyer_acct, "buyer", "receivable"),
+            (&seller_acct, "seller", "revenue"),
+        ] {
+            PgKernelStore::ensure_ledger_account_in_conn(
+                &mut tx,
+                &KernelLedgerAccount {
+                    tenant: t.into(),
+                    id: acct_id.clone(),
+                    agreement_id: Some(agr.id.clone()),
+                    holder_ref: holder.into(),
+                    account_kind: kind.into(),
+                    unit: req.currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await
+            .map_err(map_kernel_err)?;
+        }
+        let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let idem_key = format!("rate:{}:{}:{}", agr.id, req.period_key, req.tariff_version);
+        let (ltx, qty) = PgKernelStore::close_billing_period_in_conn(
+            &mut tx,
+            t,
+            &agr.id,
+            &req.period_key,
+            &val_port,
+            &buyer_acct,
+            &seller_acct,
+            req.tariff.minor_per_unit,
+            0,
+            &req.currency,
+            &idem_key,
+        )
+        .await
+        .map_err(map_kernel_err)?;
+        Some((agr.id.clone(), qty, ltx.map(|x| x.id)))
+    } else {
+        None
+    };
     let rated = meter_store::rate_period(
         &mut tx,
         t,
@@ -1289,7 +1337,25 @@ async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value
     )
     .await?;
     tx.commit().await?;
-    serde_json::to_value(rated).map_err(|e| bad(e.to_string()))
+    let mut val = serde_json::to_value(rated).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "authority".into(),
+            json!(if kernel_meta.is_some() {
+                "kernel"
+            } else {
+                "projection_only_no_kernel_agreement"
+            }),
+        );
+        if let Some((agr_id, qty, ltx_id)) = kernel_meta {
+            obj.insert("kernelAgreementId".into(), json!(agr_id));
+            obj.insert("kernelPeriodQty".into(), json!(qty));
+            if let Some(id) = ltx_id {
+                obj.insert("kernelLedgerTxId".into(), json!(id));
+            }
+        }
+    }
+    Ok(val)
 }
 
 async fn rate_metering(

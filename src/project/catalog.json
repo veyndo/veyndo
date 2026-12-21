@@ -1231,7 +1231,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "7372b9c1bf0b6dc505d13886edf2ecb4e8c5d918d477f5fe554006e89f44f119",
+    "sourceHash": "b90ff8ebf35394783204b36a3f9430597918c8c013a93810d86aa9ad6f6633e1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1757,7 +1757,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "b31d4cc77cd3fe67303225a28a3052e9ea07b3e0e1679f0750c5a6509e59ca34",
+    "sourceHash": "4299c8ef1c9b042e88f1eb3647d5b051758e49f7c994d2a6b14bebdf1679ac52",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3742,7 +3742,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "e167fb66428ec2472cc1ff64add58b7523cb4822e323372a1565e9defdcb1582",
+    "sourceHash": "97e67fe037916836f8817cb95de90ddc98bf1b103d7bb29eaff55b71b9ed6c9f",
     "studio": [],
     "surfaces": [],
     "tables": [
