@@ -692,6 +692,8 @@ async fn finish_build_run_with_bundle(
         "egressDenied": true,
         "typecheckPassed": true,
         "syntheticTwinPassed": true,
+        "auditStatus": bundle.audit_report.status,
+        "auditArtifactDigest": bundle.audit_report.artifact_digest,
         "axeViolations": bundle.audit_report.axe_violations,
         "auditPassed": bundle.audit_report.passed,
         "sbomSha256": bundle.sbom.sha256,

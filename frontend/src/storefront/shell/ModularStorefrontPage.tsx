@@ -13,22 +13,34 @@ import { TrustedHostShell } from "../../shared/glass";
 import { shopApi, type Cart } from "../../shared/api/shop-api";
 import { useStorefront } from "./StorefrontContext";
 
-const FALLBACK_PROFILES = [
-  "combined-messdienst",
-  "physical-goods",
-  "digital-access",
-  "rental",
-  "subscription",
-  "usage-billing",
-  "booking-capacity",
-  "marketplace",
-];
-
 type ModelSummary = {
   id: string;
   title: string;
   source: string;
+  capabilities?: string[];
+  parameters?: Record<string, unknown>;
 };
+
+const FALLBACK_PROFILES: ModelSummary[] = [
+  {
+    id: "combined-messdienst",
+    title: "combined-messdienst",
+    source: "builtin",
+    parameters: { fulfilmentMode: "loan_and_return" },
+  },
+  { id: "physical-goods", title: "physical-goods", source: "builtin" },
+  { id: "digital-access", title: "digital-access", source: "builtin" },
+  {
+    id: "rental",
+    title: "rental",
+    source: "builtin",
+    parameters: { fulfilmentMode: "loan_and_return" },
+  },
+  { id: "subscription", title: "subscription", source: "builtin" },
+  { id: "usage-billing", title: "usage-billing", source: "builtin" },
+  { id: "booking-capacity", title: "booking-capacity", source: "builtin" },
+  { id: "marketplace", title: "marketplace", source: "builtin" },
+];
 
 type EntitlementRow = {
   id: string;
@@ -60,9 +72,7 @@ export default function ModularStorefrontPage({
 }) {
   const { shopTenant, products, openBag, cart, save } = useStorefront();
   const t = storefrontText(locale);
-  const [models, setModels] = useState<ModelSummary[]>(
-    FALLBACK_PROFILES.map((id) => ({ id, title: id, source: "builtin" })),
-  );
+  const [models, setModels] = useState<ModelSummary[]>(FALLBACK_PROFILES);
   const [profile, setProfile] = useState(
     initialProfile || "combined-messdienst",
   );
@@ -135,6 +145,9 @@ export default function ModularStorefrontPage({
   };
 
   const activeSlot = SLOTS.find((s) => s.id === selectedSlot) ?? SLOTS[0];
+  const activeModel = models.find((m) => m.id === profile);
+  const includeRental =
+    activeModel?.parameters?.fulfilmentMode === "loan_and_return";
   const primaryProduct = products[0];
   const OfferPart = offerBundle.Component;
   const SlotPart = capacitySlot.Component;
@@ -186,8 +199,6 @@ export default function ModularStorefrontPage({
         (await shopApi<Cart>("/store-api/checkout/cart", {
           session: localStorage.getItem("rac-session") || "storefront",
         }));
-      const includeRental =
-        profile === "rental" || profile === "combined-messdienst";
       const items = [
         {
           referencedId: primaryProduct.id,
@@ -309,10 +320,7 @@ export default function ModularStorefrontPage({
           {
             id: "line-phys",
             label: primaryProduct?.name ?? t("physicalKind"),
-            commitment:
-              profile === "rental" || profile === "combined-messdienst"
-                ? "loan_and_return"
-                : "deliver",
+            commitment: includeRental ? "loan_and_return" : "deliver",
             charge: "once",
             price: primaryProduct ? primaryProduct.price : 79,
             currency,

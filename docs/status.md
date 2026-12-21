@@ -10,7 +10,7 @@ describe what changed.
 | --- | --- |
 | The idea and where to begin | [Start here](start-here.md) |
 | How the parts fit together | [Component architecture](architecture.md) · [One shop, composable parts](one-shop-components.md) |
-| Masterplan V3 & V3 evidence | [Masterplan V3](plans/agent-commerce/MASTERPLAN.md) · [V3 evidence index](evidence/architecture-v3/README.md) |
+| Masterplan V4 & V3 archive | [Masterplan V4](plans/agent-commerce/MASTERPLAN.md) · [V4 P0 evidence](evidence/architecture-v4/p0-foundation.md) · [V3 archive](evidence/architecture-v3/README.md) |
 | What changed in this release | [Release notes](current-release.md) |
 | Which page owns a topic | [Handbook index](README.md) |
 
@@ -23,12 +23,23 @@ Branch `main` carries the **consolidated Masterplan V3 architecture**
 `9954bbe0` while preserving both histories on `backup/v3-local-fd460e03` and
 `backup/v2-remote-866d32ee`), followed by PR #562 (`3f8d61b4`: documentation
 links, Prettier formatting, component gallery, `orders` UI coverage test, and
-60s release-binary `normal` benchmark) and PR #563 (`4d5ef8ad`: full workspace
-and `sdks/cli` `rustfmt`/`clippy` cleanup keeping `too-many-lines-threshold =
-150`, plus overflow-safe `±300s` PSP HMAC replay-window hardening and
-`psp_hmac_tests`).
+60s release-binary `normal` benchmark), PR #563 (`4d5ef8ad`: full workspace and
+`sdks/cli` `rustfmt`/`clippy` cleanup keeping `too-many-lines-threshold = 150`,
+overflow-safe `±300s` PSP HMAC replay-window hardening, and `psp_hmac_tests`),
+and PR #564 (`7d54dd0c`: `/health` host-resolution order and forced-RLS
+`preview_scope` fixes).
 
-The 5/5 local V3 gates (`G0`–`G4`, `A1`–`A5`) were recorded on `feedd15e`;
+Active roadmap pivoted to **[Masterplan V4](plans/agent-commerce/MASTERPLAN.md)**
+(`P0`–`P6`: autonomous model synthesis, functional & creative UI generation,
+autonomous module authoring, and closed-loop optimization; no new hardcoded
+business models). On `P0`, 3 of 4 items are implemented
+([`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md)): honest
+digest-bound Glass audit summaries, explicit agreement parity/authority reporting,
+and declarative `fulfilmentMode` storefront routing.
+
+The 5/5 local V3 gates (`G0`–`G4`, `A1`–`A5`) remain archived under
+[`docs/evidence/architecture-v3/`](evidence/architecture-v3/README.md)
+(`v3-progress.json`);
 [`docs/evidence/architecture-v3/release-ledger.json`](evidence/architecture-v3/release-ledger.json)
 remains pinned to `feedd15e` so `veyndo-host --release-check` honestly reports
 **`Blocked`** (`stale sourceTreeSha`) until full GitHub CI and the external
@@ -113,14 +124,16 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
 
 ## Open before release certification & Layer 2A/2B
 
-- **Full nightly/dispatch `verify.yml` (`native` matrix):** `main` (`4d5ef8ad`)
-  passed all five push workflows (`Verify prototype`, `Publish documentation`,
-  `Verify and publish Rust migration service`, `Production smoke`, `Publish
-  tested local preview image`). On dispatch run `50736060628`, `admission` and
-  `frontend` passed; the two failures in `native_checks (signed)` (`/health`
-  host-mismatch middleware order) and `native_checks (pooler)` (`completed_work`
-  `JOIN tenants` under `TEST_SIGNED_SCOPE=1`) are fixed in this branch and awaiting
-  a fresh full `verify.yml` dispatch after merge.
+- **Full nightly/dispatch `verify.yml` (`native_checks` matrix):** `main`
+  (`4d5ef8ad`) passed all five push workflows. On dispatch run `50736060628`,
+  `admission` and `frontend` passed; `signed` (`/health` host mismatch) and
+  `pooler` (`completed_work` `JOIN tenants` under `TEST_SIGNED_SCOPE=1`) were
+  fixed in PR #564 (`7d54dd0c`). In `native_checks (core)` (job `156561057920`),
+  `platform.py` is covered by PR #564 and 10 remaining suites are catalogued in
+  [`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md)
+  (`modular_commerce_surfaces_and_release`, `schema_contracts`, `ui_documents`,
+  `component_gallery`, `agent_evaluation`, `query_plans`, `customer_accounts`,
+  `agentic_scenarios`, `providers`, `payment_providers`).
 - **External PSP sandbox certification:** No live Stripe/PayPal sandbox
   credentials are present in this environment; `recovery_and_release.py` tests
   against a local HTTP `PspSandboxServer`.

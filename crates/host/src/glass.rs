@@ -92,16 +92,42 @@ pub struct SbomManifest {
     pub sha256: String,
 }
 
+fn default_audit_status() -> String {
+    "unverified_static".into()
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesignAuditSummary {
     pub passed: bool,
-    pub axe_violations: u32,
+    #[serde(default = "default_audit_status")]
+    pub status: String,
+    #[serde(default)]
+    pub artifact_digest: String,
+    pub axe_violations: Option<u32>,
     pub min_contrast_ratio: f32,
     pub breakpoints_px: Vec<u16>,
     pub display_font: String,
     pub body_font: String,
     pub findings: Vec<String>,
+}
+
+/// Bind real browser + axe measurements to a bundle, refusing stale or mismatched artifact digests.
+pub fn attach_verified_browser_audit(
+    bundle: &mut GeneratedExperienceBundle,
+    measured_digest: &str,
+    axe_violations: u32,
+    findings: Vec<String>,
+) -> Check<()> {
+    if measured_digest.trim().is_empty() || measured_digest != bundle.digest {
+        return Err("audit digest mismatch: artifact changed after measurement".into());
+    }
+    bundle.audit_report.status = "browser_verified".into();
+    bundle.audit_report.artifact_digest = measured_digest.to_string();
+    bundle.audit_report.axe_violations = Some(axe_violations);
+    bundle.audit_report.passed = axe_violations == 0 && findings.is_empty();
+    bundle.audit_report.findings = findings;
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -371,13 +397,15 @@ pub fn pick_direction_tokens(
         });
     chosen.tokens.validate()?;
     let audit = DesignAuditSummary {
-        passed: true,
-        axe_violations: 0,
+        passed: false,
+        status: default_audit_status(),
+        artifact_digest: String::new(),
+        axe_violations: None,
         min_contrast_ratio: chosen.tokens.contrast_ratio_body,
         breakpoints_px: chosen.tokens.breakpoints_px.clone(),
         display_font: chosen.tokens.display_font.clone(),
         body_font: chosen.tokens.body_font.clone(),
-        findings: Vec::new(),
+        findings: vec!["Browser and axe verification required for this artifact digest".into()],
     };
     Ok((chosen, audit))
 }
@@ -548,7 +576,8 @@ pub fn synthesize_experience_bundle(
         .sdk_version
         .clone()
         .unwrap_or_else(|| HEADLESS_SDK_VERSION.to_string());
-    let (direction, audit_report) = pick_direction_tokens(&input.brand_name, &input.direction_id)?;
+    let (direction, mut audit_report) =
+        pick_direction_tokens(&input.brand_name, &input.direction_id)?;
     let (bg, fg, accent, accent_fg, card_bg) = direction_palette(&direction.id);
 
     let custom_hero = input
@@ -664,6 +693,7 @@ pub fn synthesize_experience_bundle(
         "sourcesSha": sources_sha,
         "sbomSha": sbom.sha256,
     }))?;
+    audit_report.artifact_digest = digest.clone();
     let signature = hmac_sign_hex(
         signing_secret,
         &format!(
@@ -777,6 +807,18 @@ pub fn upgrade_bundle_sdk_preserving_locks(
         ),
     );
 
+    let audit_report = DesignAuditSummary {
+        passed: false,
+        status: default_audit_status(),
+        artifact_digest: digest.clone(),
+        axe_violations: None,
+        min_contrast_ratio: current.audit_report.min_contrast_ratio,
+        breakpoints_px: current.audit_report.breakpoints_px.clone(),
+        display_font: current.audit_report.display_font.clone(),
+        body_font: current.audit_report.body_font.clone(),
+        findings: vec!["Browser and axe verification required for upgraded artifact digest".into()],
+    };
+
     Ok(GeneratedExperienceBundle {
         digest,
         project_lock_digest: current.project_lock_digest.clone(),
@@ -788,7 +830,7 @@ pub fn upgrade_bundle_sdk_preserving_locks(
         source_files: upgraded_sources,
         locked_regions: verified_locks,
         sbom,
-        audit_report: current.audit_report.clone(),
+        audit_report,
         signature,
     })
 }
@@ -1011,13 +1053,35 @@ mod tests {
         let bundle = synthesize_experience_bundle(&input, "secret-key").unwrap();
         assert_eq!(bundle.sdk_version, "1.0.0");
         assert!(bundle.source_files["src/App.tsx"].contains("Manually Tuned Hero CTA"));
+        assert!(!bundle.audit_report.passed);
+        assert_eq!(bundle.audit_report.status, "unverified_static");
+        assert_eq!(bundle.audit_report.axe_violations, None);
+        assert_eq!(bundle.audit_report.artifact_digest, bundle.digest);
+
+        let mut verified = bundle.clone();
+        assert!(attach_verified_browser_audit(&mut verified, "wrong-digest", 0, vec![]).is_err());
+        attach_verified_browser_audit(&mut verified, &bundle.digest, 0, vec![]).unwrap();
+        assert!(verified.audit_report.passed);
+        assert_eq!(verified.audit_report.status, "browser_verified");
+        assert_eq!(verified.audit_report.axe_violations, Some(0));
+
+        let mut failed = bundle.clone();
+        attach_verified_browser_audit(&mut failed, &bundle.digest, 2, vec!["contrast".into()])
+            .unwrap();
+        assert!(!failed.audit_report.passed);
+        assert_eq!(failed.audit_report.axe_violations, Some(2));
 
         let upgraded =
-            upgrade_bundle_sdk_preserving_locks(&bundle, "t-a4", "1.1.0", None, "secret-key")
+            upgrade_bundle_sdk_preserving_locks(&verified, "t-a4", "1.1.0", None, "secret-key")
                 .unwrap();
         assert_eq!(upgraded.sdk_version, "1.1.0");
         assert!(upgraded.source_files["src/App.tsx"].contains("Manually Tuned Hero CTA"));
         assert!(upgraded.source_files["package.json"].contains("1.1.0"));
+        assert!(!upgraded.audit_report.passed);
+        assert_eq!(upgraded.audit_report.status, "unverified_static");
+        assert_eq!(upgraded.audit_report.axe_violations, None);
+        assert_eq!(upgraded.audit_report.artifact_digest, upgraded.digest);
+        assert_ne!(upgraded.digest, verified.digest);
     }
 
     #[test]

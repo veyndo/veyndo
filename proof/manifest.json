@@ -6617,8 +6617,8 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "a8235cd8f997cf8cdbaa2ce1291de67999973666e3deeb7d3a8b32b695515e3f",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "fa184780b0a3ffa828af6ce2069cb2dbbc6065cd8cf2bab79131be344838390b",
+      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
@@ -9977,8 +9977,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "1803e4cb1a51e48d7a62220cdd389756992c25e18cfa98bddf16dd5db37c8198",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "92868415c92c2e5457bbf389825a5dc067cbfd69a603b74fa4d3e991047b8da8",
+      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10232,8 +10232,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "14735618d5e36973253a0bf1a13ce4fc67b3115381f83ef71045df1a3c0fce56",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "732f4714c4574e48df67bb4aa94632233a3cd962db0ae7fc864530cfe57620d7",
+      "review": "Masterplan V4 P0: digest-bound Glass audit, agreement parity reporting, and declarative storefront routing"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11670,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8a8b716ed26c5476482f2cfec9819e77c15c3d0f68a15a01990dde4460bc545a",
-      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
+      "sha256": "1e044171c8303d98c8e7961362e85c03e3cbcd70c2590375d9209b51336f8511",
+      "review": "Masterplan V4 P0: refresh src/project/catalog.json hash after P0 edits"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

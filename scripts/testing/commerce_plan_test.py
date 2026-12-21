@@ -1,4 +1,4 @@
-"""Reject skipped V3 phases, tampered gate SHA-256 digests, unwithdrawn V2 claims, and missing adversarial cases."""
+"""Reject skipped V4 phases, tampered gate SHA-256 digests, unwithdrawn V2 claims, and missing V3 archive."""
 from pathlib import Path
 import copy
 import hashlib
@@ -11,12 +11,12 @@ plan = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plan)
 
 
-class MasterplanV3Tests(unittest.TestCase):
+class MasterplanV4Tests(unittest.TestCase):
     def setUp(self):
         self.phases = plan.read_plan()
         self.proof = 'docs/evidence/architecture-v2/README.md'
         self.sha = hashlib.sha256((plan.ROOT / self.proof).read_bytes()).hexdigest()
-        self.commit = 'f78ede2ebb684327d9949e573c3cb7772628d2ba'
+        self.commit = '4d5ef8ad7bb737d8a00baca83b67b1e1a74a7d70'
         self.record = dict(
             gain='fixture',
             implementation='src/project.rs',
@@ -29,14 +29,13 @@ class MasterplanV3Tests(unittest.TestCase):
             postgresVersion='17.11',
             proofSha256=self.sha,
         )
-        self.adv_record = dict(self.record, commit=self.commit)
         self.state = dict(
-            version=3,
+            version=4,
             baselineCommit=self.commit,
             v2HistoricalWithdrawn=True,
+            v3FrozenArchive='docs/evidence/architecture-v3/v3-progress.json',
             gates={},
             current={},
-            adversarial={},
             blocker=None,
         )
 
@@ -46,11 +45,11 @@ class MasterplanV3Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             plan.PLAN = Path(tmp)
             text = (original / 'MASTERPLAN.md').read_text(encoding='utf-8')
-            (plan.PLAN / 'MASTERPLAN.md').write_text(text.replace('Phase4', 'PhaseX'), encoding='utf-8')
+            (plan.PLAN / 'MASTERPLAN.md').write_text(text.replace('P6', 'PX'), encoding='utf-8')
             with self.assertRaises(ValueError):
                 plan.read_plan()
 
-    def test_phase_gate_order_and_adversarial_requirements(self):
+    def test_phase_gate_order(self):
         for phase_id in plan.ORDER:
             self.assertEqual(plan.validate(self.phases, self.state), phase_id)
             items = self.phases[phase_id]['items']
@@ -64,17 +63,13 @@ class MasterplanV3Tests(unittest.TestCase):
                 integrated=self.gate_record,
                 remaining=[],
             )
-            if phase_id == 'Phase4':
-                with self.assertRaisesRegex(ValueError, 'A1..A5'):
-                    plan.validate(self.phases, self.state)
-                self.state['adversarial'] = dict.fromkeys(plan.ADVERSARIAL, self.adv_record)
         self.assertIsNone(plan.validate(self.phases, self.state))
 
     def test_tampered_and_skipped_claims_fail_closed(self):
         skipped = copy.deepcopy(self.state)
-        skipped['gates']['Phase1'] = dict(
-            gate='G1',
-            delivered=dict.fromkeys(self.phases['Phase1']['items'], self.record),
+        skipped['gates']['P1'] = dict(
+            gate='V4_G1',
+            delivered=dict.fromkeys(self.phases['P1']['items'], self.record),
             integrated=self.gate_record,
             remaining=[],
         )
@@ -83,9 +78,9 @@ class MasterplanV3Tests(unittest.TestCase):
 
         bad_sha = copy.deepcopy(self.state)
         bad_gate = dict(self.gate_record, proofSha256='0' * 64)
-        bad_sha['gates']['Phase0'] = dict(
-            gate='G0',
-            delivered=dict.fromkeys(self.phases['Phase0']['items'], self.record),
+        bad_sha['gates']['P0'] = dict(
+            gate='V4_G0',
+            delivered=dict.fromkeys(self.phases['P0']['items'], self.record),
             integrated=bad_gate,
             remaining=[],
         )
@@ -96,6 +91,11 @@ class MasterplanV3Tests(unittest.TestCase):
         unwithdrawn['v2HistoricalWithdrawn'] = False
         with self.assertRaisesRegex(ValueError, 'withdrawn'):
             plan.validate(self.phases, unwithdrawn)
+
+        missing_archive = copy.deepcopy(self.state)
+        missing_archive['v3FrozenArchive'] = 'docs/evidence/architecture-v3/does-not-exist.json'
+        with self.assertRaisesRegex(ValueError, 'Missing V3 archive'):
+            plan.validate(self.phases, missing_archive)
 
 
 if __name__ == '__main__':
