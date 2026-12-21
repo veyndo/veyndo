@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c60fa6e26db6b0a88861b89bf15a3cdaa6dee245f5552bd78d80eae6ebaacc04",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "cc63f69e33614fa95bc3a613688601fda689343e09b0130faaf86abd5003360b",
+      "review": "P4 ADM2 DynamicModelWorkspace module catalog and manifest sync"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
