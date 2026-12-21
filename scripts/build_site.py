@@ -233,7 +233,7 @@ def build():
             'title': html.escape(title),
             'description': html.escape(description, quote=True),
             'canonical': url,
-            'image': BASE + ('docs/assets/readme/v4-rental.png' if filename == 'index.html'
+            'image': BASE + ('docs/assets/readme/v4-explorer.png' if filename == 'index.html'
                              else 'docs/assets/readme/v4-architecture.svg'),
             'schema': json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'),
             'content': content,

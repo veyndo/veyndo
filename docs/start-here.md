@@ -11,7 +11,7 @@ permissions and the order. That is the whole idea.
 
 ## Try a sale and a rental
 
-[Switch between the two profiles](https://veyndo.github.io/veyndo/#prototype). Look at the first line of the offer. It changes from delivery to a loan with a return. The subscription and the time slot belong to the sample bundle and appear in both views. The comparison runs in your browser with sample data. To submit an order, [start the local application](quickstart.md) and open `/#commerce-flow`.
+[Switch between the two profiles](https://veyndo.github.io/veyndo/#platform). Look at the first line of the offer. It changes from delivery to a loan with a return. The subscription and the time slot belong to the sample bundle and appear in both views. The comparison runs in your browser with sample data. To submit an order, [start the local application](quickstart.md) and open `/#commerce-flow`.
 
 [How the model works](modular-business-models.md) · [What V4 has delivered](evidence/architecture-v4/p0-foundation.md)
 

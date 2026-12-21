@@ -410,3 +410,4 @@
 .vx-browser label { cursor:pointer; padding:6px; }
 #matrix details { margin-top:30px; max-width:860px; color:#c9d8e6; }
 #matrix summary { cursor:pointer; font-weight:bold; color:var(--ice); }
+.vx-builder .vx-preview .vx-bar small { color:#23614e; }

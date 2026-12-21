@@ -1,6 +1,8 @@
 # Veyndo
 
-**Sell a device, rent it by the hour or bundle it with a subscription.** Veyndo is a Rust and PostgreSQL commerce prototype that lets developers combine those terms in a versioned business model. Customers use a storefront, operators use Studio and agents discover permitted actions through MCP.
+**A shop is one way to combine ownership, time, access and money.** Veyndo is a Rust and PostgreSQL prototype for representing those commitments as software. A fleet marketplace can combine rental windows, monthly fees, usage pricing, negotiated quotes and partner payouts. Customers, operators and AI agents each need a different view of that agreement.
+
+[![Interactive model explorer showing the five profiles in a fleet marketplace](docs/assets/readme/v4-explorer.png)](https://veyndo.github.io/veyndo/?models=1712#prototype)
 
 [**Combine all 12 profiles**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
 
