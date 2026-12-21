@@ -12,7 +12,7 @@ use veyndo_core::{RequestContext, Result, bad};
 use veyndo_host::autonomous_dev::{ExecutableSpec, compile_goal_spec};
 use veyndo_host::autonomous_opt::{ExperimentMetrics, OptimizationMandate, evaluate_experiment};
 use veyndo_host::capability_contract::CapabilityContract;
-use veyndo_host::model_relations::{BASE_PROFILE_JSONS, RelationGraph, compile_subset};
+use veyndo_host::model_relations::{BASE_PROFILE_JSONS, RelationGraph, evaluate_subset_matrix};
 use veyndo_host::profile::BusinessModelProfile;
 use veyndo_identity::route_policy::SecureRoutes;
 
@@ -39,25 +39,14 @@ fn cached_matrix_summary() -> &'static Value {
             .iter()
             .filter_map(|raw| serde_json::from_str(raw).ok())
             .collect();
-        let total = (1usize << profiles.len()) - 1;
-        let mut compiled = 0usize;
-        let mut conflicts = 0usize;
-        for mask in 1..=total {
-            let subset: Vec<&BusinessModelProfile> = profiles
-                .iter()
-                .enumerate()
-                .filter_map(|(i, p)| ((mask >> i) & 1 == 1).then_some(p))
-                .collect();
-            match compile_subset(&subset) {
-                Ok(_) => compiled += 1,
-                Err(_) => conflicts += 1,
-            }
-        }
+        let report = evaluate_subset_matrix(&profiles);
         json!({
-            "profileCount": profiles.len(),
-            "totalSubsets": total,
-            "compiled": compiled,
-            "conflicts": conflicts,
+            "profileCount": report.profile_count,
+            "totalSubsets": report.total_subsets,
+            "compiled": report.compiled_ok,
+            "distinctDigests": report.distinct_digests,
+            "subsetsWithBindings": report.subsets_with_bindings,
+            "conflicts": report.rejected_with_conflict,
         })
     })
 }

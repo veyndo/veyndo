@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ControlledWorkspaceRenderer,
+  derivePatternsFromTasks,
   PATTERN_IDS,
   PatternSurfaceRenderer,
   TrustedHostShell,
@@ -281,6 +282,34 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     expect(document.querySelectorAll("[data-pattern-id]").length).toBe(36);
     expect(screen.getAllByText("allocation.held")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "+" }));
-    expect(screen.getByText(/Quantity: 2|Menge: 2/)).toBeTruthy();
+    expect(screen.getAllByText(/Quantity: 2|Menge: 2/).length).toBeGreaterThan(
+      0,
+    );
+    const submitBtn = screen.getByRole("button", {
+      name: /Confirm & execute|Bestätigen & ausführen/i,
+    }) as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.click(
+      screen.getByLabelText(/I confirm the terms|Ich bestätige Bedingungen/i),
+    );
+    expect(submitBtn.disabled).toBe(false);
+    fireEvent.click(submitBtn);
+    expect(onExecute).toHaveBeenCalledWith(
+      expect.objectContaining({ actionId: "hold_slot" }),
+      { quantity: 2, consentConfirmed: true },
+    );
+    expect(
+      derivePatternsFromTasks([
+        { pattern: "allocation" },
+        { pattern: "valuation" },
+      ]),
+    ).toEqual([
+      "availability_calendar",
+      "time_slot_picker",
+      "quantity_stepper",
+      "price_breakdown",
+      "tariff_comparison",
+      "quote_review",
+    ]);
   });
 });

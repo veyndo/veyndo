@@ -116,13 +116,19 @@ export function ControlledWorkspaceRenderer({
     void loadWorkspace();
   }, [loadWorkspace]);
 
-  const executeEntry = async (entry: HeadlessActionEntry) => {
+  const executeEntry = async (
+    entry: HeadlessActionEntry,
+    extraArgs?: Record<string, unknown>,
+  ) => {
     setBusy(true);
     setError("");
     try {
       const rawJson =
         payloads[entry.actionId] ?? JSON.stringify(entry.defaults ?? {});
-      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+      const parsed = {
+        ...(JSON.parse(rawJson) as Record<string, unknown>),
+        ...(extraArgs ?? {}),
+      };
       const targetVerb = entry.mcpToolName.startsWith("eis.port.")
         ? entry.mcpToolName
         : entry.verb;
@@ -433,7 +439,9 @@ export function ControlledWorkspaceRenderer({
           <PatternSurfaceRenderer
             patterns={patterns}
             actions={space.actions}
-            onExecute={(entry) => void executeEntry(entry)}
+            onExecute={(entry, extraArgs) =>
+              void executeEntry(entry, extraArgs)
+            }
             events={receipt?.events ?? []}
           />
         )}

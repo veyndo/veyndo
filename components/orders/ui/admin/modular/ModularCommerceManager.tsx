@@ -4,6 +4,7 @@ import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import {
   ControlledWorkspaceRenderer,
+  derivePatternsFromTasks,
   TrustedHostShell,
 } from "../../../../../frontend/src/shared/glass";
 import {
@@ -1036,6 +1037,7 @@ export default function ModularCommerceManager({
 
       <ControlledWorkspaceRenderer
         request={(path, body, method) => request(path as never, body, method)}
+        patterns={derivePatternsFromTasks(tasks?.tasks ?? [])}
       />
 
       <TrustedHostShell
