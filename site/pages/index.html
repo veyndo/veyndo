@@ -1,10 +1,59 @@
 <div class="vision">
-<section class="vx-intro" id="prototype">
+<section id="prototype" class="vx-builder">
+  <p class="vx-label">Veyndo / Programmable commerce</p>
+  <h1>Compose a business.<br><em>Run it across people and agents.</em></h1>
+  <p class="vx-copy">A shop is one possible outcome. Combine ownership, time, access, usage and partner payments. See what customers choose, what operators owe and what an agent needs to do.</p>
+  <div class="vx-presets" aria-label="Example combinations" role="group">
+    <strong>Try a combination</strong>
+    <button data-preset="6,7,9,11,12">Fleet marketplace</button>
+    <button data-preset="2,6,7,9">Connected equipment</button>
+    <button data-preset="4,5,8">Member workshop</button>
+    <button data-preset="6,10,11,12">B2B fleet + partners</button>
+    <button data-preset="3,7,9,12">Creator platform</button>
+    <button data-preset="13">Metering service</button>
+  </div>
+  <div class="vx-workbench">
+    <div>
+      <div class="vx-bar"><strong>Combine profiles</strong><button data-reset>Clear all</button></div>
+      <div class="vx-models" role="group" aria-label="Business models">
+        {{profile_buttons}}
+      </div>
+      <p class="vx-note">Each selection adds a separate line or policy. The metering service is itself a bundle. Selecting it alongside rental adds another rental.</p>
+    </div>
+    <div class="vx-preview">
+      <div class="vx-bar"><strong id="vx-name">Offer preview</strong><small>Simulation</small></div>
+      <div class="vx-views" role="group" aria-label="Explore the model">
+        <button data-lens="0" aria-pressed="true">Customer</button>
+        <button data-lens="1" aria-pressed="false">Operator</button>
+        <button data-lens="2" aria-pressed="false">AI agent</button>
+        <button data-lens="3" aria-pressed="false">Source</button>
+      </div>
+      <div id="vx-lines" aria-live="polite"></div>
+      <div id="vx-shared"></div><div id="vx-result" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="vx-browser"><button data-step="-1" aria-label="Previous selection">←</button><span id="vx-position"></span><button data-step="1" aria-label="Next selection">→</button><label><input type="checkbox" id="vx-filter"> Browse compatible only</label><a id="vx-link" href="#prototype">Link to this model ↗</a></div>
+  <p class="vx-note">12 profiles · 4,095 selections · 511 compile · 3,584 parameter conflicts. Each profile appears at most once. Browser previews illustrate tasks and compare profile parameters locally. <a href="#matrix">What the Rust tests cover ↓</a></p>
+  <div class="vx-links"><a href="#platform">See real screens ↓</a><a href="#model-path">Inside the kernel</a><a href="#latest">Agent experiment</a><a href="#foundation">UI generation &amp; autonomy</a></div>
+</section>
+<section id="matrix" class="vx-block">
+  <p class="vx-label">Composition / Measured on 3cac04cd</p>
+  <h2>Which combinations actually work?</h2>
+  <div class="vx-grid">
+    <article><small>511 / 4,095 compile</small><h3>One field blocks the rest</h3><p>The Rust matrix rejects different values for a shared parameter. Here every rejection comes from <code>derivedFrom</code>, which describes profile ancestry. A clash here says nothing about whether two businesses make sense together.</p><a href="?models=1280#prototype">Try B2B + marketplace →</a></article>
+    <article><small>168 / 286 pass lifecycle checks</small><h3>Protect open agreements</h3><p>Across all pairs and triples, 118 were incompatible. The other 168 passed binding, retirement protection, settlement and retirement with zero invariant violations. Larger bundles have compile checks only in this matrix.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/model_relations.rs">Inspect the tests ↗</a></article>
+    <article><small>3 generations / 1 business</small><h3>Change the offer mid-flight</h3><p>In a dry run, a sale evolved into sale plus rental, then added metering. Old agreements retained their provider until the last obligation settled. A new offer can coexist with earlier promises.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p2-model-composition.md">Lifecycle evidence ↗</a></article>
+  </div>
+  <details><summary>How eight relationships turn a bundle into a process</summary>
+    <p>In the heat pump test, hardware, installation, financing, maintenance, metering, warranty and installer payment belong to one lifecycle. Choose a dependency or run steps in parallel. Offer alternatives or apply a condition. Share a resource or a settlement. Set a time offset and decide what to reverse or keep after cancellation.</p>
+    <p>The scheduler checks for cycles and contradictions. The profile selector above explores membership only. Ordering, shared resources and reversals require explicit relations.</p>
+  </details>
+</section>
+<section class="vx-intro" id="first-round">
   <div>
-    <p class="vx-label">Veyndo / Commerce for people and agents</p>
-    <h1>Build the business<br> <em>behind the buy button.</em></h1>
-    <p class="vx-copy">Turn a hardware store into an equipment service. Rent the gear, book an engineer and bill by the session. Veyndo lets you combine the rules in one model that a storefront, an operator and an AI agent can all use.</p>
-    <div class="vx-links"><a href="#platform">See the product ↓</a><a href="#model-path">How it works</a></div>
+    <p class="vx-label">Worked example / 01</p>
+    <h2>When can an agent say yes?</h2>
+    <p class="vx-copy">A buyer authorizes a single purchase up to $200. Renting speakers with setup fits. Switch on a $25 subscription and the first bill still fits, but future payments need new consent. Open the AI agent view to see the decision.</p>
   </div>
   <div class="vx-sim">
     <div class="vx-bar"><strong>Build an offer</strong><small>Interactive simulation</small></div>
@@ -31,16 +80,6 @@
     <small>Toggle terms and switch views. Illustrative pricing, no orders placed.</small>
   </div>
 </section>
-<section class="vx-block" id="first-round">
-  <p class="vx-label">12 reference profiles / 01</p>
-  <h2>What could you sell tomorrow?</h2>
-  <p class="vx-copy">A cart usually asks how many units to ship. A business model also answers who gets access, for how long, who must approve and when each partner gets paid.</p>
-  <div class="vx-grid">
-    <article><small>Equipment as a service</small><h3>Sell the measurement.</h3><p>A factory hires a sensor kit. A crew installs it. The customer pays for portal access and each reading. The installer earns a share.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/profiles/combined-messdienst.json">Inspect the combined model ↗</a></article>
-    <article><small>B2B procurement</small><h3>Let a team buy within limits.</h3><p>A buyer requests a negotiated price. Their employer sets the budget and approval rules. An agent can ask for terms while a manager retains spending authority.</p><a href="docs/modular-business-models.html">Explore the profiles →</a></article>
-    <article><small>Membership &amp; booking</small><h3>Sell time in a shared space.</h3><p>A workshop offers members a monthly allowance. Each booking needs both an active entitlement and a free machine. The two constraints can evolve independently.</p><a href="#model-path">See how the rules fit ↓</a></article>
-  </div>
-</section>
 <section class="vx-block" id="platform">
   <p class="vx-label">Inside the product / 02</p>
   <h2>See what changes on screen.</h2>
@@ -65,12 +104,24 @@
 <section class="vx-block" id="model-path">
   <p class="vx-label">Architecture / 03</p>
   <h2>Write the rules once.<br>Give each actor a different view.</h2>
+  <p class="vx-copy">The kernel can start with zero shop tables. It needs seven concepts. A <b>principal</b> acts, an <b>allocation</b> reserves something scarce and a <b>valuation</b> prices it. A <b>binding</b> fixes the deal. <b>Obligations</b> track what is owed, the <b>ledger</b> balances entries and <b>effects</b> track work outside the system.</p>
+  <a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g1-kernel.md">See the standalone kernel test ↗</a>
   <div class="vx-grid" id="commerce-architecture">
     <article><small>01 / Compose</small><h3>Describe the deal</h3><p>Bind an asset, a time window and a price. The compiler checks units and connections, then locks the version. An existing agreement can keep its terms when the next offer changes.</p></article>
     <article><small>02 / Discover</small><h3>Find the next action</h3><p>The storefront reads the fulfilment mode. The agent asks which actions are available, what inputs they need and which require approval. Both start from the same model.</p></article>
     <article><small>03 / Execute</small><h3>Keep the promises</h3><p>The Rust kernel checks authority and records obligations and balanced entries in PostgreSQL. Delivery, returns and provider confirmations can happen at different times.</p></article>
   </div>
   <div class="vx-links"><a href="docs/architecture.html">Explore the architecture</a><a href="docs/assets/readme/v4-architecture.svg">Open diagram ↗</a></div>
+</section>
+<section class="vx-block" id="contracts">
+  <p class="vx-label">V4 / Capability contracts</p>
+  <h2>Swap the engine. Keep the controls.</h2>
+  <p class="vx-copy">A capability describes its inputs, permissions, states, UI controls and recovery rules. That gives the system enough information to check a replacement before it takes over.</p>
+  <div class="vx-grid">
+    <article><small>Recursive composition</small><h3>Reuse a whole model</h3><p>Embed a rental twice for two devices. Each keeps its own identifiers. Explicit bindings can share a resource. The compiler rejects mismatched units and missing connections.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g2-model-algebra.md">Compiler tests ↗</a></article>
+    <article><small>Automatic resolution</small><h3>Find dependencies</h3><p>The resolver follows requirements across providers, orders dependencies and checks version ranges. A missing provider, a cycle or a layer violation produces a specific conflict.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p1-capability-contracts.md">Resolver tests ↗</a></article>
+    <article><small>Five tested pairs</small><h3>Replace a provider</h3><p>Rust and Wasm pricing returned the same amount and UI task specification. A provider demanding an extra permission and dropping recovery support failed the compatibility check.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/capability_contract.rs">Read the implementation ↗</a></article>
+  </div>
 </section>
 <section class="vx-block vx-proof" id="latest">
   <div>
@@ -94,7 +145,7 @@
   <h2>From describing a business<br>to generating its software.</h2>
   <p class="vx-copy">Imagine asking for a fleet rental business with a booking calendar, a dispatch desk and an agent that rebooks late returns. The goal is to generate all three from the same rules.</p>
   <div class="vx-grid">
-    <article><small>Working prototype</small><h3>Model-driven decisions</h3><p>Existing React screens adapt to profile settings. Agents can discover new actions at runtime. Developers still design the surrounding experience.</p><a href="docs/status.html">Check current scope →</a></article>
+    <article><small>Working prototype</small><h3>Model-driven decisions</h3><p>A registered contract can produce a UI task specification. Glass browser tests covered fleet and Wasm scenarios with zero catalog products. Existing React screens adapt to profile settings. Agents can discover new actions at runtime. Developers still design the surrounding experience.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g4-glass.md">See the browser tests ↗</a></article>
     <article><small>In development</small><h3>Generated interfaces</h3><p>Glass aims to turn allowed actions into usable screens. A browser audit must match the generated version. A complete custom interface for every model is still a goal.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p0-foundation.md">Read the V4 evidence ↗</a></article>
     <article><small>Research goal</small><h3>Autonomous development</h3><p>When a capability is missing, an agent could propose a module, test it in isolation and submit it for review. Today, executing a discovered module and writing a new one are separate tasks.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/plans/agent-commerce/CHECKLIST.md">Follow the roadmap ↗</a></article>
   </div>

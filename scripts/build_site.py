@@ -20,6 +20,30 @@ BASE = 'https://veyndo.github.io/veyndo/'
 REPO = 'https://github.com/veyndo/veyndo'
 
 
+def profile_buttons():
+    """Keep the homepage tied to the same declarations as the host."""
+    profiles = {item['id']: item for item in (
+        json.loads(path.read_text()) for path in (ROOT / 'crates/host/profiles').glob('*.json')
+    )}
+    labels = [
+        ('physical-goods', 'Physical goods'), ('digital-access', 'Digital access'),
+        ('booking-capacity', 'Booking'), ('services', 'Services'), ('rental', 'Rental'),
+        ('subscription', 'Subscription'), ('membership-access', 'Membership'),
+        ('usage-billing', 'Usage billing'), ('b2b-contract', 'B2B contract'),
+        ('negotiated-deal', 'Negotiated deal'), ('marketplace', 'Marketplace'),
+        ('combined-messdienst', 'Metering bundle'),
+    ]
+    if set(profiles) != {key for key, _ in labels}:
+        raise ValueError('Update homepage models and projections for changed host profiles')
+    buttons = []
+    for number, (key, name) in enumerate(labels, 2):
+        capabilities = html.escape(json.dumps(profiles[key]['capabilities']), quote=True)
+        params = html.escape(json.dumps(profiles[key].get('parameters', {}), sort_keys=True), quote=True)
+        buttons.append(f'<button data-params="{params}" data-model="{key}" data-number="{number}" data-caps="{capabilities}" '
+                       f'aria-pressed="false"><small>D{number:02}</small>{name}</button>')
+    return '\n'.join(buttons)
+
+
 def component_catalog():
     """Publish release and pilot identities without exposing internal service addresses."""
     source = json.loads((ROOT / 'site/component-releases.json').read_text(), object_pairs_hook=unique_keys)
@@ -232,6 +256,7 @@ def build():
         output.write_text(document)
         urls.append(url)
 
+    evidence["profile_buttons"] = profile_buttons()
     for page in pages:
         content = (ROOT / 'site/pages' / page['file']).read_text()
         content = re.sub(r'\{\{(\w+)\}\}', lambda match: evidence[match[1]], content)

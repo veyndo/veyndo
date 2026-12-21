@@ -4,7 +4,7 @@
 > local LLMs and partial MCP/UCP adapters.
 
 ## Start
-- [V4 prototype](https://veyndo.github.io/veyndo/#prototype): Simulate an offer across three views and compare real storefront captures.
+- [V4 prototype](https://veyndo.github.io/veyndo/#prototype): Combine 12 profiles across four views and compare real storefront captures.
 - [Model compilation and UI scope](https://veyndo.github.io/veyndo/docs/modular-business-models.html)
 - [V4 release status](https://veyndo.github.io/veyndo/docs/status.html)
 - [Overview](https://www.veyndo.ai/)

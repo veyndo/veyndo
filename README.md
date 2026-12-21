@@ -2,7 +2,7 @@
 
 **Sell a device, rent it by the hour or bundle it with a subscription.** Veyndo is a Rust and PostgreSQL commerce prototype that lets developers combine those terms in a versioned business model. Customers use a storefront, operators use Studio and agents discover permitted actions through MCP.
 
-[**Explore the interactive prototype**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
+[**Combine all 12 profiles**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
 
 > **V4 foundation · development preview.** Three of four P0 items are implemented. The release is blocked pending verification. [What was tested](docs/evidence/architecture-v4/p0-foundation.md)
 
@@ -26,6 +26,8 @@ These Chromium captures use the React components from [ab46468b](https://github.
 4. **Render and verify.** Task descriptions support reusable controls. Glass can generate a basic action view. Each new or upgraded bundle starts unverified. A browser audit must match its exact digest. Fully generated custom applications and autonomous module development are [V4 goals](docs/plans/agent-commerce/MASTERPLAN.md).
 
 ## Twelve reference profiles
+
+[Explore all 4,095 selections](https://veyndo.github.io/veyndo/#prototype) or [inspect a parameter conflict](https://veyndo.github.io/veyndo/?models=1280#prototype). At [3cac04cd](https://github.com/veyndo/veyndo/commit/3cac04cd), the [Rust matrix](crates/host/src/model_relations.rs) compiled 511 selections. Different `derivedFrom` values blocked 3,584. Of 286 pairs and triples, 168 passed the agreement lifecycle and 118 were rejected before execution. The profile explorer illustrates roles and compares parameters locally.
 
 These [profiles](crates/host/profiles/) illustrate the capabilities available to the [planner](crates/host/src/profile.rs). The channel matrix records reference coverage from earlier work. It is not V4 release certification.
 
