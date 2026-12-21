@@ -173,7 +173,11 @@ export function parseCustomTimeWindow(
   if (!startValue || !endValue) return null;
   const startMs = Date.parse(startValue);
   const endMs = Date.parse(endValue);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+  if (
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(endMs) ||
+    endMs <= startMs
+  ) {
     return null;
   }
   const startsAt = Math.floor(startMs / 1000);
@@ -432,7 +436,7 @@ export default function ModularStorefrontPage({
   const activeSlot =
     declaredSlots.length > 0
       ? (declaredSlots.find((s) => s.id === selectedSlot) ?? declaredSlots[0])
-      : customSlot ?? undefined;
+      : (customSlot ?? undefined);
   const resourceKey =
     typeof activeModel?.parameters?.resourceKey === "string"
       ? activeModel.parameters.resourceKey
@@ -643,58 +647,60 @@ export default function ModularStorefrontPage({
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.product_number ? `${p.name} (${p.product_number})` : p.name}
+                    {p.product_number
+                      ? `${p.name} (${p.product_number})`
+                      : p.name}
                   </option>
                 ))}
               </select>
             </label>
           )}
           <OfferPart
-          locale={locale}
-          bundleId={
-            activeOfferPlan?.requiresCatalogProduct && primaryProduct
-              ? primaryProduct.id
-              : activeModel.id
-          }
-          title={
-            activeOfferPlan?.requiresCatalogProduct && primaryProduct
-              ? primaryProduct.name
-              : activeModel.title
-          }
-          currency={currency}
-          totalPrice={
-            activeOfferPlan?.requiresCatalogProduct
-              ? (primaryProduct?.price ?? 0)
-              : 0
-          }
-          lines={offerLines.map((line) => ({
-            id: line.lineId,
-            label:
-              line.resourceType === "capacity_window" && activeSlot
-                ? `${t("reserveSlot")} (${activeSlot.label})`
-                : line.resourceType === "entitlement"
-                  ? t("digitalKind")
-                  : line.resourceType === "meter"
-                    ? t("usageMeter")
-                    : line.resourceType === "service_milestone"
-                      ? t("serviceKind")
-                      : line.resourceType === "agreement"
-                        ? t("quoteKind")
-                        : line.resourceType === "catalog_product"
-                          ? (primaryProduct?.name ?? t("physicalKind"))
-                          : (line.resourceKey ?? line.lineId),
-            commitment: line.commitment,
-            charge: line.charge,
-            price:
-              line.resourceType === "catalog_product"
+            locale={locale}
+            bundleId={
+              activeOfferPlan?.requiresCatalogProduct && primaryProduct
+                ? primaryProduct.id
+                : activeModel.id
+            }
+            title={
+              activeOfferPlan?.requiresCatalogProduct && primaryProduct
+                ? primaryProduct.name
+                : activeModel.title
+            }
+            currency={currency}
+            totalPrice={
+              activeOfferPlan?.requiresCatalogProduct
                 ? (primaryProduct?.price ?? 0)
-                : 0,
-            currency,
-          }))}
-          onAddToCart={() => {
-            if (!busy) void addOfferToCart();
-          }}
-        />
+                : 0
+            }
+            lines={offerLines.map((line) => ({
+              id: line.lineId,
+              label:
+                line.resourceType === "capacity_window" && activeSlot
+                  ? `${t("reserveSlot")} (${activeSlot.label})`
+                  : line.resourceType === "entitlement"
+                    ? t("digitalKind")
+                    : line.resourceType === "meter"
+                      ? t("usageMeter")
+                      : line.resourceType === "service_milestone"
+                        ? t("serviceKind")
+                        : line.resourceType === "agreement"
+                          ? t("quoteKind")
+                          : line.resourceType === "catalog_product"
+                            ? (primaryProduct?.name ?? t("physicalKind"))
+                            : (line.resourceKey ?? line.lineId),
+              commitment: line.commitment,
+              charge: line.charge,
+              price:
+                line.resourceType === "catalog_product"
+                  ? (primaryProduct?.price ?? 0)
+                  : 0,
+              currency,
+            }))}
+            onAddToCart={() => {
+              if (!busy) void addOfferToCart();
+            }}
+          />
         </>
       )}
 
@@ -717,10 +723,7 @@ export default function ModularStorefrontPage({
       )}
 
       {hasCapacity && declaredSlots.length === 0 && (
-        <section
-          aria-label={t("reserveSlot")}
-          className="modular-custom-slot"
-        >
+        <section aria-label={t("reserveSlot")} className="modular-custom-slot">
           <h3>{t("reserveSlot")}</h3>
           <div className="modular-custom-slot-fields">
             <label>
