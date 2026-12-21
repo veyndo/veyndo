@@ -1,8 +1,12 @@
 # Release notes
 
 For the current implementation and acceptance state, use **[Status](status.md)**.
-This page describes the current release candidate. Earlier releases are in the
+The latest development milestone is V4 P0. The earlier component release candidate is preserved below for context. Earlier releases are in the
 [changelog](../CHANGELOG.md) and the dated records in [`evidence/`](evidence/).
+
+## V4 foundation · 21 December 2026
+
+[PR #565](https://github.com/veyndo/veyndo/pull/565) brought three changes to main. Storefront fulfilment follows the profile parameter, agreement reads report their source and differences, and Glass requires a matching browser audit for a new bundle. [P0 evidence](evidence/architecture-v4/p0-foundation.md) lists the targeted checks and remaining failures. [Full acceptance](plans/agent-commerce/CHECKLIST.md) is pending.
 
 ## Component architecture — release candidate
 
