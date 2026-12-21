@@ -10,6 +10,7 @@ import {
   sitePart,
 } from "../../../extensions/apps/site-builder/site-parts";
 import { newBlock } from "../../../extensions/apps/site-builder/model";
+import { offerPlanBlocks } from "../../../extensions/apps/site-builder/studio/section-library";
 import { selectedProducts } from "../../../extensions/apps/site-builder/usePageProducts";
 
 // Tests run from frontend/.
@@ -89,5 +90,27 @@ describe("placed parts", () => {
       />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("derives structured Experience Designer part blocks directly from offerPlan lines", () => {
+    const blocks = offerPlanBlocks(
+      [
+        {
+          lineId: "device-loan",
+          commitment: "loan_and_return",
+          resourceKey: "sensor-pool",
+        },
+        { lineId: "energy", commitment: "meter_usage" },
+        { lineId: "portal", commitment: "grant_access" },
+      ],
+      "en-GB",
+    );
+    expect(blocks.map((b) => b.part?.id)).toEqual([
+      "capacity-slot",
+      "offer-bundle",
+      "usage-meter",
+      "entitlement-list",
+    ]);
+    expect(blocks[0]?.part?.config).toEqual({ resourceKey: "sensor-pool" });
   });
 });
