@@ -6627,8 +6627,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "962d32c75b7b9d09516428db21cc25d92b2f598d819381f2f0aef8da394ae2e3",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "5b1127457463672e2afe90ba061e177466fe980422d2541dc546c2180d280a2a",
+      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6649,6 +6649,11 @@
       "status": "unproved",
       "sha256": "b7cf55abf5676225fa7a629c58b6ff8fcc40ce08fda9b582e40ad124ffe26ff5",
       "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+    },
+    "crates/host/src/model_relations.rs": {
+      "status": "unproved",
+      "sha256": "e34d6f5540ebd02b6dceec7a20cc690141255640da3452ca1807a3e59ea23bfe",
+      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -11679,8 +11684,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "b60f2a4bb1d3014fe0b5632385700d4809012a3ede8b0c9743bdba90ef5819ec",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "61436addcaaea371d62944e8bdd279290518a57aec31e4d0da20404415af0a98",
+      "review": "V4 P2: formal 8-kind model relations (K1), 4095-subset & 286-lifecycle combinatorial harness (K2), and 3-generation live evolution simulation (K3) in veyndo-host"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

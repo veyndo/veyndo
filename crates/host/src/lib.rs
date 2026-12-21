@@ -11,6 +11,7 @@ pub mod extensions;
 pub mod glass;
 pub mod lifecycle;
 pub mod local;
+pub mod model_relations;
 pub mod module;
 pub mod operations;
 pub mod plan;
