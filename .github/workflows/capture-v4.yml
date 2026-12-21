@@ -33,6 +33,29 @@ jobs:
                   print(w,page.evaluate('document.documentElement.scrollWidth'))
                   assert page.evaluate('document.querySelector(".vision").scrollWidth <= document.querySelector(".vision").clientWidth+8')
               page.set_viewport_size(dict(width=1280,height=900))
+              assert page.locator('[data-model]').count()==12
+              print(page.evaluate("""() => {
+                const results = [0,0];
+                document.querySelector('[data-reset]').click();
+                for(let i=1;i<=4095;i++) {
+                  document.querySelector('[data-step="1"]').click();
+                  if(document.querySelectorAll('[data-model][aria-pressed=true]').length!==i.toString(2).split('1').length-1) throw Error(i);
+                  if(document.querySelector('#vx-link').search !== '?models='+i) throw Error('link');
+                  results[Number(document.querySelector('#vx-result').dataset.blocked==='true')]++;
+                }
+                if(String(results)!=='511,3584') throw Error(results);
+                return results;
+              }"""))
+              page.locator('#vx-filter').check()
+              assert '1 / 511' in page.locator('#vx-position').inner_text()
+              page.locator('[data-step="-1"]').click()
+              assert '511 / 511' in page.locator('#vx-position').inner_text()
+              page.goto('http://localhost:5353/?models=1280#prototype',wait_until='domcontentloaded')
+              page.add_style_tag(content='html{scroll-behavior:auto!important}')
+              assert 'derivedFrom' in page.locator('#vx-result').inner_text()
+              for lens in page.locator('[data-lens]').all():
+                  lens.click()
+                  assert page.locator('#vx-lines div').count()==2
               for n in range(16):
                   for i,button in enumerate(page.locator('[data-term]').all()):
                       if (button.get_attribute('aria-pressed')=='true') != bool(n & (1<<i)): button.click()
