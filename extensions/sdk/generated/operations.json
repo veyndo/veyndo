@@ -3119,6 +3119,15 @@
             "minimum": 1,
             "type": "integer"
           },
+          "kernelBridge": {
+            "type": "object"
+          },
+          "kernelLifecycleEvents": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
           "pipelineContract": {
             "type": "object"
           },

@@ -336,6 +336,8 @@ export interface OperationOutputs {
     events: Array<string>;
     fields?: Array<string>;
     flowCatalogVersion?: number;
+    kernelBridge?: JsonValue;
+    kernelLifecycleEvents?: Array<JsonValue>;
     pipelineContract?: JsonValue;
     rules?: Array<JsonValue>;
     sourceActions: Array<JsonValue>;

@@ -5052,6 +5052,18 @@ pub struct AutomationCatalogOutput {
     )]
     pub flow_catalog_version: Option<i64>,
     #[serde(
+        rename = "kernelBridge",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub kernel_bridge: Option<Value>,
+    #[serde(
+        rename = "kernelLifecycleEvents",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub kernel_lifecycle_events: Option<Vec<Value>>,
+    #[serde(
         rename = "pipelineContract",
         default,
         skip_serializing_if = "Option::is_none"

@@ -2617,6 +2617,8 @@ class AutomationCatalogOutput:
     complete_upstream_condition_catalog: Optional[bool] = field(default=None, metadata={"json": "completeUpstreamConditionCatalog"})
     fields_: Optional[list[str]] = field(default=None, metadata={"json": "fields"})
     flow_catalog_version: Optional[int] = field(default=None, metadata={"json": "flowCatalogVersion"})
+    kernel_bridge: Optional[Any] = field(default=None, metadata={"json": "kernelBridge"})
+    kernel_lifecycle_events: Optional[list[Any]] = field(default=None, metadata={"json": "kernelLifecycleEvents"})
     pipeline_contract: Optional[Any] = field(default=None, metadata={"json": "pipelineContract"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
     upstream: Optional[str] = field(default=None, metadata={"json": "upstream"})

@@ -1757,7 +1757,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "b4dce1f6b44f648aaebff39443f6672f2f0a45c98687b910373a2b0d264d02da",
+    "sourceHash": "f5897babb2b2e16043a272e4489a777ee6629f2accefda426d1bbec1978a1c72",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2678,7 +2678,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "d79af6050a891cde836f97c58d56f8764c5660a914937fb0460cf84d6a5b0731",
+    "contractHash": "98da81bdce556d3a3423370da5009331299fb53962cd2836067612719b71e301",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
@@ -2692,7 +2692,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "79da602b0cbad4813213d9f5a0d72803fdae2d807df7b9b31737266569935def"
+        "schemaHash": "98b8b02f12fb1bf5d32f52f33ac686cc5d81495dbf6db461c7ea5624f6440cb2"
       },
       "automation.compare_history": {
         "hasOutput": true,
@@ -2798,7 +2798,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "9ced81f1195282e242f06b84f6f849aaa5cb4b5c59e830ab3fdd76ab3f90719f",
+    "sourceHash": "be40a3c8ed9a80ac403f9f0c9d446aa3c3fca01049255b2397055c22b1233654",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3820,7 +3820,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "acfd75474fde99f136d1390f856932fd0af81eac2f154baf0970b4e9e633e941",
+    "sourceHash": "bb0a248e0225874dee4b15e4461fd9ba3324ed1261a0162fdbd4ec248965353e",
     "studio": [],
     "surfaces": [],
     "tables": [],
