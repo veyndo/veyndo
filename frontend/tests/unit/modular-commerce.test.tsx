@@ -21,6 +21,7 @@ import {
 } from "../../src/kit/storefront";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
+import { deriveOfferCommitments } from "../../src/storefront/shell/ModularStorefrontPage";
 
 describe("modular commerce UI surfaces", () => {
   it("renders all four modular storefront parts cleanly in EN and DE without raw leakage", () => {
@@ -525,5 +526,71 @@ describe("modular commerce UI surfaces", () => {
     await waitFor(() =>
       expect(screen.getByText("Simulated backend refusal")).toBeTruthy(),
     );
+  });
+
+  it("derives storefront offer commitments strictly from capabilities and parameters", () => {
+    expect(deriveOfferCommitments(undefined, false)).toEqual([]);
+
+    expect(
+      deriveOfferCommitments(
+        {
+          id: "model-alpha",
+          title: "Alpha",
+          source: "tenant",
+          capabilities: [
+            "catalog.resources",
+            "shipping.delivery",
+            "payments.settlement",
+          ],
+          parameters: {},
+        },
+        true,
+      ).map((l) => l.commitment),
+    ).toEqual(["deliver"]);
+
+    expect(
+      deriveOfferCommitments(
+        {
+          id: "model-beta",
+          title: "Beta",
+          source: "tenant",
+          capabilities: ["inventory.reservations", "orders.fulfilment"],
+          parameters: {
+            allocationMode: "time_window",
+            fulfilmentMode: "loan_and_return",
+          },
+        },
+        true,
+      ).map((l) => l.commitment),
+    ).toEqual(["loan_and_return", "reserve_window"]);
+
+    expect(
+      deriveOfferCommitments(
+        {
+          id: "model-beta",
+          title: "Beta",
+          source: "tenant",
+          capabilities: ["inventory.reservations", "orders.fulfilment"],
+          parameters: {
+            allocationMode: "time_window",
+            fulfilmentMode: "loan_and_return",
+          },
+        },
+        false,
+      ).map((l) => l.commitment),
+    ).toEqual(["loan_and_return"]);
+
+    expect(
+      deriveOfferCommitments(
+        {
+          id: "model-gamma",
+          title: "Gamma",
+          source: "tenant",
+          capabilities: ["pricing.quote", "orders.fulfilment"],
+          parameters: { entitlementScope: "member_tier" },
+        },
+        false,
+      ).map((l) => ({ commitment: l.commitment, charge: l.charge })),
+    ).toEqual([{ commitment: "grant_access", charge: "recurring" }]);
   });
 });
