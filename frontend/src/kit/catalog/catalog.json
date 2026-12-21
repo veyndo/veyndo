@@ -2160,13 +2160,17 @@
                     "grant_access",
                     "reserve_window",
                     "loan_and_return",
-                    "process_usage"
+                    "process_usage",
+                    "provide_service",
+                    "meter_usage",
+                    "split_settlement",
+                    "quote_agreement"
                   ]
                 },
                 "charge": {
                   "default": "once",
                   "type": "string",
-                  "enum": ["once", "recurring", "metered"]
+                  "enum": ["once", "recurring", "metered", "usage", "milestone"]
                 },
                 "price": { "type": "number" },
                 "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }

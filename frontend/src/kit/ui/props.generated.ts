@@ -345,8 +345,12 @@ export type OfferBundleDocumentProps = {
       | "grant_access"
       | "reserve_window"
       | "loan_and_return"
-      | "process_usage";
-    charge?: "once" | "recurring" | "metered";
+      | "process_usage"
+      | "provide_service"
+      | "meter_usage"
+      | "split_settlement"
+      | "quote_agreement";
+    charge?: "once" | "recurring" | "metered" | "usage" | "milestone";
     price: number;
     currency: string;
   }[];
