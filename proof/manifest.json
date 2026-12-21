@@ -6577,8 +6577,8 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "1b51a8e5227ce8570c9d6494ed38843320239e45077ab2498ce204471140bb00",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "e043371b9ccbee86a7cdbade721c3b763cf44654daf7da7b36d0a47517c8c654",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
@@ -6594,6 +6594,11 @@
       "status": "unproved",
       "sha256": "f9d242eb9e6beae8b0afe82b1976e737fae790fd38ea3eea8b7accabe0b8628a",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "crates/host/src/capability_contract.rs": {
+      "status": "unproved",
+      "sha256": "441b3b0ff9045def5fea63c00d5014e58db63a10c1d6ce96d092fa87a8a47d08",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6622,8 +6627,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "7118b78efcabf448306f27683d5b3d4b4b97af6057948711c754a052bfad471f",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "962d32c75b7b9d09516428db21cc25d92b2f598d819381f2f0aef8da394ae2e3",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6647,8 +6652,8 @@
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
-      "sha256": "602a20c597e214e0e62a9085fa8d9cfa63ac9e9355d82b990e38bb7a66b9a474",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "781faad502f7365cb7efd7b7500fe17c1e978975be850b27d525a7b7224f6c33",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
@@ -6657,8 +6662,8 @@
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
-      "sha256": "d1b777a6900318992bf96eafb5dae9de6716281d76f08e3dcc5bebb3bdb91dde",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "5a2d20b5cb59a309157efc2d167ec8909f1a614d4045c63f196a034bbf27c887",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
@@ -6682,8 +6687,8 @@
     },
     "crates/host/src/tasks.rs": {
       "status": "unproved",
-      "sha256": "0266b240309ddc65e702e129b69408340cb7750490a8653eb47a3df164fb0c02",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "ae4aaa86e292560cf38aa6138ac450743a84a184c735639b9e042f1fc7f42c19",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "crates/host/src/templates.rs": {
       "status": "unproved",
@@ -11674,8 +11679,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0ed880e3d51c18197ffc49daab5872b802eb25ebc0bfcc8bd4e036754455ef77",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "b60f2a4bb1d3014fe0b5632385700d4809012a3ede8b0c9743bdba90ef5819ec",
+      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

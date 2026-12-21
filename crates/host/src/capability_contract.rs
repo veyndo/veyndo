@@ -1,0 +1,1281 @@
+//! Unified machine-readable capability contracts (M1), swappability checks (M2), and automatic dependency resolution (M3) feeding TaskSpec and ProjectSpec without business-model hardcoding.
+use crate::Check;
+use crate::module::CompositionRing;
+use crate::plan::{self, ProjectSpec, Requirement};
+use crate::tasks::{ActionBinding, SurfaceChannel, TaskSpec};
+use semver::{Version, VersionReq};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Execution substrate backing a registered capability implementation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuntimeKind {
+    NativeRust,
+    WasmComponent,
+    ExternalAdapter,
+}
+
+/// SemVer-bounded dependency declared by a capability contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CapabilityDependency {
+    pub capability_id: String,
+    pub version_req: String,
+    #[serde(default)]
+    pub optional: bool,
+}
+
+/// Explicit state transition executed by a capability operation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StateTransition {
+    pub action: String,
+    pub operation: String,
+    pub label_key: String,
+    pub from_states: Vec<String>,
+    pub to_state: String,
+    #[serde(default)]
+    pub requires_approval: bool,
+}
+
+/// Declarative UI surface requirements carried directly by the capability contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UiRequirements {
+    pub channels: Vec<SurfaceChannel>,
+    pub pattern: String,
+    pub required_controls: Vec<String>,
+    pub locales: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+/// Reversal and compensation semantics when an agreement or step is undone.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompensationContract {
+    pub supported: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
+    #[serde(default)]
+    pub from_states: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_state: Option<String>,
+    #[serde(default)]
+    pub side_effects: Vec<String>,
+}
+
+/// Execution and external cost envelope declared for planning and optimization.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CostModel {
+    pub compute_class: String,
+    pub estimated_latency_ms: u32,
+    pub external_fee_mode: String,
+}
+
+/// Executable input/output example used to verify swappable implementations.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ContractExample {
+    pub name: String,
+    pub input: Value,
+    pub expected_output: Value,
+}
+
+/// Invariants and executable examples packaged with every capability contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CapabilityTestSuite {
+    pub invariants: Vec<String>,
+    pub examples: Vec<ContractExample>,
+}
+
+/// M1: Complete machine-readable contract unifying TaskSpec, EIS verbs, ports, and composition rules.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CapabilityContract {
+    pub id: String,
+    pub version: String,
+    pub provider_id: String,
+    pub runtime: RuntimeKind,
+    pub ring: String,
+    pub function: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eis_verb: Option<String>,
+    pub inputs: Value,
+    pub outputs: Value,
+    pub preconditions: Vec<String>,
+    pub states: Vec<String>,
+    pub initial_state: String,
+    pub transitions: Vec<StateTransition>,
+    pub permissions: Vec<String>,
+    pub dependencies: Vec<CapabilityDependency>,
+    pub ui_requirements: UiRequirements,
+    pub events: Vec<String>,
+    pub compensation: CompensationContract,
+    pub cost_model: CostModel,
+    pub tests: CapabilityTestSuite,
+}
+
+impl CapabilityContract {
+    /// Rejects incomplete contracts, invalid SemVer, unknown states, missing EN/DE/ES locales, or missing tests.
+    pub fn validate(&self) -> Check<()> {
+        if self.id.trim().is_empty()
+            || self.provider_id.trim().is_empty()
+            || self.function.trim().is_empty()
+        {
+            return Err(format!(
+                "capability contract '{}' requires id, providerId and function",
+                self.id
+            ));
+        }
+        Version::parse(&self.version).map_err(|e| {
+            format!(
+                "capability '{}' has invalid SemVer '{}': {e}",
+                self.id, self.version
+            )
+        })?;
+        if CompositionRing::from_label(&self.ring).is_none() {
+            return Err(format!(
+                "capability '{}' has unknown composition ring '{}'",
+                self.id, self.ring
+            ));
+        }
+        validate_object_schema(&self.id, "inputs", &self.inputs)?;
+        validate_object_schema(&self.id, "outputs", &self.outputs)?;
+        validate_states_and_transitions(self)?;
+        validate_ui_and_tests(self)?;
+        for dep in &self.dependencies {
+            if dep.capability_id.trim().is_empty() {
+                return Err(format!("capability '{}' has empty dependency id", self.id));
+            }
+            VersionReq::parse(&dep.version_req).map_err(|e| {
+                format!(
+                    "capability '{}' dependency '{}' has invalid SemVer range '{}': {e}",
+                    self.id, dep.capability_id, dep.version_req
+                )
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Canonical SHA-256 digest binding the full capability contract.
+    pub fn digest(&self) -> String {
+        plan::digest(self)
+    }
+
+    /// Compile a validated TaskSpec straight from this contract without prefix-table fallbacks.
+    pub fn to_task_spec(&self) -> Check<TaskSpec> {
+        self.validate()?;
+        let actions = self
+            .transitions
+            .iter()
+            .map(|t| ActionBinding {
+                id: t.action.clone(),
+                operation: t.operation.clone(),
+                label_key: t.label_key.clone(),
+                required_permissions: self.permissions.clone(),
+                from_states: t.from_states.clone(),
+                to_state: t.to_state.clone(),
+                requires_approval: t.requires_approval,
+            })
+            .collect();
+        let spec = TaskSpec {
+            id: format!("contract.{}", self.id),
+            version: self.version.clone(),
+            module: self.id.split('.').next().unwrap_or("core").into(),
+            goal_key: "title".into(),
+            channels: self.ui_requirements.channels.clone(),
+            roles: vec!["merchant".into(), "agent".into(), "customer".into()],
+            states: self.states.clone(),
+            initial_state: self.initial_state.clone(),
+            pattern: self.ui_requirements.pattern.clone(),
+            data_schema: self.inputs.clone(),
+            actions,
+            locales: self.ui_requirements.locales.clone(),
+        };
+        spec.validate()?;
+        Ok(spec)
+    }
+}
+
+fn validate_object_schema(cap_id: &str, field: &str, schema: &Value) -> Check<()> {
+    if schema.get("type").and_then(Value::as_str) != Some("object") {
+        return Err(format!(
+            "capability '{cap_id}' {field} schema must declare type \"object\""
+        ));
+    }
+    Ok(())
+}
+
+fn validate_states_and_transitions(c: &CapabilityContract) -> Check<()> {
+    if c.states.is_empty() || c.transitions.is_empty() {
+        return Err(format!(
+            "capability '{}' requires at least one state and transition",
+            c.id
+        ));
+    }
+    let state_set: BTreeSet<&str> = c.states.iter().map(String::as_str).collect();
+    if !state_set.contains(c.initial_state.as_str()) {
+        return Err(format!(
+            "capability '{}' initialState '{}' is not declared in states",
+            c.id, c.initial_state
+        ));
+    }
+    for tr in &c.transitions {
+        if tr.action.trim().is_empty()
+            || tr.operation.trim().is_empty()
+            || tr.from_states.is_empty()
+        {
+            return Err(format!(
+                "capability '{}' transition '{}' requires action, operation and fromStates",
+                c.id, tr.action
+            ));
+        }
+        if !state_set.contains(tr.to_state.as_str()) {
+            return Err(format!(
+                "capability '{}' transition '{}' targets unknown state '{}'",
+                c.id, tr.action, tr.to_state
+            ));
+        }
+        for from in &tr.from_states {
+            if !state_set.contains(from.as_str()) {
+                return Err(format!(
+                    "capability '{}' transition '{}' references unknown fromState '{from}'",
+                    c.id, tr.action
+                ));
+            }
+        }
+    }
+    if c.compensation.supported {
+        let Some(action) = c.compensation.action.as_deref() else {
+            return Err(format!(
+                "capability '{}' marks compensation supported without an action",
+                c.id
+            ));
+        };
+        if action.trim().is_empty() {
+            return Err(format!(
+                "capability '{}' compensation action is empty",
+                c.id
+            ));
+        }
+        if let Some(target) = c.compensation.to_state.as_deref()
+            && !state_set.contains(target)
+        {
+            return Err(format!(
+                "capability '{}' compensation targets unknown state '{target}'",
+                c.id
+            ));
+        }
+        for from in &c.compensation.from_states {
+            if !state_set.contains(from.as_str()) {
+                return Err(format!(
+                    "capability '{}' compensation references unknown fromState '{from}'",
+                    c.id
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_ui_and_tests(c: &CapabilityContract) -> Check<()> {
+    if c.ui_requirements.channels.is_empty() || c.ui_requirements.pattern.trim().is_empty() {
+        return Err(format!(
+            "capability '{}' requires UI channels and pattern",
+            c.id
+        ));
+    }
+    for required_locale in ["en", "de", "es"] {
+        if !c.ui_requirements.locales.contains_key(required_locale) {
+            return Err(format!(
+                "capability '{}' missing required UI locale '{required_locale}'",
+                c.id
+            ));
+        }
+    }
+    if c.tests.invariants.is_empty() && c.tests.examples.is_empty() {
+        return Err(format!(
+            "capability '{}' requires at least one invariant or example test",
+            c.id
+        ));
+    }
+    if c.cost_model.compute_class.trim().is_empty() {
+        return Err(format!(
+            "capability '{}' requires costModel.computeClass",
+            c.id
+        ));
+    }
+    Ok(())
+}
+
+fn required_fields(schema: &Value) -> BTreeSet<String> {
+    schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// M2: Machine-readable compatibility report emitted before swapping two providers.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SwapCompatibilityReport {
+    pub compatible: bool,
+    pub capability_id: String,
+    pub from_provider: String,
+    pub to_provider: String,
+    pub breaking_reasons: Vec<String>,
+}
+
+/// Verify that replacing `existing` with `candidate` breaks neither kernel contracts nor generated UIs.
+pub fn check_swap_compatibility(
+    existing: &CapabilityContract,
+    candidate: &CapabilityContract,
+) -> SwapCompatibilityReport {
+    let mut reasons = Vec::new();
+    if existing.id != candidate.id {
+        reasons.push(format!(
+            "capability id mismatch: '{}' vs '{}'",
+            existing.id, candidate.id
+        ));
+    }
+    if existing.eis_verb != candidate.eis_verb {
+        reasons.push(format!(
+            "EIS verb changed: {:?} -> {:?}",
+            existing.eis_verb, candidate.eis_verb
+        ));
+    }
+    let old_req_in = required_fields(&existing.inputs);
+    let new_req_in = required_fields(&candidate.inputs);
+    for added in new_req_in.difference(&old_req_in) {
+        reasons.push(format!("candidate adds required input '{added}'"));
+    }
+    let old_req_out = required_fields(&existing.outputs);
+    let new_req_out = required_fields(&candidate.outputs);
+    for dropped in old_req_out.difference(&new_req_out) {
+        reasons.push(format!("candidate drops required output '{dropped}'"));
+    }
+    if existing.initial_state != candidate.initial_state {
+        reasons.push(format!(
+            "initialState changed: '{}' -> '{}'",
+            existing.initial_state, candidate.initial_state
+        ));
+    }
+    let new_states: BTreeSet<&str> = candidate.states.iter().map(String::as_str).collect();
+    for state in &existing.states {
+        if !new_states.contains(state.as_str()) {
+            reasons.push(format!("candidate removes state '{state}'"));
+        }
+    }
+    let new_actions: BTreeSet<&str> = candidate
+        .transitions
+        .iter()
+        .map(|t| t.action.as_str())
+        .collect();
+    for tr in &existing.transitions {
+        if !new_actions.contains(tr.action.as_str()) {
+            reasons.push(format!(
+                "candidate removes transition action '{}'",
+                tr.action
+            ));
+        }
+    }
+    let old_perms: BTreeSet<&str> = existing.permissions.iter().map(String::as_str).collect();
+    let new_perms: BTreeSet<&str> = candidate.permissions.iter().map(String::as_str).collect();
+    for added in new_perms.difference(&old_perms) {
+        reasons.push(format!("candidate requires extra permission '{added}'"));
+    }
+    if existing.compensation.supported && !candidate.compensation.supported {
+        reasons.push("candidate removes compensation support".into());
+    }
+    if existing.ui_requirements.pattern != candidate.ui_requirements.pattern {
+        reasons.push(format!(
+            "UI pattern changed: '{}' -> '{}'",
+            existing.ui_requirements.pattern, candidate.ui_requirements.pattern
+        ));
+    }
+    for ch in &existing.ui_requirements.channels {
+        if !candidate.ui_requirements.channels.contains(ch) {
+            reasons.push(format!("candidate drops UI channel {ch:?}"));
+        }
+    }
+    SwapCompatibilityReport {
+        compatible: reasons.is_empty(),
+        capability_id: existing.id.clone(),
+        from_provider: existing.provider_id.clone(),
+        to_provider: candidate.provider_id.clone(),
+        breaking_reasons: reasons,
+    }
+}
+
+/// Multi-provider registry storing validated `CapabilityContract` implementations for swapping and resolution.
+#[derive(Default)]
+pub struct CapabilityRegistry {
+    contracts: BTreeMap<String, Vec<CapabilityContract>>,
+}
+
+impl CapabilityRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Validate and register one capability implementation; rejects duplicate `(id, provider, version)`.
+    pub fn register(&mut self, contract: CapabilityContract) -> Check<String> {
+        contract.validate()?;
+        let digest = contract.digest();
+        let list = self.contracts.entry(contract.id.clone()).or_default();
+        if list
+            .iter()
+            .any(|c| c.provider_id == contract.provider_id && c.version == contract.version)
+        {
+            return Err(format!(
+                "duplicate capability contract {}@{} from {}",
+                contract.id, contract.version, contract.provider_id
+            ));
+        }
+        list.push(contract);
+        Ok(digest)
+    }
+
+    /// All registered implementations for `capability_id`.
+    pub fn providers_for(&self, capability_id: &str) -> &[CapabilityContract] {
+        self.contracts
+            .get(capability_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Look up the highest-SemVer release of `provider_id` for `capability_id`.
+    pub fn get(&self, capability_id: &str, provider_id: &str) -> Option<&CapabilityContract> {
+        self.providers_for(capability_id)
+            .iter()
+            .filter(|c| c.provider_id == provider_id)
+            .max_by(|a, b| {
+                Version::parse(&a.version)
+                    .unwrap_or_else(|_| Version::new(0, 0, 0))
+                    .cmp(&Version::parse(&b.version).unwrap_or_else(|_| Version::new(0, 0, 0)))
+            })
+    }
+
+    /// Check whether `to_provider` can replace `from_provider` without kernel or UI changes.
+    pub fn verify_swap(
+        &self,
+        capability_id: &str,
+        from_provider: &str,
+        to_provider: &str,
+    ) -> Result<SwapCompatibilityReport, SwapCompatibilityReport> {
+        let missing = |msg: String| SwapCompatibilityReport {
+            compatible: false,
+            capability_id: capability_id.into(),
+            from_provider: from_provider.into(),
+            to_provider: to_provider.into(),
+            breaking_reasons: vec![msg],
+        };
+        let Some(existing) = self.get(capability_id, from_provider) else {
+            return Err(missing(format!(
+                "source provider '{from_provider}' not registered for '{capability_id}'"
+            )));
+        };
+        let Some(candidate) = self.get(capability_id, to_provider) else {
+            return Err(missing(format!(
+                "target provider '{to_provider}' not registered for '{capability_id}'"
+            )));
+        };
+        let report = check_swap_compatibility(existing, candidate);
+        if report.compatible {
+            Ok(report)
+        } else {
+            Err(report)
+        }
+    }
+}
+
+/// M3: Structured explanation emitted when automatic dependency resolution cannot produce a valid plan.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolutionConflict {
+    pub code: String,
+    pub capability_id: String,
+    pub message: String,
+}
+
+/// One selected provider pinned inside a resolved capability configuration.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelectedProvider {
+    pub capability_id: String,
+    pub version: String,
+    pub provider_id: String,
+    pub runtime: RuntimeKind,
+    pub ring: String,
+    pub contract_digest: String,
+}
+
+/// M3: Executable, topologically sorted capability plan emitted by automatic dependency resolution.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolvedCapabilityPlan {
+    pub roots: Vec<String>,
+    pub order: Vec<String>,
+    pub selected: BTreeMap<String, SelectedProvider>,
+    pub optional_skipped: Vec<String>,
+    pub project_spec: ProjectSpec,
+    pub task_specs: Vec<TaskSpec>,
+    pub plan_digest: String,
+}
+
+/// Deterministic provider selection respecting `preferred_providers`, highest SemVer, then runtime order.
+fn pick_provider<'a>(
+    registry: &'a CapabilityRegistry,
+    cap_id: &str,
+    version_req: &str,
+    preferred: &BTreeMap<String, String>,
+) -> Result<&'a CapabilityContract, ResolutionConflict> {
+    let range = VersionReq::parse(version_req).map_err(|e| ResolutionConflict {
+        code: "invalid_version_req".into(),
+        capability_id: cap_id.into(),
+        message: format!("invalid SemVer requirement '{version_req}' for '{cap_id}': {e}"),
+    })?;
+    let all = registry.providers_for(cap_id);
+    if all.is_empty() {
+        return Err(ResolutionConflict {
+            code: "missing_capability".into(),
+            capability_id: cap_id.into(),
+            message: format!("no registered provider offers capability '{cap_id}'"),
+        });
+    }
+    let mut matching: Vec<(&CapabilityContract, Version)> = all
+        .iter()
+        .filter_map(|c| {
+            let v = Version::parse(&c.version).ok()?;
+            range.matches(&v).then_some((c, v))
+        })
+        .collect();
+    if let Some(pref) = preferred.get(cap_id) {
+        matching.retain(|(c, _)| &c.provider_id == pref);
+        if matching.is_empty() {
+            let available: Vec<String> = all
+                .iter()
+                .map(|c| format!("{}@{}", c.provider_id, c.version))
+                .collect();
+            return Err(ResolutionConflict {
+                code: "preferred_provider_unavailable".into(),
+                capability_id: cap_id.into(),
+                message: format!(
+                    "preferred provider '{pref}' does not satisfy '{cap_id} {version_req}'; available: {}",
+                    available.join(", ")
+                ),
+            });
+        }
+    }
+    if matching.is_empty() {
+        let available: Vec<String> = all
+            .iter()
+            .map(|c| format!("{}@{}", c.provider_id, c.version))
+            .collect();
+        return Err(ResolutionConflict {
+            code: "version_conflict".into(),
+            capability_id: cap_id.into(),
+            message: format!(
+                "no provider satisfies '{cap_id} {version_req}'; available: {}",
+                available.join(", ")
+            ),
+        });
+    }
+    matching.sort_by(|(ca, va), (cb, vb)| {
+        vb.cmp(va)
+            .then_with(|| ca.runtime.cmp(&cb.runtime))
+            .then_with(|| ca.provider_id.cmp(&cb.provider_id))
+    });
+    Ok(matching[0].0)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn expand_node<'a>(
+    registry: &'a CapabilityRegistry,
+    cap_id: &str,
+    version_req: &str,
+    preferred: &BTreeMap<String, String>,
+    stack: &mut Vec<String>,
+    chosen: &mut BTreeMap<String, &'a CapabilityContract>,
+    order: &mut Vec<String>,
+    optional_skipped: &mut Vec<String>,
+    conflicts: &mut Vec<ResolutionConflict>,
+) {
+    if stack.iter().any(|s| s == cap_id) {
+        let mut cycle = stack.clone();
+        cycle.push(cap_id.into());
+        conflicts.push(ResolutionConflict {
+            code: "dependency_cycle".into(),
+            capability_id: cap_id.into(),
+            message: format!("dependency cycle detected: {}", cycle.join(" -> ")),
+        });
+        return;
+    }
+    if let Some(existing) = chosen.get(cap_id) {
+        if let (Ok(range), Ok(ver)) = (
+            VersionReq::parse(version_req),
+            Version::parse(&existing.version),
+        ) && !range.matches(&ver)
+        {
+            conflicts.push(ResolutionConflict {
+                code: "version_conflict".into(),
+                capability_id: cap_id.into(),
+                message: format!(
+                    "already selected {}@{} ({}) does not satisfy '{version_req}'",
+                    existing.id, existing.version, existing.provider_id
+                ),
+            });
+        }
+        return;
+    }
+    let contract = match pick_provider(registry, cap_id, version_req, preferred) {
+        Ok(c) => c,
+        Err(conflict) => {
+            conflicts.push(conflict);
+            return;
+        }
+    };
+    let parent_ring = CompositionRing::from_label(&contract.ring);
+    stack.push(cap_id.into());
+    for dep in &contract.dependencies {
+        if dep.optional && registry.providers_for(&dep.capability_id).is_empty() {
+            optional_skipped.push(dep.capability_id.clone());
+            continue;
+        }
+        expand_node(
+            registry,
+            &dep.capability_id,
+            &dep.version_req,
+            preferred,
+            stack,
+            chosen,
+            order,
+            optional_skipped,
+            conflicts,
+        );
+        if !dep.optional
+            && let (Some(pr), Some(dep_c)) = (parent_ring, chosen.get(&dep.capability_id))
+            && let Some(dr) = CompositionRing::from_label(&dep_c.ring)
+            && dr > pr
+        {
+            conflicts.push(ResolutionConflict {
+                code: "ring_violation".into(),
+                capability_id: cap_id.into(),
+                message: format!(
+                    "{cap_id} ({}) may not depend on higher-ring capability {} ({})",
+                    pr.label(),
+                    dep.capability_id,
+                    dr.label()
+                ),
+            });
+        }
+    }
+    stack.pop();
+    chosen.insert(cap_id.into(), contract);
+    order.push(cap_id.into());
+}
+
+/// M3: Automatically resolve transitive dependencies, verify ring order, explain conflicts, and emit an executable plan.
+pub fn resolve_capabilities(
+    registry: &CapabilityRegistry,
+    requested: &[(&str, &str)],
+    preferred_providers: &BTreeMap<String, String>,
+) -> Result<ResolvedCapabilityPlan, Vec<ResolutionConflict>> {
+    let mut stack = Vec::new();
+    let mut chosen: BTreeMap<String, &CapabilityContract> = BTreeMap::new();
+    let mut order = Vec::new();
+    let mut optional_skipped = Vec::new();
+    let mut conflicts = Vec::new();
+    for (cap_id, version_req) in requested {
+        expand_node(
+            registry,
+            cap_id,
+            version_req,
+            preferred_providers,
+            &mut stack,
+            &mut chosen,
+            &mut order,
+            &mut optional_skipped,
+            &mut conflicts,
+        );
+    }
+    if !conflicts.is_empty() {
+        return Err(conflicts);
+    }
+    let mut selected = BTreeMap::new();
+    let mut task_specs = Vec::new();
+    let mut reqs = Vec::new();
+    for cap_id in &order {
+        let c = chosen[cap_id];
+        selected.insert(
+            cap_id.clone(),
+            SelectedProvider {
+                capability_id: c.id.clone(),
+                version: c.version.clone(),
+                provider_id: c.provider_id.clone(),
+                runtime: c.runtime,
+                ring: c.ring.clone(),
+                contract_digest: c.digest(),
+            },
+        );
+        reqs.push(Requirement {
+            id: c.id.clone(),
+            version: format!("={}", c.version),
+            provider: Some(c.provider_id.clone()),
+        });
+        match c.to_task_spec() {
+            Ok(spec) => task_specs.push(spec),
+            Err(err) => {
+                return Err(vec![ResolutionConflict {
+                    code: "invalid_task_spec".into(),
+                    capability_id: c.id.clone(),
+                    message: err,
+                }]);
+            }
+        }
+    }
+    let roots: Vec<String> = requested.iter().map(|(id, _)| (*id).to_string()).collect();
+    let digest = plan::digest(&(&roots, &order, &selected));
+    Ok(ResolvedCapabilityPlan {
+        roots,
+        order,
+        selected,
+        optional_skipped,
+        project_spec: ProjectSpec {
+            format: 1,
+            capabilities: reqs,
+        },
+        task_specs,
+        plan_digest: digest,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn locales(title: &str) -> BTreeMap<String, BTreeMap<String, String>> {
+        BTreeMap::from([
+            (
+                "en".into(),
+                BTreeMap::from([("title".into(), title.into())]),
+            ),
+            (
+                "de".into(),
+                BTreeMap::from([("title".into(), title.into())]),
+            ),
+            (
+                "es".into(),
+                BTreeMap::from([("title".into(), title.into())]),
+            ),
+        ])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn sample_contract(
+        id: &str,
+        version: &str,
+        provider: &str,
+        runtime: RuntimeKind,
+        ring: &str,
+        pattern: &str,
+        eis_verb: Option<&str>,
+        deps: Vec<CapabilityDependency>,
+    ) -> CapabilityContract {
+        CapabilityContract {
+            id: id.into(),
+            version: version.into(),
+            provider_id: provider.into(),
+            runtime,
+            ring: ring.into(),
+            function: format!("Execute {id}"),
+            eis_verb: eis_verb.map(str::to_string),
+            inputs: json!({
+                "type": "object",
+                "required": ["resourceId", "quantity"],
+                "properties": {
+                    "resourceId": { "type": "string" },
+                    "quantity": { "type": "integer" }
+                }
+            }),
+            outputs: json!({
+                "type": "object",
+                "required": ["confirmationId", "totalMinor"],
+                "properties": {
+                    "confirmationId": { "type": "string" },
+                    "totalMinor": { "type": "integer" }
+                }
+            }),
+            preconditions: vec!["principal authenticated".into()],
+            states: vec!["open".into(), "confirmed".into(), "released".into()],
+            initial_state: "open".into(),
+            transitions: vec![StateTransition {
+                action: "confirm".into(),
+                operation: format!("{id}.confirm"),
+                label_key: "title".into(),
+                from_states: vec!["open".into()],
+                to_state: "confirmed".into(),
+                requires_approval: false,
+            }],
+            permissions: vec!["orders.write".into()],
+            dependencies: deps,
+            ui_requirements: UiRequirements {
+                channels: vec![
+                    SurfaceChannel::Agent,
+                    SurfaceChannel::Storefront,
+                    SurfaceChannel::Admin,
+                ],
+                pattern: pattern.into(),
+                required_controls: vec!["selector".into(), "confirm".into()],
+                locales: locales(id),
+            },
+            events: vec![format!("{id}.confirmed")],
+            compensation: CompensationContract {
+                supported: true,
+                action: Some("release".into()),
+                from_states: vec!["confirmed".into()],
+                to_state: Some("released".into()),
+                side_effects: vec!["capacity_restored".into()],
+            },
+            cost_model: CostModel {
+                compute_class: "low".into(),
+                estimated_latency_ms: 8,
+                external_fee_mode: "none".into(),
+            },
+            tests: CapabilityTestSuite {
+                invariants: vec!["non-negative capacity".into()],
+                examples: vec![ContractExample {
+                    name: "basic".into(),
+                    input: json!({"resourceId": "r1", "quantity": 1}),
+                    expected_output: json!({"confirmationId": "c1", "totalMinor": 1000}),
+                }],
+            },
+        }
+    }
+
+    #[test]
+    fn m1_contract_validates_and_rejects_incomplete_specs() {
+        let valid = sample_contract(
+            "valuation.quote",
+            "1.0.0",
+            "fixed-rust",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "valuation",
+            Some("request_quote"),
+            vec![],
+        );
+        assert!(valid.validate().is_ok());
+        assert_eq!(valid.digest().len(), 64);
+        assert!(valid.to_task_spec().is_ok());
+
+        let mut bad_locale = valid.clone();
+        bad_locale.ui_requirements.locales.remove("es");
+        assert!(bad_locale.validate().is_err());
+
+        let mut bad_comp = valid.clone();
+        bad_comp.compensation.to_state = Some("missing".into());
+        assert!(bad_comp.validate().is_err());
+
+        let mut bad_tests = valid;
+        bad_tests.tests.invariants.clear();
+        bad_tests.tests.examples.clear();
+        assert!(bad_tests.validate().is_err());
+    }
+
+    #[test]
+    fn m2_five_capability_pairs_swap_cleanly_and_breaking_swap_is_rejected() {
+        let pairs = [
+            (
+                "valuation.quote",
+                "fixed-rust",
+                RuntimeKind::NativeRust,
+                "dynamic-wasm",
+                RuntimeKind::WasmComponent,
+            ),
+            (
+                "availability.check",
+                "local-stock",
+                RuntimeKind::NativeRust,
+                "external-erp",
+                RuntimeKind::ExternalAdapter,
+            ),
+            (
+                "scheduling.slots",
+                "native-slots",
+                RuntimeKind::NativeRust,
+                "external-calendar",
+                RuntimeKind::ExternalAdapter,
+            ),
+            (
+                "valuation.runtime",
+                "rust-eval",
+                RuntimeKind::NativeRust,
+                "wasm-eval",
+                RuntimeKind::WasmComponent,
+            ),
+            (
+                "billing.charge",
+                "flat-once",
+                RuntimeKind::NativeRust,
+                "usage-metered",
+                RuntimeKind::NativeRust,
+            ),
+        ];
+        let mut reg = CapabilityRegistry::new();
+        for (cap, p1, r1, p2, r2) in pairs {
+            let c1 = sample_contract(
+                cap,
+                "1.0.0",
+                p1,
+                r1,
+                "ring1-primitives",
+                "valuation",
+                Some("request_quote"),
+                vec![],
+            );
+            let c2 = sample_contract(
+                cap,
+                "1.1.0",
+                p2,
+                r2,
+                "ring1-primitives",
+                "valuation",
+                Some("request_quote"),
+                vec![],
+            );
+            let spec1 = c1.to_task_spec().unwrap();
+            let spec2 = c2.to_task_spec().unwrap();
+            assert_eq!(spec1.actions, spec2.actions);
+            assert_eq!(spec1.states, spec2.states);
+            assert_eq!(spec1.pattern, spec2.pattern);
+            reg.register(c1).unwrap();
+            reg.register(c2).unwrap();
+            let ok = reg.verify_swap(cap, p1, p2).expect("compatible swap");
+            assert!(ok.compatible);
+        }
+
+        // Breaking swap: extra required input, extra permission, dropped compensation.
+        let mut breaking = sample_contract(
+            "billing.charge",
+            "2.0.0",
+            "broken-provider",
+            RuntimeKind::ExternalAdapter,
+            "ring1-primitives",
+            "valuation",
+            Some("request_quote"),
+            vec![],
+        );
+        breaking.inputs =
+            json!({"type": "object", "required": ["resourceId", "quantity", "meterToken"]});
+        breaking.permissions.push("billing.admin".into());
+        breaking.compensation.supported = false;
+        reg.register(breaking).unwrap();
+        let err = reg
+            .verify_swap("billing.charge", "flat-once", "broken-provider")
+            .expect_err("breaking swap must fail");
+        assert!(!err.compatible);
+        assert!(
+            err.breaking_reasons
+                .iter()
+                .any(|r| r.contains("meterToken"))
+        );
+        assert!(
+            err.breaking_reasons
+                .iter()
+                .any(|r| r.contains("billing.admin"))
+        );
+        assert!(
+            err.breaking_reasons
+                .iter()
+                .any(|r| r.contains("compensation"))
+        );
+    }
+
+    #[test]
+    fn m3_automatic_dependency_resolution_orders_graph() {
+        let mut reg = CapabilityRegistry::new();
+        reg.register(sample_contract(
+            "scheduling.slots",
+            "1.2.0",
+            "native-slots",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "allocation",
+            Some("reserve_allocation"),
+            vec![],
+        ))
+        .unwrap();
+        reg.register(sample_contract(
+            "availability.check",
+            "1.0.0",
+            "local-stock",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "allocation",
+            None,
+            vec![],
+        ))
+        .unwrap();
+        reg.register(sample_contract(
+            "availability.check",
+            "1.1.0",
+            "external-erp",
+            RuntimeKind::ExternalAdapter,
+            "ring1-primitives",
+            "allocation",
+            None,
+            vec![],
+        ))
+        .unwrap();
+        reg.register(sample_contract(
+            "fulfilment.handover",
+            "1.0.0",
+            "native-handover",
+            RuntimeKind::NativeRust,
+            "ring2-transactional",
+            "fulfillment",
+            Some("submit_attestation"),
+            vec![CapabilityDependency {
+                capability_id: "availability.check".into(),
+                version_req: "^1.0".into(),
+                optional: false,
+            }],
+        ))
+        .unwrap();
+        reg.register(sample_contract(
+            "fulfilment.return",
+            "1.0.0",
+            "native-return",
+            RuntimeKind::NativeRust,
+            "ring2-transactional",
+            "fulfillment",
+            Some("submit_attestation"),
+            vec![CapabilityDependency {
+                capability_id: "scheduling.slots".into(),
+                version_req: "^1.0".into(),
+                optional: false,
+            }],
+        ))
+        .unwrap();
+        reg.register(sample_contract(
+            "allocation.loan",
+            "1.0.0",
+            "native-loan",
+            RuntimeKind::NativeRust,
+            "ring2-transactional",
+            "allocation",
+            Some("reserve_allocation"),
+            vec![
+                CapabilityDependency {
+                    capability_id: "scheduling.slots".into(),
+                    version_req: "^1.0".into(),
+                    optional: false,
+                },
+                CapabilityDependency {
+                    capability_id: "fulfilment.handover".into(),
+                    version_req: "^1.0".into(),
+                    optional: false,
+                },
+                CapabilityDependency {
+                    capability_id: "fulfilment.return".into(),
+                    version_req: "^1.0".into(),
+                    optional: false,
+                },
+                CapabilityDependency {
+                    capability_id: "deposit.hold".into(),
+                    version_req: "^1.0".into(),
+                    optional: true,
+                },
+            ],
+        ))
+        .unwrap();
+
+        let prefs = BTreeMap::from([("availability.check".into(), "external-erp".into())]);
+        let resolved = resolve_capabilities(&reg, &[("allocation.loan", "^1.0")], &prefs).unwrap();
+        assert_eq!(
+            resolved.order.last().map(String::as_str),
+            Some("allocation.loan")
+        );
+        assert_eq!(
+            resolved.selected["availability.check"].provider_id,
+            "external-erp"
+        );
+        assert_eq!(resolved.optional_skipped, vec!["deposit.hold"]);
+        assert_eq!(resolved.project_spec.capabilities.len(), 5);
+        assert_eq!(resolved.task_specs.len(), 5);
+        let plan = crate::tasks::compile_surface_plan_from_contracts(
+            "generic-loan",
+            "1.0.0",
+            SurfaceChannel::Storefront,
+            &[reg.get("allocation.loan", "native-loan").unwrap().clone()],
+            &[],
+        )
+        .unwrap();
+        assert_eq!(plan.tasks.len(), 1);
+    }
+
+    #[test]
+    fn m3_automatic_dependency_resolution_explains_conflicts() {
+        let reg = CapabilityRegistry::new();
+        let missing =
+            resolve_capabilities(&reg, &[("unknown.cap", "^1.0")], &BTreeMap::new()).unwrap_err();
+        assert_eq!(missing[0].code, "missing_capability");
+
+        let mut cyc = CapabilityRegistry::new();
+        cyc.register(sample_contract(
+            "a.one",
+            "1.0.0",
+            "p",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "valuation",
+            None,
+            vec![CapabilityDependency {
+                capability_id: "b.two".into(),
+                version_req: "^1.0".into(),
+                optional: false,
+            }],
+        ))
+        .unwrap();
+        cyc.register(sample_contract(
+            "b.two",
+            "1.0.0",
+            "p",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "valuation",
+            None,
+            vec![CapabilityDependency {
+                capability_id: "a.one".into(),
+                version_req: "^1.0".into(),
+                optional: false,
+            }],
+        ))
+        .unwrap();
+        let err = resolve_capabilities(&cyc, &[("a.one", "^1.0")], &BTreeMap::new()).unwrap_err();
+        assert_eq!(err[0].code, "dependency_cycle");
+
+        let mut bad_ring = CapabilityRegistry::new();
+        bad_ring
+            .register(sample_contract(
+                "high.ui",
+                "1.0.0",
+                "p",
+                RuntimeKind::NativeRust,
+                "ring4-experience",
+                "valuation",
+                None,
+                vec![],
+            ))
+            .unwrap();
+        bad_ring
+            .register(sample_contract(
+                "low.core",
+                "1.0.0",
+                "p",
+                RuntimeKind::NativeRust,
+                "ring0-kernel",
+                "valuation",
+                None,
+                vec![CapabilityDependency {
+                    capability_id: "high.ui".into(),
+                    version_req: "^1.0".into(),
+                    optional: false,
+                }],
+            ))
+            .unwrap();
+        let err =
+            resolve_capabilities(&bad_ring, &[("low.core", "^1.0")], &BTreeMap::new()).unwrap_err();
+        assert_eq!(err[0].code, "ring_violation");
+    }
+
+    #[cfg(feature = "kernel")]
+    #[test]
+    fn m2_swapping_native_rust_and_wasm_ports_keeps_valuation_and_ui_identical() {
+        use crate::registry::HostPortRegistry;
+        use veyndo_kernel::valuation::ValuationInput;
+        use veyndo_kernel::wasm::{LINEAR_EVALUATOR_WAT, WasmResourceBudget};
+
+        let native_contract = sample_contract(
+            "valuation.quote",
+            "1.0.0",
+            "eval.native",
+            RuntimeKind::NativeRust,
+            "ring1-primitives",
+            "valuation",
+            Some("request_quote"),
+            vec![],
+        );
+        let wasm_contract = sample_contract(
+            "valuation.quote",
+            "1.0.0",
+            "eval.wasm",
+            RuntimeKind::WasmComponent,
+            "ring1-primitives",
+            "valuation",
+            Some("request_quote"),
+            vec![],
+        );
+        let mut cap_reg = CapabilityRegistry::new();
+        cap_reg.register(native_contract.clone()).unwrap();
+        cap_reg.register(wasm_contract.clone()).unwrap();
+        assert!(
+            cap_reg
+                .verify_swap("valuation.quote", "eval.native", "eval.wasm")
+                .is_ok()
+        );
+        assert_eq!(
+            native_contract.to_task_spec().unwrap(),
+            wasm_contract.to_task_spec().unwrap()
+        );
+
+        let mut port_reg = HostPortRegistry::new();
+        port_reg
+            .register_native_linear_valuation("eval.native", "1.0.0")
+            .unwrap();
+        port_reg
+            .register_wasm_wat_valuation(
+                "eval.wasm",
+                "1.0.0",
+                LINEAR_EVALUATOR_WAT,
+                WasmResourceBudget::default(),
+            )
+            .unwrap();
+        let input = ValuationInput {
+            selection_key: "slot".into(),
+            unit_minor: 1990,
+            quantity: 3,
+            usage_units: 0,
+            tax_bps: 1900,
+            currency: "EUR".into(),
+            time_epoch_secs: 1_800_000_000,
+            context: BTreeMap::new(),
+        };
+        assert_eq!(
+            port_reg
+                .valuation("eval.native")
+                .unwrap()
+                .evaluate(input.clone())
+                .unwrap()
+                .total_minor,
+            port_reg
+                .valuation("eval.wasm")
+                .unwrap()
+                .evaluate(input)
+                .unwrap()
+                .total_minor,
+        );
+    }
+}

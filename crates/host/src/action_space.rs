@@ -290,6 +290,21 @@ pub fn task_spec_for_capability(cap: &str) -> TaskSpec {
     }
 }
 
+/// Prefer a registered machine-readable CapabilityContract over prefix rules when resolving a capability's TaskSpec.
+pub fn task_spec_for_capability_with_registry(
+    cap: &str,
+    provider_id: Option<&str>,
+    registry: &crate::capability_contract::CapabilityRegistry,
+) -> Check<TaskSpec> {
+    if let Some(contract) = provider_id
+        .and_then(|p| registry.get(cap, p))
+        .or_else(|| registry.providers_for(cap).first())
+    {
+        return contract.to_task_spec();
+    }
+    Ok(task_spec_for_capability(cap))
+}
+
 /// Compile every capability of any declarative BusinessModelProfile through ActionSpace rules cleanly.
 pub fn task_specs_for_profile(
     profile: &BusinessModelProfile,
