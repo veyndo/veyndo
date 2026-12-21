@@ -118,6 +118,7 @@ export type OfferCartItemPayload = {
       | { kind: "custom"; code: string };
     charge:
       | { kind: "once" }
+      | { kind: "milestone"; schedule: string }
       | { kind: "recurring"; period: string; timing: "advance" | "arrears" }
       | {
           kind: "metered";
@@ -314,8 +315,9 @@ export function buildOfferCartItems(
         included: metering?.included ?? 0,
         timing: line.timing,
       };
+    } else if (line.charge === "milestone") {
+      charge = { kind: "milestone", schedule: "acceptance" };
     } else {
-      // Backend ChargeKind represents both single and milestone settlements as `once`.
       charge = { kind: "once" };
     }
     const commitment: OfferCartItemPayload["offer"]["commitment"] =

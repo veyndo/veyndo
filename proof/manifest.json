@@ -5392,8 +5392,8 @@
     },
     "components/pricing/src/domain/offer.rs": {
       "status": "unproved",
-      "sha256": "81e10f0963cd48750078a8f0bb88cddf8071f097aaaf1b38e39edc7f7009592f",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ec95e7d97d910a38b610d40c508927a4a448c8e695ab79757fe4f91035644762",
+      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
     },
     "components/pricing/src/domain/pricing.rs": {
       "status": "reviewed-binding",
@@ -6782,8 +6782,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "d2df05ff0d7d3ae98e3db8c36a07332e9902778d97b9323c57dc209569f74154",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
+      "sha256": "37388f1040b17065cbe8cc56256f1a328a0dfce89a3f61d948926fd71e6a8c00",
+      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "79cef0a08d5cb34c4b7561416f3ab800c1d426819d74f558504d5113c9e5c788",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
+      "sha256": "d32e46d1d830134dda7bc02509ad02d5817438f195759ce90e26882f43ddbf80",
+      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11504,8 +11504,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "371b075585eac7f9d3cda4284df7f647df7d95407f65d7312cea285f78c5c3bc",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger, offerPlan palette action, planner domain provenance"
+      "sha256": "b5f88b1e298810f5c32b0738ac77803baecafdf3900248301f121d223f8009db",
+      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "afe2b16863d2537bbd53f2b1a4303aac509b267703dd5b542ad7273e3857d34d",
-      "review": "P3 storefront custom slot picker and P5 live System Index in planner architecture_context"
+      "sha256": "c60fa6e26db6b0a88861b89bf15a3cdaa6dee245f5552bd78d80eae6ebaacc04",
+      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

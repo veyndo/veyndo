@@ -3137,10 +3137,10 @@ impl PgKernelStore {
         self.get_agreement(tenant, agreement_id).await
     }
 
-    /// Atom 6+7: Close a metered billing period once under TX lock, evaluate usage via pinned ValuationPort, and post balanced receivable/revenue entries.
+    /// Atom 6+7: Close a metered billing period inside an active tenant connection.
     #[allow(clippy::too_many_arguments)]
-    pub async fn close_billing_period(
-        &self,
+    pub async fn close_billing_period_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         agreement_id: &str,
         period_key: &str,
@@ -3152,8 +3152,6 @@ impl PgKernelStore {
         currency: &str,
         idempotency_key: &str,
     ) -> Result<(Option<LedgerTransaction>, i64), KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-
         let rows = sqlx::query!(
             r#"
             SELECT quantity AS "quantity!", period_closed AS "period_closed!"
@@ -3165,7 +3163,7 @@ impl PgKernelStore {
             agreement_id,
             period_key
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lock meter readings failed: {e}")))?;
 
@@ -3210,7 +3208,7 @@ impl PgKernelStore {
                 period_key,
                 format!("close:{period_key}:{idempotency_key}")
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("insert close marker failed: {e}")))?;
         } else {
@@ -3224,7 +3222,7 @@ impl PgKernelStore {
                 agreement_id,
                 period_key
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| {
                 KernelError::internal(format!("mark billing period closed failed: {e}"))
@@ -3250,16 +3248,49 @@ impl PgKernelStore {
                     ),
                 ],
             };
-            Self::post_ledger_in_conn(&mut tx, &ltx).await?;
+            Self::post_ledger_in_conn(&mut *conn, &ltx).await?;
             Some(ltx)
         } else {
             None
         };
 
+        Ok((posted, total_qty))
+    }
+
+    /// Atom 6+7: Close a metered billing period once under TX lock, evaluate usage via pinned ValuationPort, and post balanced receivable/revenue entries.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn close_billing_period(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+        period_key: &str,
+        port: &dyn ValuationPort,
+        buyer_acct: &str,
+        seller_acct: &str,
+        unit_minor_per_unit: i64,
+        tax_bps: u32,
+        currency: &str,
+        idempotency_key: &str,
+    ) -> Result<(Option<LedgerTransaction>, i64), KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let out = Self::close_billing_period_in_conn(
+            &mut tx,
+            tenant,
+            agreement_id,
+            period_key,
+            port,
+            buyer_acct,
+            seller_acct,
+            unit_minor_per_unit,
+            tax_bps,
+            currency,
+            idempotency_key,
+        )
+        .await?;
         tx.commit().await.map_err(|e| {
             KernelError::internal(format!("commit close_billing_period failed: {e}"))
         })?;
-        Ok((posted, total_qty))
+        Ok(out)
     }
 
     /// Atom 3: List all registered evaluators (`active` + `retired`) for a tenant.
