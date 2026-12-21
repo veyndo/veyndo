@@ -6782,8 +6782,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "a0f351db9a6359a87161beab3bf826d9af8bc2edfa59d8c8627fd07534f3893b",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "e5dd5f4734cddc5d225ec5f6edecb3e9cc701881cd4b42d61eaaa0a295a58057",
+      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -10277,8 +10277,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "bc5f202f34756998942f3ee7701c5bcda7ee543ba6b5ae1c8a27d20ffa2ebc61",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "f332b1ff2af7b67f7c9def6cc79d2ad57a675cfcbe06cca52022f6a11a722ac2",
+      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11504,8 +11504,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "5d79f2e6f3dedacefb9cc5be9d34629f9f959f5a8b8c83ba41b9f3cd556d2b72",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "72d55a56de6fe6d04e9c7aefd56d312a03638da7ba544984d630d028733ef2ef",
+      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "9a16d9c45599efa3857409e95796288ef62dcef216a150ce6db1154953f6c359",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "d2885819211b52d0e5dbefcd3396e2a8f40a24688f98d527e9a4ed24e3c14257",
+      "review": "P0 A1 route merchant agreement bind and settle through kernel first"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

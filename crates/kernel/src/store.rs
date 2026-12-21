@@ -2244,12 +2244,11 @@ impl PgKernelStore {
         self.get_outbox_effect(tenant, effect_id).await
     }
 
-    /// Atom 5+7: Submit an immutable Attestation, mark its Obligation satisfied, and unlock downstream DAG nodes.
-    pub async fn submit_attestation(
-        &self,
+    /// Atom 5+7: Submit an immutable Attestation inside an active tenant transaction, satisfy its Obligation, and unlock downstream DAG nodes.
+    pub async fn submit_attestation_in_conn(
+        conn: &mut PgConnection,
         attestation: &Attestation,
     ) -> Result<(Attestation, bool), KernelError> {
-        let mut tx = self.begin_tenant_tx(&attestation.tenant).await?;
         if let Some(existing) = sqlx::query!(
             r#"
             SELECT id AS "id!", agreement_id AS "agreement_id!", obligation_id AS "obligation_id!",
@@ -2262,13 +2261,10 @@ impl PgKernelStore {
             attestation.tenant,
             attestation.idempotency_key
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("check attestation idempotency failed: {e}")))?
         {
-            tx.commit().await.map_err(|e| {
-                KernelError::internal(format!("commit idempotent attestation failed: {e}"))
-            })?;
             return Ok((
                 Attestation {
                     tenant: attestation.tenant.clone(),
@@ -2296,7 +2292,7 @@ impl PgKernelStore {
             attestation.obligation_id,
             attestation.agreement_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lock obligation failed: {e}")))?
         .ok_or_else(|| KernelError::validation("obligation not found on agreement"))?;
@@ -2326,7 +2322,7 @@ impl PgKernelStore {
             attestation.evidence,
             attestation.idempotency_key
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert attestation failed: {e}")))?;
 
@@ -2339,7 +2335,7 @@ impl PgKernelStore {
             attestation.tenant,
             attestation.obligation_id
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("satisfy obligation failed: {e}")))?;
 
@@ -2365,14 +2361,24 @@ impl PgKernelStore {
             attestation.tenant,
             attestation.agreement_id
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("unlock downstream obligations failed: {e}")))?;
 
+        Ok((attestation.clone(), true))
+    }
+
+    /// Atom 5+7: Submit an immutable Attestation, mark its Obligation satisfied, and unlock downstream DAG nodes.
+    pub async fn submit_attestation(
+        &self,
+        attestation: &Attestation,
+    ) -> Result<(Attestation, bool), KernelError> {
+        let mut tx = self.begin_tenant_tx(&attestation.tenant).await?;
+        let res = Self::submit_attestation_in_conn(&mut tx, attestation).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit attestation tx failed: {e}")))?;
-        Ok((attestation.clone(), true))
+        Ok(res)
     }
 
     /// Atom 7: Deduplicated usage reading per `(tenant, agreement, period, idempotency_key)`.

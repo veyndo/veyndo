@@ -23,7 +23,7 @@ generated [dependency report](component-dependencies.md) and
 
 The model compiler and the commerce components have different responsibilities. A model declares which capabilities to combine. Components supply implementations, storage and integration points. The economic kernel tracks authority, allocations, valuation, binding, obligations, ledger entries and external effects. See the [kernel decision](adr/0001-atomic-economy-microkernel.md).
 
-The migration is incremental. An agreement read reports `legacy_only`, `kernel` or `dual_migration`. When both records exist, inspect `parity.matches` and `parity.mismatches` before relying on the projection. The comparison covers model identity, digest and status. It does not assert equality of every field. [P0 tests](evidence/architecture-v4/p0-foundation.md)
+Merchant agreement writes (`bind_agreement` and `settle_agreement`) now commit through the economic kernel first inside the same transaction and project into `business_model_agreements`. An agreement read reports `kernel` (when authoritative or matching projection), `dual_drift` (when projection diverged) or `legacy_unmigrated` (for pre-A1 rows without a kernel record). When both records exist, inspect `parity.matches` and `parity.mismatches` before relying on the projection. The comparison covers model identity, digest and derived status. It does not assert equality of every field. [P0 tests](evidence/architecture-v4/p0-foundation.md)
 
 ## How the parts connect
 
