@@ -1,7 +1,11 @@
 /** Storefront-kit parts placed on site pages: placeable contracts, product resolution and the server schema catalogue. */
 import {
+  capacitySlot,
+  entitlementList,
+  offerBundle,
   productCard,
   productSummary,
+  usageMeter,
   type AnyPart,
 } from "../../../frontend/src/kit/storefront";
 import { productURL } from "../../../components/catalog/ui/storefront/catalog/product-url";
@@ -11,8 +15,15 @@ import type { SiteProduct } from "./Renderer";
 import { cinematicSchemas, isCinematic } from "./cinematic/elements";
 import CinematicElement from "./cinematic/CinematicElement";
 
-/** Parts a merchant can place on a page; each resolves its props from one shop product. */
-export const siteParts: readonly AnyPart[] = [productCard, productSummary];
+/** Parts a merchant can place on a page across catalog and modular commerce models. */
+export const siteParts: readonly AnyPart[] = [
+  productCard,
+  productSummary,
+  offerBundle,
+  capacitySlot,
+  entitlementList,
+  usageMeter,
+];
 export const sitePart = (id: string) => siteParts.find((p) => p.id === id);
 
 /** A part block with the part's default configuration. */
@@ -108,6 +119,9 @@ export function SitePart({
   if (!part || !block.part) return null;
   const config = part.parseConfig(block.part.config);
   if (!config.ok) return null;
+  if (block.part.id !== "product-card" && block.part.id !== "product-summary") {
+    return null;
+  }
   const settings = config.config as { productId?: string; priceKind?: string };
   const p = products.find((product) => product.id === settings.productId);
   if (!p) return null;
@@ -144,6 +158,10 @@ export function SitePart({
 export const partWords = {
   "product-card": ["partProductCard", "partProductCardHint"],
   "product-summary": ["partProductSummary", "partProductSummaryHint"],
+  "offer-bundle": ["partOfferBundle", "partOfferBundleHint"],
+  "capacity-slot": ["partCapacitySlot", "partCapacitySlotHint"],
+  "entitlement-list": ["partEntitlementList", "partEntitlementListHint"],
+  "usage-meter": ["partUsageMeter", "partUsageMeterHint"],
 } as const satisfies Record<string, readonly [string, string]>;
 export const partFieldWords = {
   productId: "partProduct",

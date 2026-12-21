@@ -57,3 +57,54 @@ export function presetBlocks(
 /** Commands that insert a preset's sections at a position. */
 export const presetCommands = (blocks: Block[], at: number): Command[] =>
   blocks.map((block, i) => ({ op: "insertSection", at: at + i, block }));
+
+export type OfferCommitmentLineInput = {
+  lineId: string;
+  commitment: string;
+  resourceKey?: string;
+};
+
+/** Derives structured Experience Designer part blocks directly from backend-compiled `offerPlan.lines` without hardcoded profile names. */
+export function offerPlanBlocks(
+  lines: OfferCommitmentLineInput[],
+  mainLocale: string,
+): Block[] {
+  const seen = new Set<string>();
+  const out: Block[] = [];
+  const pushPart = (
+    partId: string,
+    label: string,
+    config: Record<string, unknown> = {},
+  ) => {
+    if (seen.has(partId)) return;
+    seen.add(partId);
+    out.push(
+      fresh({
+        ...newBlock("part", mainLocale, label),
+        part: { id: partId, version: 1, config },
+      }),
+    );
+  };
+  for (const line of lines) {
+    if (line.commitment === "deliver") {
+      pushPart("offer-bundle", line.lineId);
+    } else if (
+      line.commitment === "loan_and_return" ||
+      line.commitment === "reserve_window"
+    ) {
+      pushPart(
+        "capacity-slot",
+        line.lineId,
+        line.resourceKey ? { resourceKey: line.resourceKey } : {},
+      );
+      pushPart("offer-bundle", line.lineId);
+    } else if (line.commitment === "grant_access") {
+      pushPart("entitlement-list", line.lineId);
+    } else if (line.commitment === "meter_usage") {
+      pushPart("usage-meter", line.lineId);
+    } else {
+      pushPart("offer-bundle", line.lineId);
+    }
+  }
+  return out;
+}
