@@ -4,6 +4,7 @@ pub mod agent_surface;
 pub mod agreement;
 pub mod autonomous;
 pub mod autonomous_dev;
+pub mod autonomous_opt;
 pub mod capability_contract;
 pub mod composition;
 pub mod design_system;
