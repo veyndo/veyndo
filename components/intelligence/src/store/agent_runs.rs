@@ -147,7 +147,19 @@ pub async fn replay(
     .await?)
 }
 
-/// A saved run, row-locked for a status read or a state change.
+/// A saved run without locking it (status and explain reads).
+pub async fn get(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<TaskRun>> {
+    Ok(sqlx::query_as!(
+        TaskRun,
+        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL"#,
+        t,
+        id
+    )
+    .fetch_optional(e)
+    .await?)
+}
+
+/// A saved run, row-locked for a state change.
 pub async fn locked(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<TaskRun>> {
     Ok(sqlx::query_as!(
         TaskRun,

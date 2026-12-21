@@ -4335,6 +4335,8 @@ CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, 
 
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
 
+CREATE INDEX order_state_page ON public.orders USING btree (tenant, ((data ->> 'state'::text)), created_at DESC, id DESC);
+
 CREATE INDEX order_total_deltas_pending ON public.order_total_deltas USING btree (tenant, id);
 
 CREATE INDEX order_without_email ON public.orders USING btree (tenant, id) WHERE (((data -> 'orderCustomer'::text) ->> 'email'::text) IS NULL);

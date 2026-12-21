@@ -28,17 +28,17 @@ On `verify.yml` dispatch run `50736060628` (`4d5ef8ad`):
 - `frontend`: **SUCCESS**
 - `native_checks (signed)`: failed on `/health` host check (**fixed in PR #564 `7d54dd0c`**)
 - `native_checks (pooler)`: failed on `completed_work` `JOIN tenants` under `TEST_SIGNED_SCOPE=1` (**fixed in PR #564 `7d54dd0c`**)
-- `native_checks (core)` (job `156561057920`): failed 11 suites:
-  1. `scripts/platform.py` — `/health` host check (**fixed in PR #564 `7d54dd0c`**)
-  2. `scripts/modular_commerce_surfaces_and_release.py` — `unbound export 'u.meter'` (`::` vs `.` separator in fixture/compiler)
-  3. `scripts/schema_contracts.py` — `merchant.currencies.refresh` and `checkout.options` return HTTP 502 `output_contract_error`
-  4. `scripts/ui_documents.py` — `checkout.options` returns `output_contract_error`
-  5. `scripts/component_gallery.py` — 16 new baseline PNGs missing (`OfferBundle`, `CapacitySlot`, `EntitlementList`, `UsageMeter`, light/dark, EN/DE)
-  6. `scripts/agent_evaluation.py` — 13 recordings stale for current prompts/tools/output schema + 7 negative controls missed
-  7. `scripts/query_plans.py` — 3 sequential scans (`carts`, `orders` x2) and `19 of 30` snapshotted queries captured
-  8. `scripts/customer_accounts.py:113` — `merchant.customer` MCP call returned `isError`
-  9. `scripts/agentic_scenarios.py:225` — `BrokenBarrierError` / `preview` is `None`
-  10. `scripts/providers.py:116` — `KeyError: 'preview'`
-  11. `scripts/payment_providers.py:153` — `POS read never reached the controlled receipt interleaving`
+- `native_checks (core)` (job `156561057920`): failed 11 suites (all local root causes fixed; awaiting Linux CI run for gallery PNG baselines and full `query_plans.py` snapshot):
+  1. `scripts/platform.py` — `/health` host check (**fixed in PR #564 `7d54dd0c`**, 23/23 local pass)
+  2. `scripts/modular_commerce_surfaces_and_release.py` — `u.meter` -> `u::meter` namespace separator and honest `409 Blocked` / CLI exit `7` check (**fixed**, 6/6 local pass)
+  3. `scripts/schema_contracts.py` — `checkout_options.countries` and `currency_result.currencies` output schemas in `src/capabilities/outputs.rs`, contracts + SDKs + catalog regenerated (**fixed**, 525 routes / 260 tools local pass)
+  4. `scripts/ui_documents.py` — same `outputs.rs` fix (**fixed**, 6/6 local pass)
+  5. `scripts/component_gallery.py` — 16 new baseline PNGs missing (`OfferBundle`, `CapacitySlot`, `EntitlementList`, `UsageMeter`, light/dark, EN/DE); `.github/workflows/verify.yml` now uploads `artifacts/component-gallery/*.png` for review and commit on Linux CI
+  6. `scripts/agent_evaluation.py` — 13 authored recordings drifted after V3 added 7 `commerce.eis.*` read tools to `merchant-planner@6`; refreshed recordings + controls and updated `evaluations/baseline.json` (**fixed**, 17/17 scenarios, score 99.35, 8/8 controls detected, 0 violations)
+  7. `scripts/query_plans.py` — `order_list.rs` now narrows legacy missing-email orders via `order_without_email` instead of scanning `carts`; forward migration `components/orders/migrations/0024-orders-state-index.sql` (`order_state_page`) removes the `orders` sequential scan for `studio.orders.state` (`fixtures/schema/reference.sql` updated); `allowedSequentialScans` moved to `studio.overview:d3cae6ed905ab502` (same `order_projection_state` rebuild fallback after `85106e15` removed the `learning` CTE); `--self-test` passes, full Docker `auto_explain` snapshot refresh pending CI
+  8. `scripts/customer_accounts.py` — `party_result.id` schema -> `["string","null"]` in `src/capabilities/outputs.rs` (**fixed**, 17/17 local pass)
+  9. `scripts/agentic_scenarios.py` — `DB_POOL_MAX='4'` for `(pool_max / 2)` worker permit cap, `purchase_products.rs:91` lock filter, and non-locking `store::get` for `merchant.run.status`/`merchant.run.explain` in `components/intelligence/src/{store,service}/agent_runs.rs` so read-only status polls cannot stall behind a fenced checkout waiting on a stock lock (**fixed**, 100% local pass in 15.49s)
+  10. `scripts/providers.py` — all 49 provider/read-tool trace checks passed locally after `outputs.rs` fix (requires `users` suite ahead of it for `.run/users-state.json`)
+  11. `scripts/payment_providers.py` — `scripts/testing/payment_snapshot.py` query filter updated for refactored `attempts::status()` (**fixed**, 17/17 local pass)
 
 Note: `docs/evidence/architecture-v3/release-ledger.json` remains pinned to `feedd15e` (`Blocked`). External PSP sandbox credentials, remote E2B cloud build sandbox credentials, and multi-IP/cloud M-L-XL load soak remain open.

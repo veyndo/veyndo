@@ -19565,7 +19565,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19588,7 +19588,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19611,7 +19611,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19634,7 +19634,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19657,7 +19657,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19680,7 +19680,7 @@
                 "type": "string"
               },
               "currencies": {
-                "type": "array"
+                "type": "object"
               },
               "jobId": {
                 "type": "string"
@@ -19895,7 +19895,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20687,7 +20690,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20710,7 +20716,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20733,7 +20742,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20756,7 +20768,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20779,7 +20794,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -20802,7 +20820,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -21220,7 +21241,7 @@
             "properties": {
               "countries": {
                 "items": {
-                  "type": "object"
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -22426,7 +22447,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -22449,7 +22473,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -22472,7 +22499,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -22495,7 +22525,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -22518,7 +22551,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -23227,7 +23263,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -23544,7 +23583,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"
@@ -23567,7 +23609,10 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "roles": {
                 "type": "array"

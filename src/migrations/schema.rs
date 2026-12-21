@@ -260,4 +260,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0023-conditional-scope-grants",
         include_str!("../../components/core/migrations/0023-conditional-scope-grants.sql"),
     ),
+    (
+        "orders/0024-orders-state-index",
+        include_str!("../../components/orders/migrations/0024-orders-state-index.sql"),
+    ),
 ];

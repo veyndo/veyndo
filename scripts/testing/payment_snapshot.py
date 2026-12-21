@@ -33,7 +33,7 @@ def check_pos_snapshot(pos, cart, order_id, attempt_id, sql):
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(pos, 'payment', {'cartToken': cart['token']})
             for _ in range(100):
-                if sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT EXISTS(SELECT 1 FROM payment_attempts p JOIN orders%'") != '0':
+                if sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT%FROM payment_attempts%'") != '0':
                     break
                 time.sleep(.02)
             else:

@@ -1593,7 +1593,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1644,7 +1647,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1687,7 +1693,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1759,7 +1768,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1794,7 +1806,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1833,7 +1848,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1875,7 +1893,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -1994,7 +2015,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -2023,7 +2047,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"
@@ -2089,7 +2116,10 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "roles": {
             "type": "array"

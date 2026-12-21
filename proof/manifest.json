@@ -4702,8 +4702,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "a000dcc8d09a4ae21b21f7ddcd01ed6b9f1cfeb32e159db9b7f42c332eb78ec4",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "080fe0807f287392ea80f915541f8ebacd9d74a87c390108126c693c9a92bfa3",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -9472,8 +9472,8 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "b15d88b571f1701cc274cee927e6c36bb5b0a137f911a6c8c8caf24a93fdad08",
-      "review": "Phase 0 outputs.rs merchant.customer schema fix"
+      "sha256": "569e3ebc49c54ebadb62877f7a507985bcfbc5f0e864bdf5dbed1dbbf499109f",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -11038,8 +11038,8 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "3aceb984339f33bd2f01311ca569868ac344e11f0d78ea37189a0e2842cd9c79",
-      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+      "sha256": "1e25c7c5e0c428e78271ed6d99552109872abdfbe4eb39f8275de89f63b22718",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "Cargo.lock": {
       "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
@@ -11670,8 +11670,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1e044171c8303d98c8e7961362e85c03e3cbcd70c2590375d9209b51336f8511",
-      "review": "Masterplan V4 P0: refresh src/project/catalog.json hash after P0 edits"
+      "sha256": "6877981b0a50c4b4885b748af342dcdc8b0a63c114d647939c85657bc084e293",
+      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
