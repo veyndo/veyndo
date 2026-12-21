@@ -8952,8 +8952,8 @@
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "8d65c1d2e88ceb0f3f840b8ecc127f208828384c68e611d2cc9fd63f097818df",
-      "review": "P1 entity.workflow contracts and live M3 resolve_capabilities wiring"
+      "sha256": "c45a94cf6585cc090c422f882f352c0c0618f588b73439a40507a557b25109c6",
+      "review": "P1-P2 system-index, four extension substrates, and human-edit merge"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -11724,8 +11724,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "9e4413a95e85f534b7c8f257342557382fa860015fbe8a74b64f69bbedb1b755",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
+      "sha256": "a2750a73aada5f6391d9047b5045386f6a59647e1df55260bfc973aed9a78194",
+      "review": "P1-P2 system-index, four extension substrates, and human-edit merge"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

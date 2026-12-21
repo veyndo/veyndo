@@ -92,6 +92,10 @@ export class AppsApi {
   getAppsSurfaces(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/apps/surfaces", {}, options);
   }
+  /** `GET /api/apps/system-index` · permission `apps.read` */
+  getAppsSystemIndex(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/apps/system-index", {}, options);
+  }
   /** `GET /api/developer` · permission `developer.read` */
   getDeveloper(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/developer", {}, options);
@@ -219,6 +223,10 @@ export class AppsApi {
   /** `POST /api/apps/{id}/surfaces/{surface}/grant` · permission `read` */
   postAppsByIdSurfacesBySurfaceGrant(params: { "id": string; "surface": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/{id}/surfaces/{surface}/grant", params, options);
+  }
+  /** `POST /api/apps/capability-contracts/merge-action` · permission `apps.manage` */
+  postAppsCapabilityContractsMergeAction(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/apps/capability-contracts/merge-action", {}, options);
   }
   /** `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage` */
   postAppsCapabilityContractsToManifestAction(options?: RequestOptions): Promise<JsonValue> {

@@ -34,12 +34,15 @@ export const routeSources = {
   "POST /api/agent/tasks/{id}/apply": "src/routes.rs",
   "GET /api/apps": "src/apps/routes.rs",
   "POST /api/apps": "src/apps/routes.rs",
+  "POST /api/apps/capability-contracts/merge-action":
+    "src/apps/capability_contract_bridge.rs",
   "POST /api/apps/capability-contracts/to-manifest-action":
     "src/apps/capability_contract_bridge.rs",
   "GET /api/apps/capability-inventory":
     "src/apps/capability_contract_bridge.rs",
   "POST /api/apps/review": "src/apps/consent.rs",
   "GET /api/apps/surfaces": "src/apps/surfaces.rs",
+  "GET /api/apps/system-index": "src/apps/capability_contract_bridge.rs",
   "GET /api/apps/{app}/entities/{entity}/{record}/history":
     "src/apps/record_history.rs",
   "PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label":

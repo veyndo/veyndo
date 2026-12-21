@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "5fb58a114c180d6d21911478b6fa31c8256e07ec9dd7244238b43f4b7020103b",
+    "contractHash": "e43dd08450edc20dcbd62c6cab120a456ea856bb5b109c8c7d078f37a281a10f",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -143,10 +143,12 @@
       "POST /api/agent/apps/search",
       "GET /api/apps",
       "POST /api/apps",
+      "POST /api/apps/capability-contracts/merge-action",
       "POST /api/apps/capability-contracts/to-manifest-action",
       "GET /api/apps/capability-inventory",
       "POST /api/apps/review",
       "GET /api/apps/surfaces",
+      "GET /api/apps/system-index",
       "GET /api/apps/{app}/entities/{entity}/{record}/history",
       "PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label",
       "POST /api/apps/{app}/entities/{entity}/{record}/history/{revision}/restore",
@@ -222,7 +224,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "656eb028834b2b76058a62ae37a0d49fcbba53e6534def0301ec80c79505a3f9",
+    "sourceHash": "aafaf0ea74cdb1ecb1c0b7f09267dfff80cfeeea6fa272ab8af3b83c4996ba5f",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1755,7 +1757,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "723672f41e888935e87b715f5ca8af4bc79741a96152ca13e38c1e7c91781601",
+    "sourceHash": "b4dce1f6b44f648aaebff39443f6672f2f0a45c98687b910373a2b0d264d02da",
     "studio": [],
     "surfaces": [],
     "tables": [

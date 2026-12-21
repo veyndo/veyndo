@@ -114,6 +114,7 @@ it("loads capability contract inventory and projects a contract action into the 
             appId: "erp_handoff",
             version: "0.2.0",
             runtime: "service",
+            substrate: "service",
             ring: "verticals",
             active: false,
             contracts: [
@@ -147,6 +148,26 @@ it("loads capability contract inventory and projects a contract action into the 
           inputSchema: { type: "object" },
           mcp: true,
         },
+      };
+    }
+    if (path === "/api/apps/capability-contracts/merge-action") {
+      expect(body).toMatchObject({
+        contract: { id: "app.erp_handoff.export_order" },
+        existingAction: {
+          name: "export_order",
+          description: "Export order to ERP",
+        },
+      });
+      return {
+        action: {
+          name: "export_order",
+          description: "Export order to ERP",
+          handler: "service",
+          public: false,
+          inputSchema: { type: "object" },
+          mcp: true,
+        },
+        preservedFields: ["description"],
       };
     }
     throw new Error(`unexpected ${path}`);
@@ -189,6 +210,13 @@ it("loads capability contract inventory and projects a contract action into the 
     ).toBeTruthy(),
   );
   expect(latest?.actions?.map((a) => a.name)).toEqual(["export_order"]);
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Add as manifest action" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/preserving 1 customized fields/)).toBeTruthy(),
+  );
 
   failNext = true;
   fireEvent.click(
