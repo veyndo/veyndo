@@ -366,6 +366,25 @@ export default function AutomationView({
           ))}
         </Card>
         <p className="muted">{w("nativeSubset")}</p>
+        {catalog.kernelLifecycleEvents &&
+          catalog.kernelLifecycleEvents.length > 0 && (
+            <Card>
+              <h2>{t("kernelLifecycleTitle")}</h2>
+              {catalog.kernelBridge?.flowsCanBypassObligations === false && (
+                <Notice tone="neutral">{t("kernelLifecycleNoBypass")}</Notice>
+              )}
+              <ul>
+                {catalog.kernelLifecycleEvents.map((item) => (
+                  <li key={item.event}>
+                    <code>{item.event}</code> ·{" "}
+                    {item.mutating
+                      ? t("kernelLifecycleReactionOnly")
+                      : t("kernelLifecycleReadOnly")}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
       </div>
     </ContentLanguage>
   );
