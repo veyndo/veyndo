@@ -98,9 +98,7 @@ describe("what an order still owes", () => {
 
   it("shows each open step with its state, party, date and next action", async () => {
     const request = show(() => owed());
-    expect(
-      await screen.findByText("Open steps: 3 of 5."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Open steps: 3 of 5.")).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith(
       "/api/merchant/commerce/orders/o-1/obligations",
     );
@@ -205,9 +203,7 @@ describe("what an order still owes", () => {
     expect(screen.queryByText(/is done|Open steps/)).toBeNull();
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText("Open steps: 3 of 5."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Open steps: 3 of 5.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
