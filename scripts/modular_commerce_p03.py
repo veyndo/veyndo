@@ -239,33 +239,41 @@ def verify_kernel_order(tenant, auth, public, suffix):
     parity = req(f"{commerce}/agreements/{order}", headers=auth)
     assert parity["parity"]["matches"] and parity["agreementId"] == f"agr_{order}", parity
     req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "ship_parcel"}, headers=auth, expected=409)
+    # Money is due here, but only the payment of the order settles it.
+    refused = req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "capture_payment"}, headers=auth, expected=409)
+    assert "settles this step" in refused["errors"][0]["detail"], refused
     req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "no_such_step"}, headers=auth, expected=400)
     settled = req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "veyndo:capacity:provide"}, headers=auth)
     kernel.attested(settled, "capacity_1_provide", "merchant_settlement")
     assert settled["kernelOpenObligations"] == settled["openObligations"] == parity["openObligations"] - 1, settled
     req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"]}, headers=auth, expected=409)
-    check("K5 settlement by order id attests the named obligation, refuses waiting ones and stale revisions")
+    check("K5 settlement by order id attests the named obligation, refuses waiting ones, stale revisions and steps the order's own records settle")
     return kernel, order
 
 
 def verify_untyped_order(tenant, auth, public, suffix):
-    """A plain retail order has no mirror row: its settlement revision comes from the kernel."""
+    """A plain retail order has no mirror row: its settlement revision comes from the kernel, its steps follow its records."""
     total, headers = filled_cart(public, [offer(tenant, product(auth, "Plain goods"), "", None, "")], f"plain-{suffix}")
     order = req("/store-api/checkout/order", {}, headers=headers)["id"]
     kernel = KernelOrder(auth, order)
     before = kernel.read()
     assert before["agreement"]["modelLockId"] == "dtc-retail@1.0.0" and len(before["obligations"]) == 5
-    revision = before["settlementRevision"]
-    url = "/api/merchant/commerce/agreements/settle"
-    for node, remaining in (("capture_payment", 2), ("ship_parcel", 1), ("attest_delivery", 0)):
-        settled = req(url, {"agreementId": order, "revision": revision}, headers=auth)
-        kernel.attested(settled, node, "merchant_settlement")
-        assert settled["kernelOpenObligations"] == settled["openObligations"] == remaining, settled
-        req(url, {"agreementId": order, "revision": revision}, headers=auth, expected=409)
-        revision = settled["revision"]
-        assert kernel.read()["settlementRevision"] == revision
-    assert settled["status"] == "settled"
-    check("K6 a plain retail order settles payment, shipment and delivery in order by its order id")
+    receivable, cash = f"acct:receivable:{order}:EUR", f"acct:cash:{order}:EUR"
+    revisions = [before["settlementRevision"]]
+    steps = (("capture_payment", "payment", "paid"), ("ship_parcel", "delivery", "shipped"), ("attest_delivery", "delivery", "delivered"))
+    for done, (node, kind, state) in enumerate(steps, 1):
+        books = kernel.balances()
+        for named in ({}, {"obligation": node}):
+            refused = req("/api/merchant/commerce/agreements/settle", {"agreementId": order, "revision": revisions[-1], **named}, headers=auth, expected=409)
+            assert "settles this step" in refused["errors"][0]["detail"], refused
+        assert kernel.states()[node] == "ready" and kernel.balances() == books, node
+        document = req(f"/api/merchant/orders/{order}", headers=auth)
+        req(f"/api/merchant/orders/{order}/transition", {"kind": kind, "state": state, "revision": document["revision"]}, headers=auth)
+        assert [kernel.states()[name] for name, _, _ in steps[:done]] == ["satisfied"] * done, kernel.states()
+        revisions.append(kernel.read()["settlementRevision"])
+    assert len(set(revisions)) == 4 and set(kernel.states().values()) == {"satisfied"}, (revisions, kernel.states())
+    assert (kernel.balances().get(receivable, 0), kernel.balances()[cash]) == (0, total), kernel.balances()
+    check("K6 payment, shipment and delivery of a plain retail order settle with its records and never by hand")
 
 
 def verify_last_window(tenant, auth, public, suffix):

@@ -237,7 +237,7 @@ def verify_no_own_tariff(shop, agreements):
     assert answer.get('error') or answer['result']['isError'], answer
     tools = {tool['name']: tool for tool in request('/mcp', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}, shop.auth)['result']['tools']}
     offered = tools['commerce.metering.rate']['inputSchema']
-    assert set(offered['properties']) == {'subscriptionId', 'periodKey'} and offered['additionalProperties'] is False, offered
+    assert set(offered['properties']) == {'subscriptionId', 'periodKey', 'approvalDigest'} and offered['additionalProperties'] is False, offered
     kernel = shop.projection(agreement)['agreement']['id']
     for stated in ({'unitMinorPerUnit': 1}, {'currency': 'EUR'}, {'valuationPortId': 'eval.linear@1.0.0'}):
         refused = shop.execute('close_billing_period', {'agreementId': kernel, 'periodKey': '2027-09', **stated}, 400)

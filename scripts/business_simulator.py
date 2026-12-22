@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 from collections import defaultdict
+from fractions import Fraction
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from testing.database import psql
@@ -138,6 +139,16 @@ def cents(net_minor, quantity):
     return net + (net * 38 + 100) // 200
 
 
+def given_back(shares, refunded):
+    """What all refunds of an order together take from each share: its proportion rounded down, and a cent left over from the share that gave least for its size."""
+    total = sum(shares.values())
+    parts = {party: refunded * share // total for party, share in shares.items()}
+    for _ in range(refunded - sum(parts.values())):
+        least = max((party for party in shares if parts[party] < shares[party]), key=lambda party: Fraction(shares[party], parts[party] + 1))
+        parts[least] += 1
+    return parts
+
+
 def count(result):
     """Obligations and ledger balances the recorded steps have to lead to. Reads operations and inputs, never a recorded change."""
     prices, quotes, orders = {}, {}, {}
@@ -211,10 +222,10 @@ def count(result):
             party = target.split('/')[1]
             post(f'party:{party}', f'settled:{party}', order['shares'][party] - order['returned'][party])
         elif operation == 'split.refund':
-            partner = minor * order['shares']['partner'] // order['total']
-            for party, part in (('partner', partner), ('marketplace', minor - partner)):
-                order['returned'][party] += part
-                post(f'party:{party}', f'escrow:{target}', part)
+            back = given_back(order['shares'], sum(order['returned'].values()) + minor)
+            for party, part in back.items():
+                post(f'party:{party}', f'escrow:{target}', part - order['returned'][party])
+            order['returned'] = back
     return {name: order['total'] for name, order in orders.items()}, {name: order['duties'] for name, order in orders.items()}, {name: balance for name, balance in ledger.items() if balance}
 
 
@@ -285,7 +296,7 @@ with artifact_path('business-simulator.log').open('w') as log:
         call(start, wish('rental', 1), {'x-tenant': stage}, 401)
         for refused in ({'roles': ['customer', 'employee']}, {'roles': ['merchant', 'customer', 'partner']}, {'roles': ['merchant', 'customer', 'qa_agent']}, {'stepLimit': 0}, {'stepLimit': 121}, {'seconds': 1801}, {'aiCallLimit': 3}, {'inference': {'provider': 'openai'}}, {'decision': 'model'}, {'seed': -1}):
             call(start, {**wish('rental', 1), **refused}, first, 400)
-        clerk = {**person('clerk', 'viewer', json.dumps(['assistant.use', 'channels.read', 'environments.manage', 'catalog.read', 'orders.read', 'orders.write', 'knowledge.read'])), 'x-tenant': stage}
+        clerk = {**person('clerk', 'viewer', json.dumps(['assistant.use', 'channels.read', 'environments.manage', 'catalog.read', 'orders.read', 'orders.write', 'customers.pii', 'knowledge.read'])), 'x-tenant': stage}
         denied = call(start, wish('marketplace', 1), clerk, 403)
         assert 'catalog.write' in json.dumps(denied), denied
         allowed = lambda person: {offer['name']: [role['name'] for role in offer['roles'] if role['allowed']] for offer in call('/api/agent/scenarios', headers=person)['businesses']}

@@ -1,5 +1,26 @@
 # Changelog
 
+## App Studio writes rules, and five reviews release a version · 22 December 2026
+
+Breaking for API clients:
+
+- A version made in App Studio goes live only after five separate reviews of exactly its digest: architecture,
+  security, behaviour, interface and economics. `POST /api/environments/{id}/release` and `POST /api/apps` answer
+  409 and name the open ones. Start and read them with `POST` and `GET /api/developer/builds/{id}/reviews`.
+- `POST /api/developer/generate` answers a description of a new app with `outcome`: `build`, `exists` with the
+  entry of the system index, or `not_possible` with a reason. Only `build` stores a version.
+- A changed definition of an app developed in App Studio is saved as a version before it is installed in the live shop.
+
+New:
+
+- `POST /api/developer/briefs` starts a build from a description for planners and agents.
+- App Studio writes checkout rules from a description: first the contract with frozen examples, then a TypeScript
+  program that is built in a locked container without network.
+- An app can bring its own price rules (`priceRules`, permission `commerce.prices`). They are registered for the
+  installing shop only and retired with the app.
+- The page *System* shows native modules with their contract, a contract test and a coding task.
+- Building programs and reviewing app views need the runner `scripts/glass_qa_runner.py` and `GLASS_QA_SIGNING_KEY`.
+
 ## Agreements carry their own terms · 22 December 2026
 
 Breaking for API clients. These rules now hold:
@@ -20,6 +41,17 @@ Breaking for API clients. These rules now hold:
 - An idempotency key closes one period. Each reading is billed with the tariff of the line its meter names when
   several lines price the same unit, and `capMinor` limits a period whatever the price rule adds.
 - `handover/import` publishes imported compositions with their tariffs.
+
+## Steps of an order follow its records · 22 December 2026
+
+Breaking for API clients:
+
+- `POST /api/merchant/commerce/agreements/settle`, `commerce.agreements.settle` and a merchant's
+  `submit_attestation` no longer settle the payment, parcel, access right, rental or booking of an order. They
+  answer 409; record the payment or delivery on the order with
+  `POST /api/merchant/orders/{id}/transition` or `merchant.order.transition`, which settles the step and posts the
+  money. Steps without a record of their own, such as a service, still settle by hand.
+- An order whose agreement has open obligations is not reported as settled.
 
 ## Mandates, approvals and amendments · 22 December 2026
 

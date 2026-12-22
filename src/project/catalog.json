@@ -1399,7 +1399,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "ef2e6a75db78dd3948ea7a47c799e474c8befc6e2c6e54804b07c2f599cf8b10",
+    "sourceHash": "e5f4a8abaab605d325de33a2d41f0a6d8f964bcf5290d85836c5ec9d49dd5d54",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2000,7 +2000,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "3199643189ef90e195eec70ed627746f57ad66150696c2d633f8d0254f54bb23",
+    "sourceHash": "07ee71855dded292a61665bdf107fee067630a9b3459e3d855ab636e69d29b91",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2199,7 +2199,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "61b6a26411f8073f61474c34e8b8e3a7801aba5bea5fcd9128cae2e909abbfd3",
+    "sourceHash": "6f80d84d55878c11c0678d64e48d28364df925ff9f9850f452062090808ca9f0",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -2925,7 +2925,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "fc544448c382950ae0f8c5d78405b4b88ebb529af1f0d905756c559cf6c5486e",
+    "sourceHash": "7e0b3927c9558292414142e042d7efc40578fa416eead4588641da5ecf92f67f",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -4362,7 +4362,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "de433a46ac4ed9d17bdc4deb4b7cdc6c6b6fdb7ec7e85b937c47fbd2b7135a5f",
+    "sourceHash": "040a164fb7f1acb405e2050e541e7e843bf9028399d5df6f2578017a9df6ae28",
     "studio": [],
     "surfaces": [],
     "tables": [

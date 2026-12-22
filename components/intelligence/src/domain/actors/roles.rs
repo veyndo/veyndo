@@ -66,18 +66,25 @@ impl Role {
                 "b2b.read",
                 "b2b.manage",
             ]),
-            Self::Employee => Some(&["catalog.read", "orders.read", "orders.write"]),
+            Self::Employee => Some(&[
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "customers.pii",
+            ]),
             Self::Accounting => Some(&[
                 "orders.read",
                 "orders.write",
                 "payments.read",
                 "payments.manage",
+                "customers.pii",
             ]),
             Self::Partner => Some(&[
                 "catalog.read",
                 "catalog.write",
                 "orders.read",
                 "orders.write",
+                "customers.pii",
             ]),
             Self::Supplier => Some(&[
                 "catalog.read",

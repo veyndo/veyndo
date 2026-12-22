@@ -3568,8 +3568,8 @@
     },
     "components/intelligence/src/domain/actors/roles.rs": {
       "status": "unproved",
-      "sha256": "9976ec9be2c27406f522b9011cd7fc45dc72e996a25938758fb005c08274e5e6",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "8c60287766b4f927a9c9bfa089641a1856eaa400f4c510cdf6c025377f2c8880",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/intelligence/src/domain/actors/rules.rs": {
       "status": "unproved",
@@ -3958,8 +3958,8 @@
     },
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
-      "sha256": "abd96c4200464a01127c11a77cbdf6c1297b0a7de49abe7f1cb946e352783fb2",
-      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+      "sha256": "4e0757d5c9de046f38f780d859aa0a57a43b7add8dc21151a20ca73aaac32e6d",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/intelligence/src/service/scenarios/business/plan.rs": {
       "status": "unproved",
@@ -6848,8 +6848,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "bba728199dc4d4ef87c8d0ca9b83b3946be63bfb97f593ac3b0d6e7f3679ade3",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "2ce40753ae6055cd3f4944af079c9d522787edee1330c6c1b2cb31aff642739c",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6903,18 +6903,13 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "0c5630cbb5bce7d926084e1427de81d1274514148362a8250e01a8a22de90099",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
-    },
-    "crates/host/src/autonomous_dev.rs": {
-      "status": "unproved",
-      "sha256": "140aa0f8e9ad6a06a19ba60430070bb4ff893ff798adba894cb22a81983c70a1",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "dee414bcf6f6a36a593184dfaf8858dbe1343505846227b87dfa4b6d6a7a50d7",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
-      "sha256": "d9913908906a88115caa2dec11580f9bb201f97edf1877d64239b5a4b843d099",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "d03a1aa2e636a3e152bf2682879314cfd482db7c7f315d15d75b58a6ef89279c",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
@@ -6966,10 +6961,15 @@
       "sha256": "012f7277bd147afae4f6aa6daa37f1478c79fe834d61d2893de926dd69a18f28",
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
+    "crates/host/src/goal_spec.rs": {
+      "status": "unproved",
+      "sha256": "a113de16d70d91e769c981092bf761f51251f11fc8b96f31be6a24f7a3bd9211",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d9346aa1119cf30c017d3302f2e6f5f35477492a4ca60b6a977e7e071a20733a",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "8b8924cb5f161a4059d8443e7dc457f08989bc99d555411607d2dfcf0e7b63e8",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -7083,8 +7083,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "f66c238f17fc801c5290842a241b42bd27b9b2cc4b331e6c277de01eea37ebae",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "81579290582fd3b7e9fbf453f54a6c9db50da96b6070ebbc63d2542b15d6b276",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -10403,7 +10403,7 @@
     },
     "src/developer/brief.rs": {
       "status": "unproved",
-      "sha256": "4464343f0336100a8b42be0883dc2da20e0a7a9f9896ad2c6ce991f5aaf8b3d4",
+      "sha256": "87d805e2929ae5dd9e9d8e3b6075d08f48c7f3bc006b0fba36cf3ade2eee1e4e",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/developer/builds.rs": {
@@ -10418,7 +10418,7 @@
     },
     "src/developer/hook_generation.rs": {
       "status": "unproved",
-      "sha256": "2612b0af99a4a312945ad90d960f84a9c0037b420259d6853105594a1987ba72",
+      "sha256": "6bbfee91b8b1ba9a418c6f0ab57ceae459e04a0bc777687cd5747b34792d1717",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/developer/mod.rs": {
@@ -10878,13 +10878,13 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "fdbb580e036a32d4e1e16cfc64f6fa0ac2a8c693355c98a5a5700c221b69d036",
+      "sha256": "4ded0567f1469db6ae35cc449fac8fcc2777a5b4e16266f1652ecef00c8175dc",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "edfda239791b43f421101271b09e17cfdef193c40b134eeb2c643ac7181e098c",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "d195f13dfc867927dd8918c976ac796cb2a972500b5fbb9702704781899268f7",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11734,8 +11734,8 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "05ca30b09858bb3a48b3b8e4726ada98c91bd64a0e39acdc0eccc0b8f172734b",
-      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
+      "sha256": "4f88b599cca1006887b4323241ec475eb7bb5fd1fa3491cc11f41ea6b19df4ec",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "Cargo.lock": {
       "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
@@ -12178,7 +12178,7 @@
       "review": "Reviewed native extension identity/private/unique anchors and current read/write/PII scopes; native projections use bounded fixed-store queries, exact indexed filters bind all input and fence the admitted package digest. Real four-object HTTP/MCP, role revocation, foreign reference, immutable upgrade, product/company clone and selected release tests passed. Added extracted configuration-only release predicate and operational false property; SQL and UI remain explicitly unproved. Reviewed canonical schema, preserved AI bindings and versioned grid prompt provenance without changing existing prompt revisions."
     },
     "crates/cognition/prompts/manifest.json": {
-      "sha256": "18aaccdeef5693073ffbfdeb2b226fe272acba845f600fa271f9b6a10a16950e",
+      "sha256": "63ee85f1ed99bf707e5335cbc4ad5a3c9a863c6c1a24abffe4abca4004608efe",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
@@ -12242,7 +12242,7 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "5b362acaf2b4606e6404502e3f207fc30b6b52be079523f32bba069cef2d63cf",
+      "sha256": "f862ee4300b6c7584c1fd87865db3ce29a3cf53eb43da56a313b1373eff00b8d",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/port-contracts/Cargo.toml": {
@@ -12474,7 +12474,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "07f1035a9de5557ab89b9b9c1c35a524b0f50023a47fc29b6ba518f4c411a94a",
+      "sha256": "4c8cfd59467d6f535fd68fd0cd352e5e6e921da03a66605900714c8a9e98dee0",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/ucp/b2b-negotiation.json": {

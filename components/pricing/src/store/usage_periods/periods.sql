@@ -19,7 +19,7 @@ SELECT p.period_key AS "period_key!", p.subscription_id AS "subscription_id!",
        r.total_minor AS "total_minor?", r.currency AS "currency?", r.tariff_version AS "tariff_version?",
        EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(
          (SELECT a.terms FROM kernel_agreement_terms a WHERE a.tenant=$1 AND a.agreement_id=o.id ORDER BY a.terms_seq DESC LIMIT 1),
-         o.terms)->'positions') agreed WHERE agreed->'price' ? 'tariff') AS "priced!",
+         o.terms)->'positions') agreed WHERE agreed ? 'tariff') AS "priced!",
        o.model_lock_id AS "model_lock?"
 FROM periods p
 LEFT JOIN usage_period_ratings r ON r.tenant=$1 AND r.subscription_id=p.subscription_id AND r.period_key=p.period_key
