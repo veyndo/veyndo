@@ -4,7 +4,7 @@ use sqlx::{Executor, PgConnection, Postgres};
 use veyndo_core::{Result, bad, conflict, hash};
 
 pub async fn enqueue_tx(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tx: &mut sqlx::PgConnection,
     t: &str,
     id: &str,
     op: &str,
@@ -16,13 +16,13 @@ pub async fn enqueue_tx(
     }
     let fingerprint = hash(&format!("{id}:{op}:{v}"));
     let job = hash(&format!("{t}:{key}"));
-    sqlx::query!("INSERT INTO payment_jobs(id,tenant,attempt_id,operation,request,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", job, t, id, op, v, fingerprint).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO payment_jobs(id,tenant,attempt_id,operation,request,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", job, t, id, op, v, fingerprint).execute(&mut *tx).await?;
     let old: String = sqlx::query_scalar!(
         "SELECT fingerprint FROM payment_jobs WHERE tenant=$1 AND id=$2",
         t,
         job
     )
-    .fetch_one(&mut **tx)
+    .fetch_one(&mut *tx)
     .await?;
     if old != fingerprint {
         return Err(conflict(

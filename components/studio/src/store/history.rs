@@ -1,5 +1,6 @@
 //! Reads the recorded versions of one entity of a shop; compact versions are reconstructed by `entity_history_states`.
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use veyndo_core::{Error, Result, State, StatusCode};
 
 /// The page size of a version listing.
@@ -17,6 +18,32 @@ pub async fn versions(
     let rows=sqlx::query!(r#"SELECT s.id AS "id!",s.actor,coalesce(u.name,s.actor) AS "actor_label?",s.source AS "source!",s.reason,s.created_at::text AS "time!",s.before_state IS NOT NULL AS "restorable!",coalesce(s.after_state->'revision',s.after_state->'record'->'revision') AS "revision?" FROM entity_history_states($1,$2,$3,$4,31,true) s LEFT JOIN merchant_users u ON u.id=s.actor ORDER BY s.id DESC"#, t, entity, id, before.unwrap_or(i64::MAX)).fetch_all(&a.db).await?;
     let elements=rows.iter().take(PAGE).map(|r|json!({"id":r.id,"actor":r.actor,"actorLabel":r.actor_label,"source":r.source,"reason":r.reason,"createdAt":r.time,"revision":r.revision,"hasPrevious":r.restorable})).collect::<Vec<_>>();
     Ok((elements, rows.len() > PAGE))
+}
+
+/// Removes the recorded versions of a customer, who is filed under the email, and names them by account ID as the
+/// actor of the versions other records keep.
+pub async fn forget_customer(
+    conn: &mut PgConnection,
+    t: &str,
+    id: &str,
+    email: &str,
+) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM entity_history WHERE tenant=$1 AND entity='customer' AND entity_id=$2",
+        t,
+        email
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "UPDATE entity_history SET actor=$1 WHERE tenant=$2 AND actor=$3",
+        format!("customer:{id}"),
+        t,
+        format!("customer:{email}")
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// One version with the state before and after the change.

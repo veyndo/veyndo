@@ -1,0 +1,143 @@
+"""Erasing a customer removes the person everywhere an account reaches, and leaves what their orders owe verifiable."""
+import json
+import os
+import subprocess
+import time
+import uuid
+
+from testing.database import psql
+
+PASSWORD = "Synthetic-erasure-2026!"
+# The business records of a purchase, which the shop keeps for as long as the law asks it to
+BUSINESS_RECORDS = {"orders", "order_receipts"}
+
+
+def sql(query):
+    database = os.environ["TEST_DATABASE"]
+    assert database.startswith("commerce_"), "the check reads and prepares an isolated test database"
+    run = subprocess.run(psql(os.environ["TEST_DB_CONTAINER"], "commerce", database, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"), input=query, text=True, capture_output=True)
+    assert run.returncode == 0, run.stderr
+    return run.stdout.strip()
+
+
+def holding(tenant, tables, words):
+    """Every table with a row of the shop that holds one of the words."""
+    pattern = "|".join(words)
+    found = sql(" UNION ALL ".join(
+        f"SELECT '{table}:' || count(*) FROM {table} t WHERE tenant='{tenant}' AND to_jsonb(t)::text ~* '{pattern}' HAVING count(*)>0" for table in tables))
+    return found.splitlines()
+
+
+def shop_tables():
+    """Every table with rows of a shop."""
+    return sql("""SELECT table_name FROM information_schema.columns JOIN information_schema.tables USING(table_schema,table_name)
+      WHERE table_schema='public' AND column_name='tenant' AND table_type='BASE TABLE' ORDER BY 1""").splitlines()
+
+
+def settle(tenant):
+    """Wait until the shop's events are delivered and the flows they started have ended."""
+    waiting = f"""SELECT (SELECT count(*) FROM outbox WHERE tenant='{tenant}' AND delivered_at IS NULL)
+      +(SELECT count(*) FROM flow_jobs WHERE tenant='{tenant}' AND state NOT IN ('completed','failed','cancelled'))"""
+    for _ in range(240):
+        if sql(waiting) == "0":
+            return
+        time.sleep(.5)
+    raise AssertionError(f"events of {tenant} are still being delivered")
+
+
+def saved_method(tenant, customer, order):
+    """A payment method the customer saved with that order, and the subscription it pays."""
+    attempt = "attempt-" + order
+    sql(f"""INSERT INTO payment_attempts(id,tenant,order_id,provider,adapter_version,bn_code,amount_minor,currency,state)
+      VALUES('{attempt}','{tenant}','{order}','fixture','1.0.0','Veyndo_Fixture_Only',100,'EUR','captured');
+    INSERT INTO payment_instruments(tenant,id,customer_id,provider,adapter_version,account_ref,environment,method,reference,attempt_id,consent_version)
+      VALUES('{tenant}','instrument','{customer}','fixture','1.0.0','account','contract-fixture','card','reference','{attempt}','1');
+    INSERT INTO payment_consents(tenant,id,customer_id,instrument_id,scope,text_version,channel) VALUES('{tenant}','consent','{customer}','instrument','off_session','1','default');
+    INSERT INTO payment_subscriptions(tenant,id,customer_id,instrument_id,consent_id,initial_order_id,initial_attempt_id,product_id,plan,amount_minor,currency,currency_scale,interval_unit,interval_count,current_period_start,current_period_end)
+      VALUES('{tenant}','subscription','{customer}','instrument','consent','{order}','{attempt}','mug','{{}}',100,'EUR',2,'month',1,now(),now()+interval '30 days');""")
+
+
+def buy(call, public, session, product="mug"):
+    cart = call("/store-api/checkout/cart", {}, session)
+    buyer = {**session, "sw-context-token": cart["token"]}
+    policy = call("/store-api/legal", h=buyer)["policyVersion"]
+    call("/store-api/privacy/consent", {"policyVersion": policy, "choices": {"analytics": True, "personalization": True}}, buyer, method="PUT")
+    call("/store-api/checkout/cart/line-item", {"items": [{"referencedId": product, "quantity": 1}]}, buyer)
+    return call("/store-api/checkout/order", {}, {**buyer, "Idempotency-Key": uuid.uuid4().hex})
+
+
+def standing(call, merchant, order):
+    """What the kernel says about an order: obligations, accounts, evidence and whether its history explains them."""
+    found = call(f"/api/merchant/commerce/agreements/{order}?verify=replay", h=merchant)
+    assert found["replay"]["matches"], found["replay"]
+    kept = {name: found[name] for name in ("agreement", "obligations", "ledgerAccounts", "attestations") if name in found}
+    assert "agreement" in kept and "obligations" in kept, sorted(found)
+    return json.dumps(kept, sort_keys=True), found
+
+
+def check(call, shop):
+    """`call` is the suite's HTTP client, `shop(prefix)` registers a shop and returns (registration, merchant headers)."""
+    made, merchant = shop("erasure-")
+    _, foreign = shop("erasure-other-")
+    tenant, public = made["workspace"], {"x-tenant": made["workspace"], "x-commerce-locale": "de-DE"}
+    mark = uuid.uuid4().hex[:8]
+    email, surname, company = f"ada-{mark}@example.test", f"Lovelace{mark}", f"Engine{mark}"
+    words = (email, surname, company, f"Lane{mark}")
+    address = {"firstName": "Ada", "lastName": surname, "name": f"Ada {surname}", "company": company, "street": f"Lane{mark} 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+    registration = {"name": f"Ada {surname}", "firstName": "Ada", "lastName": surname, "company": company, "email": email, "password": PASSWORD, "billingAddress": address, "shippingAddress": address}
+    session = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}
+    customer = call("/store-api/account/profile", h=session)["id"]
+    order, later = (buy(call, public, session)["id"] for _ in range(2))
+    basket = {**session, "sw-context-token": call("/store-api/checkout/cart", {}, session)["token"]}
+    unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR"}
+    call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
+    call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
+    call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy"]}}, merchant)
+    saved_method(tenant, customer, order)
+    settle(tenant)
+    waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND definition->>'orderId'='{later}' RETURNING id")
+    assert waiting, "no flow reacted to the order"
+
+    before, found = standing(call, merchant, order)
+    assert customer in json.dumps(found["agreement"]["parties"]), found["agreement"]
+    tables = shop_tables()
+    kernel = [table for table in tables if table.startswith("kernel_")]
+    assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
+    assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
+    known = {line.split(":")[0] for line in holding(tenant, tables, words)}
+    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders"} <= known, known
+    path = f"/api/merchant/customers/{email}"
+    revision = call(path, h=merchant)["revision"]
+    call(path, {"revision": revision}, public, method="DELETE", expected=401)
+    call(path, {"revision": revision}, session, method="DELETE", expected=401)
+    call(path, {"revision": revision}, foreign, method="DELETE", expected=409)
+    call(path, {"revision": revision + 1}, merchant, method="DELETE", expected=409)
+    call(path, {}, merchant, method="DELETE", expected=400)
+    refused = call(path, {"revision": revision}, merchant, method="DELETE", expected=409)
+    assert "subscription" in refused["errors"][0]["detail"], refused
+    assert call("/store-api/account/profile", h=session)["id"] == customer, "a refused erasure changes nothing"
+    assert sql(f"SELECT state FROM payment_instruments WHERE tenant='{tenant}'") == "active"
+    sql(f"UPDATE payment_subscriptions SET status='cancelled' WHERE tenant='{tenant}'")
+    assert call(path, {"revision": revision}, merchant, method="DELETE") == {"erased": True, "customerId": customer}
+
+    settle(tenant)
+    left = {line.split(":")[0] for line in holding(tenant, tables, words)}
+    assert left <= BUSINESS_RECORDS, left
+    call("/store-api/account/profile", h=session, expected=401)
+    call("/store-api/checkout/cart", h=basket, expected=404)
+    call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)
+    assert sql(f"SELECT active FROM customers WHERE tenant='{tenant}' AND id='{customer}'") == "f"
+    assert sql(f"SELECT data->>'active' FROM b2b_members WHERE tenant='{tenant}' AND customer_id='{customer}'") == "false"
+    assert sql(f"SELECT state FROM payment_instruments WHERE tenant='{tenant}'") == "revoked"
+    assert sql(f"SELECT state||':'||(definition->>'orderId') FROM flow_jobs WHERE id='{waiting}'") == "cancelled:" + later, "a waiting flow of an erased person ends"
+    assert sql(f"SELECT count(*) FROM payment_jobs WHERE tenant='{tenant}' AND operation='vault_revoke'") == "1"
+    print("PASS erasure removes the person from every table of the shop except the order itself; foreign shops, stale revisions and running subscriptions are refused", flush=True)
+
+    assert int(sql(f"SELECT count(*) FROM kernel_state_events WHERE tenant='{tenant}'")) > 0
+    assert standing(call, merchant, order)[0] == before, "balances and obligations changed"
+    stored = call("/api/merchant/orders/" + order, h=merchant)
+    assert stored["orderCustomer"]["customerId"] == customer, stored["orderCustomer"]
+    again = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}
+    assert call("/store-api/account/profile", h=again)["id"] != customer
+    assert call("/store-api/account/orders", h=again)["elements"] == [], "a new account with the same address owns none of the earlier orders"
+    print("PASS after erasure the kernel names nobody, and balances, obligations and their replay are unchanged", flush=True)

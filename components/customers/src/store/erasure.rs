@@ -1,0 +1,73 @@
+//! Erasure of a customer: the account becomes an empty shell that keeps its ID, so orders, agreements and balances that refer to it stay valid while nothing in the account says who it was.
+use crate::ports::Erased;
+use crate::types::events::CustomerErased;
+use serde_json::{Value, json};
+use veyndo_core::shop_scope::header;
+use veyndo_core::{RequestContext, Result, State, conflict, store::history_context};
+
+/// The address of an erased account: unique per account, and no mailbox can exist under `.invalid`.
+fn no_address(id: &str) -> String {
+    format!("erased-{id}@erased.invalid")
+}
+
+/// Removes the person behind an account at the expected revision, together with their carts, memberships, saved
+/// payment methods and change history. Orders and issued documents stay as the shop's business records.
+pub async fn erase(
+    a: &State,
+    h: &RequestContext,
+    t: &str,
+    email: &str,
+    revision: i64,
+) -> Result<Value> {
+    let mut tx = a.db.begin().await?;
+    history_context::context(&mut tx, h, "erasure").await?;
+    let row = sqlx::query!(
+        "SELECT id,revision FROM customers WHERE tenant=$1 AND email=$2 FOR UPDATE",
+        t,
+        email
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .filter(|row| row.revision == revision)
+    .ok_or(conflict("Customer changed or unavailable"))?;
+    sqlx::query!(
+        "DELETE FROM customer_sessions WHERE tenant=$1 AND email=$2",
+        t,
+        email
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "DELETE FROM customer_addresses WHERE tenant=$1 AND email=$2",
+        t,
+        email
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "DELETE FROM agent_links WHERE tenant=$1 AND customer_id=$2",
+        t,
+        row.id
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE customers SET email=$1,password_hash='!',profile='{}',company=NULL,automation='{}',custom=NULL,active=false,first_login=NULL,last_login=NULL,last_payment_method_id=NULL,revision=revision+1 WHERE tenant=$2 AND id=$3",
+        no_address(&row.id),
+        t,
+        row.id
+    )
+    .execute(&mut *tx)
+    .await?;
+    let erased = Erased { id: &row.id, email };
+    crate::ports::purchases()?
+        .forget(&mut tx, t, erased)
+        .await?;
+    let event = CustomerErased {
+        customer_id: &row.id,
+        actor: header(h, "x-rac-user"),
+    };
+    veyndo_core::events::emit(&mut *tx, t, &event).await?;
+    tx.commit().await?;
+    Ok(json!({"erased":true,"customerId":row.id}))
+}

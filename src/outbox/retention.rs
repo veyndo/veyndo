@@ -64,6 +64,28 @@ impl RetentionGuard for IntelligenceRetention {
     }
 }
 
+/// Every component that may still need an event's payload, among those this process runs.
+fn guards() -> Vec<&'static dyn RetentionGuard> {
+    let mut guards: Vec<&dyn RetentionGuard> = Vec::new();
+    if crate::project::process_includes("apps") {
+        guards.push(&AppsRetention);
+    }
+    if crate::project::process_includes("marketing") {
+        guards.push(&MarketingRetention);
+    }
+    if crate::project::process_includes("intelligence") {
+        guards.push(&IntelligenceRetention);
+    }
+    guards
+}
+
+/// Drops what flow jobs and delivered events of a shop hold about a person, found by `text`.
+pub(crate) async fn forget(conn: &mut PgConnection, tenant: &str, text: &str) -> Result<()> {
+    // The flows come first: a job that waited for its next step would otherwise keep the payload of its event.
+    veyndo_marketing::store::outbox_retention::forget(&mut *conn, tenant, text).await?;
+    veyndo_core::store::outbox::retention::retire_mentions(conn, tenant, text, &guards()).await
+}
+
 pub(super) async fn once(a: &App) -> Result<()> {
     if !veyndo_core::store::outbox::retention::due() {
         return Ok(());
@@ -75,21 +97,11 @@ pub(super) async fn once(a: &App) -> Result<()> {
         crate::cognition::behavior::retire(a).await?;
     }
     let config = crate::runtime_config::get();
-    let mut guards: Vec<&dyn RetentionGuard> = Vec::new();
-    if crate::project::process_includes("apps") {
-        guards.push(&AppsRetention);
-    }
-    if crate::project::process_includes("marketing") {
-        guards.push(&MarketingRetention);
-    }
-    if crate::project::process_includes("intelligence") {
-        guards.push(&IntelligenceRetention);
-    }
     veyndo_core::store::outbox::retention::retire(
         a,
         config.outbox_retention_days as i32,
         config.outbox_metadata_days as i32,
-        &guards,
+        &guards(),
     )
     .await
 }

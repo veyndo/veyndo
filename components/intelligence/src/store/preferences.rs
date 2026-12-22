@@ -70,7 +70,7 @@ pub async fn write(
 
 /// Erase explicitly resolved cart capabilities together; never group by caller-supplied session.
 pub async fn forget_many(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tx: &mut sqlx::PgConnection,
     tenant: &str,
     carts: &[String],
 ) -> Result<()> {
@@ -79,13 +79,13 @@ pub async fn forget_many(
         tenant,
         carts
     )
-    .execute(&mut **tx)
+    .execute(&mut *tx)
     .await?;
     // Erasure invalidates inference rather than silently introducing differential attrition into a randomized test.
     sqlx::query!("WITH removed AS (DELETE FROM intelligence_assignments WHERE tenant=$1 AND cart_id=ANY($2) RETURNING experiment_id) UPDATE intelligence_experiments e SET withdrawn=e.withdrawn+r.count FROM (SELECT experiment_id,count(*)::int AS count FROM removed GROUP BY experiment_id) r WHERE e.tenant=$1 AND e.id=r.experiment_id",
-        tenant, carts).execute(&mut **tx).await?;
+        tenant, carts).execute(&mut *tx).await?;
     sqlx::query!("UPDATE knowledge_relations r SET data=jsonb_set(jsonb_set(data,'{causalUpliftProven}','false'),'{interval95}','null') WHERE r.tenant=$1 AND r.kind='EXPERIMENT_RESULT' AND EXISTS(SELECT 1 FROM intelligence_experiments e WHERE e.tenant=r.tenant AND e.id=r.source_id AND e.withdrawn>0)",
-        tenant).execute(&mut **tx).await?;
+        tenant).execute(&mut *tx).await?;
     Ok(())
 }
 

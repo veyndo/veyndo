@@ -160,3 +160,5 @@ call('/api/merchant/commerce',settings,mh,method='PUT')
 stale=call('/store-api/checkout/cart',{'session':'continuation-'+u},xh)
 assert not call('/store-api/privacy/consent',h={**sh,'sw-context-token':stale['token']})['decided']
 print('PASS completed-cart privacy continuation preserves expiry and denial; no copied terms, session-only grants, foreign-tenant grants or stale policy',flush=True)
+from testing import erasure_checks
+erasure_checks.check(call,shop)

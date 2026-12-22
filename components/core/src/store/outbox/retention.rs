@@ -125,22 +125,47 @@ async fn retire_payloads(
         }
     }
 
-    if !eligible.is_empty() {
-        sqlx::query!(
-            "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
-            &eligible
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "DELETE FROM projections WHERE event_id = ANY($1)",
-            &eligible
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
+    drop_payloads(&mut tx, &eligible).await?;
     tx.commit().await?;
     Ok(())
+}
+
+async fn drop_payloads(conn: &mut PgConnection, events: &[i64]) -> Result<()> {
+    if events.is_empty() {
+        return Ok(());
+    }
+    sqlx::query!(
+        "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
+        events
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!("DELETE FROM projections WHERE event_id = ANY($1)", events)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Retires at once every delivered payload of a shop that mentions a text, for a person whose data must go before
+/// the retention ends. Events with unsettled work keep their payload until the retention retires them.
+pub async fn retire_mentions(
+    conn: &mut PgConnection,
+    tenant: &str,
+    text: &str,
+    guards: &[&dyn RetentionGuard],
+) -> Result<()> {
+    let mut events = sqlx::query_scalar!(
+        "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND strpos(data::text, $2) > 0 ORDER BY id FOR UPDATE",
+        tenant,
+        text
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    for guard in guards {
+        let held = guard.unsettled_payloads(&mut *conn, &events).await?;
+        events.retain(|id| !held.contains(id));
+    }
+    drop_payloads(conn, &events).await
 }
 
 async fn expire_metadata(

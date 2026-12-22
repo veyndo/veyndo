@@ -3,7 +3,7 @@ use crate::foundation::App;
 use crate::{apps, cognition, marketing};
 use serde_json::Value;
 use veyndo_core::Result;
-mod retention;
+pub(crate) mod retention;
 
 pub(crate) use veyndo_core::store::outbox::SUBSCRIBERS;
 

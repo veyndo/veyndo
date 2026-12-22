@@ -1,10 +1,10 @@
-//! The server's implementation of the customers purchases port: buyer carts in the checkout store and buyer orders in the orders store.
+//! The server's implementation of the customers purchases port: buyer carts in the checkout store, buyer orders in the orders store and what each owner keeps about an erased person.
 use crate::foundation::App;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::Arc;
 use veyndo_core::PortFuture;
-use veyndo_customers::ports::Purchases;
+use veyndo_customers::ports::{Erased, Purchases};
 use veyndo_customers::store::customers::OrderTotals;
 use veyndo_shop::types::cart::StoredCart;
 
@@ -42,6 +42,31 @@ impl Purchases for Server {
         Box::pin(veyndo_checkout::store::customer_carts::detach(
             conn, t, email, salt,
         ))
+    }
+    fn forget<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        t: &'a str,
+        person: Erased<'a>,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            veyndo_payments::store::saved_instruments::revoke_all(&mut *conn, t, person.id).await?;
+            #[cfg(feature = "b2b")]
+            veyndo_b2b::store::organization::leave(&mut *conn, t, person.id).await?;
+            let carts = veyndo_checkout::store::customer_carts::forget(
+                &mut *conn,
+                t,
+                person.id,
+                person.email,
+                &veyndo_core::uid(),
+            )
+            .await?;
+            veyndo_intelligence::store::preferences::forget_many(&mut *conn, t, &carts).await?;
+            veyndo_intelligence::store::behavior::forget_customer(&mut *conn, t, person.id).await?;
+            crate::outbox::retention::forget(&mut *conn, t, person.email).await?;
+            // Last: every change above, and the account's own, has just written another version of the person.
+            veyndo_studio::store::history::forget_customer(conn, t, person.id, person.email).await
+        })
     }
     fn order_totals<'a>(
         &'a self,

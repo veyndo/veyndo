@@ -286,6 +286,25 @@ pub async fn member_tx(conn: &mut sqlx::PgConnection, t: &str, v: &Value) -> Res
     event(conn, t, &changed).await?;
     Ok(json!({"revision":expected+1}))
 }
+/// Ends every membership of a customer; the rows stay because approvals and quotes refer to them.
+pub async fn leave(conn: &mut sqlx::PgConnection, t: &str, customer: &str) -> Result<()> {
+    let left = sqlx::query!(
+        r#"UPDATE b2b_members SET data=jsonb_set(data,'{active}','false'),revision=revision+1 WHERE tenant=$1 AND customer_id=$2 AND data->>'active' IS DISTINCT FROM 'false' RETURNING unit_id AS "unit_id!",revision AS "revision!""#,
+        t,
+        customer
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    for membership in left {
+        let changed = EmployeeChanged {
+            unit_id: &membership.unit_id,
+            customer_id: customer,
+            revision: membership.revision,
+        };
+        event(&mut *conn, t, &changed).await?;
+    }
+    Ok(())
+}
 /// Publishes a b2b event in the caller's transaction.
 pub async fn event<E: veyndo_core::events::Event>(
     conn: &mut sqlx::PgConnection,

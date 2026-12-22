@@ -1,6 +1,6 @@
 //! Merchant CRM writes: customer creation and the address book, with the same ownership and revision checks as the Store API.
 use crate::service::address_entries::{address_delete, address_list, address_save};
-use crate::store::crm;
+use crate::store::{crm, erasure};
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::Deserialize;
@@ -79,12 +79,27 @@ pub async fn save_address(
     permit(&h, "customers.pii")?;
     Ok(Json(address_save(&a, &t, &email, Some(&id), &v, &h).await?))
 }
-/// The JSON fields `remove_address` reads, typed as it reads them.
+/// The revision a removal was decided on.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct RemoveAddressInput {
+struct Removal {
     #[serde(deserialize_with = "lenient")]
     revision: Option<i64>,
+}
+
+/// Erases the person behind a customer account at its revision; the account ID stays for the orders that refer to it.
+pub async fn erase(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Path(email): Path<String>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    let input: Removal = view(&v);
+    let t = merchant(&h)?;
+    permit(&h, "customers.write")?;
+    permit(&h, "customers.pii")?;
+    let revision = input.revision.ok_or(bad("revision required"))?;
+    Ok(Json(erasure::erase(&a, &h, &t, &email, revision).await?))
 }
 
 /// Deletes a customer address at its revision.
@@ -94,7 +109,7 @@ pub async fn remove_address(
     Path((email, id)): Path<(String, String)>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let input: RemoveAddressInput = view(&v);
+    let input: Removal = view(&v);
     let t = merchant(&h)?;
     permit(&h, "customers.write")?;
     permit(&h, "customers.pii")?;
