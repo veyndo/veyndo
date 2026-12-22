@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,environment,selections,created_at::text AS \"created_at!\" FROM shop_releases WHERE live_tenant=$1 ORDER BY created_at DESC LIMIT 30",
+  "query": "SELECT id,environment,selections,created_at::text AS \"created_at!\",EXISTS(SELECT 1 FROM release_manifests m WHERE m.tenant=r.live_tenant AND m.id=r.id) AS \"recorded!\" FROM shop_releases r WHERE live_tenant=$1 ORDER BY created_at DESC LIMIT 30",
   "describe": {
     "columns": [
       {
@@ -41,6 +41,12 @@
         "name": "created_at!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "recorded!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -52,8 +58,9 @@
       false,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "2589b9dc1806d2e60e02bd792f92215593eccfd1ffb3b6e5f32c51525f5d3b72"
+  "hash": "f4b60f9c5fbec98637cae755b10578b88e536cd601510e9b1f6b550bcdcf85d9"
 }

@@ -167,6 +167,16 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/merchant/site/context", &[], options)
             .await
     }
+    /// `GET /api/releases/{id}` · permission `environments.read`
+    pub async fn get_releases_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/releases/{id}", &[("id", id)], options)
+            .await
+    }
     /// `GET /api/runtime` · permission `settings.read`
     pub async fn get_runtime(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -395,6 +405,12 @@ impl StudioApi<'_> {
     pub async fn post_merchant_site_task(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/site/task", &[], options)
+            .await
+    }
+    /// `POST /api/releases` · permission `environments.manage`
+    pub async fn post_releases(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/releases", &[], options)
             .await
     }
     /// `POST /api/runtime/outbox/{id}/retry` · permission `settings.write`

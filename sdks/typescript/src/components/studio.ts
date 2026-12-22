@@ -64,6 +64,10 @@ export class StudioApi {
   getMerchantSiteContext(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/site/context", {}, options);
   }
+  /** `GET /api/releases/{id}` · permission `environments.read` */
+  getReleasesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/releases/{id}", params, options);
+  }
   /** `GET /api/runtime` · permission `settings.read` */
   getRuntime(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime", {}, options);
@@ -163,6 +167,10 @@ export class StudioApi {
   /** `POST /api/merchant/site/task` · permission `channels.manage` */
   postMerchantSiteTask(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/task", {}, options);
+  }
+  /** `POST /api/releases` · permission `environments.manage` */
+  postReleases(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases", {}, options);
   }
   /** `POST /api/runtime/outbox/{id}/retry` · permission `settings.write` */
   postRuntimeOutboxByIdRetry(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

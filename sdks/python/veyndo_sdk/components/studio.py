@@ -83,6 +83,11 @@ class StudioApi:
         """`GET /api/merchant/site/context`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/site/context", {}, body=body, query=query, headers=headers)
 
+    def get_releases_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/releases/{id}`. Permission `environments.read`."""
+        return self._transport.request("GET", "/api/releases/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_runtime(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/runtime`. Permission `settings.read`."""
@@ -207,6 +212,11 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/site/task`. Permission `channels.manage`."""
         return self._transport.request("POST", "/api/merchant/site/task", {}, body=body, query=query, headers=headers)
+
+    def post_releases(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/releases`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/releases", {}, body=body, query=query, headers=headers)
 
     def post_runtime_outbox_by_id_retry(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
