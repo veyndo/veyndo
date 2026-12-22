@@ -1,6 +1,6 @@
-//! Planner-facing reads of the operations graph: list admitted operations with typed facts and check a plan before execution.
+//! Planner-facing reads of the operations graph: list admitted operations with typed facts, read the shop's module index and check a plan before execution.
 //!
-//! Both operations only read the compiled registry and the caller's current admission; they
+//! These operations only read the compiled registry and the caller's current admission; they
 //! never execute a step, grant a right or record an approval. A step that needs approval
 //! still goes through the existing controls: a person applies a proposal or calls the native
 //! operation, and budgeted agent credentials remain read-only.
@@ -23,6 +23,7 @@ use veyndo_marketing::domain::flow_actions;
 
 pub(super) const LIST: &str = "merchant.operations.list";
 pub(super) const CHECK: &str = "merchant.operations.check";
+pub(super) const INDEX: &str = "merchant.operations.index";
 /// A plan longer than this is split by the planner before it is checked.
 const MAX_STEPS: usize = 50;
 
@@ -39,6 +40,10 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
         CHECK,
         "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing",
     ),
+    (
+        INDEX,
+        "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+    ),
 ];
 
 pub(super) fn schema(name: &str) -> Option<Value> {
@@ -54,6 +59,13 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                 "arguments":{"type":"object"}
             },"required":["name"],"additionalProperties":false}}
         },"required":["steps"],"additionalProperties":false})),
+        INDEX => Some(json!({"type":"object","properties":{
+            "kind":{"type":"string","enum":["native","local","app"]},
+            "module":{"type":"string","maxLength":120},
+            "operation":{"type":"string","maxLength":120},
+            "offset":{"type":"integer","minimum":0,"maximum":100_000},
+            "limit":{"type":"integer","minimum":1,"maximum":50}
+        },"additionalProperties":false})),
         _ => None,
     }
 }
@@ -186,6 +198,12 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
                 }
             }
             Ok(json!(check(h, &request.steps, &apps)))
+        }
+        INDEX => {
+            let selection =
+                serde_json::from_value(v.clone()).map_err(|_| bad("Invalid index selection"))?;
+            let page = Box::pin(apps::system_index::read_page(a, h, selection)).await?;
+            Ok(json!(page))
         }
         _ => Err(bad("Unknown planner operation")),
     }

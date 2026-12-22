@@ -919,6 +919,7 @@ mod tests {
                     expected_output: json!({}),
                 }],
             },
+            implementation: None,
         }
     }
 

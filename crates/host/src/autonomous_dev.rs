@@ -854,6 +854,7 @@ mod tests {
                     expected_output: json!({"grade": "B"}),
                 }],
             },
+            implementation: None,
         }
     }
 

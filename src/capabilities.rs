@@ -39,7 +39,7 @@ mod planner;
 mod registry;
 mod schema;
 mod surfaces;
-pub(crate) use registry::{OPERATIONS, tool_schema};
+pub(crate) use registry::{OPERATIONS, find as operation, tool_schema};
 pub(crate) use registry::{agent_reads, export};
 pub(crate) use surfaces::{UCP as UCP_SURFACES, ucp as ucp_surface};
 

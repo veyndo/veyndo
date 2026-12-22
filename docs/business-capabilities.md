@@ -194,7 +194,7 @@ from the UCP declarations in [`src/capabilities/surfaces.rs`](../src/capabilitie
 a test proves that every operation behind a UCP capability is a shopper operation,
 so the buyer protocol cannot reach merchant authority.
 
-**Planner reads.** Two read-only native operations serve agents, MCP clients and Studio:
+**Planner reads.** Three read-only native operations serve agents, MCP clients and Studio:
 
 * `merchant.operations.list` returns the operations the caller is admitted to (or all,
   with `includeUnavailable`), each with its facts, cost, approval requirement,
@@ -205,12 +205,14 @@ so the buyer protocol cannot reach merchant authority.
   `irreversible`, `undeclaredFacts`, `sandboxOnly`, `personalSession`), prerequisites
   the plan does not run first and the compensating operation. Arguments are validated
   against the same input contract dispatch uses. It runs nothing.
+* `merchant.operations.index` returns the [system index](#capability-contracts-and-the-system-index)
+  in pages of eight modules, filtered by `kind`, `module` or `operation`.
 
-Both are budgeted-agent reads. A step that needs approval still goes through the
+All three are budgeted-agent reads. A step that needs approval still goes through the
 existing controls in [agent authority controls](agent-authority-controls.md): a person
 applies the proposal or calls the native operation, and agent credentials stay
-read-only. Installed app actions (`app.*`) have no declared facts yet and are reported
-as needing approval.
+read-only. An installed app action (`app.*`) carries the facts its package contract
+declares; a writing action without them is reported as needing approval.
 
 Studio shows the facts beside every proposed step in the proposal review
 (`frontend/src/shared/agents/OperationFacts.tsx`, all text through
@@ -218,7 +220,54 @@ Studio shows the facts beside every proposed step in the proposal review
 
 **Boundary.** Reversibility, risk, data and effects are reviewed declarations, checked
 for consistency but not derived from the handler code. HTTP routes call their domain
-handlers directly and are not generated from the graph. App actions do not yet carry facts.
+handlers directly and are not generated from the graph.
+
+### Capability contracts and the system index
+
+Every installed package and every compiled module can be read as a set of
+`CapabilityContract` values (`crates/host/src/capability_contract.rs`). They are a view:
+the package and the module catalogue stay the owners.
+
+| Route | Right | Answer |
+| --- | --- | --- |
+| `GET /api/apps/capability-inventory` | `apps.read` | Contracts of all packages and native modules, how each is executed (`substrate`), gaps and overlaps |
+| `GET /api/apps/{id}/capability-contracts` | `apps.read` | Contracts of one app with the package binding that restores it |
+| `POST /api/apps/capability-contracts/to-manifest` | `apps.manage` | The package behind such a report, compiled as for an installation |
+| `POST …/to-manifest-action` | `apps.manage` | A draft with one more action, taken from a contract |
+| `POST …/merge-action` | `apps.manage` | A draft whose existing action was updated |
+| `GET /api/apps/system-index` | `apps.read` | Modules, owned operations, services and overlaps |
+
+**Contracts and back.** `src/apps/capability_contract_bridge.rs` issues the contracts;
+rights, approval and cost come from `package_contract`, never from a second rule.
+`src/apps/capability_binding.rs` restores the package. A contract holds what a planner
+needs; everything else travels in the binding and is listed as a `binding_only:` gap. An
+unchanged report restores a manifest with the same digest. A contract that states other
+rights, approval or effects than its package is refused with the field
+(`capabilityContradictsImplementation`), and one whose provider changed since it was read
+with 409 (`capabilityImplementationChanged`).
+
+**Actions in a draft.** Only a contract that stands for one package action can become an
+action; workflows, lifecycles, cart hooks and native modules are refused
+(`capabilityWithoutAction`). An update keeps the draft's text, rights and exposure and
+reports technical differences in `conflicts` instead of overwriting them. The complete
+draft passes the same compiler as an installation before it is returned; nothing is stored.
+
+**Native modules** declare title, states and primary operation in the `capability` block
+of `components.json`. `scripts/module_contracts.py` checks that every named operation
+belongs to the module and every state can be reached. A module without operations has no
+contract and says so (`no_callable_operation`).
+
+**System index.** `src/apps/system_index.rs` combines the compiled catalogue with the
+shop's packages through the resolver a project uses. HTTP and MCP name the same digest,
+which depends only on the shop. `admitted` lists what this caller may run. A service is
+`configured`, `unapproved` or `missing`; addresses stay with the operator and
+reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
+participants. They are candidates for review and block nothing. The planner of an agent
+turn receives only entries that match the request and that this caller may run.
+
+Studio shows both under *Developers*: *System* and, in an app draft, *App idea*. The
+suite `app_capability_contracts` proves the round trip for all bundled packages, the
+refusals, both transports and the isolation of a second shop.
 
 ### Actionable failures
 

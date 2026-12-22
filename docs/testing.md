@@ -288,6 +288,7 @@ back through the API:
 | `b2b-quote` | The merchant answers a company buyer's quote request | Offered lines; the buyer's accepted cart carries the price |
 | `pos-sale` | A cash sale on the POS register | POS order, amount, stock decrement |
 | `app-studio-template` | An App Studio template is saved as a version and installed in a private sandbox | Installed in the sandbox, not live |
+| `app-capabilities` | The system index is searched for an operation; an installed app's action updates a draft, a workflow is refused with its reason | Module count and fingerprint equal the index |
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
 | `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
 | `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |

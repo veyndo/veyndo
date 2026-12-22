@@ -19,7 +19,10 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if name.starts_with("merchant.scenario.") {
         return merchant(h).is_ok() && agent_runs::scenarios::visible(h);
     }
-    if name == crate::project::RESOLVE || name.starts_with("merchant.apps.") {
+    if name == crate::project::RESOLVE
+        || name == super::planner::INDEX
+        || name.starts_with("merchant.apps.")
+    {
         return merchant(h).is_ok() && auth::allowed(h, "apps.read");
     }
     if name.starts_with("merchant.agents.") {

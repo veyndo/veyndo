@@ -9,7 +9,6 @@ pub mod capability_contract;
 pub mod composition;
 pub mod design_system;
 mod edit;
-pub mod extensions;
 pub mod glass;
 pub mod glass_render;
 pub mod glass_studio;
@@ -71,6 +70,31 @@ pub struct Module {
     pub source_hash: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<PackageRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability: Option<ModuleCapability>,
+}
+
+/// What a native module is for: its localized title and the states its own operations move between.
+/// A module without operations has none, so nothing can present it as a callable capability.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModuleCapability {
+    /// Title by interface language.
+    pub title: BTreeMap<String, String>,
+    pub pattern: String,
+    pub states: Vec<String>,
+    pub initial_state: String,
+    pub primary_operation: String,
+    pub transitions: Vec<ModuleTransition>,
+}
+
+/// One state change and the module operation that performs it.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModuleTransition {
+    pub operation: String,
+    pub from: Vec<String>,
+    pub to: String,
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]

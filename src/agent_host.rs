@@ -78,8 +78,7 @@ impl AgentHost for Host<'_> {
             if !can_read {
                 return Ok(json!({}));
             }
-            apps::capability_contract_bridge::system_index_summary_for_planner(app, t, h, query)
-                .await
+            apps::system_index::summary_for_planner(app, t, h, query).await
         })
     }
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value> {

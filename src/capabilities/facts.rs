@@ -2161,6 +2161,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .requires(&["merchant.operations.list"]),
     ),
     (
+        "merchant.operations.index",
+        F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
+    ),
+    (
         "commerce.models.compile",
         F::write(
             Audience::Merchant,

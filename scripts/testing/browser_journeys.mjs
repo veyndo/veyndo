@@ -817,6 +817,64 @@ await journey("app-studio-template", "de-DE", async (page) => {
   );
 });
 
+// 13b. The system index names every owner, and a capability of an installed app updates the draft without losing its texts.
+await journey("app-capabilities", "de-DE", async (page) => {
+  const shop = shops.capabilities;
+  const index = await api(page, shop, "/api/apps/system-index");
+  await signIn(page, shop, "developers");
+  await page.getByRole("button", { name: "System", exact: true }).click();
+  await page
+    .getByRole("heading", { name: `Module (${index.modules.length})` })
+    .waitFor();
+  await page
+    .getByText(`Fingerabdruck ${index.digest.slice(0, 12)}`)
+    .waitFor();
+  const search = page.getByRole("searchbox", {
+    name: "Modul oder Operation suchen",
+  });
+  await search.fill("cart.create");
+  const checkout = page.locator("details").filter({ hasText: "checkout" });
+  assert.equal(await page.locator("main details").count(), 1);
+  await checkout.locator("summary").click();
+  await checkout
+    .getByRole("listitem")
+    .filter({ hasText: "checkout.complete" })
+    .getByText("Mit Freigabe")
+    .waitFor();
+  await capture(page, "system-index");
+  await search.fill("returns_workspace");
+  await page.locator("summary").filter({ hasText: "app.returns_workspace" }).waitFor();
+
+  await page.getByRole("button", { name: "App Studio", exact: true }).click();
+  await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();
+  await page
+    .getByRole("heading", { name: "Retouren-Arbeitsbereich", level: 1 })
+    .waitFor();
+  await selectStartingWith(
+    page.getByRole("combobox", { name: "App Studio" }),
+    "App-Idee",
+  );
+  await page.getByText("Fähigkeitsvertrags-Inventar").click();
+  await page.getByRole("button", { name: "Vertrags-Inventar laden" }).click();
+  const capability = (name) =>
+    page
+      .locator("article > div")
+      .filter({ hasText: `app.returns_workspace.${name}` })
+      .getByRole("button");
+  await capability("save_entries").click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Vertragsaktion save_entries zusammengeführt" })
+    .waitFor();
+  // A workflow is no action: the server refuses, and the Studio says why.
+  await capability("workflow.entries").click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Diese Fähigkeit ist keine einzelne App-Aktion" })
+    .waitFor();
+  await capture(page, "app-capabilities");
+});
+
 // 14. A change in a private sandbox is reviewed as a diff and released to the live shop.
 await journey("sandbox-release", "de-DE", async (page) => {
   const shop = shops.sandbox;

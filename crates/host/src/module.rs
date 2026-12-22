@@ -141,6 +141,7 @@ mod tests {
             contract_hash: "0".repeat(64),
             source_hash: "0".repeat(64),
             package: None,
+            capability: None,
         }
     }
 

@@ -27,6 +27,21 @@ pub async fn active<'e>(
     .filter_map(|r| current(r.contract, &r.version).map(|c| (r.id, c)))
     .collect())
 }
+/// The current contracts of every installed package of a shop, active or not, by app ID.
+pub async fn installed<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    t: &str,
+) -> Result<Vec<(String, Contract)>> {
+    Ok(sqlx::query!(
+        "SELECT id,version,contract FROM app_packages WHERE tenant=$1 AND contract IS NOT NULL ORDER BY id",
+        t
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .filter_map(|r| current(r.contract, &r.version).map(|c| (r.id, c)))
+    .collect())
+}
 /// The current contract of one installed package.
 pub async fn of_app<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,

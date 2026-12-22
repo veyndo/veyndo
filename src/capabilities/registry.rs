@@ -119,6 +119,7 @@ fn assemble(
                     | "knowledge.source.detail"
                     | "merchant.operations.list"
                     | "merchant.operations.check"
+                    | "merchant.operations.index"
                     | "commerce.reconcile"
                     | "commerce.tasks.plan"
                     | "commerce.tools.discover"
@@ -202,7 +203,7 @@ fn assemble(
     }
     Ok(operations)
 }
-pub(super) fn find(name: &str) -> Option<&'static Operation> {
+pub(crate) fn find(name: &str) -> Option<&'static Operation> {
     OPERATIONS.iter().find(|operation| operation.name == name)
 }
 pub(crate) fn tool_schema(name: &str) -> Value {
@@ -222,6 +223,16 @@ pub(crate) fn agent_reads(a: &App, h: &RequestContext) -> Vec<Value> {
 impl Operation {
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
+    }
+    pub(crate) fn output_schema(&self) -> Option<&Value> {
+        self.output.as_ref()
+    }
+    /// The declared planner facts; inventories and contracts read them instead of deriving their own.
+    pub(crate) fn facts(&self) -> &OperationFacts {
+        &self.facts
+    }
+    pub(crate) fn summary(&self) -> &'static str {
+        self.description
     }
     /// Bind the offline module contract to the schemas actually served by this build.
     pub(crate) fn matches_contract(
@@ -263,7 +274,7 @@ impl Operation {
         self.admitted_now(h)
     }
     /// Current installation and principal admission; agent credentials stay limited to reads.
-    pub(super) fn admitted_now(&self, h: &RequestContext) -> bool {
+    pub(crate) fn admitted_now(&self, h: &RequestContext) -> bool {
         if !crate::project::operation_available(h, self.name) {
             return false;
         }

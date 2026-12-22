@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Native App Studio exercised through real HTTP/PostgreSQL: shared IR, version isolation, data, routes, MCP and selective release."""
 from testing.app_approval import consent
-import copy,json,os,pathlib,time,urllib.request,urllib.error,uuid
+import copy,json,os,pathlib,subprocess,time,urllib.request,urllib.error,uuid
 base=os.getenv('BASE_URL','http://127.0.0.1:8787');checks=[]
 def call(path,body=None,session=None,tenant=None,expected=200,method=None):
  h={'Content-Type':'application/json','x-commerce-locale':'de-DE'}
@@ -76,6 +76,33 @@ assert next(s for s in call('/store-api/apps/surfaces',tenant=a['workspace'])['s
 call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},a,expected=409)
 call('/store-api/apps/'+m['id']+'/actions/save_guides',{'id':'attack','revision':0,'fields':fields},tenant=a['workspace'],expected=401)
 passed('Selected package release activates real native surfaces/API, leaves test records private and rejects stale release replay/public writes')
+# A contract of the installed app becomes one action of another draft; the draft's own compiler and import decide.
+inventory=call('/api/apps/capability-inventory',session=a)
+binary=pathlib.Path(__file__).resolve().parents[1]/'target/debug/veyndo';compiled=json.loads(subprocess.check_output([str(binary),'--module-contracts']))
+native=[x for x in inventory['apps'] if x['substrate']=='native']
+assert inventory['substrateCounts']['native']==len(native)==len(compiled) and {x['appId'] for x in native}==set(compiled)
+assert {c['id'] for x in native for c in x['contracts']}=={r['id'] for r in compiled.values() if r['operations']}
+care=next(x for x in inventory['apps'] if x['appId']==m['id'])['contracts'];contract=next(c for c in care if c['id']=='app.'+m['id']+'.save_guides')
+source=next(x for x in m['actions'] if x['name']=='save_guides')
+draft={**{k:m[k] for k in ['coreApi','runtime','name','entities','permissions']},'id':'projected_'+uuid.uuid4().hex[:8],'version':'1.0.0','slots':[],'events':[],'actions':[x for x in m['actions'] if x['name']=='list_guides']}
+projected=call('/api/apps/capability-contracts/to-manifest-action',{'contract':contract,'manifest':draft},a)
+assert {k:v for k,v in projected['action'].items() if v not in (None,[])}=={k:v for k,v in source.items() if v not in (None,[])},projected['action']
+assert [x['name'] for x in projected['manifest']['actions']]==['list_guides','save_guides']
+imported=save(projected['manifest']);assert [x['name'] for x in imported['manifest']['actions']]==['list_guides','save_guides']
+# The merchant's wording and rights stay; an update of the same contract changes nothing technical.
+edited=copy.deepcopy(projected['manifest']);edited['version']='1.0.1';own=edited['actions'][1];own.update(description='Eigener Text',permission='settings.write',mcp=False);own['inputSchema']['properties']['note']={'type':'string'}
+merged=call('/api/apps/capability-contracts/merge-action',{'contract':contract,'manifest':edited},a)
+assert merged['preservedFields']==['description','permission','mcp'] and [c['field'] for c in merged['conflicts']]==['inputSchema'],merged
+kept=merged['manifest']['actions'][1];assert (kept['description'],kept['permission'],kept['mcp'],kept['handler'])==('Eigener Text','settings.write',False,source['handler']) and 'note' in kept['inputSchema']['properties']
+assert save(merged['manifest'])['manifest']['actions'][1]['description']=='Eigener Text'
+# Nothing becomes an action by name alone: a native module, a draft without the records and an unknown action are refused.
+def refused(path,body,status=400):return call('/api/apps/capability-contracts/'+path,body,a,expected=status)['errors'][0]
+shop=next(c for x in native for c in x['contracts'] if x['appId']=='checkout')
+assert refused('to-manifest-action',{'contract':shop,'manifest':draft})['detail']=='capabilityWithoutAction'
+assert refused('to-manifest-action',{'contract':contract,'manifest':{**draft,'entities':[],'actions':[]}})['kind']=='validation_error'
+assert refused('merge-action',{'contract':contract,'manifest':draft})['detail']=='capabilityActionNotInDraft'
+call('/api/apps/capability-contracts/to-manifest-action',{'contract':contract,'manifest':draft},other,expected=409)
+passed('Native modules and apps share one inventory; a contract becomes a compiled, importable draft action, an update keeps the merchant edits, and refusals name their reason')
 flow={'name':m['name'],'active':True,'event':'order.placed','condition':{'type':'alwaysValid'},'action':'app_action','instruction':m['name'],'locale':'es-ES','appAction':{'app':m['id'],'action':'save_guides','arguments':{'id':'from_flow','revision':0,'fields':{'title':{'es':'Creado por evento'}}}}}
 call('/api/automation/flows/native_app_event',{'revision':0,'data':flow},a,method='PUT')
 cart=call('/store-api/checkout/cart',{'session':'studio-'+uuid.uuid4().hex},tenant=a['workspace'])

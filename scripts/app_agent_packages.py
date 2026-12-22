@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Signed app packages as agent tools: effects on MCP tools, refused unauthorized calls, typed port wiring and version refusal, contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swap without restart."""
 import base64,copy,json,os,socket,subprocess,tempfile,urllib.request,urllib.error,uuid
-from testing.runtime import ROOT,serve,stop
+from testing.runtime import ROOT,artifact_path,serve,stop
 from testing.app_approval import consent
 from testing.project_workspace import project, resolution
 seed=base64.b64encode(bytes([11])*32).decode()
@@ -40,7 +40,7 @@ def install(m,c,h,status=200):
     return call('/api/apps',body,h,status)
 process=None
 try:
-    with open(ROOT/'.run/app-agent-packages.log','wb') as log:process=serve(env,base,log)
+    with open(artifact_path('app-agent-packages.log'),'wb') as log:process=serve(env,base,log)
     h=owner();foreign=owner()
 
     # 1. Installed app operations are MCP tools with planning effects; undescribed writes are conservative.
@@ -55,6 +55,14 @@ try:
     install(local,None,h)
     plain=tools(h)[f"app.{local['id']}.save_entry"]
     assert plain['facts']['risk']=='high' and plain['facts']['reversibility']=={'kind':'irreversible'} and plain['requiresApproval'] and not plain['declared'],plain
+    # The capability contracts state the same rights, approval and cost as the tools; a package nobody described says so.
+    for app,names in [('engraving',['rules','save_rules','orders']),(local['id'],['entries','save_entry'])]:
+        report=call(f'/api/apps/{app}/capability-contracts',h=h);offered=tools(h)
+        for name in names:
+            row=offered[f'app.{app}.{name}'];stated=next(c for c in report['contracts'] if c['id']==row['name'])
+            assert stated['permissions']==row['facts']['permissions'] and stated['costModel']['computeClass']==row['cost'],(stated,row)
+            assert [t['requiresApproval'] for t in stated['transitions']]==[row['requiresApproval']] and 'agent' in stated['uiRequirements']['channels'],stated
+            assert (f'undeclared_tool_facts:{name}' in report['unmappedGaps'])==(row['facts']['writes'] and not row['declared']),report['unmappedGaps']
     print('PASS installed app operations are MCP tools with native-shaped planner facts; an undescribed write is high risk and needs approval')
 
     # 2. A call without the actor's rights is refused by the gateway, never routed around it.

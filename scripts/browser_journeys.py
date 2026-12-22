@@ -14,7 +14,8 @@ installation, Spanish main language with a fifth content language, first-run com
 details, complete first-run setup (company, languages, shipping and payment
 activation, first product), product with variants and prices, nested categories in
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
-sale, App Studio template installed in a sandbox, sandbox change reviewed and
+sale, App Studio template installed in a sandbox, system index and an installed app's
+capability taken into a draft, sandbox change reviewed and
 released, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
@@ -68,7 +69,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
+            'promotion', 'b2b', 'pos', 'appstudio', 'capabilities', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
             'tree', 'deployed')
 
 
@@ -254,6 +255,12 @@ def b2b_quote_request(shop):
     return {'id': quote['id'], 'cartRevision': cart['revision'], 'buyer': buyer}
 
 
+def installed_returns(shop):
+    """The bundled returns app in the live shop; its save action has the same name as the one of the Studio template."""
+    manifest = json.loads((ROOT / 'extensions/apps/returns-workspace/manifest.json').read_text())
+    call('/api/apps', consent({'manifest': manifest}), merchant(shop))
+
+
 def pos_register(shop):
     """A POS sales channel and the seller details a receipt requires."""
     data = {'name': {'en-GB': 'Front desk', 'de-DE': 'Ladenkasse'}, 'kind': 'pos', 'active': True,
@@ -334,6 +341,7 @@ try:
     inactive_express_and_invoice(shops['onboarding'])
     shops['b2b']['quote'] = b2b_quote_request(shops['b2b'])
     pos_register(shops['pos'])
+    installed_returns(shops['capabilities'])
     platform_operator(shops['operator'])
     started = time.monotonic()
     run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
@@ -344,7 +352,7 @@ try:
     print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
-          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
+          'installed in a sandbox, system index with app capabilities, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
