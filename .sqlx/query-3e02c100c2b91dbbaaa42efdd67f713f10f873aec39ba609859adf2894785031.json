@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tasks SET run_state=CASE run_state WHEN 'queued' THEN 'paused' ELSE run_state END,run_pause=(run_state='running'),run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state IN ('queued','running') RETURNING run_state AS \"state!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "3e02c100c2b91dbbaaa42efdd67f713f10f873aec39ba609859adf2894785031"
+}

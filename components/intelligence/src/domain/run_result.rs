@@ -73,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stopped_run_keeps_its_error_status_and_a_running_one_is_returned_as_is() {
+    fn a_stopped_run_keeps_its_error_status_and_a_running_or_paused_one_is_returned_as_is() {
         for state in ["failed", "uncertain", "cancelled"] {
             let e = plan_result(json!({"state":state,"taskId":"t1","error":{"status":409,"detail":"stale revision"}})).unwrap_err();
             assert_eq!(e.0, StatusCode::CONFLICT);
@@ -88,7 +88,9 @@ mod tests {
             assert_eq!(e.0, StatusCode::BAD_GATEWAY);
             assert!(e.1.contains("explicit review required"));
         }
-        let running = json!({"state":"running","taskId":"t1"});
-        assert_eq!(plan_result(running.clone()).ok(), Some(running));
+        for state in ["running", "paused"] {
+            let run = json!({"state":state,"taskId":"t1"});
+            assert_eq!(plan_result(run.clone()).ok(), Some(run));
+        }
     }
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAgentRunText } from "../../shared/i18n/agent-runs-i18n";
 import { useBuildingText } from "../../shared/i18n/app-building-i18n";
 import Icon from "../../shared/ui/Icon";
-import type { SavedRun } from "./useChatTurns";
+import type { RunAction, SavedRun } from "./useChatTurns";
 export default function AgentRunCard({
   value,
   control,
@@ -14,10 +14,10 @@ export default function AgentRunCard({
   value: SavedRun;
   canControl?: boolean;
   onTranslations?: (jobId: string) => void;
-  control: (action: "resume" | "cancel") => Promise<void>;
+  control: (action: RunAction) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
-  const act = async (action: "resume" | "cancel") => {
+  const act = async (action: RunAction) => {
     setBusy(true);
     try {
       await control(action);
@@ -27,8 +27,9 @@ export default function AgentRunCard({
   };
   const text = useAgentRunText(),
     b = useBuildingText();
+  const active = value.state === "queued" || value.state === "running";
   const preparingDrafts =
-    (value.state === "queued" || value.state === "running") &&
+    active &&
     value.execution?.steps.some(
       (step) => step.translationJobId && !step.completed,
     );
@@ -38,13 +39,15 @@ export default function AgentRunCard({
         <Icon name={value.state === "ready" ? "check" : "spark"} size={18} />
         <strong>
           {text(
-            preparingDrafts
-              ? "preparingDrafts"
-              : value.execution && value.state === "ready"
-                ? "workReady"
-                : value.execution && value.state === "uncertain"
-                  ? "workUncertain"
-                  : value.state,
+            active && value.pauseRequested
+              ? "pausing"
+              : preparingDrafts
+                ? "preparingDrafts"
+                : value.execution && value.state === "ready"
+                  ? "workReady"
+                  : value.execution && value.state === "uncertain"
+                    ? "workUncertain"
+                    : value.state,
           )}
         </strong>
       </div>
@@ -87,8 +90,19 @@ export default function AgentRunCard({
       {value.state === "uncertain" && (
         <p>{text(value.execution ? "workAmbiguous" : "ambiguous")}</p>
       )}
+      {value.state === "paused" && <p>{text("pausedHint")}</p>}
       <div className="agent-run-actions">
-        {(value.state === "failed" || value.state === "uncertain") && (
+        {active && !value.pauseRequested && (
+          <button
+            disabled={busy || !canControl}
+            onClick={() => void act("pause")}
+          >
+            {text("pause")}
+          </button>
+        )}
+        {(value.state === "paused" ||
+          value.state === "failed" ||
+          value.state === "uncertain") && (
           <button
             className="primary"
             disabled={busy || !canControl}

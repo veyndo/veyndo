@@ -38,6 +38,8 @@ class Model(BaseHTTPRequestHandler):
         source_read=read and source and not any(v.get('type')=='function_call_output' for v in body.get('input',[]) if isinstance(v,dict))
         if read and source and not source_read and mode.get('blockSource'):
             started.set();release.wait(40)
+        if read and mode.get('blockRead'):
+            started.set();release.wait(40)
         if not read and mode['block']:
             started.set(); release.wait(40)
         value={'tool_calls':[{'name':'knowledge.source.detail','arguments_json':json.dumps({'id':source})}] if source_read else []} if read else {'summary':'Synthetic durable proposal; not live inference.','changes':[{'product_id':'lamp','price':mode['price']}],'experience':None,'expected_experience_revision':None}
@@ -230,9 +232,11 @@ try:
     assert sql(f"SELECT proposal='{{}}'::jsonb FROM tasks WHERE tenant='{tenant}' AND id='{queued['taskId']}'")=='t'
     calls_before=len(captured);time.sleep(.3);assert len(captured)==calls_before
     passed('An archived prompt source fences proposal persistence and leaves its uncheckpointed provider call explicitly uncertain without replay')
+    from testing.agent_run_pause import verify_pause
+    http,base,worker3=verify_pause(call,h,mode,sql,start,passed,started,release,captured,http,base,worker3)
     wire={'jsonrpc':'2.0','id':1,'method':'tools/list'}
     tools=call(base,'/mcp',wire,h)['result']['tools']
-    assert {'merchant.run.create','merchant.run.status','merchant.run.cancel','merchant.run.resume'} <= {t['name'] for t in tools}
+    assert {'merchant.run.create','merchant.run.status','merchant.run.pause','merchant.run.cancel','merchant.run.resume'} <= {t['name'] for t in tools}
     assert next(t for t in tools if t['name']=='merchant.run.status')['annotations']['readOnlyHint']
     passed('The same native run contract is discoverable through MCP with conservative read/write metadata')
     mode['unavailable']=True

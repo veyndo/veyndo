@@ -2,9 +2,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { ConversationAppReference } from "../../shared/apps/ConversationAppViews";
 import type { Message, RequestFn, StudioNotice } from "./studio-types";
+/** The controls a person has over a saved run. */
+export type RunAction = "pause" | "resume" | "cancel";
 export type SavedRun = {
   taskId: string;
-  state: "queued" | "running" | "ready" | "failed" | "uncertain" | "cancelled";
+  state:
+    | "queued"
+    | "running"
+    | "paused"
+    | "ready"
+    | "failed"
+    | "uncertain"
+    | "cancelled";
+  /** The current step still finishes and is saved; then the run is paused. */
+  pauseRequested?: boolean;
   revision: number;
   approvalRequired?: boolean;
   completedModelSteps?: number;
@@ -207,7 +218,7 @@ export function useChatTurns(options: Options) {
         : undefined;
     return current() ? { notice, current } : undefined;
   };
-  const controlRun = async (action: "resume" | "cancel") => {
+  const controlRun = async (action: RunAction) => {
     const o = latest.current;
     if (!savedRun) return;
     const value = await o.request(

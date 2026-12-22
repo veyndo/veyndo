@@ -144,6 +144,7 @@ it("shows exactly the reviewed collection rather than claiming a whole-catalogue
 });
 
 import AgentRunCard from "../../src/admin/shell/AgentRunCard";
+import type { SavedRun } from "../../src/admin/shell/useChatTurns";
 it("opens linked drafts through the existing scoped Studio rather than a document reload", () => {
   const onTranslations = vi.fn();
   history.replaceState(null, "", "?shop=private-collection&lang=de-DE");
@@ -257,6 +258,44 @@ it("distinguishes an interrupted native operation from an uncertain model call a
     screen.getByRole("button", { name: "Gespeicherten Auftrag fortsetzen" }),
   );
   await waitFor(() => expect(control).toHaveBeenCalledWith("resume"));
+});
+
+it("pauses an active run, says that the current step still finishes, and offers the continuation once it is paused", async () => {
+  const control = vi.fn(async () => {});
+  const card = (value: Partial<SavedRun>, locale = "en-GB") => (
+    <LocaleScope locale={locale}>
+      <AgentRunCard
+        value={{ taskId: "task-1", state: "running", revision: 4, ...value }}
+        control={control}
+      />
+    </LocaleScope>
+  );
+  const { rerender } = render(card({}));
+  fireEvent.click(screen.getByRole("button", { name: "Pause run" }));
+  await waitFor(() => expect(control).toHaveBeenCalledWith("pause"));
+  rerender(card({ pauseRequested: true }));
+  expect(
+    screen.getByText("Pausing · the current step finishes and is saved first"),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Pause run" })).toBeNull();
+  rerender(card({ state: "paused" }));
+  expect(
+    screen.getByText("Paused · completed steps are saved"),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Nothing runs until you continue/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Pause run" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Continue saved run" }));
+  await waitFor(() => expect(control).toHaveBeenLastCalledWith("resume"));
+  for (const [locale, name] of [
+    ["de-DE", "Auftrag pausieren"],
+    ["fr-FR", "Mettre en pause"],
+    ["es-ES", "Pausar ejecución"],
+  ]) {
+    rerender(card({ state: "queued" }, locale));
+    expect(screen.getByRole("button", { name })).toBeEnabled();
+  }
+  rerender(card({ state: "ready" }));
+  expect(screen.queryByRole("button", { name: "Pause run" })).toBeNull();
 });
 
 import StudioConversation from "../../src/admin/shell/StudioConversation";

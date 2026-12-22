@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "./studio-types";
 import { useRead } from "./useRead";
-import type { SavedRun } from "./useChatTurns";
+import type { RunAction, SavedRun } from "./useChatTurns";
 type Scope = { id: string; request: RequestFn };
 type Progress = {
   scope: Scope;
@@ -85,7 +85,7 @@ export function useTaskExecution(
       update({ busy: false });
     }
   };
-  const control = async (action: "resume" | "cancel") => {
+  const control = async (action: RunAction) => {
     if (!state.run || state.busy) return;
     update({ busy: true, error: "" });
     try {

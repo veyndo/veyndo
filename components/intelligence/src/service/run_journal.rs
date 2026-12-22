@@ -50,7 +50,8 @@ fn lease(run: &super::agent_runs::Run) -> store::Lease<'_> {
         lease: &run.lease,
     }
 }
-/// Rechecks the running lease, the saved credential and the saved context's sources.
+/// Rechecks the running lease, a requested pause, the saved credential and the saved context's sources.
+/// Every step passes here before it starts, so a pause takes effect between two saved steps.
 pub async fn authorize<H: AgentHost>(host: &H) -> Result<()> {
     let a = host.models().core;
     let Some(run) = CURRENT.try_with(Clone::clone).ok() else {
@@ -59,6 +60,9 @@ pub async fn authorize<H: AgentHost>(host: &H) -> Result<()> {
     let row = store::running(a, lease(&run))
         .await?
         .ok_or(conflict("Agent run cancelled or lease lost"))?;
+    if row.get("run_pause") && store::pause(a, lease(&run)).await? {
+        return Err(conflict("Agent run paused"));
+    }
     let h = headers(a, &row).await?;
     let saved: Value = row.get("run_checkpoint");
     if let Some(context) = saved.get("context") {

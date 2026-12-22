@@ -903,6 +903,25 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.run.create"]),
     ),
     (
+        "merchant.run.pause",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "catalog.read",
+                "orders.read",
+                "knowledge.read",
+            ],
+            Reversibility::Compensatable {
+                by: "merchant.run.resume",
+            },
+            Risk::Low,
+        )
+        .on(&[E::Run])
+        .effects(&[S::Event])
+        .requires(&["merchant.run.create"]),
+    ),
+    (
         "merchant.run.cancel",
         F::write(
             Audience::Merchant,

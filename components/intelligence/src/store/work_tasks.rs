@@ -113,11 +113,12 @@ pub async fn release_turn(
     Ok(())
 }
 
-/// The full row of a queued or running work task, decoded by the identity authority mapper.
-pub async fn work_task(a: &State, t: &str, task: &str) -> Result<Option<PgRow>> {
+/// The full row of an active work task, decoded by the identity authority mapper. Only a queued or
+/// running task may start another call; a paused one still keeps the result of a call already made.
+pub async fn work_task(a: &State, t: &str, task: &str, settling: bool) -> Result<Option<PgRow>> {
     // dynamic SQL: the whole row is decoded by identity's shared `agent_authority::headers(&PgRow)`.
-    Ok(sqlx::query("SELECT * FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IN ('queued','running') AND run_request ? 'execution'")
-        .bind(t).bind(task).fetch_optional(&a.db).await?)
+    Ok(sqlx::query("SELECT * FROM tasks WHERE tenant=$1 AND id=$2 AND (run_state IN ('queued','running') OR ($3 AND run_state='paused')) AND run_request ? 'execution'")
+        .bind(t).bind(task).bind(settling).fetch_optional(&a.db).await?)
 }
 
 /// Marks a step as pending without touching the lease.
@@ -163,9 +164,9 @@ pub async fn record_step(
     Ok(())
 }
 
-/// Yields the worker: requeues the task for five seconds and drops the lease.
+/// Yields the worker: requeues the task for five seconds, or parks it when a pause was requested, and drops the lease.
 pub async fn yield_run(c: &mut sqlx::PgConnection, t: &str, task: &str, lease: &str) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state='queued',run_after=now()+interval '5 seconds',run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_until>now() AND run_lease=$3", t, task, lease).execute(&mut *c).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_after=now()+interval '5 seconds',run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_until>now() AND run_lease=$3", t, task, lease).execute(&mut *c).await?;
     Ok(())
 }
 

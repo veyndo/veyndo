@@ -1,4 +1,4 @@
-//! Durable agent runs extend native tasks: admission with quota and replay detection, revision-bound status and explanation, cancel and explicit resume. Leases fence checkpoints and publication, never approved writes.
+//! Durable agent runs extend native tasks: admission with quota and replay detection, revision-bound status and explanation, pause, cancel and explicit resume. Leases fence checkpoints and publication, never approved writes.
 use super::agent_controls::conversation_actor;
 use super::models::choice;
 use crate::domain::explanation::visible;
@@ -73,12 +73,16 @@ pub const CAPABILITIES: &[(&str, &str)] = &[
         "Read why a saved run acted: rationale and source references of each tool call, proposal, twin simulation and applied change",
     ),
     (
+        "merchant.run.pause",
+        "Pause a saved run with its expected revision; a running step finishes and is saved first",
+    ),
+    (
         "merchant.run.cancel",
         "Cancel a saved run with its expected revision",
     ),
     (
         "merchant.run.resume",
-        "Explicitly resume a failed or ambiguous run from completed checkpoints",
+        "Explicitly resume a paused, failed or ambiguous run from completed checkpoints",
     ),
 ];
 /// The input schema of a run operation.
@@ -278,7 +282,7 @@ struct RunAdmission {
     inference: Option<Value>,
 }
 
-/// The input of a run operation: create, status, cancel or resume.
+/// The input of a run operation: create, status, pause, cancel or resume.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct RunOperation {
@@ -293,7 +297,7 @@ struct RunOperation {
     workspace_context: Value,
 }
 
-/// Reads, cancels or explicitly resumes a saved run with current rights and revision.
+/// Reads, pauses, cancels or explicitly resumes a saved run with current rights and revision.
 pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     let schema = schema(name).ok_or(bad("Unknown agent run operation"))?;
     validate_native(&schema, v)?;
@@ -375,6 +379,15 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
             "Explicit approval and current run revision required",
         ));
     }
+    if name == "merchant.run.pause" {
+        let state = store::request_pause(&mut tx, &t, &row.id)
+            .await?
+            .ok_or(conflict("Only a queued or running run can be paused"))?;
+        tx.commit().await?;
+        return Ok(
+            json!({"taskId":row.id,"state":state,"pauseRequested":state=="running","revision":revision+1,"approvalRequired":true}),
+        );
+    }
     let next = if name == "merchant.run.cancel" {
         if state == "ready" || state == "cancelled" {
             return Err(conflict(
@@ -383,7 +396,7 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
         }
         "cancelled"
     } else {
-        if !["failed", "uncertain"].contains(&state.as_str()) {
+        if !["paused", "failed", "uncertain"].contains(&state.as_str()) {
             return Err(conflict("Only a stopped run can be explicitly resumed"));
         }
         let stopped: bool = veyndo_core::store::tenants::agents_stopped(&mut *tx, &t).await?;
@@ -393,7 +406,10 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
                 "Shop agents are stopped by an administrator".into(),
             ));
         }
-        reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        // A pause interrupted no call: the attempt it was admitted with is still running.
+        if state != "paused" {
+            reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        }
         "queued"
     };
     if next == "queued"
@@ -525,6 +541,10 @@ mod tests {
         );
         assert_eq!(
             schema("merchant.run.cancel").unwrap()["required"],
+            json!(["id", "revision", "approve"])
+        );
+        assert_eq!(
+            schema("merchant.run.pause").unwrap()["required"],
             json!(["id", "revision", "approve"])
         );
         assert!(schema("merchant.run.other").is_none());

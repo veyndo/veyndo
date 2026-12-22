@@ -217,13 +217,22 @@ pub async fn validate_translation<H: WorkHost>(
     admit_selection(&mut tx, t, Some(&existing)).await
 }
 
-/// The saved authority of a work task with a running translation step.
-pub async fn task_headers(a: &State, t: &str, task: &str) -> Result<RequestContext> {
-    Ok(task_context(a, t, task).await?.0)
+/// Whether the parent work may still receive the result of a translation call that was already made.
+pub async fn admit_result(a: &State, t: &str, task: &str) -> Result<()> {
+    parent(a, t, task, true).await.map(|_| ())
 }
-/// The saved authority and trace of a work task with a running translation step.
+/// The saved authority and trace of a work task whose translation step may start its next call.
 pub async fn task_context(a: &State, t: &str, task: &str) -> Result<(RequestContext, String)> {
-    let row = db::work_task(a, t, task)
+    parent(a, t, task, false).await
+}
+/// The rechecked authority and trace of the work task a translation job belongs to.
+async fn parent(
+    a: &State,
+    t: &str,
+    task: &str,
+    settling: bool,
+) -> Result<(RequestContext, String)> {
+    let row = db::work_task(a, t, task, settling)
         .await?
         .ok_or(conflict("Parent work is stopped"))?;
     let h = authority(a, &row).await?;

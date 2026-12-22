@@ -33,6 +33,7 @@ export type Finding = {
 export type Run = {
   taskId: string;
   state: string;
+  pauseRequested?: boolean;
   revision: number;
   configurationReview?:
     "current" | "stale" | "changed_during_run" | "unverified";

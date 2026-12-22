@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,proposal,applied,run_state AS \"run_state!\",run_request AS \"run_request!\",run_actor AS \"run_actor!\",run_fingerprint,run_scopes AS \"run_scopes!\",run_personal,run_checkpoint,run_revision,run_error,conversation_id,run_updated::text AS \"updated_text!\" FROM tasks WHERE tenant=$1 AND run_actor=$2 AND run_key=$3 AND (run_request->>'agentId') IS NOT DISTINCT FROM $4",
+  "query": "SELECT id,proposal,applied,run_state AS \"run_state!\",run_request AS \"run_request!\",run_actor AS \"run_actor!\",run_fingerprint,run_scopes AS \"run_scopes!\",run_personal,run_checkpoint,run_revision,run_pause,run_error,conversation_id,run_updated::text AS \"updated_text!\" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -126,6 +126,17 @@
       },
       {
         "ordinal": 11,
+        "name": "run_pause",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_pause"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
         "name": "run_error",
         "type_info": "Jsonb",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "conversation_id",
         "type_info": "Text",
         "origin": {
@@ -147,7 +158,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "updated_text!",
         "type_info": "Text",
         "origin": "Expression"
@@ -155,8 +166,6 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text",
         "Text",
         "Text"
       ]
@@ -173,10 +182,11 @@
       false,
       false,
       false,
+      false,
       true,
       true,
       null
     ]
   },
-  "hash": "3537a9ec01195ee0893c3e3ac29059c98b2a86cfb9da46b100a2c019f82fe5d1"
+  "hash": "13ced4f45be9cc20701528441f9c4baac5b19c4ac3b0a92b65b413e3ed27aa3a"
 }
