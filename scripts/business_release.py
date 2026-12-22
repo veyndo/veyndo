@@ -7,6 +7,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import release_manifest
 from testing.app_approval import consent
@@ -402,6 +403,28 @@ def verify_earlier_sandbox(shop):
     check('A sandbox made earlier shows only its own changes, and a released version is sold only when the settings name it')
 
 
+def verify_waiting_order(shop):
+    """An order that arrives while another version goes on sale waits and is decided by what is sold then."""
+    switched = json.dumps([{'id': MODEL, 'version': '3.0.0'}])
+    with ThreadPoolExecutor(1) as pool:
+        switch = pool.submit(sql, f"""BEGIN; UPDATE commerce_settings SET revision=revision+1, data=jsonb_set(data,'{{activeBusinessModels}}','{switched}')
+            WHERE tenant='{shop.id}'; SELECT pg_sleep(4); COMMIT;""")
+        for _ in range(100):
+            if sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'") != '0':
+                break
+            time.sleep(.02)
+        else:
+            raise AssertionError('the other version never went on sale')
+        refused = shop.sell('2.0.0', 'waiting', 409)
+        assert switch.done(), 'the order did not wait for the version going on sale'
+        switch.result()
+    assert told(refused) == REPLACED, refused
+    shop.sell('3.0.0', 'switched')
+    shop.activate_version('2.0.0')
+    assert shop.sold() == ('2.0.0', 5)
+    check('An order that arrives while another version goes on sale waits for it and is refused when its version was replaced')
+
+
 def verify_rights(shop):
     """Reading and releasing the business model takes the rights of its native screens."""
     stage = Sandbox(shop, 'Rights')
@@ -434,6 +457,7 @@ def main():
     verify_pool(shop)
     verify_apps(shop)
     verify_earlier_sandbox(shop)
+    verify_waiting_order(shop)
     verify_rights(shop)
     req('/api/releases', {}, shop.owner)
     assert verify(shop)['manifests'] >= 7
