@@ -42,6 +42,8 @@ class Installation:
         for unused in ('RERANKER_URL', 'DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL'):
             self.env.pop(unused, None)
         self.base = ''
+        # The model a request names, and how long an answer of it may take.
+        self.inference, self.patience = {'provider': 'openai'}, 180
         self.processes, self.logs = [], []
 
     def __enter__(self):
@@ -82,7 +84,7 @@ class Installation:
         request = urllib.request.Request(self.base + path, data=None if body is None else json.dumps(body).encode(),
                                          headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
+            with urllib.request.urlopen(request, timeout=self.patience) as response:
                 status, value = response.status, json.load(response)
         except urllib.error.HTTPError as error:
             text = error.read().decode()
@@ -146,12 +148,12 @@ class Shop:
                    f"+(SELECT count(*) FROM embedding_jobs WHERE tenant='{self.id}' AND kind='document')")
         until(lambda: self.server.sql(waiting) == '0', 'earlier events are projected')
         turn = self.call('/api/agent/chat', {'message': need, 'background': True, 'conversationId': None,
-                                             'inference': {'provider': 'openai'}})
+                                             'inference': self.server.inference})
         return self.ended(turn['run']['taskId'])
 
     def ended(self, run):
         states = ('ready', 'failed', 'uncertain', 'paused', 'cancelled')
-        return until(lambda: (v := self.call('/api/agent/runs/' + run))['state'] in states and v, ('run ends', run), 180)
+        return until(lambda: (v := self.call('/api/agent/runs/' + run))['state'] in states and v, ('run ends', run), self.server.patience)
 
     def develop(self, run):
         """Approves the work a verdict proposed and returns the build it made."""
