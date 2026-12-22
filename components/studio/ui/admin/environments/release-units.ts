@@ -91,11 +91,16 @@ export function modelsOnSale(settings: unknown): ModelRef[] {
 
 export type ValueChange = { path: string; before?: string; after?: string };
 
-/** The part of a unit a person reads: a model by its definition, not by the lock compiled from it. */
+/** The part of a unit a person reads. The name states id and version; lock and digests follow from the rest. */
 function readable(key: string, value: unknown): unknown {
+  if (key.startsWith("offer:")) {
+    const { parameters, active } = fields(value);
+    return { parameters, active };
+  }
   if (!key.startsWith("model:")) return value;
   const { definition, lock } = fields(value);
-  return definition ?? lock;
+  const { id: _, version: __, ...content } = fields(definition ?? lock);
+  return content;
 }
 
 /** Every single value that differs, by the names that lead to it. */

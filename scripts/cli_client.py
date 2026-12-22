@@ -177,6 +177,10 @@ contents = cli('sandbox', 'contents', sold['id']).stdout
 assert 'business model  cli-meter 1.0.0' in contents and 'added' in contents and 'software' in contents, contents
 everything = cli_json('sandbox', 'contents', sold['id'])
 assert len(cli('sandbox', 'contents', sold['id'], '--all').stdout.splitlines()) > len(contents.splitlines()) and len(everything['units']) > 10
+publish_tariff(staged, None, 'cli-meter', {'unit': 'reading', 'minorPerUnit': 7}, '2.0.0', product=product_keys[0].removeprefix('product:'))
+priced = cli('sandbox', 'diff', sandbox).stdout
+assert 'business model cli-meter 2.0.0 compared with cli-meter 1.0.0:\n  values.commitments.0.tariff.minorPerUnit: 5 -> 7\n' in priced, priced
+assert 'No agreement is open on cli-meter 1.0.0.' in priced, priced
 cli('sandbox', 'contents', 'no-such-release', code=5)
 recorded = cli_json('sandbox', 'record')
 assert recorded['id'] == sold['id'] and recorded['written'] is False, recorded

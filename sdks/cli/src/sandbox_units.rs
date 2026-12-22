@@ -149,10 +149,19 @@ fn values(change: &Value, main: &str) -> Vec<String> {
     {
         return Vec::new();
     }
-    // A model is read by its definition, not by the lock compiled from it.
-    let part = |side: &Value| match key.starts_with("model:") && !side["definition"].is_null() {
-        true => side["definition"].clone(),
-        false => side.clone(),
+    // The name states id and version; lock and digests follow from the rest.
+    let part = |side: &Value| {
+        if key.starts_with("offer:") {
+            return json!({"parameters": side["parameters"], "active": side["active"]});
+        }
+        if !key.starts_with("model:") || side["definition"].is_null() {
+            return side.clone();
+        }
+        let mut definition = side["definition"].clone();
+        if let Some(fields) = definition.as_object_mut() {
+            fields.retain(|name, _| name != "id" && name != "version");
+        }
+        definition
     };
     let mut found = Vec::new();
     let (old_part, new_part) = (part(old), part(&change["after"]));

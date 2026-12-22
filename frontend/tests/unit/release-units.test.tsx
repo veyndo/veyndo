@@ -275,6 +275,16 @@ describe("release units", () => {
     expect(changedValues(model, tariff(2), tariff(5))).toEqual([
       { path: "values.lines.0.tariff.minorPerUnit", before: "2", after: "5" },
     ]);
+    const made = (id: string, minorPerUnit: number) => ({
+      id,
+      modelLockId: id,
+      digest: id,
+      parameters: { minorPerUnit },
+      active: true,
+    });
+    expect(changedValues(offer, made("a", 2), made("b", 5))).toEqual([
+      { path: "parameters.minorPerUnit", before: "2", after: "5" },
+    ]);
     expect(changedValues("pool:a", { a: [1] }, { a: [1, "x"], b: {} })).toEqual(
       [
         { path: "a.1", before: undefined, after: "x" },
