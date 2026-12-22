@@ -10537,8 +10537,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "ff3e2b420d374b1e9b2254dd04467c37be5ea98429bc8f89cf48bea4688106df",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "ee10d2eb0e59c3dae05ec6f173581d28fb2cad287efe8500c12db2d1617a977a",
+      "review": "Agent review of the handover import: combined offers of a bundle are published only when the target shop resolves their plan; no rule bound to a proof changed"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -12056,8 +12056,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "3fe6333140f9fb124ebdba2dbac547dc9d9f476deca0555d366b7445ebb01f14",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "3d4296ad53d66394221c124ca40e96f6710aa5569dd1ce91605f48d3c7dee437",
+      "review": "Agent review of the handover import: combined offers of a bundle are published only when the target shop resolves their plan; no rule bound to a proof changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
