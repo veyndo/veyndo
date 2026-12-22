@@ -295,6 +295,8 @@ back through the API:
 | `merchant-shop-health` | The merchant opens Studio's shop health | The AI quota line matches `/api/merchant/health` |
 | `import-centre` | An NDJSON file with one valid and one duplicate row is uploaded, validated and published after confirmation | Product created; job with one published and one rejected row |
 | `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
+| `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
+| `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
 
 It starts its own server on a free loopback port, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue (no

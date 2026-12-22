@@ -13,7 +13,7 @@ import StudioSlot from "../../src/admin/shell/registry/StudioSlot";
 import { StudioContext } from "../../src/admin/shell/StudioContext";
 import {
   canOpenStudio,
-  firstStudioTab,
+  firstStudioEntry,
 } from "../../src/admin/shell/permissions";
 import type { Tab } from "../../src/admin/shell/navigation";
 
@@ -149,7 +149,7 @@ describe("first-party registry", () => {
           rights,
           formerCanOpen(tab, rights),
         ]);
-      expect(firstStudioTab(rights)).toBe(formerFirst(rights));
+      expect(firstStudioEntry(rights)?.id).toBe(formerFirst(rights));
       expect(
         studioRegistry
           .navigation(rights)
@@ -163,6 +163,59 @@ describe("first-party registry", () => {
           .filter(([, ids]) => ids.length),
       );
     }
+  });
+
+  it("only reorders with active commitments: nothing is lost, nothing beyond the rights appears", () => {
+    const kinds = [
+      "deliver",
+      "loan_and_return",
+      "reserve_window",
+      "grant_access",
+      "provide_service",
+      "meter_usage",
+      "split_settlement",
+      "quote_agreement",
+    ];
+    const list = (groups: ReturnType<typeof studioRegistry.navigation>) =>
+      groups.flatMap((entry) => entry.routes);
+    rightSets().forEach((rights, index) => {
+      const commitments = kinds.filter((_, bit) => ((index + 1) >> bit) & 1);
+      const groups = studioRegistry.navigation(rights, commitments);
+      const entries = list(groups);
+      expect(
+        entries
+          .filter((entry) => !entry.view)
+          .map((entry) => entry.id)
+          .sort(),
+      ).toEqual(
+        list(studioRegistry.navigation(rights))
+          .map((entry) => entry.id)
+          .sort(),
+      );
+      for (const entry of entries)
+        expect(canOpenStudio(entry.id, rights, entry.view)).toBe(true);
+      if (groups[0]?.group === "business")
+        expect(firstStudioEntry(rights, commitments)).toEqual(
+          groups[0].routes[0],
+        );
+    });
+  });
+
+  it("serves every commitment kind with an entry of its own", () => {
+    for (const [kind, entry] of [
+      ["deliver", "productData"],
+      ["loan_and_return", "modularCommerce:reservations"],
+      ["reserve_window", "modularCommerce:reservations"],
+      ["grant_access", "modularCommerce:access"],
+      ["provide_service", "modularCommerce:agreements"],
+      ["quote_agreement", "modularCommerce:agreements"],
+      ["meter_usage", "modularCommerce:metering"],
+      ["split_settlement", "modularCommerce:settlements"],
+    ]) {
+      const first = firstStudioEntry(allRights, [kind!])!;
+      expect([first.id, first.view].filter(Boolean).join(":")).toBe(entry);
+    }
+    expect(canOpenStudio("modularCommerce", allRights, "unknown")).toBe(false);
   });
 
   it("registers the report board as a dashboard card", () => {
@@ -219,6 +272,19 @@ describe("registry rules", () => {
         }),
       ]),
     ).toThrow("admits nobody");
+    const view = {
+      id: "v",
+      icon: "box" as const,
+      business: { commitments: ["deliver" as const], position: 1 },
+    };
+    expect(() =>
+      createStudioRegistry([
+        defineStudioExtension({
+          id: "x",
+          routes: [{ ...route, views: [view, view] }],
+        }),
+      ]),
+    ).toThrow("Duplicate view of Studio route a");
     const card = contribute({
       id: "c",
       kind: "dashboard-card",
@@ -276,7 +342,7 @@ describe("registry rules", () => {
     ).toEqual(["first", "private", "late"]);
     expect(registry.route("a" as never)).toBeUndefined();
     expect(registry.canOpen("a" as never, ["r"])).toBe(false);
-    expect(registry.firstRoute(["r"])).toBeUndefined();
+    expect(registry.firstEntry(["r"])).toBeUndefined();
   });
 });
 

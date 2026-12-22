@@ -27,7 +27,7 @@ async fn register(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, s: &Settings) 
     }
     Ok(())
 }
-/// Methods still referenced by orders, carts or rules cannot be removed; capture configuration must stay valid.
+/// Methods still referenced by orders, carts or rules cannot be removed; capture configuration must stay valid; an activated business model must be published.
 async fn guard(
     guards: &dyn SettingsGuards,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
@@ -37,6 +37,16 @@ async fn guard(
     channel: Option<&str>,
 ) -> Result<()> {
     guards.capture(tx, t, next).await?;
+    // Only newly activated models must resolve; one that a later release dropped never blocks unrelated saves.
+    let activated: Vec<_> = next
+        .active_business_models
+        .iter()
+        .filter(|model| !old.active_business_models.contains(model))
+        .cloned()
+        .collect();
+    if !activated.is_empty() {
+        guards.business_models(tx, t, &activated).await?;
+    }
     for (area, previous, current) in [
         (
             Area::Shipping,
@@ -236,6 +246,9 @@ pub async fn save_scope(
         return Err(bad(
             "Manage languages and country definitions in the shared basis",
         ));
+    }
+    if next.active_business_models != base.active_business_models {
+        return Err(bad("Manage active business models in the shared basis"));
     }
     let patch = difference(&base, &next);
     settings::upsert_override(&mut tx, &t, &channel, &patch).await?;

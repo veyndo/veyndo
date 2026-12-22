@@ -374,7 +374,328 @@ const text = {
     fr: "Exécuter via MCP",
     es: "Ejecutar vía MCP",
   },
+  overviewFailed: {
+    en: "The business overview could not be loaded",
+    de: "Die Geschäftsübersicht konnte nicht geladen werden",
+    fr: "La vue d’ensemble n’a pas pu être chargée",
+    es: "No se pudo cargar el resumen del negocio",
+  },
+  overviewWithheld: {
+    en: "Your role does not include every list, so some records are not shown here.",
+    de: "Deine Rolle umfasst nicht alle Listen. Einige Einträge werden hier nicht angezeigt.",
+    fr: "Votre rôle n’inclut pas toutes les listes ; certaines entrées ne sont pas affichées ici.",
+    es: "Tu rol no incluye todas las listas; algunos registros no se muestran aquí.",
+  },
+  recordsWithheld: {
+    en: "Not visible to your role",
+    de: "Für deine Rolle nicht sichtbar",
+    fr: "Non visible pour votre rôle",
+    es: "No visible para tu rol",
+  },
+  recordsUnavailable: {
+    en: "Not loaded",
+    de: "Nicht geladen",
+    fr: "Non chargé",
+    es: "No cargado",
+  },
+  retry: {
+    en: "Try again",
+    de: "Erneut versuchen",
+    fr: "Réessayer",
+    es: "Reintentar",
+  },
+  loading: {
+    en: "Loading records …",
+    de: "Einträge werden geladen …",
+    fr: "Chargement des entrées …",
+    es: "Cargando registros …",
+  },
+  openWorkspace: {
+    en: "Open the full workspace",
+    de: "Gesamten Arbeitsbereich öffnen",
+    fr: "Ouvrir l’espace complet",
+    es: "Abrir el espacio completo",
+  },
+  latestRecords: {
+    en: "The latest 25 records of each list.",
+    de: "Die neuesten 25 Einträge jeder Liste.",
+    fr: "Les 25 dernières entrées de chaque liste.",
+    es: "Los 25 registros más recientes de cada lista.",
+  },
+  noRecords: {
+    en: "No records yet.",
+    de: "Noch keine Einträge.",
+    fr: "Aucune entrée pour le moment.",
+    es: "Aún no hay registros.",
+  },
+  activeHeading: {
+    en: "Active business models",
+    de: "Aktive Geschäftsmodelle",
+    fr: "Modèles économiques actifs",
+    es: "Modelos de negocio activos",
+  },
+  activeHint: {
+    en: "Choose what your shop runs. Every member then finds the matching areas first in the navigation.",
+    de: "Wähle aus, was dein Shop betreibt. Alle im Team finden die passenden Bereiche dann ganz oben in der Navigation.",
+    fr: "Choisissez les activités de votre boutique. Toute l’équipe trouve alors les espaces correspondants en tête de la navigation.",
+    es: "Elige qué opera tu tienda. Todo el equipo encontrará las áreas correspondientes al principio de la navegación.",
+  },
+  activeSave: {
+    en: "Save active models",
+    de: "Aktive Modelle speichern",
+    fr: "Enregistrer les modèles actifs",
+    es: "Guardar modelos activos",
+  },
+  activeSaved: {
+    en: "Active business models saved.",
+    de: "Aktive Geschäftsmodelle gespeichert.",
+    fr: "Modèles économiques actifs enregistrés.",
+    es: "Modelos de negocio activos guardados.",
+  },
+  activeReadOnly: {
+    en: "Your role can view this choice but not change it.",
+    de: "Deine Rolle darf diese Auswahl ansehen, aber nicht ändern.",
+    fr: "Votre rôle permet de consulter ce choix, pas de le modifier.",
+    es: "Tu rol permite ver esta selección, pero no cambiarla.",
+  },
+  activeReload: {
+    en: "Load the current choice",
+    de: "Aktuelle Auswahl laden",
+    fr: "Charger le choix actuel",
+    es: "Cargar la selección actual",
+  },
+  activeUpgrade: {
+    en: "Switch to version {version}",
+    de: "Auf Version {version} wechseln",
+    fr: "Passer à la version {version}",
+    es: "Cambiar a la versión {version}",
+  },
+  activeMissing: {
+    en: "No longer published",
+    de: "Nicht mehr veröffentlicht",
+    fr: "N’est plus publié",
+    es: "Ya no está publicado",
+  },
+  machine: { en: "Machine", de: "Maschine", fr: "Machine", es: "Máquina" },
+  machines: { en: "Machines", de: "Maschinen", fr: "Machines", es: "Máquinas" },
+  capacityColumn: {
+    en: "Capacity",
+    de: "Kapazität",
+    fr: "Capacité",
+    es: "Capacidad",
+  },
+  reservations: {
+    en: "Reservations",
+    de: "Reservierungen",
+    fr: "Réservations",
+    es: "Reservas",
+  },
+  from: { en: "From", de: "Von", fr: "Du", es: "Desde" },
+  until: { en: "Until", de: "Bis", fr: "Au", es: "Hasta" },
+  quantity: { en: "Quantity", de: "Menge", fr: "Quantité", es: "Cantidad" },
+  orderColumn: { en: "Order", de: "Bestellung", fr: "Commande", es: "Pedido" },
+  noOrder: {
+    en: "Not ordered yet",
+    de: "Noch ohne Bestellung",
+    fr: "Pas encore commandé",
+    es: "Aún sin pedido",
+  },
+  rentalsHeading: {
+    en: "Handovers and returns",
+    de: "Übergaben und Rückgaben",
+    fr: "Remises et retours",
+    es: "Entregas y devoluciones",
+  },
+  status: { en: "Status", de: "Status", fr: "Statut", es: "Estado" },
+  usageHeading: {
+    en: "Metered periods",
+    de: "Abgerechnete Messperioden",
+    fr: "Périodes mesurées",
+    es: "Periodos medidos",
+  },
+  meter: {
+    en: "Meter or subscription",
+    de: "Zähler oder Abo",
+    fr: "Compteur ou abonnement",
+    es: "Contador o suscripción",
+  },
+  period: { en: "Period", de: "Zeitraum", fr: "Période", es: "Periodo" },
+  consumption: {
+    en: "Usage",
+    de: "Verbrauch",
+    fr: "Consommation",
+    es: "Consumo",
+  },
+  amount: { en: "Amount", de: "Betrag", fr: "Montant", es: "Importe" },
+  accessHeading: {
+    en: "Access rights",
+    de: "Zugangsrechte",
+    fr: "Droits d’accès",
+    es: "Derechos de acceso",
+  },
+  accessSubject: {
+    en: "Access to",
+    de: "Zugang zu",
+    fr: "Accès à",
+    es: "Acceso a",
+  },
+  uses: { en: "Uses", de: "Nutzungen", fr: "Utilisations", es: "Usos" },
+  contractsHeading: {
+    en: "Contracts",
+    de: "Verträge",
+    fr: "Contrats",
+    es: "Contratos",
+  },
+  contract: { en: "Contract", de: "Vertrag", fr: "Contrat", es: "Contrato" },
+  modelColumn: {
+    en: "Business model",
+    de: "Geschäftsmodell",
+    fr: "Modèle économique",
+    es: "Modelo de negocio",
+  },
+  openSteps: {
+    en: "Open steps",
+    de: "Offene Schritte",
+    fr: "Étapes ouvertes",
+    es: "Pasos abiertos",
+  },
+  tradersHeading: {
+    en: "Traders and payouts",
+    de: "Händler und Auszahlungen",
+    fr: "Vendeurs et versements",
+    es: "Vendedores y pagos",
+  },
+  trader: {
+    en: "Trader or partner",
+    de: "Händler oder Partner",
+    fr: "Vendeur ou partenaire",
+    es: "Vendedor o socio",
+  },
+  share: { en: "Share", de: "Anteil", fr: "Part", es: "Parte" },
+  payout: { en: "Payout", de: "Auszahlung", fr: "Versement", es: "Pago" },
+  payoutReleased: {
+    en: "Released",
+    de: "Freigegeben",
+    fr: "Libéré",
+    es: "Liberado",
+  },
+  payoutOpen: { en: "Open", de: "Offen", fr: "En attente", es: "Pendiente" },
+  views: {
+    reservations: {
+      en: "Machines & reservations",
+      de: "Maschinen & Reservierungen",
+      fr: "Machines et réservations",
+      es: "Máquinas y reservas",
+    },
+    metering: {
+      en: "Meters & usage",
+      de: "Zähler & Verbrauch",
+      fr: "Compteurs et consommation",
+      es: "Contadores y consumo",
+    },
+    access: {
+      en: "Access & memberships",
+      de: "Zugänge & Mitgliedschaften",
+      fr: "Accès et adhésions",
+      es: "Accesos y membresías",
+    },
+    agreements: {
+      en: "Contracts & services",
+      de: "Verträge & Leistungen",
+      fr: "Contrats et prestations",
+      es: "Contratos y servicios",
+    },
+    settlements: {
+      en: "Traders & payouts",
+      de: "Händler & Auszahlungen",
+      fr: "Vendeurs et versements",
+      es: "Vendedores y pagos",
+    },
+  },
+  viewHints: {
+    reservations: {
+      en: "What you lend or book out, when it is reserved and what has been handed over.",
+      de: "Was du verleihst oder verbuchst, wann es reserviert ist und was übergeben wurde.",
+      fr: "Ce que vous louez ou réservez, les créneaux pris et ce qui a été remis.",
+      es: "Lo que alquilas o reservas, cuándo está ocupado y qué se ha entregado.",
+    },
+    metering: {
+      en: "What is metered and the usage of each billing period.",
+      de: "Was gemessen wird und der Verbrauch je Abrechnungszeitraum.",
+      fr: "Ce qui est mesuré et la consommation de chaque période de facturation.",
+      es: "Qué se mide y el consumo de cada periodo de facturación.",
+    },
+    access: {
+      en: "Who may use which service and how often it was used.",
+      de: "Wer welche Leistung nutzen darf und wie oft sie genutzt wurde.",
+      fr: "Qui peut utiliser quel service et combien de fois il l’a été.",
+      es: "Quién puede usar cada servicio y cuántas veces se ha usado.",
+    },
+    agreements: {
+      en: "Agreed contracts with the steps that are still open.",
+      de: "Geschlossene Verträge mit den noch offenen Schritten.",
+      fr: "Les contrats conclus et les étapes encore ouvertes.",
+      es: "Contratos acordados con los pasos aún abiertos.",
+    },
+    settlements: {
+      en: "How each order is divided between traders and which payouts are released.",
+      de: "Wie jede Bestellung auf Händler aufgeteilt wird und welche Auszahlungen freigegeben sind.",
+      fr: "La répartition de chaque commande entre vendeurs et les versements libérés.",
+      es: "Cómo se reparte cada pedido entre vendedores y qué pagos están liberados.",
+    },
+  },
+  states: {
+    reserved: {
+      en: "Reserved",
+      de: "Reserviert",
+      fr: "Réservé",
+      es: "Reservado",
+    },
+    handed_over: {
+      en: "Handed over",
+      de: "Übergeben",
+      fr: "Remis",
+      es: "Entregado",
+    },
+    returned: {
+      en: "Returned",
+      de: "Zurückgegeben",
+      fr: "Rendu",
+      es: "Devuelto",
+    },
+    closed: { en: "Closed", de: "Abgeschlossen", fr: "Clôturé", es: "Cerrado" },
+    damaged: { en: "Damaged", de: "Beschädigt", fr: "Endommagé", es: "Dañado" },
+    pending: {
+      en: "Pending",
+      de: "Ausstehend",
+      fr: "En attente",
+      es: "Pendiente",
+    },
+    active: { en: "Active", de: "Aktiv", fr: "Actif", es: "Activo" },
+    suspended: {
+      en: "Suspended",
+      de: "Pausiert",
+      fr: "Suspendu",
+      es: "Suspendido",
+    },
+    revoked: { en: "Revoked", de: "Widerrufen", fr: "Révoqué", es: "Revocado" },
+    expired: { en: "Expired", de: "Abgelaufen", fr: "Expiré", es: "Caducado" },
+    open: { en: "Open", de: "Offen", fr: "Ouvert", es: "Abierto" },
+    settled: { en: "Settled", de: "Erledigt", fr: "Réglé", es: "Liquidado" },
+    cancelled: {
+      en: "Cancelled",
+      de: "Storniert",
+      fr: "Annulé",
+      es: "Cancelado",
+    },
+  },
   profiles: {
+    "dtc-retail": {
+      en: "Own-brand retail",
+      de: "Handel mit eigener Marke",
+      fr: "Vente directe de sa marque",
+      es: "Venta directa de marca propia",
+    },
     "physical-goods": {
       en: "Physical goods",
       de: "Warenverkauf",
@@ -461,7 +782,9 @@ const text = {
   },
 } as const;
 
-export type ModularWord = Exclude<keyof typeof text, "profiles" | "channels">;
+type Nested = "profiles" | "channels" | "views" | "viewHints" | "states";
+export type ModularWord = Exclude<keyof typeof text, Nested>;
+export type BusinessViewId = keyof typeof text.views;
 export type ProfileOptionId = keyof typeof text.profiles;
 export type ChannelOptionId = keyof typeof text.channels;
 
@@ -475,8 +798,28 @@ export function useModularText() {
         ? "es"
         : "en";
   return {
-    m: (key: ModularWord) => text[key][lang],
+    m: (key: ModularWord, values: Record<string, string> = {}) =>
+      Object.entries(values).reduce<string>(
+        (words, [name, value]) => words.replaceAll(`{${name}}`, value),
+        text[key][lang],
+      ),
+    /** The sidebar and page name of a business view; the area's own name for an unknown one. */
+    viewName: (id: string) =>
+      id in text.views
+        ? text.views[id as BusinessViewId][lang]
+        : text.title[lang],
+    viewHint: (id: BusinessViewId) => text.viewHints[id][lang],
+    /** A record state in plain words; a state this release does not know stays readable as sent. */
+    stateName: (state: string) =>
+      state in text.states
+        ? text.states[state as keyof typeof text.states][lang]
+        : state,
     profileName: (id: ProfileOptionId) => text.profiles[id][lang],
+    /** A bundled model by its translated name; a shop's own model by the title it was published with. */
+    modelName: (id: string, title?: string) =>
+      id in text.profiles
+        ? text.profiles[id as ProfileOptionId][lang]
+        : title || id,
     channelName: (id: ChannelOptionId) => text.channels[id][lang],
   };
 }

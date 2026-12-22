@@ -12,6 +12,40 @@ export type NavigationGroup =
 /** What a route needs before it can render; the shell shows its own empty state otherwise. */
 export type RouteRequirement = "connection" | "data";
 
+/** Commitment kinds a compiled offer plan declares (`crates/host/src/profile.rs`). */
+export type CommitmentKind =
+  | "deliver"
+  | "loan_and_return"
+  | "reserve_window"
+  | "grant_access"
+  | "provide_service"
+  | "meter_usage"
+  | "split_settlement"
+  | "quote_agreement";
+
+/** Lifts an entry into the shop's business group while an active model declares one of the commitments. */
+export type BusinessPlacement = {
+  commitments: CommitmentKind[];
+  /** Order within the business group across all active models, lower first. */
+  position: number;
+};
+
+/** A named part of a route that only a matching business needs, such as its machines or meters. */
+export type StudioRouteView = {
+  id: string;
+  icon: IconName;
+  /** Required in addition to the route's own rights. */
+  rights?: Rights;
+  business: BusinessPlacement;
+};
+
+/** One sidebar entry: a route, or one of its business views. */
+export type NavigationEntry<Id extends string = string> = {
+  id: Id;
+  view?: string;
+  icon: IconName;
+};
+
 export type StudioRoute<Id extends string = string> = {
   id: Id;
   rights: Rights;
@@ -21,6 +55,8 @@ export type StudioRoute<Id extends string = string> = {
   /** Order within the sidebar group, lower first; equal positions keep registration order. */
   position?: number;
   requires?: RouteRequirement;
+  business?: BusinessPlacement;
+  views?: StudioRouteView[];
   /** Code-split view; it reads the Studio context itself. */
   component: LazyExoticComponent<ComponentType>;
 };

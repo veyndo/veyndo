@@ -196,6 +196,28 @@ pub async fn list_for_resource(
     .await?)
 }
 
+/// The latest committed reservations across the recently changed pools; every pool contributes at most one page.
+pub async fn list_recent_reservations(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<AllocationRow>> {
+    Ok(sqlx::query_as!(
+        AllocationRow,
+        r#"SELECT a.id, a.resource_key, a.order_id, a.starts_at, a.ends_at, a.quantity, a.state
+           FROM (SELECT resource_key FROM capacity_pools WHERE tenant=$1
+                 ORDER BY updated_at DESC, resource_key ASC LIMIT 25) p
+           CROSS JOIN LATERAL (
+             SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state
+             FROM capacity_allocations
+             WHERE tenant=$1 AND resource_key=p.resource_key AND state='committed'
+             ORDER BY starts_at DESC LIMIT 25) a
+           ORDER BY a.starts_at DESC, a.id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List recent capacity pools configured for `tenant`.
 pub async fn list_pools(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
     Ok(sqlx::query_as!(

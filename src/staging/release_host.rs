@@ -21,14 +21,14 @@ impl ReleaseHost for Releases<'_> {
         tenant: &'a str,
         stage: &'a str,
     ) -> PortFuture<'a, ()> {
-        #[cfg(feature = "b2b")]
-        if self.module_installed(tenant, "b2b") {
-            return Box::pin(veyndo_b2b::store::staging::clone_configuration(
-                conn, tenant, stage,
-            ));
-        }
-        let _ = (conn, tenant, stage);
-        Box::pin(async { Ok(()) })
+        Box::pin(async move {
+            crate::modular_commerce::copy_published_models(conn, tenant, stage).await?;
+            #[cfg(feature = "b2b")]
+            if self.module_installed(tenant, "b2b") {
+                veyndo_b2b::store::staging::clone_configuration(conn, tenant, stage).await?;
+            }
+            Ok(())
+        })
     }
     fn publish_configuration<'a>(
         &'a self,

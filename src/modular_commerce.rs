@@ -4,7 +4,7 @@ use crate::foundation::{App, merchant};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock, RwLock};
@@ -24,6 +24,7 @@ use veyndo_host::tasks::{
     SurfaceChannel, SurfacePlan, compile_surface_plan, compile_surface_plan_from_contracts,
 };
 use veyndo_host::templates::TemplateCatalog;
+use veyndo_identity::permit;
 use veyndo_inventory::store::allocations as cap_store;
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::allocation::{
@@ -66,6 +67,8 @@ use veyndo_payments::store::settlement_splits as split_store;
 use veyndo_pricing::domain::metering::UsageTariff;
 use veyndo_pricing::domain::offer::SubjectRef;
 use veyndo_pricing::store::metering as meter_store;
+use veyndo_shop::service::read_cache::config as shop_settings;
+use veyndo_shop::types::settings::BusinessModelRef;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -2431,6 +2434,20 @@ fn collect_commitments_from_value(
     Ok(())
 }
 
+fn builtin_model_summary_json(p: &BusinessModelProfile) -> Result<Value> {
+    let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
+    Ok(json!({
+        "id": p.id,
+        "title": p.title,
+        "version": p.version,
+        "source": "builtin",
+        "capabilities": capabilities,
+        "commitments": p.commitments,
+        "parameters": p.parameters,
+        "offerPlan": p.compile_offer_plan().map_err(bad)?,
+    }))
+}
+
 fn custom_model_summary_json(
     stored: &[order_store::StoredModelDefinition],
     row: &order_store::StoredModelDefinition,
@@ -2524,21 +2541,91 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     }
     for p in builtin_catalog()? {
         if seen.insert(p.id.clone()) {
-            let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
-            let offer_plan = p.compile_offer_plan().map_err(bad)?;
-            list.push(json!({
-                "id": p.id,
-                "title": p.title,
-                "version": p.version,
-                "source": "builtin",
-                "capabilities": capabilities,
-                "commitments": p.commitments,
-                "parameters": p.parameters,
-                "offerPlan": offer_plan,
-            }));
+            list.push(builtin_model_summary_json(p)?);
         }
     }
     Ok(Json(json!({ "models": list })))
+}
+
+/// The commercial profile of an activated model: the shop's definition in exactly the pinned version,
+/// otherwise the built-in profile. A definition without commitments sells nothing and never activates.
+fn published_model(
+    defs: &[order_store::StoredModelDefinition],
+    model: &BusinessModelRef,
+) -> Option<(&'static str, BusinessModelProfile)> {
+    let pinned = defs
+        .iter()
+        .any(|d| d.model_id == model.id && d.version == model.version);
+    let custom = pinned
+        .then(|| build_custom_profile_version(defs, &model.id, &format!("={}", model.version)))
+        .and_then(|profile| profile.ok().flatten())
+        .map(|profile| ("custom", profile));
+    let builtin = || load_builtin_profile(&model.id).ok().map(|p| ("builtin", p));
+    custom
+        .filter(|(_, p)| !p.commitments.is_empty())
+        .or_else(|| builtin().filter(|(_, p)| !p.commitments.is_empty()))
+}
+
+/// Refuses activating a business model that the shop has not published in exactly this version.
+pub(crate) async fn require_published_models(
+    conn: &mut sqlx::PgConnection,
+    t: &str,
+    models: &[BusinessModelRef],
+) -> Result<()> {
+    let defs = order_store::list_model_definitions(conn, t).await?;
+    for model in models {
+        if !published_model(&defs, model).is_some_and(|(_, p)| p.version == model.version) {
+            return Err(conflict(&format!(
+                "Business model {}@{} is not published in this shop",
+                model.id, model.version
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Gives a new sandbox the shop's published models with their offers, so the models its copied settings
+/// activate resolve and can be ordered there.
+pub(crate) async fn copy_published_models(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    stage: &str,
+) -> Result<()> {
+    veyndo_orders::store::staging::copy_business_models(conn, tenant, stage).await?;
+    PgKernelStore::copy_published_models_in_conn(conn, tenant, stage)
+        .await
+        .map_err(map_kernel_err)
+}
+
+/// The business models the shop runs with their offer lines. Every member reads them, because Studio
+/// derives its navigation from the commitments; a model that no longer resolves is listed separately.
+async fn active_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let (settings, revision) = shop_settings(&a.core, &t).await?;
+    let active = &settings.active_business_models;
+    let defs = if active.is_empty() {
+        Vec::new()
+    } else {
+        let mut tx = a.core.db.begin().await?;
+        let defs = order_store::list_model_definitions(&mut tx, &t).await?;
+        tx.commit().await?;
+        defs
+    };
+    let (mut models, mut unresolved) = (Vec::new(), Vec::new());
+    for model in active {
+        match published_model(&defs, model) {
+            Some((source, p)) => models.push(json!({
+                "id": p.id,
+                "version": p.version,
+                "source": source,
+                "offerPlan": p.compile_offer_plan().map_err(bad)?,
+            })),
+            None => unresolved.push(model),
+        }
+    }
+    Ok(Json(
+        json!({"revision": revision, "models": models, "unresolved": unresolved}),
+    ))
 }
 
 async fn storefront_capacity_http(
@@ -2887,31 +2974,98 @@ async fn release_verify_http(
     Ok((code, Json(value)))
 }
 
-async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let mut tx = a.core.db.begin().await?;
-    let models = order_store::list_model_definitions(&mut tx, &t).await?;
-    let agreements = order_store::list_agreements(&mut tx, &t).await?;
-    let pools = cap_store::list_pools(&mut tx, &t).await?;
-    let entitlements = order_store::list_recent_entitlements(&mut tx, &t).await?;
-    let rentals = order_store::list_recent_rentals(&mut tx, &t).await?;
-    let splits = split_store::list_splits(&mut tx, &t).await?;
-    let period_ratings = meter_store::list_period_ratings(&mut tx, &t).await?;
-    tx.commit().await?;
-    Ok(Json(json!({
-        "models": models,
-        "agreements": agreements,
-        "pools": pools,
-        "entitlements": entitlements,
-        "rentals": rentals,
-        "splits": splits,
-        "periodRatings": period_ratings,
-    })))
+/// The published models and recent records of a business, with the lists the caller's rights leave out.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BusinessOverview {
+    models: Vec<order_store::StoredModelDefinition>,
+    agreements: Vec<order_store::StoredAgreement>,
+    pools: Vec<cap_store::CapacityPoolRow>,
+    reservations: Vec<cap_store::AllocationRow>,
+    entitlements: Vec<order_store::StoredEntitlement>,
+    rentals: Vec<order_store::StoredRental>,
+    usage_periods: Vec<UsagePeriod>,
+    splits: Vec<split_store::StoredSettlementSplit>,
+    period_ratings: Vec<meter_store::PeriodRatingRow>,
+    withheld: Vec<&'static str>,
 }
 
+/// A metered period without its price.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UsagePeriod {
+    subscription_id: String,
+    period_key: String,
+    total_units: i64,
+}
+
+/// Studio opens the workspace with `orders.read` or `settings.read`: operational records need the former,
+/// amounts and payouts also `payments.read`. A list the member may not read is empty and named in
+/// `withheld`, so it never passes for an empty business.
+async fn commerce_overview_http(
+    State(a): State<App>,
+    h: RequestContext,
+) -> Result<Json<BusinessOverview>> {
+    let t = merchant(&a, &h)?;
+    let records = permit(&h, "orders.read").is_ok();
+    if !records {
+        permit(&h, "settings.read")?;
+    }
+    let amounts = records && permit(&h, "payments.read").is_ok();
+    let mut tx = a.core.db.begin().await?;
+    let mut view = BusinessOverview {
+        models: order_store::list_model_definitions(&mut tx, &t).await?,
+        ..Default::default()
+    };
+    if records {
+        view.agreements = order_store::list_agreements(&mut tx, &t).await?;
+        view.pools = cap_store::list_pools(&mut tx, &t).await?;
+        view.reservations = cap_store::list_recent_reservations(&mut tx, &t).await?;
+        view.entitlements = order_store::list_recent_entitlements(&mut tx, &t).await?;
+        view.rentals = order_store::list_recent_rentals(&mut tx, &t).await?;
+        let ratings = meter_store::list_period_ratings(&mut tx, &t).await?;
+        view.usage_periods = ratings
+            .iter()
+            .map(|r| UsagePeriod {
+                subscription_id: r.subscription_id.clone(),
+                period_key: r.period_key.clone(),
+                total_units: r.total_units,
+            })
+            .collect();
+        if amounts {
+            view.period_ratings = ratings;
+        }
+    } else {
+        view.withheld.extend([
+            "agreements",
+            "pools",
+            "reservations",
+            "entitlements",
+            "rentals",
+            "usagePeriods",
+        ]);
+    }
+    if amounts {
+        view.splits = split_store::list_splits(&mut tx, &t).await?;
+    } else {
+        view.withheld.extend(["splits", "periodRatings"]);
+    }
+    tx.commit().await?;
+    Ok(Json(view))
+}
+
+/// The newest version of a model the shop published itself; none when it published no such model.
 fn build_custom_profile_from_stored(
     defs: &[order_store::StoredModelDefinition],
     id: &str,
+) -> Result<Option<BusinessModelProfile>> {
+    build_custom_profile_version(defs, id, "*")
+}
+
+fn build_custom_profile_version(
+    defs: &[order_store::StoredModelDefinition],
+    id: &str,
+    version_req: &str,
 ) -> Result<Option<BusinessModelProfile>> {
     if !defs.iter().any(|d| d.model_id == id) {
         return Ok(None);
@@ -2924,7 +3078,7 @@ fn build_custom_profile_from_stored(
 
         reg.register(def).map_err(bad)?;
     }
-    let compiled = reg.compile(id, "*").map_err(bad)?;
+    let compiled = reg.compile(id, version_req).map_err(bad)?;
     let root_values = compiled
         .parameter_bindings
         .get("")
@@ -5184,8 +5338,13 @@ fn surface_and_eis_router() -> Router<App> {
         )
         .secure_route(
             "/api/merchant/commerce/overview",
-            &[("GET", "orders.read")],
+            &[("GET", "read")],
             get(commerce_overview_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/models/active",
+            &[("GET", "read")],
+            get(active_models_http),
         )
         .secure_route(
             "/api/merchant/commerce/eis/verbs",

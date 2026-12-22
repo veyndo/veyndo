@@ -1,6 +1,9 @@
-/** Studio route wrapper for the Modular Commerce Admin workspace with scoped Glass -> Experience Designer proposal handoff. */
+/** Studio route of the business-model workspace: one business view, or the whole workspace with the shop's active models and the Glass -> Experience Designer proposal handoff. */
+import ActiveBusinessModels from "./ActiveBusinessModels";
+import BusinessObjectsView from "./BusinessObjectsView";
 import ModularCommerceManager from "./ModularCommerceManager";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
+import type { BusinessViewId } from "./modular-i18n";
 
 export default function ModularCommerceRoute() {
   const {
@@ -8,16 +11,37 @@ export default function ModularCommerceRoute() {
     token,
     environment,
     workspace,
+    access,
+    view,
     setDesignProposal,
     focusedModelId,
     selectBusinessModel,
+    reloadActiveModels,
     selectTab,
   } = useStudio();
+  if (view)
+    return (
+      <BusinessObjectsView
+        view={view as BusinessViewId}
+        request={request}
+        onOpenWorkspace={() => selectTab("modularCommerce")}
+      />
+    );
   return (
     <ModularCommerceManager
       request={request}
       focusedModelId={focusedModelId}
       selectBusinessModel={selectBusinessModel}
+      activeModels={(published) =>
+        access.includes("settings.read") && (
+          <ActiveBusinessModels
+            request={request}
+            published={published}
+            canWrite={access.includes("settings.write")}
+            onSaved={reloadActiveModels}
+          />
+        )
+      }
       headers={{
         Authorization: `Bearer ${token}`,
         "x-tenant": environment || workspace,

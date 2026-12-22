@@ -3,7 +3,7 @@ use crate::domain::customer_groups::validate_groups;
 use crate::domain::geography;
 use crate::domain::tax_rules;
 use crate::types::legal;
-use crate::types::settings::Settings;
+use crate::types::settings::{BusinessModelRef, Settings};
 use serde_json::Value;
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::localized::{valid_locale_key, validate_texts};
@@ -12,6 +12,25 @@ use veyndo_core::{Result, bad};
 /// Checks a rule condition attached to settings; the rule engine provides it.
 pub type Conditions<'a> = &'a dyn Fn(&Value) -> Result<()>;
 
+/// Bounded references to distinct business models; whether a model exists is checked when it is activated.
+fn business_models(models: &[BusinessModelRef]) -> Result<()> {
+    let mut seen = std::collections::HashSet::new();
+    let word = |v: &str, max: usize| {
+        !v.is_empty()
+            && v.len() <= max
+            && v.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.+".contains(&c))
+    };
+    if models.len() > 32
+        || !models
+            .iter()
+            .all(|m| word(&m.id, 128) && word(&m.version, 64) && seen.insert(&m.id))
+    {
+        return Err(bad("Invalid active business models"));
+    }
+    Ok(())
+}
+
 /// Every invariant of shop settings: bounded lists, known identifiers, and a delivery and consumer payment method for each enabled country.
 pub fn validate(s: &Settings, conditions: Conditions<'_>) -> Result<()> {
     s.currencies.validate()?;
@@ -19,6 +38,7 @@ pub fn validate(s: &Settings, conditions: Conditions<'_>) -> Result<()> {
     s.supply.validate()?;
     validate_groups(s)?;
     legal::validate(&s.legal, s.languages())?;
+    business_models(&s.active_business_models)?;
     fn ids<'a>(v: impl Iterator<Item = &'a str>) -> bool {
         let mut seen = std::collections::HashSet::new();
         v.into_iter().all(|v| {
@@ -146,7 +166,7 @@ pub fn validate(s: &Settings, conditions: Conditions<'_>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::validate;
-    use crate::types::settings::Settings;
+    use crate::types::settings::{BusinessModelRef, Settings};
     use veyndo_core::Result;
     fn validate_config(s: &Settings) -> Result<()> {
         validate(s, &|_| Ok(()))
@@ -180,6 +200,44 @@ mod tests {
         assert!(!s.payments[0].available_in("ES"));
         s.payments[0].countries.clear();
         assert!(s.payments[0].available_in("ES"));
+    }
+    #[test]
+    fn active_business_models_are_distinct_bounded_references() {
+        let model = |id: &str, version: &str| BusinessModelRef {
+            id: id.into(),
+            version: version.into(),
+        };
+        let mut s = template();
+        s.active_business_models = vec![model("rental", "1.0.0"), model("usage-billing", "1.0.0")];
+        assert!(validate_config(&s).is_ok());
+        for refused in [
+            vec![model("rental", "1.0.0"), model("rental", "2.0.0")],
+            vec![model("", "1.0.0")],
+            vec![model("rental", "")],
+            vec![model("rental fleet", "1.0.0")],
+            (0..33).map(|i| model(&format!("m{i}"), "1.0.0")).collect(),
+        ] {
+            s.active_business_models = refused;
+            assert!(validate_config(&s).is_err());
+        }
+    }
+    #[test]
+    fn a_shop_without_active_models_stores_no_field_an_older_release_refuses() {
+        let mut s = template();
+        assert!(
+            serde_json::to_value(&s)
+                .unwrap()
+                .get("activeBusinessModels")
+                .is_none()
+        );
+        s.active_business_models = vec![BusinessModelRef {
+            id: "rental".into(),
+            version: "1.0.0".into(),
+        }];
+        assert_eq!(
+            serde_json::to_value(&s).unwrap()["activeBusinessModels"],
+            serde_json::json!([{"id":"rental","version":"1.0.0"}])
+        );
     }
     #[test]
     fn unsafe_payment_and_invalid_tax_or_delivery_are_rejected() {

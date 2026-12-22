@@ -43,67 +43,12 @@ export type Tab =
   | "shopHealth"
   | "imports";
 
-const CORE_ADMIN_TABS: readonly Tab[] = [
-  "overview",
-  "design",
-  "assistant",
-  "modularCommerce",
-  "apps",
-  "developers",
-  "users",
-];
+/** Every registered area with its icon; `studioRegistry.navigation` decides what the sidebar lists. */
+const nav: { id: Tab; icon: IconName }[] = studioRegistry.routes.map(
+  ({ id, icon }) => ({ id, icon }),
+);
 
-const COMMITMENT_TABS: Readonly<Record<string, readonly Tab[]>> = {
-  deliver: ["productData", "orders", "imports", "channels"],
-  loan_and_return: ["modularCommerce", "orders", "channels"],
-  reserve_window: ["modularCommerce", "orders", "channels"],
-  grant_access: ["modularCommerce", "customers", "payments"],
-  provide_service: ["modularCommerce", "orders", "customers"],
-  meter_usage: ["modularCommerce", "payments"],
-  split_settlement: ["payments", "modularCommerce", "orders"],
-  quote_agreement: ["b2b", "b2bQuotes", "modularCommerce"],
-};
-
-/** Derives prioritized Admin tabs strictly from declared `offerPlan` commitments and caller rights (zero hardcoded model names). */
-export function deriveModelNavTabs(
-  allTabs: readonly Tab[],
-  activeCommitments: readonly string[],
-  rights?: readonly string[],
-): Tab[] {
-  const allowed = (tab: Tab) => {
-    if (!rights) return true;
-    if (tab === "payments")
-      return (
-        rights.includes("payments.read") || rights.includes("payments.manage")
-      );
-    if (tab === "orders" || tab === "modularCommerce")
-      return rights.includes("orders.read");
-    if (tab === "productData" || tab === "imports")
-      return rights.includes("catalog.read");
-    if (tab === "customers") return rights.includes("customers.read");
-    if (tab === "apps" || tab === "developers")
-      return rights.includes("apps.read");
-    return true;
-  };
-  const prioritized = new Set<Tab>();
-  for (const kind of activeCommitments) {
-    for (const tab of COMMITMENT_TABS[kind] ?? []) {
-      if (allTabs.includes(tab) && allowed(tab)) prioritized.add(tab);
-    }
-  }
-  for (const tab of CORE_ADMIN_TABS) {
-    if (allTabs.includes(tab) && allowed(tab)) prioritized.add(tab);
-  }
-  if (activeCommitments.length === 0) {
-    return allTabs.filter(allowed);
-  }
-  return [
-    ...prioritized,
-    ...allTabs.filter((tab) => allowed(tab) && !prioritized.has(tab)),
-  ];
-}
-
-export function useStudioNavigation(activeCommitments: readonly string[] = []) {
+export function useStudioNavigation() {
   const { t } = useLocale();
   const setup = useSetupText();
   const personal = useWorkspaceText();
@@ -116,9 +61,10 @@ export function useStudioNavigation(activeCommitments: readonly string[] = []) {
   const { o } = useOperationsText();
   const health = useHealthText(),
     imports = useImportText(),
-    { m } = useModularText();
-  const tabLabel = (id: Tab): string => {
-    if (id === "modularCommerce") return m("title");
+    { m, viewName } = useModularText();
+  /** The localized name of an area, or of the business view of it that is open. */
+  const tabLabel = (id: Tab, view?: string): string => {
+    if (id === "modularCommerce") return view ? viewName(view) : m("title");
     if (id === "shopHealth") return health("title");
     if (id === "imports") return imports("title");
     if (id === "setup") return setup("title");
@@ -143,15 +89,5 @@ export function useStudioNavigation(activeCommitments: readonly string[] = []) {
       return w(id);
     return t(id);
   };
-
-  const orderedIds = deriveModelNavTabs(
-    studioRegistry.routes.map((r) => r.id),
-    activeCommitments,
-  );
-  const nav: { id: Tab; icon: IconName }[] = orderedIds
-    .map((id) => studioRegistry.routes.find((r) => r.id === id))
-    .filter((r): r is NonNullable<typeof r> => !!r)
-    .map(({ id, icon }) => ({ id, icon }));
-
   return { tabLabel, nav };
 }

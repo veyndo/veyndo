@@ -67,9 +67,20 @@ impl CheckoutSelection {
         }
     }
 }
+/// A business model the shop runs, pinned to the version the merchant activated.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BusinessModelRef {
+    pub id: String,
+    pub version: String,
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
+    /// The business models the shop runs; Studio derives its business navigation from their commitments.
+    /// Written only when given, so a release that does not know the field still reads the stored settings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub active_business_models: Vec<BusinessModelRef>,
     #[serde(default)]
     pub b2b: crate::types::b2b::Config,
     #[serde(default)]

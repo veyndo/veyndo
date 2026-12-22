@@ -1,4 +1,4 @@
-//! The server side of the settings port: rule conditions, payment capture configuration, the marketing configuration lock and app lifecycle locales.
+//! The server side of the settings port: rule conditions, payment capture configuration, the marketing configuration lock, published business models and app lifecycle locales.
 use super::Settings;
 use crate::foundation::App;
 use crate::{apps, marketing, payments};
@@ -48,6 +48,16 @@ impl SettingsGuards for Guards {
         settings: &'a Settings,
     ) -> PortFuture<'a, ()> {
         Box::pin(payments::capture_configuration::validate(tx, t, settings))
+    }
+    fn business_models<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        models: &'a [veyndo_shop::types::settings::BusinessModelRef],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(crate::modular_commerce::require_published_models(
+            conn, t, models,
+        ))
     }
     fn locale<'a, 'c: 'a>(
         &'a self,

@@ -2,9 +2,14 @@
 import type { Tab } from "./navigation";
 import { studioRegistry } from "./registry/first-party";
 
-export function canOpenStudio(tab: Tab, rights: string[]) {
-  return studioRegistry.canOpen(tab, rights);
+/** Whether the rights open a Studio area, or the named business view of it. */
+export function canOpenStudio(tab: Tab, rights: string[], view?: string) {
+  return studioRegistry.canOpen(tab, rights, view);
 }
-export function firstStudioTab(rights: string[]): Tab | undefined {
-  return studioRegistry.firstRoute(rights);
+/** Where a member lands who may not open the requested area: the same derivation the sidebar shows. */
+export function firstStudioEntry(
+  rights: string[],
+  commitments?: readonly string[],
+) {
+  return studioRegistry.firstEntry(rights, commitments);
 }

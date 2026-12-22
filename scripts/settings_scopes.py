@@ -69,3 +69,27 @@ m=req('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'mer
 other=req('/api/auth/register',{'workspaceId':'scope-other-'+suffix,'workspaceName':'Other','name':'Other fixture','email':'scope-other-'+suffix+'@example.test','password':'Synthetic-scope-2026!'})
 req(p,h={**merchant,'x-tenant':other['workspace']},expected=403)
 print('PASS rule references, translated media inheritance, channel staging/publish, native MCP and tenant isolation')
+# Active business models belong to the shop: a channel cannot replace them, a sandbox keeps them, and a release
+# into the live shop activates only a model the live shop has published itself.
+compile_path='/api/merchant/commerce/models/compile';active_path='/api/merchant/commerce/models/active'
+def publish_model(root,h):
+ body={'rootId':root,'versionReq':'=1.0.0','definitions':[],'composeProfiles':[{'id':'rental','version':'1.0.0'}]}
+ preview=req(compile_path,{**body,'previewOnly':True},h);req(compile_path,{**body,'reviewedDigest':preview['reviewedDigest']},h)
+def activate(models,h):
+ record=req('/api/merchant/commerce',h=h);record['data']['activeBusinessModels']=models;return req('/api/merchant/commerce',record,h,'PUT')
+def active_ids(h):
+ answer=req(active_path,h=h);assert answer['unresolved']==[],answer;return [m['id'] for m in answer['models']]
+fleet={'id':'fleet','version':'1.0.0'};publish_model('fleet',merchant);activate([fleet],merchant)
+channel_record=req(p,h=merchant);assert channel_record['data']['activeBusinessModels']==[fleet]
+channel_record['data']['activeBusinessModels']=[{'id':'rental','version':'1.0.0'}]
+refused=req(p,channel_record,merchant,'PUT',400);assert 'shared basis' in refused['errors'][0]['detail'],refused
+stage=req('/api/environments',{'name':'Business sandbox'},merchant)['id'];sh={**merchant,'x-tenant':stage}
+assert active_ids(sh)==['fleet']
+publish_model('trial',sh);activate([fleet,{'id':'trial','version':'1.0.0'}],sh);assert active_ids(sh)==['fleet','trial'] and active_ids(merchant)==['fleet']
+def release_settings(expected=200):
+ diff=req('/api/environments/'+stage+'/diff',h=merchant);unit=next(u for u in diff['changes']if u['key']=='settings')
+ return req('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':unit['key'],'digest':unit['digest']}]},merchant,expected=expected)
+refused=release_settings(409);assert 'trial@1.0.0 is not published' in refused['errors'][0]['detail'],refused
+assert active_ids(merchant)==['fleet']
+publish_model('trial',merchant);release_settings();assert active_ids(merchant)==['fleet','trial']
+print('PASS active business models stay shop-wide, survive a sandbox and release only published models')

@@ -1,5 +1,6 @@
 /** Schema-driven Admin workspace panel generated directly from a compiled model's `offerPlan.lines` and live entity counts (V5 ADM2). */
 import { Button } from "../../../../../frontend/src/kit/ui";
+import type { DynamicOverviewCounts, RecordCount } from "./business-overview";
 import { useModularText } from "./modular-i18n";
 
 export type DynamicOfferLine = {
@@ -24,19 +25,10 @@ export type DynamicModelSummary = {
   } | null;
 };
 
-export type DynamicOverviewCounts = {
-  agreements: number;
-  pools: number;
-  rentals: number;
-  entitlements: number;
-  periodRatings: number;
-  splits: number;
-};
-
 function countForCommitment(
   commitment: string,
   counts: DynamicOverviewCounts,
-): number {
+): RecordCount {
   switch (commitment) {
     case "loan_and_return":
       return counts.rentals;
@@ -45,7 +37,7 @@ function countForCommitment(
     case "grant_access":
       return counts.entitlements;
     case "meter_usage":
-      return counts.periodRatings;
+      return counts.usagePeriods;
     case "split_settlement":
       return counts.splits;
     default:
@@ -112,7 +104,15 @@ export function DynamicModelWorkspace({
                 {line.requiresSlot && <div>{m("workspaceSlotRequired")}</div>}
                 <div>
                   <span>{m("workspaceLiveRecords")}: </span>
-                  <strong>{liveCount}</strong>
+                  <strong>
+                    {typeof liveCount === "number"
+                      ? liveCount
+                      : m(
+                          liveCount === "withheld"
+                            ? "recordsWithheld"
+                            : "recordsUnavailable",
+                        )}
+                  </strong>
                 </div>
                 {onFocusCommitment && (
                   <Button

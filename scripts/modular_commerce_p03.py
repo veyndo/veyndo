@@ -39,6 +39,93 @@ def req(path, body=None, headers=None, method=None, expected=200):
     return payload
 
 
+def publish_composition(auth, root, version, profiles):
+    """Reviews and publishes one business model composed of built-in profiles, as Studio does."""
+    body = {
+        "rootId": root,
+        "versionReq": "=" + version,
+        "definitions": [],
+        "composeProfiles": [{"id": p, "version": "1.0.0"} for p in profiles],
+    }
+    path = "/api/merchant/commerce/models/compile"
+    preview = req(path, {**body, "previewOnly": True}, headers=auth)
+    return req(path, {**body, "reviewedDigest": preview["reviewedDigest"]}, headers=auth)
+
+
+def check_active_business_models(auth, tenant, other_auth, suffix):
+    """The models a shop runs are revisioned settings that every member reads, whatever the member may change."""
+    settings, active = "/api/merchant/commerce", "/api/merchant/commerce/models/active"
+
+    def activate(models, current=None, expected=200, headers=auth):
+        current = current or req(settings, headers=headers)
+        data = {**current["data"], "activeBusinessModels": models}
+        return req(settings, {**current, "data": data}, headers=headers, method="PUT", expected=expected)
+
+    def commitments(headers):
+        answer = req(active, headers=headers)
+        assert answer["unresolved"] == [], answer
+        return {
+            f"{m['id']}@{m['version']}": sorted(line["commitment"] for line in m["offerPlan"]["lines"])
+            for m in answer["models"]
+        }
+
+    role = "p03_catalogue"
+    req(
+        f"/api/workspace/roles/{role}",
+        {"revision": 0, "data": {"name": {"en-GB": role}, "permissions": ["catalog.read"], "active": True}},
+        headers=auth,
+        method="PUT",
+    )
+    invitation = req(
+        "/api/workspace/invitations", {"role": role, "email": f"p03-member-{suffix}@example.test"}, headers=auth
+    )
+    member = req(
+        "/api/auth/accept",
+        {
+            "name": "P0.3 Member",
+            "password": "Synthetic-p03-password-2026!",
+            "invitationToken": invitation["token"],
+        },
+    )
+    member_auth = {"x-tenant": tenant, "Authorization": "Bearer " + member["token"]}
+    assert commitments(auth) == {} == commitments(member_auth)
+    assert "activeBusinessModels" not in req(settings, headers=auth)["data"]
+
+    root = f"fleet-{suffix}"
+    publish_composition(auth, root, "1.0.0", ["rental", "usage-billing"])
+    stale = req(settings, headers=auth)
+    saved = activate([{"id": root, "version": "1.0.0"}, {"id": "physical-goods", "version": "1.0.0"}])
+    assert saved["revision"] == stale["revision"] + 1
+    expected = {f"{root}@1.0.0": ["loan_and_return", "meter_usage"], "physical-goods@1.0.0": ["deliver"]}
+    # A second member with catalogue rights only reads the same models, in a session of its own.
+    assert commitments(member_auth) == expected == commitments(auth)
+    req(settings, headers=member_auth, expected=403)
+    activate([], {"data": stale["data"], "revision": saved["revision"]}, expected=403, headers=member_auth)
+    conflict = activate([], stale, expected=409)
+    assert "Configuration changed" in conflict["errors"][0]["detail"], conflict
+    assert commitments(member_auth) == expected
+
+    # Only published versions activate; a later version changes nothing until the shop switches to it.
+    for unknown in ({"id": "no-such-model", "version": "1.0.0"}, {"id": root, "version": "2.0.0"},
+                    {"id": "rental", "version": "9.0.0"}):
+        refused = activate([unknown], expected=409)
+        assert "is not published in this shop" in refused["errors"][0]["detail"], refused
+    activate([{"id": root, "version": "1.0.0"}, {"id": root, "version": "1.0.0"}], expected=400)
+    publish_composition(auth, root, "2.0.0", ["rental", "marketplace"])
+    assert commitments(auth) == expected
+    activate([{"id": root, "version": "2.0.0"}])
+    assert commitments(member_auth) == {f"{root}@2.0.0": ["deliver", "loan_and_return", "split_settlement"]}
+
+    # Another shop neither sees nor activates this shop's model.
+    assert commitments(other_auth) == {}
+    activate([{"id": root, "version": "2.0.0"}], expected=409, headers=other_auth)
+    activate([])
+    assert commitments(member_auth) == {}
+    assert "activeBusinessModels" not in req(settings, headers=auth)["data"]
+    req(active, headers={"x-tenant": tenant}, expected=401)
+    check("Active business models persist as revisioned settings, resolve pinned versions and reach every member")
+
+
 def main():
     suffix = uuid.uuid4().hex[:10]
     ws = req(
@@ -69,6 +156,8 @@ def main():
     # Unauthorized guard check
     req("/api/merchant/commerce/release/status", headers=public, expected=401)
     check("RBAC denies unauthenticated access to modular commerce admin endpoints")
+
+    check_active_business_models(auth, tenant, other_auth, suffix)
 
     # 1. N05 & N06: Recursive Model Compilation & Agreement Version Pinning in PostgreSQL
     base_sub = {

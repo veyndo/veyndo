@@ -11,6 +11,7 @@ export default defineStudioExtension({
       group: "commerce",
       requires: "connection",
       rights: { any: ["catalog.read"] },
+      business: { commitments: ["deliver"], position: 10 },
       component: lazy(() => import("./ProductDataRoute")),
     },
   ],

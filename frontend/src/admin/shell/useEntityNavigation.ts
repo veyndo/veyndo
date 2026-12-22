@@ -1,6 +1,7 @@
 /** Linked entity navigation keeps native editors, browser deep links and back paths in the same tenant scope. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Tab } from "./navigation";
+import { studioRegistry } from "./registry/first-party";
 export type EntityTarget = {
   tab: "customers" | "orders" | "productData";
   id: string;
@@ -10,6 +11,9 @@ export type OpenEntity = (
   id: string,
   destinationScope?: string,
 ) => void;
+/** The named business view of an area; an unknown name opens the area itself. */
+const viewOf = (tab: Tab, view: string | null | undefined) =>
+  studioRegistry.route(tab)?.views?.find((entry) => entry.id === view)?.id;
 export function useEntityNavigation(scope: string, allowed: Tab[]) {
   const initial = () => {
     const q = new URLSearchParams(location.search),
@@ -21,12 +25,14 @@ export function useEntityNavigation(scope: string, allowed: Tab[]) {
         : "assistant";
     return {
       tab: valid,
+      view: valid === tab ? viewOf(valid, q.get("view")) : undefined,
       id: ["customers", "orders", "productData"].includes(valid)
         ? (q.get("entity") ?? "")
         : "",
     };
   };
   const [tab, setTab] = useState<Tab>(() => initial().tab);
+  const [view, setView] = useState<string | undefined>(() => initial().view);
   const [entityTarget, setEntityTarget] = useState<EntityTarget | undefined>(
     () => {
       const v = initial();
@@ -36,23 +42,29 @@ export function useEntityNavigation(scope: string, allowed: Tab[]) {
   const pending = useRef<{ scope: string; target: EntityTarget } | undefined>(
     undefined,
   );
-  const stack = useRef<{ tab: Tab; target?: EntityTarget }[]>([]),
+  const stack = useRef<{ tab: Tab; view?: string; target?: EntityTarget }[]>(
+      [],
+    ),
     previousScope = useRef(scope);
   const update = useCallback(
-    (next: Tab, target?: EntityTarget, replace = false) => {
+    (next: Tab, target?: EntityTarget, replace = false, nextView?: string) => {
+      const shown = viewOf(next, nextView);
       setTab(next);
+      setView(shown);
       setEntityTarget(target);
       const url = new URL(location.href);
       url.searchParams.set("studio", next);
       if (target) url.searchParams.set("entity", target.id);
       else url.searchParams.delete("entity");
+      if (shown) url.searchParams.set("view", shown);
+      else url.searchParams.delete("view");
       history[replace ? "replaceState" : "pushState"](null, "", url);
     },
     [],
   );
-  const selectTab = (next: Tab) => {
+  const selectTab = (next: Tab, nextView?: string) => {
     stack.current = [];
-    update(next);
+    update(next, undefined, false, nextView);
   };
   const openEntity: OpenEntity = (next, id, destinationScope = scope) => {
     if (destinationScope !== scope) {
@@ -62,12 +74,12 @@ export function useEntityNavigation(scope: string, allowed: Tab[]) {
       return;
     }
     pending.current = undefined;
-    stack.current.push({ tab, target: entityTarget });
+    stack.current.push({ tab, view, target: entityTarget });
     update(next, { tab: next, id });
   };
   const entityBack = () => {
     const prior = stack.current.pop();
-    update(prior?.tab ?? tab, prior?.target);
+    update(prior?.tab ?? tab, prior?.target, false, prior?.view);
   };
   useEffect(() => {
     if (previousScope.current !== scope) {
@@ -80,13 +92,15 @@ export function useEntityNavigation(scope: string, allowed: Tab[]) {
         target && allowed.includes(target.tab) ? target.tab : tab,
         target && allowed.includes(target.tab) ? target : undefined,
         true,
+        view,
       );
     }
-  }, [scope, tab, update]);
+  }, [scope, tab, view, update]);
   useEffect(() => {
     const pop = () => {
       const v = initial();
       setTab(v.tab);
+      setView(v.view);
       setEntityTarget(
         v.id ? { tab: v.tab as EntityTarget["tab"], id: v.id } : undefined,
       );
@@ -95,5 +109,5 @@ export function useEntityNavigation(scope: string, allowed: Tab[]) {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
-  return { tab, setTab, selectTab, entityTarget, openEntity, entityBack };
+  return { tab, view, setTab, selectTab, entityTarget, openEntity, entityBack };
 }

@@ -18,8 +18,10 @@ sale, App Studio template installed in a sandbox, sandbox change reviewed and
 released, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
-import centre (upload, validation, confirmed publication) and moving a category by drag
-and drop.
+import centre (upload, validation, confirmed publication), moving a category by drag
+and drop, and the Studio navigation of a retail, rental, energy, marketplace and hybrid
+business as owner, viewer and a custom role without `payments.read`, before and after a
+reload.
 
 `JOURNEY_ONLY=name,name` runs a subset; `JOURNEY_CAPTURE=<dir>` saves handbook screenshots at
 named checkpoints. Durations are in docs/testing.md#browser-journeys.
@@ -70,6 +72,10 @@ SAMPLE_CATALOG = {'products': [
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
             'tree', 'deployed')
+# The business each navigation journey runs: the built-in profiles it consists of.
+BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
+              'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
+              'nav-hybrid': ['physical-goods', 'rental', 'usage-billing']}
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -266,6 +272,46 @@ def pos_register(shop):
     call('/api/settings/master-data', {'revision': 0, 'data': seller}, merchant(shop), 'PUT')
 
 
+def member(shop, role):
+    """Another member of the shop with their own sign-in; the password is synthetic and never printed."""
+    email, password = f"{role}-{shop['id']}@example.test", secrets.token_urlsafe(18)
+    invitation = call('/api/workspace/invitations', {'role': role, 'email': email}, merchant(shop))
+    call('/api/auth/accept', {'name': f'Journey {role}', 'password': password, 'invitationToken': invitation['token']})
+    return {'id': shop['id'], 'email': email, 'password': password}
+
+
+def business(shop, profiles, activate=True):
+    """A shop running the given business with one record of each kind, seen by an owner, a viewer and a clerk without payments."""
+    owner, path = merchant(shop), '/api/merchant/commerce/'
+    model = {'id': profiles[0], 'version': '1.0.0'}
+    if len(profiles) > 1:
+        model = {'id': 'journey-business', 'version': '1.0.0'}
+        body = {'rootId': model['id'], 'versionReq': '=1.0.0', 'definitions': [],
+                'composeProfiles': [{'id': profile, 'version': '1.0.0'} for profile in profiles]}
+        preview = call(path + 'models/compile', {**body, 'previewOnly': True}, owner)
+        call(path + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, owner)
+    call(path + 'capacity/pools', {'resourceKey': 'Bagger 7', 'totalCapacity': 2, 'unit': 'device'}, owner)
+    start = int(time.time()) + 86400
+    call(path + 'capacity/reserve', {'resourceKey': 'Bagger 7', 'startsAt': start, 'endsAt': start + 86400, 'quantity': 1},
+         owner)
+    period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    call(path + 'metering/record', {**period, 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
+    call(path + 'metering/rate', {**period, 'tariffVersion': 'v1', 'currency': 'EUR',
+                                  'tariff': {'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5}}, owner)
+    share = {'role': 'executor', 'obligationId': 'goods', 'providerVerified': True}
+    call(path + 'splits', {'orderId': 'journey-order', 'split': {
+        'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000,
+        'shares': [{**share, 'partyId': 'Hofladen Nord', 'shareMinor': 9000},
+                   {**share, 'partyId': 'Marktplatz', 'obligationId': 'platform', 'shareMinor': 1000}]}}, owner)
+    call('/api/workspace/roles/clerk', {'revision': 0, 'data': {
+        'name': {'en-GB': 'Clerk', 'de-DE': 'Sachbearbeitung'}, 'active': True,
+        'permissions': ['catalog.read', 'orders.read', 'customers.read', 'customers.pii', 'channels.read']}}, owner, 'PUT')
+    if activate:
+        update_commerce(shop, lambda data: data.update(activeBusinessModels=[model]))
+    return {'owner': {key: shop[key] for key in ('id', 'email', 'password')},
+            'viewer': member(shop, 'viewer'), 'clerk': member(shop, 'clerk')}
+
+
 def platform_operator(shop):
     """Makes the journey owner the operator of this isolated test database's platform."""
     subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1'),
@@ -335,6 +381,10 @@ try:
     shops['b2b']['quote'] = b2b_quote_request(shops['b2b'])
     pos_register(shops['pos'])
     platform_operator(shops['operator'])
+    for label, profiles in BUSINESSES.items():
+        shops[label] = register(label)
+        # The retail journey activates its model in Studio, starting from a shop without one.
+        shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     started = time.monotonic()
     run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
@@ -345,7 +395,8 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, Studio navigation of '
+          'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)

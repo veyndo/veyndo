@@ -1100,6 +1100,43 @@ impl PgKernelStore {
         Ok(())
     }
 
+    /// Atom 4: Copy the published model locks and offers of `tenant` into the private shop `stage`, inside the caller's transaction.
+    pub async fn copy_published_models_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        stage: &str,
+    ) -> Result<(), KernelError> {
+        sqlx::query!(
+            r#"
+            INSERT INTO public.kernel_model_locks (
+                tenant, id, model_id, version, digest, project_lock_digest, canonical_json, status
+            )
+            SELECT $2, id, model_id, version, digest, project_lock_digest, canonical_json, status
+            FROM public.kernel_model_locks WHERE tenant = $1
+            "#,
+            tenant,
+            stage
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("copy model locks failed: {e}")))?;
+        sqlx::query!(
+            r#"
+            INSERT INTO public.kernel_offers (
+                tenant, id, model_lock_id, offer_version, digest, parameters, active
+            )
+            SELECT $2, id, model_lock_id, offer_version, digest, parameters, active
+            FROM public.kernel_offers WHERE tenant = $1
+            "#,
+            tenant,
+            stage
+        )
+        .execute(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("copy offers failed: {e}")))?;
+        Ok(())
+    }
+
     /// Atom 4: Publish a versioned Offer bound to an immutable ModelLock.
     pub async fn publish_offer(&self, offer: &OfferVersion) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(&offer.tenant).await?;

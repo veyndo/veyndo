@@ -14,6 +14,10 @@ export default defineStudioExtension({
       group: "commerce",
       position: 3,
       rights: { any: ["payments.read"] },
+      business: {
+        commitments: ["grant_access", "meter_usage", "split_settlement"],
+        position: 90,
+      },
       component: lazy(() => import("./PaymentsRoute")),
     },
     {
