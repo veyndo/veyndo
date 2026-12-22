@@ -3671,10 +3671,25 @@
       "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
+    "components/intelligence/src/domain/experiment_outcome.rs": {
+      "status": "unproved",
+      "sha256": "0e93d8bfbf474062a0ba6303847970bc694e29e27e6ee28ece94c863be4e6601",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/experiment_schema.rs": {
+      "status": "unproved",
+      "sha256": "2942ff7fcacb7891f50396baec420cb196bd2ea725510ccdd496ccf9a35c0e61",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
       "sha256": "67b89f45c24d6c5cecc70904d33114f2cd14ca2ee4403d4c65985c5f3291d4ce",
       "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/goal.rs": {
+      "status": "unproved",
+      "sha256": "fed593f12d35fda8cfbf0acef8b97bc138070565e2862185ec8f82aedb2ac427",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/domain/knowledge_domain.rs": {
       "status": "unproved",
@@ -3683,8 +3698,8 @@
     },
     "components/intelligence/src/domain/knowledge_projection.rs": {
       "status": "unproved",
-      "sha256": "6bac978f396721e632e4538e17c658224d8deac78f0ec1345d410e12bb099c5d",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "978d483f181827300f3c9b8e540b34b3aa2b5dd175a9d1262321b414805855a5",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -3710,6 +3725,11 @@
       "status": "unproved",
       "sha256": "db6d92310c02b4582da77f55af930c99b961aafedf0bf96361321a5a5ca45a41",
       "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+    },
+    "components/intelligence/src/domain/signals.rs": {
+      "status": "unproved",
+      "sha256": "0722d68b4b6be13e9c462a0fe5fc9dfbe507d803fad4d3474b46654a9f87f369",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/domain/source_content.rs": {
       "status": "unproved",
@@ -3738,8 +3758,8 @@
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
-      "sha256": "2add5f90adbcfb991d8d6436339cca8876039891aae2d57c97c6cad65328ae12",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "4438acf6032455835374b5fa84c4dea4869ba25bf0b3cf0a9a391439f1b87831",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
@@ -3843,8 +3863,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "17be64c10e9aeb51f31737e3900f032262c748e0aaec032548d996a2e31e4d6d",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "70e4e4ee528852d6484d4719852c0e3f33d0e585b762ef792b5e6d1925a1678c",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3868,8 +3888,8 @@
     },
     "components/intelligence/src/service/autonomy_revert.rs": {
       "status": "unproved",
-      "sha256": "3fb63d00c0309b493194bf33b02fa88066ae81b1d3d21617250f54cb214da7d6",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "cfc4d23352d431aaabeadf58b41346176783e046111797a8085df56880c781cf",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/service/behavior.rs": {
       "status": "unproved",
@@ -3936,6 +3956,26 @@
       "sha256": "83cdf64efd5ddf03c2ae4890a1b7c6a552de8de7b21b6f1ad8c77557bc09a332",
       "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
+    "components/intelligence/src/service/experiment_publication.rs": {
+      "status": "unproved",
+      "sha256": "4db3e4da2b462a043df23cf7e5a5302958fd73a8b65cbd8806d2397c0e335ccd",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_report.rs": {
+      "status": "unproved",
+      "sha256": "60edb38d933aab3747ca5d5bd2a0c970d40af7989ec1289a65c365d7df58010c",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_suggestion.rs": {
+      "status": "unproved",
+      "sha256": "4291d4e3e0cb7bcc97c08d41de26f6e6fb6156aa2348f9b32ccf815197c7c6f2",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_watch.rs": {
+      "status": "unproved",
+      "sha256": "d3c770615e674948d0496e676599c654e61b2712ff1bb7b8f34ba8a3a17146a8",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
       "sha256": "0addcdac09d38a5d29c4ab7d77eeeeef562204ff6488e02114714ee7a3f60c94",
@@ -3960,6 +4000,11 @@
       "status": "unproved",
       "sha256": "b893614b5b62da453ba68c74a1446c38aa444b5b90161497b8c1ea62558c9ca1",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+    },
+    "components/intelligence/src/service/goals.rs": {
+      "status": "unproved",
+      "sha256": "d3cd0e44d7f841b35efb323c0529ecbd8c07a41660b1879fc533580cb78437ac",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
@@ -4118,8 +4163,8 @@
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
-      "sha256": "4c29bc022491e6a2e3caa6ca00a4a1b3a782b907e38e5fc78e8a6e277006a816",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "6c0a99752def80714643a96eb2379ec6d61e0e3b87965b2f1fdb96c96fbea52e",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
@@ -4191,6 +4236,11 @@
       "sha256": "a92b500c861e75b68a78e0ee661ec698d47a3d68fd3f25cfe2b934028c41d2ee",
       "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
+    "components/intelligence/src/store/experiment_figures.rs": {
+      "status": "unproved",
+      "sha256": "48f2820b966f37bf904e4c212f006e3b49e2bb6a5e0ce564a3865d8adf8d877b",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/intelligence/src/store/experiment_release.rs": {
       "status": "unproved",
       "sha256": "abd4ef2ed6c343574a3d154f9cb30570ef4dfd675155c225db57df5970f69b85",
@@ -4216,10 +4266,15 @@
       "sha256": "400b078aeecc2336e586004b965eaf7628ba0c35d8d34b5a0a4a405344f4e182",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/intelligence/src/store/goals.rs": {
+      "status": "unproved",
+      "sha256": "624aa1b4657b7ffe0d11b452f8a4f68a9b9aa79ac02456c7278016d4241af6e5",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/intelligence/src/store/knowledge_projection.rs": {
       "status": "unproved",
-      "sha256": "25faa8b030e63f872e6e2bfc449c8f705098b2440266b9790d8c79f95e05893f",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "ed954a3364d26b295bb53a96c7fb2df11d7041c973a49d48ad87585eb04447f5",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
@@ -4276,6 +4331,11 @@
       "sha256": "28ec68b0072669d72fab6683b631a5439c6eec4421b40b9a08fbec7a55788ccd",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/intelligence/src/store/signals.rs": {
+      "status": "unproved",
+      "sha256": "f7ac37a004c5707272eb349475492e548c88aae1721037222fa0aa8f6037285f",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/intelligence/src/store/staging.rs": {
       "status": "unproved",
       "sha256": "0ecb86c0cccb41bf30921ff86c6cddcfd9f69227ee521a6db472eb51e4578b2d",
@@ -4298,13 +4358,13 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "9604a6c883cefe7d7a9148287e2d20c8d599f25ca6b2457bfde0fd2dc2412385",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "37d9dbee22cb4bcdcfba4241fccda82d0f0702d03eefbed7953f81ef5b4f7f99",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "03572d4a7fcb627163ee5f529d4ebf767b3ef739df54474ecf9f18f96b6e5c8d",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "f2fce5fe1f36e14706f02aee4a5620277e6bb3da4a9a4325a4441fd7c7b0464d",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/intelligence/src/types.rs": {
       "status": "unproved",
@@ -4411,6 +4471,11 @@
       "sha256": "e5216967bf8bd956c8e6ca796977bed8d3118b3a01abb43a77892d79a295daca",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/marketing/src/domain/agreement_fields.rs": {
+      "status": "unproved",
+      "sha256": "1577e5df65ee2993808cf3331625649db94e621b7c545fc6629e3145ec92d625",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components/marketing/src/domain/channel_admission.rs": {
       "status": "unproved",
       "sha256": "fc58be5a871e2fab5e49f08b639edf8dc313990e4c7afc7869df96368c52e52e",
@@ -4423,8 +4488,8 @@
     },
     "components/marketing/src/domain/configuration_kinds.rs": {
       "status": "unproved",
-      "sha256": "64915af9d8b07ddfeb58e75f420306128bc45cff3d3c24590a62e205d11e0442",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "76af93e67d3c07df26095c84336e31dfea63ed2fb9dfc36078deb805d48894ff",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/marketing/src/domain/flow_actions.rs": {
       "status": "unproved",
@@ -4445,6 +4510,11 @@
       "status": "unproved",
       "sha256": "af9164352a2becbe0d15a57624c1ceb5abc3b65881b6828d1fdcf0cf5fcfb8c1",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/marketing/src/domain/inputs.rs": {
+      "status": "unproved",
+      "sha256": "4df8376c117b350e0a7d39259ba3901d8a244fffd4a452d80269b2bfef73eaa9",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/line_facts.rs": {
       "status": "unproved",
@@ -4558,8 +4628,8 @@
     },
     "components/marketing/src/service/configuration_merge.rs": {
       "status": "unproved",
-      "sha256": "6bd47bb20edaeb467871391ccb8cbfac9cde8b2e8c142cee13087f62a10c6a65",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "a88f67f79476a8d59edb4d44f2a8ec213e30f1eac20078fc1acc1ec70a2460d7",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
@@ -4643,8 +4713,8 @@
     },
     "components/marketing/src/store/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "8fe79935c7746d6cf1b5e74abc1d775e492736aa922e5801b9074a680bebd6a6",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "a2f7345cc0813fd58f58460df9eb71d9708c837a655a6d1dd846c3304e51ad02",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/marketing/src/store/customer_facts.rs": {
       "status": "unproved",
@@ -4700,6 +4770,11 @@
       "status": "unproved",
       "sha256": "6f5c256588ead8241d2231415a84f3ae880cc9cd35bf847868bb5562dc09c606",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/src/store/inputs.rs": {
+      "status": "unproved",
+      "sha256": "8a069f8c07c8edc032b61901326f32b09192b458f971b2a8408511e4a36f5b45",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/manual_orders.rs": {
       "status": "unproved",
@@ -5013,8 +5088,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "e93ad44a7e55fb9b089f73e81337831fe232eb60e44d1aa4e34af99692c3389c",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "19e635fd170ffa992969295a144aac6c632e220d1b4640e06a2c7e950276b207",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5040,6 +5115,11 @@
       "status": "unproved",
       "sha256": "9e1277e4aef68daf89ac4578f31c525155ba878beb580916401fe046c59a5d77",
       "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
+    },
+    "components/orders/src/store/deadlines.rs": {
+      "status": "unproved",
+      "sha256": "093682c4c6e3db0b00329adb4ccda8776f5192a3b5feb1ad1ad749dcbd146da1",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
@@ -5085,6 +5165,11 @@
       "status": "unproved",
       "sha256": "1ffe8edd9e9249fd2fc8c4682457827b263e7d0cf36708138b40b1e3739d7eae",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/src/store/owed_facts.rs": {
+      "status": "unproved",
+      "sha256": "9f6215fe9b4061fcb9652a850c1999bc93fd72407be534580c761518466efeca",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/payment_ledger.rs": {
       "status": "unproved",
@@ -6358,8 +6443,8 @@
     },
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
-      "sha256": "1f7c0f70bc0a47401281ca570053314a3b1f5821a04951f2bba9d8758cf65fc6",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "536ec293fef1532778b230fc07cb4960b8459c097a783ccb403d639b5807c472",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
@@ -6623,8 +6708,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "d0f8cccaf4528a284a14e50afc2df15523a7d112b28f7b0815a6d1859d0e7a45",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were.; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "4e5be51a03cd1032dc5bba08ed049757617ff775633ede66bdfd5d2666bf55b6",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -6648,8 +6733,8 @@
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
-      "sha256": "b156480473541645ff28efc1bca2a5c56ae121f70ae91d74cb99788138658fd8",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "c0c62c812009ac45435c35277fcc44810de51ef9f65bc77f77a1b1ae9011c243",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
@@ -7078,8 +7163,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "da3190776350b720695b75d682523a70f74a4a08c4e7d59a290146522a646e39",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "7646a811f78f909177317d1c22722b9c29639ffa4fe132ce5b20bc8a381613b1",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -7176,6 +7261,11 @@
       "sha256": "771f0add61a8bfc7f374d7c330dc0bb23e7d875650fb1b960e7321712b853300",
       "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
+    "crates/kernel/src/billing.rs": {
+      "status": "unproved",
+      "sha256": "c5d2a8b5c9dfc7530fa726ad447ea62de7cc740adf51e6f371ace9f0c3a1a0d2",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
       "sha256": "f201a443558664cbce8d77b12ba3c585dfdf1a6348f3f1f844ceb8e4f475070a",
@@ -7213,8 +7303,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "0bd0f179e9befac8943189422b9a7f020daa8372ced9910cd79e222f232c60b1",
-      "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "34b8c4897dce3232cc08261e46a9eb5b77d3d62b38092db0d61e136e738f02a1",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7266,6 +7356,11 @@
       "sha256": "a90b4d5fb49c657c4a67333e56a2122d00a7e2c03bd30f2ccb3cc0730bffd40c",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
+    "crates/kernel/src/store/deadlines.rs": {
+      "status": "unproved",
+      "sha256": "d0746eac94dff559b21bb84e17faedc31c59fe5e5c59ded276b27448fa3648bd",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
       "sha256": "d7b784c54c5a024576ac16f2cc2fdc6237f1f90ced05ceeab7e536e812b0e9cc",
@@ -7298,8 +7393,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "1db25cfa365ed8e7a2ec92ded6bb3281a909829f56697024bda7548a896125cc",
-      "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "0ac3575abf5946f1ab3f28e4ee11bd510f56e34fc6d0bc0fe5dfd6b0274ce0c5",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7378,13 +7473,18 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "c359c7a5d2876c6fa26e2e7c34126473ccfe0664643ea5afddcadfef80fdfd8b",
-      "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "3acc93725259b890cd266b2da765f9a5b0fb5022be3802c462edbae3c1fd67e2",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
       "sha256": "c7e6ab43cdd997801b308c788cb4ae31e39b6fcc968dc30e9f6c65fa50e9c995",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+    },
+    "crates/kernel/tests/pg_deadlines.rs": {
+      "status": "unproved",
+      "sha256": "592143ebb7f1bca65973a046044ec785fde9bd21b13e86fd29f78f6425c50dd6",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
@@ -10128,8 +10228,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "88b710230eb532849f737decd690c0581c0ecbcfc2fde96f1f77c1fef875586c",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "a868da3e1142607d148b954f242fa6b078ef5049c4c618c47c47c26352f001c3",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -10138,13 +10238,13 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "e95989a7f3fe3c2330c139e7e68429cad6f1737f3e8b60e89d3d04866b0c1f49",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "6f2ed09c7bc66f75b9720ae392f14bf44bc8282f45c9259b348f0661cafc121f",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "5f1235cb6bc2d01a6954ee29eab80e57234299cdfd2deece684f42fd7162b86c",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "09f05108371bf77c2ffeb85074f62b1450515afa71a3142b64c86338463047c7",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -10153,13 +10253,13 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "f08dce0ef9aa342c4650e9889121be74551fe87f33fa31a2d3e473d98c5b7b93",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "7690ca9debb82c8af335b33e358e27721709a09a00f06917cbaeab9c04d95fcd",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "69a2d4b6ef785bf98cf5a7358bd0c3a016615164295cf8e3b7c72286f9eb7ca8",
-      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "50b6716dae4f18d8564d3d2bc62ba3aa74836ac0b765cf59e93d6289d30bd162",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -10278,8 +10378,8 @@
     },
     "src/cognition/contracts.rs": {
       "status": "unproved",
-      "sha256": "1f15324f9dfca06dadf0c2b1ec46cfff290c752de3932e6f97ff4823d878fd1a",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "9936818fc3ed96578f48f80333022246e054d371ca4e91c90838be4082d83002",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/cognition/evidence.rs": {
       "status": "unproved",
@@ -10978,8 +11078,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "1c40e8d7950366bcc5ac4091b2c4bd6daa351727345dff75b4b5cede0ef4ba23",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "5f2d3f39e3d480dae4946fb68333eacb3dfe629371bd1f5207f4c2d974def2db",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10994,6 +11094,11 @@
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
       "sha256": "09f6a4db477a8733cd79a9d795fafa2483e43aba3019dbb98f29331b3bf713bd",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
+    "src/modular_commerce/due.rs": {
+      "status": "unproved",
+      "sha256": "16e62fe06dabb7599dbe92b437758c3e29a98909cfad58fab7731b5bab64d952",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/modular_commerce/duties.rs": {
@@ -11043,23 +11148,28 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "6a610864fc1818356d915025044e2b5ccca3d41df50f5ce50bb6270fc1407d64",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "d15796b0e9581baf07c441cd21a55708d6e9adaff99c6ff5697e8c0e78673b5d",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
       "sha256": "c08a300d16663d6536a1d08868227104c5ff2c03ff8e4ae54c26ca352f3dbd25",
       "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
     },
+    "src/modular_commerce/relations.rs": {
+      "status": "unproved",
+      "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "2a2ba22a96b6ad781048c94de3d5d71602b8dc2e3e602a9f216e44d461bb45fc",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were.; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "d76ed5eb2472802f9f67c65f2b41350cd5abc26f178dfb261e9df62d8bfac5fd",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "d195f13dfc867927dd8918c976ac796cb2a972500b5fbb9702704781899268f7",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "5ca8db5cc66fa2cc391470d10c78eefa5fa33802fc8702aab05d80953257e660",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11511,6 +11621,11 @@
       "sha256": "284af2e3121b1dce2ebf3f9cfdec4d393d34f0576df8ce352536ca504845726a",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
+    "src/ports/goals.rs": {
+      "status": "unproved",
+      "sha256": "d440ac8ca38a27a6e8c3107bb845358548e7f56da28f64c4b2229790d8e5eb6b",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+    },
     "src/ports/identity.rs": {
       "status": "unproved",
       "sha256": "e88c580ca55e765badd89793aeb43ca15a12f2eb1926f2e62eb6972d3d0ebca2",
@@ -11538,8 +11653,8 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "c2350bd5d977d70ce1729423c63aa58188504276bc76b82901ab4a7628e7f8f4",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "8994563880fa030fc4edcaf7c741540f97f118f1ce3408b6893354f6e3c310f1",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -11751,6 +11866,11 @@
       "sha256": "6fb6e9bb063e40131259b515fb42bca04899552def9f6f54da30f3d590dcf696",
       "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged"
     },
+    "src/store/kernel_events.rs": {
+      "status": "unproved",
+      "sha256": "d10c815c18e332b9fb27ca86bf4bd09db398f68808374630f74c6fb3344d8538",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "src/store/migrations.rs": {
       "status": "unproved",
       "sha256": "b912eff8a43dc4c5d7d943cc31b48902a9b89a090274e88b1758e2ecb5d2f2d6",
@@ -11910,126 +12030,6 @@
       "status": "unproved",
       "sha256": "f87f67892b1ecf3a6c14e5b23eefc8a16094a3973bd86aec07d2f67c20bd7836",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/intelligence/src/domain/experiment_outcome.rs": {
-      "status": "unproved",
-      "sha256": "0e93d8bfbf474062a0ba6303847970bc694e29e27e6ee28ece94c863be4e6601",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/domain/experiment_schema.rs": {
-      "status": "unproved",
-      "sha256": "2942ff7fcacb7891f50396baec420cb196bd2ea725510ccdd496ccf9a35c0e61",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/domain/goal.rs": {
-      "status": "unproved",
-      "sha256": "fed593f12d35fda8cfbf0acef8b97bc138070565e2862185ec8f82aedb2ac427",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/domain/signals.rs": {
-      "status": "unproved",
-      "sha256": "0722d68b4b6be13e9c462a0fe5fc9dfbe507d803fad4d3474b46654a9f87f369",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/service/experiment_publication.rs": {
-      "status": "unproved",
-      "sha256": "4db3e4da2b462a043df23cf7e5a5302958fd73a8b65cbd8806d2397c0e335ccd",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/service/experiment_report.rs": {
-      "status": "unproved",
-      "sha256": "60edb38d933aab3747ca5d5bd2a0c970d40af7989ec1289a65c365d7df58010c",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/service/experiment_suggestion.rs": {
-      "status": "unproved",
-      "sha256": "4291d4e3e0cb7bcc97c08d41de26f6e6fb6156aa2348f9b32ccf815197c7c6f2",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/service/experiment_watch.rs": {
-      "status": "unproved",
-      "sha256": "d3c770615e674948d0496e676599c654e61b2712ff1bb7b8f34ba8a3a17146a8",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/service/goals.rs": {
-      "status": "unproved",
-      "sha256": "d3cd0e44d7f841b35efb323c0529ecbd8c07a41660b1879fc533580cb78437ac",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/store/experiment_figures.rs": {
-      "status": "unproved",
-      "sha256": "48f2820b966f37bf904e4c212f006e3b49e2bb6a5e0ce564a3865d8adf8d877b",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/store/goals.rs": {
-      "status": "unproved",
-      "sha256": "624aa1b4657b7ffe0d11b452f8a4f68a9b9aa79ac02456c7278016d4241af6e5",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/intelligence/src/store/signals.rs": {
-      "status": "unproved",
-      "sha256": "f7ac37a004c5707272eb349475492e548c88aae1721037222fa0aa8f6037285f",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "src/ports/goals.rs": {
-      "status": "unproved",
-      "sha256": "dee63b867db6b2b347edbe620535b42ab0022963c455c805eea6a8445bf56334",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/marketing/src/domain/agreement_fields.rs": {
-      "status": "unproved",
-      "sha256": "1577e5df65ee2993808cf3331625649db94e621b7c545fc6629e3145ec92d625",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/marketing/src/domain/inputs.rs": {
-      "status": "unproved",
-      "sha256": "4df8376c117b350e0a7d39259ba3901d8a244fffd4a452d80269b2bfef73eaa9",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/marketing/src/store/inputs.rs": {
-      "status": "unproved",
-      "sha256": "8a069f8c07c8edc032b61901326f32b09192b458f971b2a8408511e4a36f5b45",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/orders/src/store/deadlines.rs": {
-      "status": "unproved",
-      "sha256": "093682c4c6e3db0b00329adb4ccda8776f5192a3b5feb1ad1ad749dcbd146da1",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/orders/src/store/owed_facts.rs": {
-      "status": "unproved",
-      "sha256": "9f6215fe9b4061fcb9652a850c1999bc93fd72407be534580c761518466efeca",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "crates/kernel/src/billing.rs": {
-      "status": "unproved",
-      "sha256": "c5d2a8b5c9dfc7530fa726ad447ea62de7cc740adf51e6f371ace9f0c3a1a0d2",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "crates/kernel/src/store/deadlines.rs": {
-      "status": "unproved",
-      "sha256": "d0746eac94dff559b21bb84e17faedc31c59fe5e5c59ded276b27448fa3648bd",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "crates/kernel/tests/pg_deadlines.rs": {
-      "status": "unproved",
-      "sha256": "592143ebb7f1bca65973a046044ec785fde9bd21b13e86fd29f78f6425c50dd6",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "src/modular_commerce/due.rs": {
-      "status": "unproved",
-      "sha256": "16e62fe06dabb7599dbe92b437758c3e29a98909cfad58fab7731b5bab64d952",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "src/modular_commerce/relations.rs": {
-      "status": "unproved",
-      "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "src/store/kernel_events.rs": {
-      "status": "unproved",
-      "sha256": "d10c815c18e332b9fb27ca86bf4bd09db398f68808374630f74c6fb3344d8538",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     }
   },
   "inputs": {
@@ -12185,6 +12185,10 @@
       "sha256": "31864b357b60e3d8c11a9e377ec5276939b85bae25bb8c7d4701e073b95b178f",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
+    "components/core/migrations/0029-kernel-deadlines.sql": {
+      "sha256": "95fc5e92e109c0421086a0ca2cd391ec5eeef4a025eb39a896c67ddeeb542d24",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12237,6 +12241,10 @@
       "sha256": "6cd4551eedcc2b136bf669362d4db821365ca3830d0bee6041f9805f25aa87ff",
       "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
+    "components/intelligence/migrations/0032-goals.sql": {
+      "sha256": "d962ace85b8e348147d725b16144627a974729e9352f2624b517c2893f3f1e24",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
     "components/inventory/migrations/0001-baseline.sql": {
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12252,6 +12260,10 @@
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/migrations/0029-automation-inputs.sql": {
+      "sha256": "b72097203ad79c641360c24eb2ed761dbf9eb1bc006784964b5ce65f9443e273",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/migrations/0001-baseline.sql": {
       "sha256": "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
@@ -12357,9 +12369,13 @@
       "sha256": "e6bb4d3f9541d4bd3d9905478577288d1e1d765718a22736b614be1a7b30cb07",
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
+    "components/studio/migrations/0029-input-history.sql": {
+      "sha256": "0faa6299d19294bc12830a10c53430cd5f0a17ebe2bebb253147308bc22ed2ec",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components.json": {
-      "sha256": "23931ddce462d05c686ae8953fd5d5d57992ef4aa1f433f05aa99d2445b13239",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "70cbb35887b845371a356d0a05f1629044ff0472da96f0be85faae99cea7d941",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12554,8 +12570,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "670b3b302ebc848f60d805b5a7c13dbed8809281edd57eee9353460b50c75623",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: the comment names the contract run of a new description next to a person as the source of new examples; the check of handed in versions is unchanged; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "af09fd5f55c1e88f0360aa8398a73f9d4c97a9fd672c92d66cec63c2487debe8",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12786,28 +12802,12 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e7cb273590cd8b56492722fd13ff59bd26add01b3692cd0eac753673466d6079",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were.; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "656f04849f4dddf1cec7419ae84ae3aeccb9b06386dc034a2090a413c236af1d",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
-    },
-    "components/intelligence/migrations/0032-goals.sql": {
-      "sha256": "d962ace85b8e348147d725b16144627a974729e9352f2624b517c2893f3f1e24",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
-    },
-    "components/core/migrations/0029-kernel-deadlines.sql": {
-      "sha256": "95fc5e92e109c0421086a0ca2cd391ec5eeef4a025eb39a896c67ddeeb542d24",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/marketing/migrations/0029-automation-inputs.sql": {
-      "sha256": "b72097203ad79c641360c24eb2ed761dbf9eb1bc006784964b5ce65f9443e273",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
-    },
-    "components/studio/migrations/0029-input-history.sql": {
-      "sha256": "0faa6299d19294bc12830a10c53430cd5f0a17ebe2bebb253147308bc22ed2ec",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     }
   }
 }

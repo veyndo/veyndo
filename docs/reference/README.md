@@ -19,7 +19,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 42 | 4 | 0 |
-| [Shop](shop.md) | 48 | 9 | 2 |
+| [Shop](shop.md) | 47 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
 | [Pricing](pricing.md) | 9 | 9 | 1 |
@@ -32,7 +32,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 98 | 9 | 1 |
-| [Intelligence](intelligence.md) | 63 | 49 | 0 |
+| [Intelligence](intelligence.md) | 63 | 53 | 0 |
 | [Studio](studio.md) | 43 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 61 | 22 | 1 |
@@ -188,6 +188,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`knowledge.domain.search`](intelligence.md#tool-knowledge-domain-search) | intelligence | merchant | no | low | no |
 | [`knowledge.experiment.create`](intelligence.md#tool-knowledge-experiment-create) | intelligence | merchant | yes | medium | yes |
 | [`knowledge.experiment.finish`](intelligence.md#tool-knowledge-experiment-finish) | intelligence | merchant | yes | medium | yes |
+| [`knowledge.experiment.publish`](intelligence.md#tool-knowledge-experiment-publish) | intelligence | merchant | yes | high | yes |
 | [`knowledge.experiment.report`](intelligence.md#tool-knowledge-experiment-report) | intelligence | merchant | no | low | no |
 | [`knowledge.experiment.start`](intelligence.md#tool-knowledge-experiment-start) | intelligence | merchant | yes | high | yes |
 | [`knowledge.experiment.stop`](intelligence.md#tool-knowledge-experiment-stop) | intelligence | merchant | yes | medium | yes |
@@ -195,6 +196,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`knowledge.experiments`](intelligence.md#tool-knowledge-experiments) | intelligence | merchant | no | low | no |
 | [`knowledge.external`](intelligence.md#tool-knowledge-external) | intelligence | merchant | no | medium | no |
 | [`knowledge.extract`](intelligence.md#tool-knowledge-extract) | intelligence | merchant | yes | low | no |
+| [`knowledge.goal.close`](intelligence.md#tool-knowledge-goal-close) | intelligence | merchant | yes | medium | yes |
+| [`knowledge.goal.create`](intelligence.md#tool-knowledge-goal-create) | intelligence | merchant | yes | high | yes |
+| [`knowledge.goals`](intelligence.md#tool-knowledge-goals) | intelligence | merchant | no | low | no |
 | [`knowledge.graph`](intelligence.md#tool-knowledge-graph) | intelligence | merchant | no | low | no |
 | [`knowledge.preview`](intelligence.md#tool-knowledge-preview) | intelligence | merchant | no | low | no |
 | [`knowledge.product`](intelligence.md#tool-knowledge-product) | intelligence | merchant | no | low | no |

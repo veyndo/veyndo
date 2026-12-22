@@ -2,6 +2,19 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs11 {
+  "knowledge.experiment.finish": {
+    approve?: boolean;
+    id?: string;
+    revision?: number;
+  };
+  "knowledge.experiment.suggest": { goalId?: string };
+  "knowledge.experiment.publish": {
+    approvalDigest?: string;
+    approve?: boolean;
+    id?: string;
+    revision?: number;
+  };
+  "knowledge.experiment.report": { id?: string };
   "catalog.facts": { productId?: string };
   "knowledge.autonomy.apply": { taskId?: string };
   "knowledge.autonomy.revert": {
@@ -47,15 +60,4 @@ export interface Inputs11 {
     productId?: string;
     sourceId?: string;
   };
-  "knowledge.compile": {
-    claims?: Array<{ id: string; text: string }>;
-    productId?: string;
-  };
-  "checkout.payment.methods": JsonValue;
-  "checkout.payment.method.revoke": {
-    approve: boolean;
-    id: string;
-    requestKey: string;
-  };
-  "checkout.payment.instructions": { id: string };
 }

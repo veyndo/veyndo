@@ -783,7 +783,7 @@ struct Decided {
     verdict: RunVerdict,
 }
 /// How a run ended that did not simply succeed, in identifiers and codes only.
-struct Ending {
+struct RunEnding {
     /// `failed`, `uncertain`, `cancelled`, `refused`, `exists`, `notPossible` or `takenBack`.
     how: String,
     /// The extension the run was to build.
@@ -795,7 +795,7 @@ struct Ending {
     cost: Cost,
 }
 /// The ending of a run, or nothing for a run that waits or succeeded.
-fn ending(facts: &RunFacts<'_>) -> Option<Ending> {
+fn ending(facts: &RunFacts<'_>) -> Option<RunEnding> {
     let verdict = view::<Decided>(facts.proposal).verdict;
     let progress = development::progress(facts.request, facts.checkpoint);
     let result = progress.as_ref().and_then(|p| p.result.as_ref());
@@ -817,7 +817,7 @@ fn ending(facts: &RunFacts<'_>) -> Option<Ending> {
     }
     entries.retain(|id| token(id).is_some());
     entries.dedup();
-    Some(Ending {
+    Some(RunEnding {
         how: how.into(),
         app: progress
             .as_ref()
@@ -1075,7 +1075,7 @@ pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
 fn ended(
     facts: &RunFacts<'_>,
     (id, task): (&str, &str),
-    end: &Ending,
+    end: &RunEnding,
     request: &RunRequest,
 ) -> Projection {
     let failed = ["failed", "uncertain"].contains(&end.how.as_str());

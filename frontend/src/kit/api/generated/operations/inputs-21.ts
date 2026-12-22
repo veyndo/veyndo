@@ -2,6 +2,10 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.tools.discover": { q?: string };
+  "commerce.eis.inspect_project_lock": JsonValue;
+  "commerce.eis.discover_offers": { modelId?: string | null };
+  "commerce.eis.inspect_action_space": { agreementId?: string | null };
   "commerce.eis.read_ledger_statement": {
     accountId?: string | null;
     agreementId?: string | null;
@@ -69,27 +73,5 @@ export interface Inputs21 {
     periodKey: string;
     quantity: number;
     unit: string;
-  };
-  "commerce.eis.close_billing_period": {
-    agreementId: string;
-    approvalDigest?: string | null;
-    periodKey: string;
-  };
-  "commerce.eis.approve_mandate_action": {
-    approvalDigest: string;
-    mandateId: string;
-    ttlSeconds?: number | null;
-  };
-  "commerce.eis.reconcile_effect": { effectId: string };
-  "merchant.project.resolve": {
-    desired: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-    expectedLockSha256?: string;
-    previous?: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
   };
 }

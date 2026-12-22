@@ -6,7 +6,7 @@ use super::{
     KernelModelLock, KernelObligationNode, KernelObligationState, KernelOfferVersion,
     PgKernelStore, RequestContext, Result, State, Value, bad, build_custom_profile_from_stored,
     build_custom_profile_version, canonical_sha256, compiled_profile, composition_obligations,
-    conflict, json, load_builtin_profile, map_kernel_err, relations, merchant, order_store,
+    conflict, json, load_builtin_profile, map_kernel_err, merchant, order_store, relations,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};

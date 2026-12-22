@@ -330,7 +330,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "fa1159964b138157da8c7b82cf00ab22eb075c77434d51a14e42eccf615fc0f7",
+    "sourceHash": "e46342548a573b58397500d0de477025c21db880d3ac340a6651e5cb3e056514",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -1102,7 +1102,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "e9a9d33e6c9c9f889e0ba2aaf22526535f63ce24a29e488138287d976824ddd2",
+    "sourceHash": "1d6ba0974beed12a7caca8bf01aa93f671c4d36e490021792c818ba37e0387e2",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1381,7 +1381,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "da9d9b6f2e75677c1bbc46139d4664f4e1d2f156b3f3244c2ddaece8e9822bb3",
+    "contractHash": "fe49ea0e294598b1287ee3e689a96f2fef136612c48062099c073e2d1f3800e9",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1396,12 +1396,13 @@
       "components/core/migrations/0023-conditional-scope-grants.sql",
       "components/core/migrations/0025-kernel-state-events.sql",
       "components/core/migrations/0026-kernel-agreement-terms.sql",
-      "components/core/migrations/0027-mandate-authority.sql"
+      "components/core/migrations/0027-mandate-authority.sql",
+      "components/core/migrations/0029-kernel-deadlines.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "85c3e2d39fc4348166d8714ec5b8238d71b2c84d46e3082a4f9f33eca4884af3",
+    "sourceHash": "661ca28ae7b9c971724db5cc01b3bd0724ec6fc9899343c0c65993214a205e0a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1414,6 +1415,7 @@
       "kernel_allocations",
       "kernel_amendments",
       "kernel_attestations",
+      "kernel_billing_schedule",
       "kernel_evaluator_registry",
       "kernel_ledger_accounts",
       "kernel_ledger_entries",
@@ -1742,7 +1744,7 @@
         }
       ]
     },
-    "contractHash": "e28c3ba11c8ee2d77a59cff078f4c1f7d25f5172d2236150cdc3a259761cea74",
+    "contractHash": "735c698bd0a8c8cce4e6a85c8941b9c26cb1fb8f6630e8e2c59eb3bcdd4db703",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1817,7 +1819,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6f66a4d6c16365fbfae73eec94ab9621aff1245e23a3886641f6050ceef869ac"
+        "schemaHash": "9768d7d39e942d2ffd0674bd7b8c0cd2efb276ee8b4e82e21a874c7426c2726a"
       },
       "commerce.eis.read_ledger_statement": {
         "hasOutput": true,
@@ -2002,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "503c28cd219cc833724bb7b3dce5cba9e755a7c3355851dc58dc2bfb50075ba9",
+    "sourceHash": "08f46d015f887588887d5c191206553f28dc9842e0a7fa19f6c7a82402934881",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2257,7 +2259,7 @@
         }
       ]
     },
-    "contractHash": "9f19db1b85fbc518ab17a0d4ba51a83138ae902f233b76a669c3ae6f6e112158",
+    "contractHash": "832e9bb9c7d39aee58d9b938012b841163569ddeb04818b57ee29182bf53b7fc",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2283,7 +2285,8 @@
       "components/intelligence/migrations/0007-index-status-deltas.sql",
       "components/intelligence/migrations/0025-knowledge-domains.sql",
       "components/intelligence/migrations/0026-paused-agent-runs.sql",
-      "components/intelligence/migrations/0028-failed-builds.sql"
+      "components/intelligence/migrations/0028-failed-builds.sql",
+      "components/intelligence/migrations/0032-goals.sql"
     ],
     "operations": {
       "knowledge.autonomy.apply": {
@@ -2297,7 +2300,7 @@
           "knowledge.autonomy.status"
         ],
         "requiresApproval": true,
-        "schemaHash": "f20637b8eeb72c7cc8a545a8cf486275879f1bbb30be3d0a2a8bb04a36215bb9"
+        "schemaHash": "7d88d1a3ad96ce7d04194852a0fdedb2c388a0b16171ddf38dc20b59538d4c2e"
       },
       "knowledge.autonomy.revert": {
         "hasOutput": true,
@@ -2310,7 +2313,7 @@
           "knowledge.autonomy.apply"
         ],
         "requiresApproval": false,
-        "schemaHash": "9a960fd0debdc7c237d346626824df2d75396a0aaa7b968d36652c2a98b66b73"
+        "schemaHash": "8c39adf708b26fc08cc71244493882d59f8c984830476b62759457213bfbf400"
       },
       "knowledge.autonomy.status": {
         "hasOutput": true,
@@ -2319,7 +2322,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
+        "schemaHash": "6afa2c2e7ea8c152e71409e17df9933b41ff8d7395604957b7b8f852b07aebf7"
       },
       "knowledge.behavior": {
         "hasOutput": true,
@@ -2328,7 +2331,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "63373f9ef3753e477c634c9c9027ce7884b340fa3b436c8fa4685bc2ac8575ff"
+        "schemaHash": "c70eb255f39179290b3f59bb0d018e236b1cd776c1141fd478793c083c0a5fc6"
       },
       "knowledge.behavior.journey": {
         "hasOutput": true,
@@ -2337,7 +2340,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ccc04595109775ff80b107aea007ed80ac3a15970c201de42498fe69b40c5b18"
+        "schemaHash": "5784d64e9122d4045fee42b96a08a86f42e1bb967951cbdcd036332db60dc770"
       },
       "knowledge.claim.propose": {
         "hasOutput": true,
@@ -2347,7 +2350,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8396844462da4af61228fde1e4bcfc1e99de9cf22593830d18d8bfcfabe44dcf"
+        "schemaHash": "3aed3bfb2fd7b04f07d93e54380b23d3b1b5b0d68c61bbed09c511a0a893789b"
       },
       "knowledge.claim.review": {
         "hasOutput": true,
@@ -2359,7 +2362,7 @@
           "knowledge.claim.propose"
         ],
         "requiresApproval": false,
-        "schemaHash": "44efc7633b0c6e3534de6a4208082a3cc692e1544735927170a6a3ba7bdfd207"
+        "schemaHash": "426aabb836bceeadb6505d6a25f85caae206dcb45f75d1799ff6035c14a1736f"
       },
       "knowledge.claims": {
         "hasOutput": true,
@@ -2368,7 +2371,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "f48ff42bbb7a8af5a55702a315fa2b11c966137ba99d06950f6feebaa036ea72"
+        "schemaHash": "08fae047fe77188376482c301fc11f977a8f9ed4131d101655d738768cc3aade"
       },
       "knowledge.compile": {
         "hasOutput": true,
@@ -2379,7 +2382,7 @@
           "knowledge.claim.review"
         ],
         "requiresApproval": false,
-        "schemaHash": "8eea8953ca869745cff4c8948de0272c6b7bdfb886b413215eb4a01e246f9f3a"
+        "schemaHash": "936aae14685ca98924a3c0a588bccb9a6ce6c73355121672b5fa15c84dd61dc7"
       },
       "knowledge.domain.search": {
         "hasOutput": true,
@@ -2388,7 +2391,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "46e3a3059c30854727ff04b190c536ac96a3040f8e6d8660db853255694e2e2b"
+        "schemaHash": "f55d883068f132b7c9bd7fc2230b019fc12c2b093e91ec6700c3d002176e0318"
       },
       "knowledge.experiment.create": {
         "hasOutput": true,
@@ -2397,7 +2400,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "86d917c5ddb2ccabdda8cba5f91ea1078795b6c0ae823e170f15cc275d2e0e0d"
+        "schemaHash": "af75351b36697fef4f20f16332726734ecccceae3cce7159ce13584174c303ef"
       },
       "knowledge.experiment.finish": {
         "hasOutput": true,
@@ -2408,7 +2411,19 @@
           "knowledge.experiment.start"
         ],
         "requiresApproval": true,
-        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
+        "schemaHash": "1941700db75c299e0cf657f22977520cd46c36d91b3da8ca78479be1a1dac299"
+      },
+      "knowledge.experiment.publish": {
+        "hasOutput": true,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create",
+          "knowledge.experiment.finish"
+        ],
+        "requiresApproval": true,
+        "schemaHash": "81e8da284e687e75fba87ec257b952c74c863ac8e8c3e7e8bf8c754f4563818d"
       },
       "knowledge.experiment.report": {
         "hasOutput": true,
@@ -2419,7 +2434,7 @@
           "knowledge.experiment.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
+        "schemaHash": "bb19b6bc50cb66c8ae5a6ff011b11c443f00260ec41456e66ad9e2293ce9afa2"
       },
       "knowledge.experiment.start": {
         "hasOutput": true,
@@ -2430,7 +2445,7 @@
           "knowledge.experiment.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
+        "schemaHash": "81e8da284e687e75fba87ec257b952c74c863ac8e8c3e7e8bf8c754f4563818d"
       },
       "knowledge.experiment.stop": {
         "hasOutput": true,
@@ -2441,7 +2456,7 @@
           "knowledge.experiment.start"
         ],
         "requiresApproval": true,
-        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
+        "schemaHash": "1941700db75c299e0cf657f22977520cd46c36d91b3da8ca78479be1a1dac299"
       },
       "knowledge.experiment.suggest": {
         "hasOutput": true,
@@ -2450,7 +2465,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
+        "schemaHash": "68633c1e84e92b7ec989c87e94b28f92c7df190027288463a7d2b107f0f5bb4c"
       },
       "knowledge.experiments": {
         "hasOutput": true,
@@ -2459,7 +2474,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
+        "schemaHash": "e59f3c1bd1193350b66f57180eef5dd0c121efc4bfefdcc8e579816ec102a7bc"
       },
       "knowledge.external": {
         "hasOutput": true,
@@ -2468,7 +2483,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "020d560a8a32ed18570e0577593507d0dd942c27bde4756f283771b1a0787922"
+        "schemaHash": "672736891ddf87bb7fcc0ee317a0bdd489ab38002257aec928174ecfdbdd2eb9"
       },
       "knowledge.extract": {
         "hasOutput": true,
@@ -2480,7 +2495,36 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "bd28402dbf293a588f56e7dcafa8f6f0b3445d36a822e8e2a59768877a415974"
+        "schemaHash": "6154fbd77d0597e662463a374de938aed776705e41b2427a051c51ca70c1f142"
+      },
+      "knowledge.goal.close": {
+        "hasOutput": true,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create"
+        ],
+        "requiresApproval": true,
+        "schemaHash": "1941700db75c299e0cf657f22977520cd46c36d91b3da8ca78479be1a1dac299"
+      },
+      "knowledge.goal.create": {
+        "hasOutput": true,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "67a046305a3b40489269ecd2f9b30506436de40c870c0e126090c51fb7a38bed"
+      },
+      "knowledge.goals": {
+        "hasOutput": true,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "e59f3c1bd1193350b66f57180eef5dd0c121efc4bfefdcc8e579816ec102a7bc"
       },
       "knowledge.graph": {
         "hasOutput": true,
@@ -2489,7 +2533,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "3c3795bc837ef37883877419f7886807fee78fa55223acfe475751b1cf7773e8"
+        "schemaHash": "e59f3c1bd1193350b66f57180eef5dd0c121efc4bfefdcc8e579816ec102a7bc"
       },
       "knowledge.preview": {
         "hasOutput": true,
@@ -2498,7 +2542,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "f8cf8a6f841194e0df2937f7f6f3ce7437b138111beb58942776592456fd2171"
+        "schemaHash": "4ff4ae26a1295ffc31b639ed5a14205b5e7d39fb5185a4746c19f9510c01b3f0"
       },
       "knowledge.product": {
         "hasOutput": true,
@@ -2507,7 +2551,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
+        "schemaHash": "8dc19f93e6a92c36de824829a75befc240586b895643d0d55a9e5b40862186d7"
       },
       "knowledge.search": {
         "hasOutput": true,
@@ -2516,7 +2560,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "020d560a8a32ed18570e0577593507d0dd942c27bde4756f283771b1a0787922"
+        "schemaHash": "672736891ddf87bb7fcc0ee317a0bdd489ab38002257aec928174ecfdbdd2eb9"
       },
       "knowledge.source.archive": {
         "hasOutput": true,
@@ -2528,7 +2572,7 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "7b660c7eaf4f2abbad4c46b6c490a702f47328b71fcd600db558114f64b91f6a"
+        "schemaHash": "e5f45aa93abe4c5a6b74c42d9634377471c753cb0b3611a06a9b129523192916"
       },
       "knowledge.source.create": {
         "hasOutput": true,
@@ -2538,7 +2582,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b5d26fc47bb3570fe4fa1d08dc66e61a1889307eb6fa0660acf7ce7f34b7f972"
+        "schemaHash": "de799bfe625b448dd5db5f651afe35554cf004530d7eca446ce9a7f05a9ee76b"
       },
       "knowledge.source.detail": {
         "hasOutput": true,
@@ -2547,7 +2591,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
+        "schemaHash": "8dc19f93e6a92c36de824829a75befc240586b895643d0d55a9e5b40862186d7"
       },
       "knowledge.source.edit": {
         "hasOutput": true,
@@ -2559,7 +2603,7 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "b5d26fc47bb3570fe4fa1d08dc66e61a1889307eb6fa0660acf7ce7f34b7f972"
+        "schemaHash": "de799bfe625b448dd5db5f651afe35554cf004530d7eca446ce9a7f05a9ee76b"
       },
       "knowledge.source.visibility": {
         "hasOutput": true,
@@ -2571,7 +2615,7 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "ccc854e27993acb1d9a3ceec49ce3eca9fc6e3594feac521b06385c1a4f996f3"
+        "schemaHash": "53230ff193f308bfb208d8ed472c88cf9e187ddc3fe2d1b6adbaec8d10a65b6d"
       },
       "knowledge.workspace": {
         "hasOutput": true,
@@ -2580,7 +2624,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "5c38d532567845c48552863dfeaa067bf844ca2ecb1fc08081faf2e1c90112f5"
+        "schemaHash": "b0a54634458c4b02a91bc6da57e2955ad2ff1e54fd78c720dfca19052c2498ea"
       },
       "merchant.agents.control": {
         "hasOutput": true,
@@ -2879,8 +2923,10 @@
     "ports": [
       "veyndo_intelligence::ports::AgentHost",
       "veyndo_intelligence::ports::DevelopmentHost",
+      "veyndo_intelligence::ports::GoalBudgets",
       "veyndo_intelligence::ports::IntakeHost",
       "veyndo_intelligence::ports::KnowledgeHost",
+      "veyndo_intelligence::ports::OpenStep",
       "veyndo_intelligence::ports::PublicEgress",
       "veyndo_intelligence::ports::ShopDoor"
     ],
@@ -2949,7 +2995,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b89a28471359da96e97d436dce68f8e848226a7e17dde10e9b2511cf120df78a",
+    "sourceHash": "609504c580171aa4147f2ce098e8969f426e0c6d67046b01da1cf6792a627fbe",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2970,6 +3016,7 @@
       "failed_builds",
       "intelligence_assignments",
       "intelligence_experiments",
+      "intelligence_goals",
       "knowledge_chunk_lexemes",
       "knowledge_chunks",
       "knowledge_documents",
@@ -3144,11 +3191,12 @@
         }
       ]
     },
-    "contractHash": "1a0f25f5e251283627153ea95f23e31e1d54873aedd975ccf0aa4dd658b73749",
+    "contractHash": "4e2d05c8032d5abb5bfbb0e0f3f1678514dfe316be053285532cd07a3c0dac34",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
-      "components/marketing/migrations/0001-baseline.sql"
+      "components/marketing/migrations/0001-baseline.sql",
+      "components/marketing/migrations/0029-automation-inputs.sql"
     ],
     "operations": {
       "automation.catalog": {
@@ -3158,7 +3206,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "98b8b02f12fb1bf5d32f52f33ac686cc5d81495dbf6db461c7ea5624f6440cb2"
+        "schemaHash": "cd3e84b1cabda927b02e78ada269082a6237c262d3cefb50a050f9ba76ad7ad6"
       },
       "automation.compare_history": {
         "hasOutput": true,
@@ -3174,7 +3222,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ad1228f73e63313a2629b5dffa3d732df687777ed65aba469e86b17fc81627f6"
+        "schemaHash": "012564064088ebbb44e6b7302b8df4194b4cec9728f71fcfb40957d922498736"
       },
       "automation.delete": {
         "hasOutput": true,
@@ -3185,7 +3233,7 @@
           "automation.dependencies"
         ],
         "requiresApproval": true,
-        "schemaHash": "0d50ba7b84af3377595080f28890b99df378365297653ec63c05355ff2a52d71"
+        "schemaHash": "afffbf97bd83149587f105759595ff581c55675aa4892574439da7aa66726870"
       },
       "automation.dependencies": {
         "hasOutput": true,
@@ -3194,7 +3242,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8ff6f5fb6228292402bae9daff4d461a7b910d951be49caa0e4f059bd3acdbe0"
+        "schemaHash": "41fbbfbd89f5076222df61175ab7d4fbf15c2f7da57461a3b6b50476993965b8"
       },
       "automation.import": {
         "hasOutput": true,
@@ -3203,7 +3251,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6925766c178438e8a1b3aedbf699b49be1116bf19ae5e55070404745e5eb1c2d"
+        "schemaHash": "3cbe4e4b6250c2a064b5b1e58e587f82fa2af9dd36d9e467accc4f3eefc8bd47"
       },
       "automation.list": {
         "hasOutput": true,
@@ -3212,7 +3260,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "67b6cff97b65495d9b71435fdb7d2e63b766ca1feb467391cf0fea4b1eda8854"
+        "schemaHash": "f135e425b1452e6db35d2a6780e4d1004f0213ec583c4825bd86565febd3746b"
       },
       "automation.preview": {
         "hasOutput": true,
@@ -3221,7 +3269,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6925766c178438e8a1b3aedbf699b49be1116bf19ae5e55070404745e5eb1c2d"
+        "schemaHash": "3cbe4e4b6250c2a064b5b1e58e587f82fa2af9dd36d9e467accc4f3eefc8bd47"
       },
       "automation.save": {
         "hasOutput": true,
@@ -3230,7 +3278,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "c98a2c281490f9e31d470443f098125ba6291aa7c59af3a599f2dccfac8dd8c2"
+        "schemaHash": "12b2e08c8bb1605d29fd88c55ac9048cfaf3d9ba6a056760692c5a8441c4d9b6"
       },
       "automation.validate_flow": {
         "hasOutput": true,
@@ -3264,7 +3312,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "61cc9236981e5b2625b8207d7291f9968ca1d266dbf6c3a69c7b7d1baa34190c",
+    "sourceHash": "40627c98bf7445aee1f0cbaa1e655abe7d155f257fb1d1cf87ec9ef7537141be",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3273,6 +3321,7 @@
       "admin"
     ],
     "tables": [
+      "automation_inputs",
       "channel_previews",
       "commerce_flows",
       "commerce_promotions",
@@ -3341,17 +3390,24 @@
         }
       ]
     },
-    "contractHash": "8926b80924bf720559cbfe749d7b27fb3c57ffceed33d942f5de997ebef2024a",
+    "contractHash": "3c7fc81e63a9d632a970b9b104e3374cc8f4bd9a275137fce6218e32e216fa91",
     "events": [
+      "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
       "document.created.v1.json",
+      "entitlement.changed.v1.json",
+      "obligation.overdue.v1.json",
+      "obligation.satisfied.v1.json",
       "order.custom_fields_changed.v1.json",
       "order.state_changed.v1.json",
       "order.updated.v1.json",
       "payment.state_changed.v1.json",
-      "settings.master_data_changed.v1.json"
+      "rental.handed_over.v1.json",
+      "rental.returned.v1.json",
+      "settings.master_data_changed.v1.json",
+      "usage.period_closed.v1.json"
     ],
     "id": "orders.fulfilment",
     "migrations": [
@@ -3409,7 +3465,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "86f423e080c630a90e652519767f10ae41401eabab3f9024f32cbd22dcd55aeb"
+        "schemaHash": "8cf41c84f1122f3d92f2868256b484898cb1fd6ffec3e255f74602514d921047"
       },
       "commerce.reconcile": {
         "hasOutput": true,
@@ -3641,7 +3697,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "a8cc23352752e3351f593f4fd0ffe6762945aafbd9760dc09009aa50b442cb51",
+    "sourceHash": "a64dc100b97760977f8eba50a92511b8683c58c6c05e9540c57dfb9fc9bdd325",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3735,7 +3791,7 @@
         }
       ]
     },
-    "contractHash": "bd57f1177e36d33fc3cb895de198c124f8616d561020698f95e360fb55ab1f36",
+    "contractHash": "0a1803ba6d7af8ae86e9ab008fa5ac198c6c7c6e6be8c2769a4fcf016f29e36b",
     "events": [
       "payment.captured.v1.json",
       "payment.dispute.created.v1.json",
@@ -3746,6 +3802,7 @@
       "payment.instructions.available.v1.json",
       "payment.instrument.revoked.v1.json",
       "payment.updated.v1.json",
+      "payout.released.v1.json",
       "risk.approved.v1.json",
       "risk.assessed.v1.json",
       "risk.chargeback.v1.json",
@@ -3926,7 +3983,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "326a486d23b0c611ba6de5917751a630fda594371c39b58826f986f578d02e2e",
+    "sourceHash": "e5f01813435987e8c09bd19da0f4a5397e6aeaceff5ae862ee045b3dc27cb9fd",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4511,7 +4568,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "5c5da163476faf6957bd8b5db58e67c1237ff9b2ea5a640012c0b9e70d37c8d8",
+    "sourceHash": "eee8e6365df29fe06c217b9aff586e4b76e378b7a8fda0daed76227b69e569de",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4626,7 +4683,7 @@
         }
       ]
     },
-    "contractHash": "49e474f3fc47402531d859a6ce715ed00155cfd695c86bc0015f572525f166dc",
+    "contractHash": "e8aee53e5968457d62bc6fa2d08a40823cf06351f44729ea952680463e4fa4c5",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -4726,7 +4783,6 @@
       "GET /api/merchant/commerce/channels/{channel}",
       "PUT /api/merchant/commerce/channels/{channel}",
       "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
-      "POST /api/merchant/commerce/optimization/evaluate",
       "GET /api/merchant/commerce/overview",
       "POST /api/merchant/commerce/specs/compile",
       "GET /api/merchant/legal/requests",
@@ -4769,7 +4825,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "0126b1e1b673fecd5e2414833de4ab1a67e9330fbc9efb35fe9e8c004b9ce73f",
+    "sourceHash": "e99e11f7c494e1032d9eacfd4d4fd69d539d99f392ae7ea5463400c4a9f44d17",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -4844,7 +4900,7 @@
         }
       ]
     },
-    "contractHash": "450f5207bab43ac0432f5f81614930c1c67d5d0e0352a82189b5dd9496accfd5",
+    "contractHash": "0bc78f90acafcbc8c43af62fb456bdc8a6cbdba8c1923dabc81b3718d838cd56",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4863,7 +4919,8 @@
       "components/studio/migrations/0008-catalog-imports.sql",
       "components/studio/migrations/0013-bulk-exports.sql",
       "components/studio/migrations/0021-glass-artifacts.sql",
-      "components/studio/migrations/0025-glass-browser-audits.sql"
+      "components/studio/migrations/0025-glass-browser-audits.sql",
+      "components/studio/migrations/0029-input-history.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -4883,7 +4940,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ee8b21f58b41444c7515094f476c872c0c9de76e740c176bd46165534bcebbb8"
+        "schemaHash": "e94b2357698684ae900b0f6b1998793f06e9df34a2491a739c6e7b96402e1d3b"
       },
       "merchant.history.restore": {
         "hasOutput": true,
@@ -4895,7 +4952,7 @@
           "merchant.history.version"
         ],
         "requiresApproval": false,
-        "schemaHash": "b68fb74f5e843c02769fe48ef962406eda95ece7a57fd25b95298f04c7158e2c"
+        "schemaHash": "e86cd67d8086eb8ce2975aee9a753a35ce189ed8c7be2470d96ab104e981ece2"
       },
       "merchant.history.version": {
         "hasOutput": true,
@@ -4904,7 +4961,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d54b3c39eac8b334b5e0c22aded9cca977c65c91487674d3039a2600a3b675ce"
+        "schemaHash": "2691dfe4f7288275b6d0743ba9d7137c7f3d050d9a004008c5ecef65e11230ec"
       },
       "merchant.import.inspect": {
         "hasOutput": true,
@@ -5080,7 +5137,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "2407c6e022f165173d69b0d36e9d1cd967150cf4722ba478ec686217f6a1e22e",
+    "sourceHash": "51c67be4a66658809132528bfe858372e23cf3af5ae00379f2c3651b503d7a28",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

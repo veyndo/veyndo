@@ -2,6 +2,17 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs12 {
+  "knowledge.compile": {
+    claims?: Array<{ id: string; text: string }>;
+    productId?: string;
+  };
+  "checkout.payment.methods": JsonValue;
+  "checkout.payment.method.revoke": {
+    approve: boolean;
+    id: string;
+    requestKey: string;
+  };
+  "checkout.payment.instructions": { id: string };
   "merchant.payment.instructions": { id: string };
   "merchant.payment": {
     amountMinor?: number;
@@ -32,27 +43,4 @@ export interface Inputs12 {
   };
   "checkout.continue": { cartToken?: string };
   "account.orders": { after?: string; query?: string };
-  "account.reorder": {
-    cartToken?: string;
-    lineItemId?: string;
-    orderId: string;
-    quantity?: number;
-  };
-  "account.profile": JsonValue;
-  "merchant.app.history": {
-    app: string;
-    approve?: boolean;
-    entity: string;
-    id: string;
-    revision?: number;
-    version?: number;
-  };
-  "merchant.app.restore": {
-    app: string;
-    approve: boolean;
-    entity: string;
-    id: string;
-    revision: number;
-    version: number;
-  };
 }
