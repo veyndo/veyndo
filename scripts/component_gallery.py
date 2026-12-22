@@ -19,25 +19,13 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from testing.runtime import ROOT, browser_driver
+
 BUNDLE = ROOT / 'frontend/dist/gallery/gallery.js'
 AXE = ROOT / 'frontend/node_modules/axe-core/axe.min.js'
 PAGE = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" '
         'content="width=device-width,initial-scale=1"><title>Component gallery</title></head>'
         '<body style="margin:0;padding:24px"><div id="root"></div><script src="gallery.js"></script></body></html>')
-
-
-def browser_driver():
-    node, module = os.environ.get('BROWSER_NODE'), os.environ.get('BROWSER_MODULE')
-    if node and module:
-        return node, module
-    try:
-        import playwright
-    except ImportError:
-        raise SystemExit('The gallery check needs the pinned driver: python3 -m pip install -r scripts/testing/requirements.txt '
-                         '&& python3 -m playwright install chromium-headless-shell')
-    driver = Path(playwright.__file__).parent / 'driver'
-    return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
 
 
 def main():

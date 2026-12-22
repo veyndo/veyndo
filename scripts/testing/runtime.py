@@ -47,6 +47,29 @@ def require_fresh_binary():
         raise SystemExit(f'target/debug/veyndo is missing or older than {newer}; run cargo build --workspace --bins first')
 
 
+def browser_driver():
+    """The Node binary and the Playwright module that drive the browser suites."""
+    node, module = os.environ.get('BROWSER_NODE'), os.environ.get('BROWSER_MODULE')
+    if node and module:
+        return node, module
+    try:
+        import playwright
+    except ImportError:
+        raise SystemExit('Browser suites need the pinned driver: python3 -m pip install -r scripts/testing/requirements.txt '
+                         'and python3 -m playwright install chromium-headless-shell')
+    driver = Path(playwright.__file__).parent / 'driver'
+    return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
+
+
+def browser_environment():
+    """The pinned driver as environment, or nothing when it is absent and the browser script looks for a local one."""
+    try:
+        node, module = browser_driver()
+    except SystemExit:
+        return {}
+    return {'BROWSER_NODE': node, 'BROWSER_MODULE': module}
+
+
 def run(args, env):
     label = ' '.join(str(arg) for arg in args[:2])
     started = time.monotonic()
@@ -67,6 +90,9 @@ def stop(process):
             process.wait(timeout=10)
 
 
+READY_SECONDS = 60
+
+
 def serve(env, url, log, *, project_lock=None, binary=None):
     target=urlsplit(url)
     try:
@@ -84,7 +110,10 @@ def serve(env, url, log, *, project_lock=None, binary=None):
         stderr=log,
     )
     try:
-        for _ in range(100):
+        # A stopped process fails at once. A living one may still migrate and seed an empty database,
+        # which takes more than ten seconds on a busy machine.
+        deadline = time.monotonic() + READY_SECONDS
+        while time.monotonic() < deadline:
             if process.poll() is not None:
                 raise RuntimeError("Synthetic verification server stopped during startup")
             try:
@@ -94,7 +123,7 @@ def serve(env, url, log, *, project_lock=None, binary=None):
                     return process
             except OSError:
                 time.sleep(0.1)
-        raise RuntimeError("Synthetic verification server did not become ready")
+        raise RuntimeError(f"Synthetic verification server did not become ready within {READY_SECONDS} s")
     except BaseException:
         stop(process)
         raise

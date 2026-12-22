@@ -160,6 +160,11 @@
     "event_contracts",
     "testing/sdk_contracts_test",
     "testing/component_releases_test",
-    "component_gallery"
+    "component_gallery",
+    "testing/eis_contract_suite",
+    "testing/model_algebra",
+    "testing/kernel_invariants",
+    "testing/recovery_and_release",
+    "testing/glass_browser_suite"
   ]
 }

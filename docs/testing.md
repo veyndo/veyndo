@@ -98,7 +98,7 @@ Lean/mutation tests or PostgreSQL/provider integration.
 
 | Trigger | What actually runs |
 | --- | --- |
-| Pull request update or main push | Short source structure, ownership, localization, API/source inventory, reviewed-source, prompt/documentation governance and agent-evaluation format/baseline checks. No full tests or new coverage. |
+| Pull request update or main push | Short source structure, ownership, localization, API/source inventory, reviewed-source, prompt/documentation governance and agent-evaluation format/baseline checks; the [compiled contract check](#compiled-contract-check-for-a-few-source-paths) when the diff can change a generated contract. No full tests or new coverage. |
 | Daily schedule or manual workflow dispatch | Complete frontend tests/coverage, Rust/formal/differential checks, every native integration partition and same-source coverage admission. Existing coverage floors are unchanged. |
 | Main publication or manually requested image | Actual image build and its small packaged-runtime smoke checks. These validate the artifact being published; they do not repeat the full suite. |
 
@@ -122,6 +122,24 @@ PR branches run through `pull_request`, without duplicate branch-push runs. A ne
 PR revision cancels its old quick run. Daily/manual full runs remain independent.
 Documentation is built and checked when published from main or requested manually,
 not again on every PR revision.
+
+### Compiled contract check for a few source paths
+
+The short checks compare generated files with each other, not with the compiled
+operation registry. A push or pull request whose diff touches `src/capabilities/`,
+`src/project/`, `crates/host/` or `contracts/` therefore also runs the job
+`contracts`: it builds the server, compares every generated contract with it
+(`operation_contracts.py --check`, including the project profiles against
+`src/project/catalog.json`) and runs the tests under `project::`. The decision comes
+from the same Git comparison (`ci_scope.py --contracts`), a missing comparison
+selects the job, and `verify` requires it exactly when it was selected. The daily
+run needs no separate job because every native partition makes the same comparison.
+
+Run the same three steps before pushing such a change:
+
+```sh
+python3 scripts/testing/contract_precheck.py
+```
 
 Local development follows the same cadence: run targeted tests for changed
 behavior while fixing it, but do not repeat the whole suite for every commit or
@@ -167,8 +185,11 @@ No full daily scope or coverage floor was removed by changing the cadence.
 Native integration uses three independent CI partitions with separate PostgreSQL,
 Qdrant, files and ports on separate runners. `core` runs the ordinary registry;
 `signed` runs `signed_runtime`, including its complete restricted-login HTTP
-repetitions; `pooler` runs `signed_pooler` and `transaction_pooler`, including their
-real one-backend PgBouncer checks. The single suite registry remains authoritative.
+repetitions; `pooler`, the shortest of the three, runs `signed_pooler` and
+`transaction_pooler`, including their real one-backend PgBouncer checks, and after
+them the acceptance suites of the business kernel and the Glass surface:
+`eis_contract_suite`, `model_algebra`, `kernel_invariants`, `recovery_and_release` and
+`glass_browser_suite`. The single suite registry remains authoritative.
 Partition validation rejects duplicates and missing special suites. A newly
 registered suite automatically enters `core`; it cannot disappear between jobs.
 
@@ -572,6 +593,12 @@ before database cleanup. SIGINT flushes optional Rust coverage profiles.
 [scripts/testing/suites.json](../scripts/testing/suites.json) is the single
 registry for HTTP suites, local provider and connector suites, browser contracts
 and verification tools. It records the current suite names and execution order.
+Suites that need SQL access, a dump or a second server find the client tools through
+`scripts/testing/database.py`: `TEST_PSQL` names a native `psql`, otherwise the tools
+run inside `TEST_DB_CONTAINER`, so no PostgreSQL installation is needed on the host.
+`recovery_and_release` starts its streaming primary and standby the same way
+(`scripts/testing/streaming_pair.py`). Suites write their JSON reports to the artifact
+folder that CI uploads.
 The local server uses an offline model URL; live model checks are separate, opt-in
 checks. Credentials, payments, mail and Slack are exercised against loopback
 protocol fixtures. Passing these does not demonstrate a real provider account.

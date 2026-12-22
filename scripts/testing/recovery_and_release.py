@@ -18,7 +18,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import shutil
 import signal
 import subprocess
 import sys
@@ -45,19 +44,11 @@ from eis_contract_suite import (  # noqa: E402
     run_cmd,
     start_veyndo,
 )
-from testing.runtime import require_fresh_binary, serve, stop  # noqa: E402
+from testing.database import client  # noqa: E402
+from testing.runtime import artifact_path, require_fresh_binary, serve, stop  # noqa: E402
+from testing.streaming_pair import StreamingPair, wait_until  # noqa: E402
 
 PSP_WEBHOOK_SECRET = "psp-sandbox-secret"
-
-
-def pg_tool(psql_bin: str, tool_name: str) -> str:
-    candidate = Path(psql_bin).parent / tool_name
-    if candidate.exists():
-        return str(candidate)
-    resolved = shutil.which(tool_name)
-    if resolved:
-        return resolved
-    raise RuntimeError(f"Missing PostgreSQL binary {tool_name} next to {psql_bin}")
 
 
 def sign_psp_webhook(body_bytes: bytes, secret: str = PSP_WEBHOOK_SECRET, ts: int | None = None) -> str:
@@ -260,10 +251,10 @@ def seed_fleet_and_dtc(base: str, prefix="g4ops"):
     }
 
 
-def psql_query(psql_bin: str, db_url: str, sql: str) -> str:
+def psql_query(db_url: str, sql: str) -> str:
     script = f"\\o /dev/null\nSELECT set_config('rac.system', 'on', false);\n\\o\n{sql}\n"
     res = subprocess.run(
-        [psql_bin, db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
+        [*client(db_url), "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
         input=script,
         text=True,
         capture_output=True,
@@ -663,71 +654,13 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     }
 
 
-def run_real_streaming_replica_checks(psql_bin: str) -> dict:
-    """Boot a real PG 17.11 physical primary + streaming hot standby and verify real WAL lag routing."""
-    initdb_bin = pg_tool(psql_bin, "initdb")
-    pg_ctl_bin = pg_tool(psql_bin, "pg_ctl")
-    pg_basebackup_bin = pg_tool(psql_bin, "pg_basebackup")
-
-    def pg_exec(db_url: str, sql: str) -> str:
-        res = subprocess.run(
-            [psql_bin, db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
-            input=sql + "\n",
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        if res.returncode != 0:
-            raise RuntimeError(f"Replica SQL failed ({res.returncode}): {sql[:120]}\n{res.stderr}")
-        return res.stdout.strip()
-
-    def wait_until(pred, desc: str, timeout: float = 20.0):
-        deadline = time.monotonic() + timeout
-        last_err = None
-        while time.monotonic() < deadline:
-            try:
-                res = pred()
-                if res:
-                    return res
-            except Exception as exc:  # noqa: BLE001
-                last_err = exc
-            time.sleep(0.2)
-        raise AssertionError(f"Timed out waiting for {desc}; last error: {last_err}")
-
-    with tempfile.TemporaryDirectory(prefix="veyndo_g4_rr_") as td:
-        root_dir = Path(td)
-        pri_data = root_dir / "pri_data"
-        rep_data = root_dir / "rep_data"
-        pri_sock = root_dir / "pri_sock"
-        rep_sock = root_dir / "rep_sock"
-        pri_sock.mkdir()
-        rep_sock.mkdir()
-        pri_log = root_dir / "pri.log"
-        rep_log = root_dir / "rep.log"
-        pri_port = free_port()
-        rep_port = free_port()
-
-        run_cmd([initdb_bin, "-D", str(pri_data), "-U", "commerce", "--auth=trust"])
-        with (pri_data / "postgresql.conf").open("a", encoding="utf-8") as cf:
-            cf.write(
-                f"\nlisten_addresses = '127.0.0.1'\nport = {pri_port}\n"
-                f"unix_socket_directories = '{pri_sock}'\nwal_level = replica\n"
-                "max_wal_senders = 5\nhot_standby = on\nmax_connections = 60\n"
-            )
-        with (pri_data / "pg_hba.conf").open("a", encoding="utf-8") as hf:
-            hf.write("\nhost replication all 127.0.0.1/32 trust\nhost all all 127.0.0.1/32 trust\n")
-
-        pri_started = False
-        rep_started = False
+def run_real_streaming_replica_checks() -> dict:
+    """Boot a real physical primary + streaming hot standby and verify real WAL lag routing."""
+    with StreamingPair() as pair:
         p_rep = None
         l_rep = None
         try:
-            run_cmd([pg_ctl_bin, "-D", str(pri_data), "-l", str(pri_log), "-w", "start"])
-            pri_started = True
-            pri_admin_url = f"postgres://commerce@127.0.0.1:{pri_port}/postgres"
-            pri_url = f"postgres://commerce@127.0.0.1:{pri_port}/commerce"
-            pg_exec(pri_admin_url, "CREATE DATABASE commerce;")
-
+            pri_url = pair.url("primary")
             # Run normal Veyndo bootstrap migrations on primary before basebackup.
             subprocess.run(
                 [str(ROOT / "target/debug/veyndo")],
@@ -749,8 +682,8 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
             sys_role = f"sys_{run_tag}"
             ten_role = f"ten_{run_tag}"
             role_pw = uuid.uuid4().hex
-            pg_exec(
-                pri_url,
+            pair.sql(
+                "primary",
                 f"CREATE ROLE {sys_role} LOGIN PASSWORD '{role_pw}' NOSUPERUSER NOBYPASSRLS NOINHERIT;"
                 f"GRANT CONNECT ON DATABASE commerce TO {sys_role};"
                 f"GRANT USAGE ON SCHEMA public TO {sys_role};"
@@ -760,22 +693,12 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
                 f"SELECT public.veyndo_configure_scope('{sys_role}','{ten_role}');"
                 "SELECT public.veyndo_activate_scope();",
             )
-            runtime_url = f"postgres://{sys_role}:{role_pw}@127.0.0.1:{pri_port}/commerce"
-            tenant_url = f"postgres://{ten_role}:{role_pw}@127.0.0.1:{pri_port}/commerce"
-            read_url = f"postgres://{ten_role}:{role_pw}@127.0.0.1:{rep_port}/commerce"
+            runtime_url = pair.url("primary", sys_role, role_pw)
+            tenant_url = pair.url("primary", ten_role, role_pw)
+            read_url = pair.url("standby", ten_role, role_pw)
 
-            # Physical streaming basebackup into standby cluster
-            run_cmd([pg_basebackup_bin, "-h", "127.0.0.1", "-p", str(pri_port), "-U", "commerce", "-D", str(rep_data), "-R", "-X", "stream", "-c", "fast"])
-            os.chmod(rep_data, 0o700)
-            with (rep_data / "postgresql.conf").open("a", encoding="utf-8") as rcf:
-                rcf.write(
-                    f"\nlisten_addresses = '127.0.0.1'\nport = {rep_port}\n"
-                    f"unix_socket_directories = '{rep_sock}'\nhot_standby = on\nmax_connections = 60\n"
-                )
-            run_cmd([pg_ctl_bin, "-D", str(rep_data), "-l", str(rep_log), "-w", "start"])
-            rep_started = True
-            rep_super_url = f"postgres://commerce@127.0.0.1:{rep_port}/commerce"
-            wait_until(lambda: pg_exec(rep_super_url, "SELECT pg_is_in_recovery();") == "t", "streaming standby recovery")
+            pair.start_standby()
+            wait_until(lambda: pair.sql("standby", "SELECT pg_is_in_recovery();") == "t", "streaming standby recovery")
 
             rep_port_http = free_port()
             rep_base = f"http://127.0.0.1:{rep_port_http}"
@@ -822,7 +745,7 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
 
             # 1. Low lag -> MUST route cleanly to the real PG standby (`replica`), advancing standby xact_commit!
             standby_xact_before = int(
-                pg_exec(f"postgres://commerce@127.0.0.1:{rep_port}/postgres", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';")
+                pair.sql("standby", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';", database="postgres")
             )
 
             def check_replica_admitted():
@@ -834,12 +757,12 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
             hdr_rep, j_rep = wait_until(check_replica_admitted, "streaming replica admitted read", 15.0)
             assert j_rep["replicaConfigured"] is True and j_rep["inRecovery"] is True and j_rep["replicaReads"] >= 1, j_rep
             standby_xact_after = int(
-                pg_exec(f"postgres://commerce@127.0.0.1:{rep_port}/postgres", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';")
+                pair.sql("standby", "SELECT xact_commit FROM pg_stat_database WHERE datname='commerce';", database="postgres")
             )
             assert standby_xact_after >= standby_xact_before, (standby_xact_before, standby_xact_after)
 
             # 2. Pause WAL replay + advance WAL on primary -> lag exceeds 500ms -> MUST fall back to primary with reason='lag'!
-            pg_exec(rep_super_url, "SELECT pg_wal_replay_pause();")
+            pair.sql("standby", "SELECT pg_wal_replay_pause();")
             _, q2 = http_req(
                 rep_base,
                 "/api/merchant/commerce/eis/execute",
@@ -866,7 +789,7 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
             assert j_pri["fallbacks"].get("lag", 0) >= 1 and (j_pri.get("replicaLagMs") or 0) >= 500, j_pri
 
             # 3. Resume WAL replay -> standby catches up -> readmitted back to replica!
-            pg_exec(rep_super_url, "SELECT pg_wal_replay_resume();")
+            pair.sql("standby", "SELECT pg_wal_replay_resume();")
 
             def check_re_admitted():
                 st, hdr, body = http_raw_headers(rep_base, "/api/merchant/commerce/ops/replica-read", headers=ctx_rr["hdrs"])
@@ -895,10 +818,6 @@ def run_real_streaming_replica_checks(psql_bin: str) -> dict:
                 stop(p_rep)
             if l_rep is not None:
                 l_rep.close()
-            if rep_started:
-                subprocess.run([pg_ctl_bin, "-D", str(rep_data), "-m", "immediate", "stop"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if pri_started:
-                subprocess.run([pg_ctl_bin, "-D", str(pri_data), "-m", "immediate", "stop"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main() -> int:
@@ -922,9 +841,6 @@ def main() -> int:
     db_restore, url_restore, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_rest")
     db_load, url_load, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_load")
 
-    pg_dump_bin = pg_tool(psql_bin, "pg_dump")
-    pg_restore_bin = pg_tool(psql_bin, "pg_restore")
-
     p1 = p2 = p_rest = p_load = None
     l1 = l2 = l_rest = l_load = None
 
@@ -940,7 +856,7 @@ def main() -> int:
         psp_info = run_psp_and_otel_checks(base1, ctx1, psp)
 
         # 3. Real physical PG 17.11 primary + streaming hot standby WAL lag routing
-        replica_info = run_real_streaming_replica_checks(psql_bin)
+        replica_info = run_real_streaming_replica_checks()
 
         # 4. Portable CLI Handover Export -> 2nd Independent Instance (NO LLM) -> CLI Import + E2E EIS flow
         with tempfile.TemporaryDirectory(prefix="veyndo_handover_") as td:
@@ -1067,13 +983,15 @@ def main() -> int:
             p1 = None
             print(f"PASS SIGINT_GRACEFUL_DRAIN: exitCode={exit_p1}", flush=True)
 
-            run_cmd([pg_dump_bin, "--format=custom", "--no-owner", "--no-acl", "-f", str(dump_file), url1])
-            run_cmd([pg_restore_bin, "--exit-on-error", "--no-owner", "--no-acl", "-d", url_restore, str(dump_file)])
+            with dump_file.open("wb") as target:
+                subprocess.run([*client(url1, "pg_dump"), "--format=custom", "--no-owner", "--no-acl"], stdout=target, check=True)
+            with dump_file.open("rb") as source:
+                subprocess.run([*client(url_restore, "pg_restore"), "--exit-on-error", "--no-owner", "--no-acl"], stdin=source, check=True)
 
             p_rest, base_rest, _, l_rest = start_veyndo_with_env(url_restore, {"PSP_SANDBOX_URL": psp.base_url})
             # Replay exact IdempotencyKeys from before cold backup!
             agr_count_before = int(
-                psql_query(psql_bin, url_restore, f"SELECT count(*) FROM public.kernel_agreements WHERE tenant = '{ctx1['tenant']}';")
+                psql_query(url_restore, f"SELECT count(*) FROM public.kernel_agreements WHERE tenant = '{ctx1['tenant']}';")
             )
             _, rep_alloc = http_req(
                 base_rest,
@@ -1098,7 +1016,7 @@ def main() -> int:
             assert rep_commit["result"]["agreement"]["id"] == a5_info["agreementIdIntactAfterRollback"]
             assert "kernel.agreement.replayed" in rep_commit["events"]
             agr_count_after = int(
-                psql_query(psql_bin, url_restore, f"SELECT count(*) FROM public.kernel_agreements WHERE tenant = '{ctx1['tenant']}';")
+                psql_query(url_restore, f"SELECT count(*) FROM public.kernel_agreements WHERE tenant = '{ctx1['tenant']}';")
             )
             assert agr_count_after == agr_count_before, "Cold restore replay created duplicate agreement!"
             print(f"PASS COLD_PG_DUMP_RESTORE_IDEMPOTENCY: agreementsBefore={agr_count_before} agreementsAfterReplay={agr_count_after} duplicates=0", flush=True)
@@ -1107,7 +1025,7 @@ def main() -> int:
 
             # 6. Load Benchmark vs Phase 0 Baseline (`veyndo-load`)
             run_cmd([str(load_bin), "check"])
-            p_load, base_load, _, l_load = start_veyndo_with_env(url_load, {"SEED_DEMO": "true"})
+            p_load, base_load, _, l_load = start_veyndo_with_env(url_load, {"SEED_DEMO": "true", "DEMO_CATALOG": "fashion"})
             load_out = td_path / "g4-load.json"
             run_cmd(
                 [
@@ -1123,7 +1041,9 @@ def main() -> int:
                     "8s",
                     "--out",
                     str(load_out),
-                ]
+                ],
+                # The credential start_veyndo_with_env gives every server of this suite.
+                env={**os.environ, "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential"},
             )
             load_res = json.loads(load_out.read_text(encoding="utf-8"))
             stop(p_load)
@@ -1175,6 +1095,7 @@ def main() -> int:
         }
         assert report["loadBenchmark"]["correctnessPassed"] is True, load_res.get("correctness")
 
+        artifact_path("recovery-and-release.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if args.write_evidence:
             out_dir = ROOT / "docs/evidence/architecture-v3"
             out_dir.mkdir(parents=True, exist_ok=True)

@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/testing"))
 sys.path.insert(0, str(ROOT / "sdks/python"))
 
-from testing.runtime import require_fresh_binary, serve, stop  # noqa: E402
+from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402,F401
+from testing.runtime import artifact_path, require_fresh_binary, serve, stop  # noqa: E402
 from veyndo_sdk import Auth, VeyndoClient, VeyndoError  # noqa: E402
 
 CLI_BIN = ROOT / "sdks/cli/target/debug/veyndo"
@@ -151,35 +152,6 @@ def free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
-
-
-def create_temp_db(base_url, prefix="veyndo_g3"):
-    parsed = urllib.parse.urlsplit(base_url)
-    db_name = f"{prefix}_{uuid.uuid4().hex[:12]}"
-    admin_url = urllib.parse.urlunsplit(parsed._replace(path="/postgres"))
-    scratch_url = urllib.parse.urlunsplit(parsed._replace(path=f"/{db_name}"))
-    psql_bin = os.environ.get("TEST_PSQL", "psql")
-    pg_version = run_cmd([psql_bin, admin_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", "SELECT version();"]).stdout.strip()
-    assert "PostgreSQL" in pg_version and "PGlite" not in pg_version, pg_version
-    run_cmd([psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'CREATE DATABASE "{db_name}";'])
-    return db_name, scratch_url, pg_version, admin_url, psql_bin
-
-
-def drop_temp_db(psql_bin, admin_url, db_name):
-    run_cmd(
-        [
-            psql_bin,
-            admin_url,
-            "-X",
-            "-q",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{db_name}' AND pid <> pg_backend_pid();",
-        ],
-        check=False,
-    )
-    run_cmd([psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'DROP DATABASE IF EXISTS "{db_name}";'], check=False)
 
 
 def http_req(base, path, body=None, headers=None, method=None, expected=None):
@@ -1364,12 +1336,11 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
         open_attestations = [a for a in space_after["actions"] + space_after["blockedActions"] if a["verb"] == "submit_attestation"]
         assert not open_attestations, f"Unresolved obligations remain after external agent run: {open_attestations}"
         # Verify Wasm quote math: 4500 * 1 + 880 = 5380; plus metered close 10 * 50 = 500
-        psql_bin = os.environ.get("TEST_PSQL", "psql")
-        q_total = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT total_minor FROM public.kernel_quotes WHERE tenant = '{tenant}' LIMIT 1;"]).stdout.strip()
+        q_total = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT total_minor FROM public.kernel_quotes WHERE tenant = '{tenant}' LIMIT 1;"]).stdout.strip()
         assert int(q_total) == 5380, q_total
-        obs_states = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT string_agg(state, ',' ORDER BY node_key) FROM public.kernel_obligations WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}';"]).stdout.strip()
+        obs_states = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT string_agg(state, ',' ORDER BY node_key) FROM public.kernel_obligations WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}';"]).stdout.strip()
         assert obs_states == "satisfied,satisfied", obs_states
-        period_cnt = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT count(*) FROM public.kernel_meter_readings WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}' AND period_closed = true;"]).stdout.strip()
+        period_cnt = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT count(*) FROM public.kernel_meter_readings WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}' AND period_closed = true;"]).stdout.strip()
         assert int(period_cnt) == 1, period_cnt
         print(json.dumps({"passed": True, "agreementId": agr_id, "quoteTotalMinor": int(q_total), "obligations": obs_states, "closedPeriods": int(period_cnt), "conservedUsd": 0}, indent=2))
     finally:
@@ -1380,7 +1351,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
 
 def main():
     parser = argparse.ArgumentParser(description="Gate G3 EIS & ActionSpace contract test suite")
-    parser.add_argument("--json-out", help="Write structured G3 report JSON")
+    parser.add_argument("--json-out", default=artifact_path("eis-contract.json"), help="File for the structured G3 report")
     parser.add_argument("--external-agent-session", help="Start isolated server and wait for external agent completion inside session directory")
     args = parser.parse_args()
 
@@ -1424,10 +1395,9 @@ def main():
                 "composed_storefront_checkout": c6,
             },
         }
-        if args.json_out:
-            out_path = Path(args.json_out)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
     finally:
         drop_temp_db(psql_bin, admin_url, k_db_name)

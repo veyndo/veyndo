@@ -58,7 +58,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from testing.app_approval import consent
 from testing.database import psql
-from testing.runtime import ROOT, artifact_path, serve, stop
+from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -133,20 +133,6 @@ def free_port():
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         return probe.getsockname()[1]
-
-
-def browser_driver():
-    """The Node binary and Playwright module that run the journeys."""
-    node, module = os.environ.get('BROWSER_NODE'), os.environ.get('BROWSER_MODULE')
-    if node and module:
-        return node, module
-    try:
-        import playwright
-    except ImportError:
-        raise SystemExit('Browser journeys need the pinned driver: python3 -m pip install -r scripts/testing/requirements.txt '
-                         'and python3 -m playwright install chromium-headless-shell')
-    driver = pathlib.Path(playwright.__file__).parent / 'driver'
-    return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
 
 
 def call(path, body=None, headers=None, method=None, expected=200):
