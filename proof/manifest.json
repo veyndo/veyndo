@@ -6813,18 +6813,18 @@
     },
     "crates/kernel/src/eis/authority.rs": {
       "status": "unproved",
-      "sha256": "ebe55c08fb77258a168aae92261181ef0b03ffa09549d21885efad4c6fca325c",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "e98cf2c545405635908b01dc6e706cb228051b2320326db2982d3e84e2efcdfa",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "40f15591a51491a3688b7004e60db466afce0f58cbc168d382de50860c9ff745",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "86b0775e2e8c71f65b4e185b5d473bd8b827e84eb506a38634853fecd0fcc8fb",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "5efcaaf4635c3cc331a77ac820b0159c175879368929da695f4df005da79a784",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "ddf1e70cd5c5332f21f11397a887e769becc790fa86df704b8447ebba10c62b7",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6868,8 +6868,8 @@
     },
     "crates/kernel/src/store/authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "95c5f16dec8fd2e13b42d15a5ae8891a299b9b3953349aa31cc755776b960424",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "a90b4d5fb49c657c4a67333e56a2122d00a7e2c03bd30f2ccb3cc0730bffd40c",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -6963,8 +6963,8 @@
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
-      "sha256": "45d85852affec86b61c67538de3651251f30b485d0c014902efc7d3e2c1737f5",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "c7e6ab43cdd997801b308c788cb4ae31e39b6fcc968dc30e9f6c65fa50e9c995",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
@@ -11697,8 +11697,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "efcdba948c27609938dcc7120ec62d58617c1221c65cf950e8444f410e578607",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "8990adcdcf26b89f45c7036397407ba96137717fcc62c311f6419d1325fbfdcc",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11921,8 +11921,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0b16d8d48b20259c42cb2b79ae687101cc12ab35368056285df7e7755fd1c49b",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "4f4a7423a3241389ce62cd271fe01ec09c58e66f79e12851fa297525f19fd9be",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
