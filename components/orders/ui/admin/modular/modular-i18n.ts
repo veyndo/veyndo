@@ -68,6 +68,18 @@ const text = {
     fr: "Montant maximal par période (facultatif)",
     es: "Importe máximo por periodo (opcional)",
   },
+  relationsHint: {
+    en: "The obligations of a model that starts after another one become ready once everything the other one promises is fulfilled. Without a choice the models do not wait for each other.",
+    de: "Die Pflichten eines Modells, das nach einem anderen beginnt, sind erst an der Reihe, wenn alles erfüllt ist, was das andere zusagt. Ohne Auswahl warten die Modelle nicht aufeinander.",
+    fr: "Les obligations d’un modèle qui commence après un autre deviennent exécutables une fois que tout ce que l’autre promet est rempli. Sans choix, les modèles ne s’attendent pas.",
+    es: "Las obligaciones de un modelo que empieza después de otro quedan listas cuando se ha cumplido todo lo que el otro promete. Sin selección, los modelos no se esperan entre sí.",
+  },
+  startsAfter: {
+    en: "{model} starts after",
+    de: "{model} beginnt nach",
+    fr: "{model} commence après",
+    es: "{model} empieza después de",
+  },
   billedPeriod: {
     en: "Billing period",
     de: "Abrechnungszeitraum",

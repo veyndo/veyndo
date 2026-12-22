@@ -18,6 +18,7 @@ import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
+import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
 import { recordKinds, type OverviewData } from "./business-overview";
 import { useRecordText } from "./record-i18n";
 import { recordHeading } from "./RecordDirectory";
@@ -201,6 +202,7 @@ export default function ModularCommerceManager({
   const [billingPeriods, setBillingPeriods] = useState<Record<string, string>>(
     {},
   );
+  const [relations, setRelations] = useState<ModelRelation[]>([]);
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
@@ -208,6 +210,10 @@ export default function ModularCommerceManager({
       .find((model) => model.id === id)
       ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
     [];
+  const modelName = (id: string) =>
+    PROFILES.includes(id as ProfileOptionId)
+      ? profileName(id as ProfileOptionId)
+      : (modelsList.find((item) => item.id === id)?.title ?? id);
   const selected = modelsList.find((item) => item.id === profile);
   const composition = {
     rootId: compositionId,
@@ -239,6 +245,7 @@ export default function ModularCommerceManager({
         return resourceKey ? [{ lineId: line.lineId, resourceKey }] : [];
       }),
     })),
+    relations: between(relations, selection),
   };
   const compositionKey = JSON.stringify(composition);
   type Review = { reviewedDigest: string; surfaces: TaskPlanView[] };
@@ -475,10 +482,7 @@ export default function ModularCommerceManager({
                     )
                   }
                 />
-                {PROFILES.includes(item.id as ProfileOptionId)
-                  ? profileName(item.id as ProfileOptionId)
-                  : (item.title ?? item.id)}{" "}
-                · {item.version}
+                {modelName(item.id)} · {item.version}
                 <small>
                   {item.offerPlan?.lines
                     ?.map((line) => line.commitment)
@@ -576,6 +580,12 @@ export default function ModularCommerceManager({
             );
           }),
         )}
+        <ModelRelations
+          parts={selection.map((id) => ({ id, label: modelName(id) }))}
+          relations={relations}
+          disabled={busy}
+          onChange={setRelations}
+        />
         <div className="field-row">
           <label>
             {m("composeId")}
@@ -656,6 +666,7 @@ export default function ModularCommerceManager({
                     setSelection([]);
                     setBindings({});
                     setPriceProducts({});
+                    setRelations([]);
                     setReview(undefined);
                   },
                 )

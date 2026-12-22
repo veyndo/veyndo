@@ -90,6 +90,7 @@ mod listing;
 mod metering;
 mod offers;
 mod records;
+mod relations;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 use records::{
@@ -126,6 +127,9 @@ struct ProfileReference {
 struct CompileModelReq {
     #[serde(default)]
     compose_profiles: Vec<ProfileReference>,
+    /// How the parts of the composition follow each other.
+    #[serde(default)]
+    relations: Vec<veyndo_host::model_relations::ModelRelation>,
     #[serde(default)]
     preview_only: bool,
     #[serde(default)]
@@ -489,6 +493,9 @@ fn bind_billing_periods(
 
 async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Result<()> {
     if req.compose_profiles.is_empty() {
+        if !req.relations.is_empty() {
+            return Err(bad("relations require composeProfiles"));
+        }
         return Ok(());
     }
     if !req.definitions.is_empty() || req.compose_profiles.len() > 64 {
@@ -560,6 +567,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
         );
         def.values.insert("priceProducts".into(), json!(products));
     }
+    relations::state(&mut def, &req.relations)?;
     req.definitions.push(def);
     Ok(())
 }
@@ -689,6 +697,7 @@ fn kernel_model_lock(
             kernel_params.insert(scoped, v.clone());
         }
     }
+    let mut edges = Vec::new();
     if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
@@ -697,6 +706,7 @@ fn kernel_model_lock(
                 .get("commitments")
                 .ok_or_else(|| bad("missing commitments"))?,
         )?;
+        edges = relations::edges(&kernel_params, &kernel_nodes)?;
     }
     let required_capabilities: Vec<String> = compiled
         .entries
@@ -718,7 +728,7 @@ fn kernel_model_lock(
             required_capabilities,
             parameters: kernel_params,
             obligations: kernel_nodes,
-            edges: Vec::new(),
+            edges,
         },
     })
 }
@@ -4379,6 +4389,7 @@ fn schema_core(name: &str) -> Option<Value> {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
                 "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"billingPeriods":{"type":"object","description":"How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.","additionalProperties":{"type":"string","enum":BillingInterval::ALL}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "relations":{"type":"array","maxItems":256,"description":"How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.","items":{"type":"object","properties":{"kind":{"type":"string","enum":["depends_on","parallel"]},"from":{"type":"string"},"to":{"type":"string"}},"required":["kind","from","to"],"additionalProperties":false}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
                 "definitions": {"type": "array", "items": {"type": "object"}}
