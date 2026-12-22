@@ -407,6 +407,36 @@ const words = {
     "Ce modèle n’a pas encore de plan d’offre complet déclaré.",
     "Este modelo aún no tiene un plan de oferta completo declarado.",
   ],
+  commitmentUnknown: [
+    "This offer promises something this page cannot show ({commitment}), so it is not sold here.",
+    "Dieses Angebot sagt etwas zu, das diese Seite nicht darstellen kann ({commitment}); deshalb wird es hier nicht verkauft.",
+    "Cette offre promet quelque chose que cette page ne sait pas afficher ({commitment}) ; elle n’est donc pas vendue ici.",
+    "Esta oferta promete algo que esta página no puede mostrar ({commitment}), por eso no se vende aquí.",
+  ],
+  productUnmatched: [
+    "The shop has no product with the ID or number {key}.",
+    "Der Shop hat kein Produkt mit der ID oder Nummer {key}.",
+    "La boutique n’a pas de produit avec l’identifiant ou le numéro {key}.",
+    "La tienda no tiene ningún producto con el ID o número {key}.",
+  ],
+  poolUnmatched: [
+    "The shop has no capacity under the key {key}.",
+    "Der Shop hat unter dem Schlüssel {key} keine Kapazität.",
+    "La boutique n’a pas de capacité sous la clé {key}.",
+    "La tienda no tiene capacidad con la clave {key}.",
+  ],
+  lineUnmatched: [
+    "The offer has no line {line}.",
+    "Das Angebot hat keine Zeile {line}.",
+    "L’offre n’a pas de ligne {line}.",
+    "La oferta no tiene la línea {line}.",
+  ],
+  modelUnmatched: [
+    "The shop publishes no offer {model}.",
+    "Der Shop veröffentlicht kein Angebot {model}.",
+    "La boutique ne publie aucune offre {model}.",
+    "La tienda no publica ninguna oferta {model}.",
+  ],
   slotRequiredForCart: [
     "Select a time window before adding this offer.",
     "Bitte wähle zuerst ein Zeitfenster, bevor du dieses Angebot hinzufügst.",

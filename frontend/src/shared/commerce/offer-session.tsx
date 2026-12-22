@@ -250,6 +250,7 @@ export function useOffer(
         : model
           ? ("ready" as const)
           : ("missing" as const),
+    modelId,
     model,
     lines,
     products,

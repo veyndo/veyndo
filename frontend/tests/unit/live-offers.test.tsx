@@ -97,6 +97,14 @@ const models = [
     ],
     { metering: { unit: "kWh", included: 10 } },
   ),
+  model("future", [
+    {
+      lineId: "swap",
+      commitment: "barter_goods",
+      resourceType: "catalog_product",
+      resourceKey: "SKU-1",
+    },
+  ]),
 ];
 const product = (id: string, number: string, name: string, price: number) => ({
   id,
@@ -480,6 +488,55 @@ describe("placed offer sections", () => {
     await screen.findByText("Sign in to see your access rights.");
     await screen.findByText("Sign in to see your consumption.");
     expect(sent("/store-api/account/commerce")).toEqual([]);
+  });
+
+  it("name a commitment the page does not know instead of selling it as another kind", async () => {
+    const add = vi.fn();
+    published([place("offer-bundle", { modelId: "future" })], "customer", add);
+    await screen.findByText(
+      "This offer promises something this page cannot show (barter_goods), so it is not sold here.",
+    );
+    expect(screen.queryByText("Offer future")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    cleanup();
+    hub("future", "cart.offer", add);
+    await runAction();
+    await waitFor(() =>
+      expect(screen.getAllByText(/\(barter_goods\)/)).toHaveLength(2),
+    );
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("tell the merchant in the designer which key leads nowhere", async () => {
+    const page = newPage("default", "en-GB", "Offers");
+    page.content.blocks = [
+      place("offer-bundle", { modelId: "retail" }),
+      place("offer-bundle", { modelId: "withdrawn" }),
+      place("offer-bundle", { productId: "gone" }),
+      place("capacity-slot", { resourceKey: "no-such-pool" }),
+      place("capacity-slot", { modelId: "fleet", lineId: "boat" }),
+    ].map((block, i) => ({ ...block, id: `s-${i}` }));
+    render(
+      <Renderer
+        page={page}
+        products={[bag]}
+        theme={{}}
+        language="en-GB"
+        mainLocale="en-GB"
+        request={request}
+        channel="default"
+        onSelect={vi.fn()}
+      />,
+    );
+    for (const text of [
+      "A catalog product is required for this offer. The shop has no product with the ID or number SKU-9.",
+      "This offer is currently unavailable. The shop publishes no offer withdrawn.",
+      "This offer is currently unavailable. The shop has no product with the ID or number gone.",
+      "Nothing can be booked here at the moment. The shop has no capacity under the key no-such-pool.",
+      "This offer is currently unavailable. The offer has no line boat.",
+    ])
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Everyday bag")).toBeNull();
   });
 
   it("say what is missing instead of vanishing or showing something else", async () => {

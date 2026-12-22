@@ -13,8 +13,10 @@ import {
   lineResource,
   offerLines,
   parseCustomTimeWindow,
+  priceProduct,
   productIsChoice,
   readMetering,
+  unknownCommitments,
   type CommitmentSpec,
   type DeclaredSlot,
   type OfferBuildResult,
@@ -108,13 +110,36 @@ export async function addOffer(
         }),
       };
     const blocked = built.blockedReason ?? "undeclaredOffer";
-    return { tone: "neutral", text: t(blocked), blocked };
+    return {
+      tone: "neutral",
+      text: t(blocked, {
+        commitment: unknownCommitments(offer.model).join(", "),
+      }),
+      blocked,
+    };
   } catch (error) {
     return {
       tone: "danger",
       text: t("offerAddFailed", { reason: reason(error) }),
     };
   }
+}
+
+/** What a shopper cannot get, and for the merchant in the designer also the key that led nowhere. */
+export function Unmatched({
+  shopper,
+  merchant,
+}: {
+  shopper: string;
+  merchant: string;
+}) {
+  const { buyer } = useOfferShop();
+  return (
+    <Notice>
+      {shopper}
+      {buyer === "preview" && ` ${merchant}`}
+    </Notice>
+  );
 }
 
 /** One published offer: its product choice, lines, known prices and the purchase of the whole offer. */
@@ -133,8 +158,24 @@ export function OfferPanel({
   if (offer.status === "loading") return <Loading t={t} />;
   if (offer.status === "error") return <Notice>{t("liveDataFailed")}</Notice>;
   const { model, lines } = offer;
-  if (!model) return <Notice>{t("offerUnavailable")}</Notice>;
+  if (!model)
+    return (
+      <Unmatched
+        shopper={t("offerUnavailable")}
+        merchant={t("modelUnmatched", { model: offer.modelId })}
+      />
+    );
   if (!lines.length) return <Notice>{t("undeclaredOffer")}</Notice>;
+  const unknown = unknownCommitments(model);
+  if (unknown.length)
+    return (
+      <Notice>
+        {t("commitmentUnknown", { commitment: unknown.join(", ") })}
+      </Notice>
+    );
+  const unmatched = lines
+    .filter((line) => !offer.productOf(line))
+    .flatMap((line) => priceProduct(model, line) ?? line.resourceKey ?? []);
   const priced = lines.map((line) => offer.productOf(line));
   const chosen = lines.find((line) => productIsChoice(model, line));
   const product = chosen && offer.productOf(chosen);
@@ -179,7 +220,16 @@ export function OfferPanel({
         </label>
       )}
       {offer.missingProduct ? (
-        <Notice>{t("catalogProductRequired")}</Notice>
+        <Unmatched
+          shopper={t("catalogProductRequired")}
+          merchant={
+            unmatched.length
+              ? t("productUnmatched", {
+                  key: [...new Set(unmatched)].join(", "),
+                })
+              : ""
+          }
+        />
       ) : !props.ok ? (
         <Notice>{t("offerUnavailable")}</Notice>
       ) : (
@@ -226,7 +276,13 @@ export function CapacityPanel({
   const [custom, setCustom] = useState({ start: "", end: "" });
   if (capacity.loading) return <Loading t={t} />;
   if (capacity.error) return <Notice>{t("liveDataFailed")}</Notice>;
-  if (!capacity.pool) return <Notice>{t("capacityUnavailable")}</Notice>;
+  if (!capacity.pool)
+    return (
+      <Unmatched
+        shopper={t("capacityUnavailable")}
+        merchant={t("poolUnmatched", { key: resource })}
+      />
+    );
   const chosen = windows.get(resource);
   const heading = title || t("reserveSlot");
   const reserve = capacity.reserve;
