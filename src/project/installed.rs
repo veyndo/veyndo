@@ -2,7 +2,7 @@
 use super::{Binding, COMPILED, Catalog, Check, Module, OperationRef, plan};
 use crate::capabilities::OPERATIONS;
 use crate::foundation::App;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::{Manifest, value_digest};
@@ -224,22 +224,46 @@ fn describe(p: &Package, (bindings, ports): Links) -> Module {
     }
 }
 
+/// How far a catalog entry is from being used in one shop, in the order a need is searched.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Availability {
+    /// Part of this server and on in this shop.
+    Native,
+    /// An installed app that is switched on.
+    Active,
+    /// Installed or built in, but switched off in this shop.
+    Inactive,
+    /// A bundled package this shop has not installed.
+    Installable,
+}
+impl Availability {
+    /// Whether the shop can use the entry without installing or switching on anything.
+    pub(crate) fn ready(self) -> bool {
+        matches!(self, Self::Native | Self::Active)
+    }
+}
 /// A module of a shop's catalog and whether this shop can use it now.
 pub(crate) struct Listed {
     pub(crate) name: String,
     pub(crate) module: Module,
-    pub(crate) active: bool,
+    pub(crate) availability: Availability,
     /// Why an installed package cannot be resolved into a project.
     pub(crate) unresolved: Option<String>,
 }
-/// Every module a shop has: the host catalog and each installed package, wired by the same rules a
-/// project resolution uses. A package that would not resolve stays listed with the reason.
-pub(crate) fn tenant_catalog(shop: &str, packages: &[Package]) -> Vec<Listed> {
+/// Every module a shop has or could have: the host catalog, each installed package and each `offered`
+/// one, wired by the same rules a project resolution uses. A package that would not resolve stays
+/// listed with the reason.
+pub(crate) fn tenant_catalog(shop: &str, packages: &[Package], offered: &[Package]) -> Vec<Listed> {
     let native = super::host_catalog().iter().map(|(name, module)| Listed {
         name: name.clone(),
         module: module.clone(),
         // A local descriptor has no owner to omit; it is part of every process.
-        active: !COMPILED.contains_key(name) || super::module_for_shop(shop, name),
+        availability: if !COMPILED.contains_key(name) || super::module_for_shop(shop, name) {
+            Availability::Native
+        } else {
+            Availability::Inactive
+        },
         unresolved: None,
     });
     let enabled: Vec<&Package> = packages.iter().filter(|p| p.active).collect();
@@ -253,7 +277,18 @@ pub(crate) fn tenant_catalog(shop: &str, packages: &[Package]) -> Vec<Listed> {
         })
         .collect();
     let find = |id: &str| enabled.iter().copied().find(|p| p.manifest.id == id);
-    let apps = packages.iter().map(|p| {
+    let state = |p: &Package| {
+        if p.active {
+            Availability::Active
+        } else {
+            Availability::Inactive
+        }
+    };
+    let apps = packages
+        .iter()
+        .map(|p| (p, state(p)))
+        .chain(offered.iter().map(|p| (p, Availability::Installable)));
+    let apps = apps.map(|(p, availability)| {
         let (links, unresolved) = match links(p, find, &installed) {
             Ok(links) => (links, None),
             Err(reason) => (
@@ -267,7 +302,7 @@ pub(crate) fn tenant_catalog(shop: &str, packages: &[Package]) -> Vec<Listed> {
         Listed {
             name: format!("app.{}", p.manifest.id),
             module: describe(p, links),
-            active: p.active,
+            availability,
             unresolved,
         }
     });

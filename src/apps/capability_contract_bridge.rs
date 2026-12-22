@@ -34,6 +34,8 @@ const PAYMENT_CALL: &str = "merchant.payment";
 /// Manifest fields only the package binding carries; each present one is reported as a gap. The report or its contracts state every other field.
 pub(crate) const BINDING_ONLY: &[&str] = &[
     "category",
+    "license",
+    "origin",
     "distribution",
     "presentation",
     "configuration",
@@ -961,6 +963,8 @@ pub(crate) fn derive(
         runtime,
         name,
         category,
+        license,
+        origin,
         distribution,
         presentation,
         capability,
@@ -1054,6 +1058,8 @@ pub(crate) fn derive(
             package: PackageFacts {
                 name,
                 category,
+                license,
+                origin,
                 distribution,
                 presentation,
                 capability,

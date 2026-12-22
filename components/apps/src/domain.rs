@@ -6,6 +6,7 @@ pub mod app_facts;
 pub mod app_generation;
 pub mod approval;
 pub mod build_admission;
+pub mod bundled_purpose;
 pub mod callback_grant;
 pub mod configuration_budget;
 pub mod configuration_inputs;

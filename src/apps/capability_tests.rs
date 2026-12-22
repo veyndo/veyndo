@@ -174,7 +174,7 @@ fn a_report_that_lost_or_changed_package_facts_never_passes_as_the_original() {
     let original = json!(report);
     // Dropping any single binding field is either unreadable or changes the package digest.
     let facts = original["binding"]["package"].as_object().unwrap();
-    assert_eq!(facts.len(), 17);
+    assert_eq!(facts.len(), 19);
     for field in facts.keys() {
         let mut lossy = original.clone();
         lossy["binding"]["package"]

@@ -242,7 +242,7 @@ the package and the module catalogue stay the owners.
 | `POST /api/apps/capability-contracts/to-manifest` | `apps.manage` | The package behind such a report, compiled as for an installation |
 | `POST …/to-manifest-action` | `apps.manage` | A draft with one more action, taken from a contract |
 | `POST …/merge-action` | `apps.manage` | A draft whose existing action was updated |
-| `GET /api/apps/system-index` | `apps.read` | Modules, owned operations, services and overlaps |
+| `GET /api/apps/system-index` | `apps.read` | Modules, owned operations, services and overlaps; `need`, `availability`, `kind` and `module` narrow the list |
 
 **Contracts and back.** `src/apps/capability_contract_bridge.rs` issues the contracts;
 rights, approval and cost come from `package_contract`, never from a second rule.
@@ -266,11 +266,24 @@ contract and says so (`no_callable_operation`).
 
 **System index.** `src/apps/system_index.rs` combines the compiled catalogue with the
 shop's packages through the resolver a project uses. HTTP and MCP name the same digest,
-which depends only on the shop. `admitted` lists what this caller may run. A service is
+which depends only on the shop. Every entry states its `availability`: `native`, `active`,
+`inactive` or `installable`. Installable entries are the packages this server ships
+(`components/apps/src/domain/approval.rs`) and the shop has not installed. `admitted` lists what this caller may run. A service is
 `configured`, `unapproved` or `missing`; addresses stay with the operator and
 reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
 participants. They are candidates for review and block nothing. The planner of an agent
-turn receives only entries that match the request and that this caller may run.
+turn receives only entries that match the request and that this caller may run. Who may
+manage apps is also told about a matching app that is switched off or could be installed.
+
+**Finding an app by need.** `need` takes a sentence such as "tell the team about large
+orders", in any of the interface languages, and puts the best match first
+(`src/apps/need_match.rs`). It compares words with names, purposes, actions and events.
+The purposes of the bundled packages are in
+`components/apps/src/domain/bundled-purposes.json`; every new bundled package needs one in
+each interface language. A request that matches nothing gives an empty list.
+
+**Licence and origin.** An entry shows what its package states about itself and whether
+that is `verified`, see [publisher distribution](app-platform.md#publisher-distribution).
 
 Studio shows both under *Developers*: *System* and, in an app draft, *App idea*. The
 suite `app_capability_contracts` proves the round trip for all bundled packages, the

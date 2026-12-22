@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 
 from testing.database import psql, target
-from testing.model_plans import Offers, bundle_digest, model_digest
+from testing.model_plans import Offers, bundle_digest, model_digest, plan_digest, plan_reads, tool_call
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
@@ -63,28 +63,13 @@ def req(path, body=None, headers=None, method=None, expected=200):
 
 
 def mcp(name, arguments, headers):
-    message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
-    return req("/mcp", message, headers=headers)["result"]
+    return req("/mcp", tool_call(name, arguments), headers=headers)["result"]
 
 
 def plan_digests(profile, auth, public):
     """The digest under which every route, tool and bundle names the plan of one model."""
-    commerce = "/api/merchant/commerce"
-    found = {}
-    for channel in [*CHANNELS, "embed"]:
-        found[f"tasks/{channel}"] = req(f"{commerce}/tasks/{profile}/{channel}", headers=auth)["planDigest"]
-        planned = mcp("commerce.tasks.plan", {"profileId": profile, "channel": channel}, auth)
-        assert not planned.get("isError"), planned
-        found[f"mcp/{channel}"] = planned["structuredContent"]["planDigest"]
-    found["storefront"] = req(f"/store-api/commerce/tasks/{profile}", headers=public)["planDigest"]
-    design = {"profileId": profile, "brandName": "Plan"}
-    found["design/plan"] = req(f"{commerce}/design/plan", design, headers=auth)["planDigest"]
-    published = req(f"{commerce}/design/publish", {**design, "directionId": "editorial"}, headers=auth)
-    found["design/publish"] = published["planDigest"]
-    assert published["published"]["planDigest"] == published["planDigest"], published
-    exported = req(f"{commerce}/handover/export", {"profileId": profile, "operatorApproved": True}, headers=auth)
-    found["handover/export"] = exported["planDigest"]
-    return found
+    return {name: plan_digest(name, req(path, body, headers=auth if merchant else public))
+            for name, path, body, merchant in plan_reads(profile)}
 
 
 def stored(tenant, model):

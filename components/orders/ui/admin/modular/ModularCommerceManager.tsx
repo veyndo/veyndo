@@ -18,6 +18,13 @@ import {
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
 import { overviewCounts, type OverviewData } from "./business-overview";
+import AppBindings from "./AppBindings";
+import {
+  NotOffered,
+  PlanReasons,
+  planReasons,
+  type PlanReason,
+} from "./PlanReasons";
 
 const PROFILES: ProfileOptionId[] = [
   "physical-goods",
@@ -39,6 +46,8 @@ const CHANNELS: ChannelOptionId[] = ["storefront", "admin", "agent", "embed"];
 type TaskPlanView = {
   profileId: string;
   channel: string;
+  /** Operations the model names and nothing in this shop can run. */
+  missingBindings?: string[];
   tasks: Array<{
     id: string;
     module?: string;
@@ -152,6 +161,7 @@ export default function ModularCommerceManager({
   const [partnerId, setPartnerId] = useState("partner-installer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reasons, setReasons] = useState<PlanReason[]>([]);
   const [summary, setSummary] = useState("");
   const [tasks, setTasks] = useState<TaskPlanView | null>(null);
   const [tools, setTools] = useState<DiscoverView | null>(null);
@@ -261,6 +271,7 @@ export default function ModularCommerceManager({
   };
 
   const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [boundApps, setBoundApps] = useState<string[]>([]);
   const [priceProducts, setPriceProducts] = useState<Record<string, string>>(
     {},
   );
@@ -275,6 +286,9 @@ export default function ModularCommerceManager({
     rootId: compositionId,
     versionReq: "=" + compositionVersion,
     definitions: [],
+    ...(boundApps.length
+      ? { bindApps: boundApps.map((app) => ({ app })) }
+      : {}),
     composeProfiles: selection.map((id) => ({
       id,
       version: modelsList.find((m) => m.id === id)?.version,
@@ -291,18 +305,26 @@ export default function ModularCommerceManager({
     })),
   };
   const compositionKey = JSON.stringify(composition);
-  type Review = { reviewedDigest: string; surfaces: TaskPlanView[] };
+  type Review = {
+    reviewedDigest: string;
+    surfaces: TaskPlanView[];
+    missingBindings?: string[];
+  };
   const [review, setReview] = useState<{ key: string; data: Review }>();
   const preview = review?.key === compositionKey ? review.data : undefined;
   async function run<T>(fn: () => Promise<T>, onOk: (val: T) => void) {
     setBusy(true);
     setError("");
+    setReasons([]);
     try {
       const val = await fn();
       onOk(val);
       void loadOverview();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const stated = planReasons(e);
+      setReasons(stated);
+      // The reasons say what to do; the general sentence for a conflict would only hide them.
+      if (!stated.length) setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -316,6 +338,8 @@ export default function ModularCommerceManager({
       </div>
 
       {error && <Notice tone="danger">{error}</Notice>}
+      <PlanReasons reasons={reasons} />
+      <NotOffered operations={tasks?.missingBindings} />
       {summary && <Notice tone="neutral">{summary}</Notice>}
       {loadError && (
         <Notice
@@ -883,6 +907,13 @@ export default function ModularCommerceManager({
             );
           }),
         )}
+        {selection.length > 0 && (
+          <AppBindings
+            request={request}
+            bound={boundApps}
+            onBound={setBoundApps}
+          />
+        )}
         <div className="field-row">
           <label>
             {m("composeId")}
@@ -922,6 +953,7 @@ export default function ModularCommerceManager({
         </div>
         {preview && (
           <div>
+            <NotOffered operations={preview.missingBindings} />
             {preview.surfaces.map((surface) => (
               <details key={surface.channel}>
                 <summary>
@@ -962,6 +994,7 @@ export default function ModularCommerceManager({
                     );
                     setSelection([]);
                     setBindings({});
+                    setBoundApps([]);
                     setPriceProducts({});
                     setReview(undefined);
                   },

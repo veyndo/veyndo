@@ -49,13 +49,28 @@ export type Merged = Projected & {
 };
 
 export type ModuleKind = "native" | "local" | "app";
+/** How far an entry is from being used in this shop. */
+export type Availability = "native" | "active" | "inactive" | "installable";
 export type ServiceState = "configured" | "unapproved" | "missing";
 export type IndexedModule = {
   name: string;
   id: string;
   version: string;
   kind: ModuleKind;
-  active: boolean;
+  availability: Availability;
+  /** Its name by language, as the module or package states it. */
+  title: Record<string, string>;
+  /** What a bundled package is for, by language. */
+  purpose?: Record<string, string>;
+  license?: string;
+  /** `verified`: the publisher signed the package, or the server ships exactly this content. */
+  origin?: {
+    publisher: string;
+    name: string;
+    version: string;
+    digest: string;
+    verified: boolean;
+  };
   unresolved?: string;
   bindings: Record<string, string>;
   ports: string[];

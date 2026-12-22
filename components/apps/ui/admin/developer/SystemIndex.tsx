@@ -1,4 +1,4 @@
-/** Developer view of one shop's system: modules with their owned operations and data, service binding states and overlaps, read from the server's index. */
+/** Developer view of one shop's system: modules and apps by availability with their operations, data and origin, the entries that meet a need, service binding states and overlaps, read from the server's index. */
 import { Fragment, useState } from "react";
 import {
   Badge,
@@ -13,8 +13,10 @@ import {
 } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import CapabilityOverlaps from "./CapabilityOverlaps";
 import type {
+  Availability,
   IndexedModule,
   ModuleKind,
   ServiceState,
@@ -23,6 +25,19 @@ import type {
 import { useSystemIndexText } from "./system-index-i18n";
 
 const KINDS: ModuleKind[] = ["native", "app", "local"];
+/** In the order a need is searched. */
+const AVAILABILITIES: Availability[] = [
+  "native",
+  "active",
+  "inactive",
+  "installable",
+];
+const AVAILABILITY_TONES = {
+  native: "positive",
+  active: "positive",
+  inactive: "neutral",
+  installable: "accent",
+} as const satisfies Record<Availability, string>;
 const TONES = {
   configured: "positive",
   unapproved: "warning",
@@ -95,8 +110,23 @@ function ModuleDetails({
   module: IndexedModule;
   admitted: Set<string>;
 }) {
-  const { t, kind } = useSystemIndexText();
+  const { t, kind, availability, locale } = useSystemIndexText();
+  const { origin } = module;
   const owned = [
+    [t("license"), module.license ? [module.license] : []],
+    [
+      t("origin"),
+      origin
+        ? [
+            t(origin.verified ? "originVerified" : "originStated", {
+              publisher: origin.publisher,
+              name: origin.name,
+              version: origin.version,
+              digest: origin.digest.slice(0, 12),
+            }),
+          ]
+        : [],
+    ],
     [t("dependsOn"), Object.keys(module.bindings)],
     [t("ports"), module.ports],
     [t("tables"), module.tables],
@@ -107,10 +137,11 @@ function ModuleDetails({
     <details>
       <Stack as="summary" direction="row" align="center" gap="2" wrap>
         <Name>{module.name}</Name>
+        <span>{contentText(module.title, locale, "en-GB")}</span>
         <small>{module.version}</small>
         <Badge>{kind(module.kind)}</Badge>
-        <Badge tone={module.active ? "positive" : "neutral"}>
-          {t(module.active ? "active" : "inactive")}
+        <Badge tone={AVAILABILITY_TONES[module.availability]}>
+          {availability(module.availability)}
         </Badge>
         <small>
           {t("operationCount", { count: module.operations.length })}
@@ -121,6 +152,7 @@ function ModuleDetails({
           {t("unresolved", { reason: module.unresolved })}
         </Notice>
       )}
+      {module.purpose && <p>{contentText(module.purpose, locale, "en-GB")}</p>}
       <Operations operations={module.operations} admitted={admitted} />
       <dl>
         {owned
@@ -167,19 +199,75 @@ function Services({ services }: { services: SystemIndexPage["services"] }) {
   );
 }
 
+/** Asks the server which entries meet a need. The answer is its ranking; nothing is matched here. */
+function NeedSearch({
+  need,
+  onNeed,
+}: {
+  need: string;
+  onNeed: (need: string) => void;
+}) {
+  const { t } = useSystemIndexText();
+  const [text, setText] = useState(need);
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onNeed(text.trim());
+      }}
+    >
+      <Field label={t("need")}>
+        <TextInput
+          value={text}
+          maxLength={400}
+          placeholder={t("needExample")}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </Field>
+      <Stack direction="row" gap="2" wrap>
+        <Button type="submit" disabled={!text.trim()}>
+          {t("findNeed")}
+        </Button>
+        {need && (
+          <Button
+            type="button"
+            onClick={() => {
+              setText("");
+              onNeed("");
+            }}
+          >
+            {t("clearNeed")}
+          </Button>
+        )}
+      </Stack>
+    </form>
+  );
+}
+
 export default function SystemIndex({ request }: { request: RequestFn }) {
-  const { t, kind } = useSystemIndexText();
+  const { t, kind, availability, locale } = useSystemIndexText();
+  const [need, setNeed] = useState("");
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState<ModuleKind | "">("");
-  const read = useRead<SystemIndexPage>(request, "/api/apps/system-index");
+  const [state, setState] = useState<Availability | "">("");
+  const read = useRead<SystemIndexPage>(
+    request,
+    need
+      ? `/api/apps/system-index?${new URLSearchParams({ need })}`
+      : "/api/apps/system-index",
+  );
   const index = read.data;
   const wanted = search.trim().toLowerCase();
   const modules = (index?.modules ?? []).filter(
     (module) =>
       (!only || module.kind === only) &&
-      [module.name, ...module.operations.map((o) => o.name)].some((name) =>
-        name.toLowerCase().includes(wanted),
-      ),
+      (!state || module.availability === state) &&
+      [
+        module.name,
+        contentText(module.title, locale, "en-GB"),
+        ...module.operations.map((o) => o.name),
+      ].some((name) => name.toLowerCase().includes(wanted)),
   );
   const admitted = new Set(index?.admitted);
   return (
@@ -203,10 +291,16 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
           {(read.error as Error).message}
         </Notice>
       )}
+      <NeedSearch need={need} onNeed={setNeed} />
       {!index && !read.error && <Spinner label={t("loading")} />}
       {index && (
         <>
-          <Card title={t("modules", { count: index.modules.length })} level={2}>
+          <Card
+            title={t(need ? "needAnswers" : "modules", {
+              count: index.modules.length,
+            })}
+            level={2}
+          >
             <div>
               <Field label={t("search")}>
                 <TextInput
@@ -230,6 +324,21 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
                   ))}
                 </Select>
               </Field>
+              <Field label={t("availability")}>
+                <Select
+                  value={state}
+                  onChange={(event) =>
+                    setState(event.target.value as Availability | "")
+                  }
+                >
+                  <option value="">{t("allAvailabilities")}</option>
+                  {AVAILABILITIES.map((value) => (
+                    <option key={value} value={value}>
+                      {availability(value)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
             {modules.length ? (
               <Stack gap="4">
@@ -242,7 +351,9 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
                 ))}
               </Stack>
             ) : (
-              <p>{t("noModules")}</p>
+              <p>
+                {t(need && !index.modules.length ? "needUnmet" : "noModules")}
+              </p>
             )}
           </Card>
           <Services services={index.services} />

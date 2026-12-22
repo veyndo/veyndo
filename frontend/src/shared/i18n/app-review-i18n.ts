@@ -111,6 +111,8 @@ export const manifestWords = {
   runtime: ["Runtime", "Laufzeit", "Exécution", "Ejecución"],
   name: ["Name", "Name", "Nom", "Nombre"],
   category: ["Category", "Kategorie", "Catégorie", "Categoría"],
+  license: ["Licence", "Lizenz", "Licence", "Licencia"],
+  origin: ["Origin", "Herkunft", "Origine", "Origen"],
   presentation: ["Presentation", "Darstellung", "Présentation", "Presentación"],
   distribution: ["Publisher", "Herausgeber", "Éditeur", "Editor"],
   settings: ["Settings", "Einstellungen", "Paramètres", "Ajustes"],

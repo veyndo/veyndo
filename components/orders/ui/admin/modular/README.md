@@ -10,3 +10,5 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`ActiveBusinessModels.tsx`](ActiveBusinessModels.tsx): Chooses the models the shop runs. They are `activeBusinessModels` in the revisioned commerce settings.
 - [`business-overview.ts`](business-overview.ts): The typed overview answer. A list the member may not read is `withheld` and a failed read is `unavailable`; neither counts as 0.
 - [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace.
+- [`AppBindings.tsx`](AppBindings.tsx): The installed apps a merchant binds to the model being combined.
+- [`PlanReasons.tsx`](PlanReasons.tsx): Why a plan stopped, from the reasons the server states, and what a plan does not offer.

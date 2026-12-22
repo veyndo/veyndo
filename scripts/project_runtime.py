@@ -94,7 +94,7 @@ def inspect(headers, disabled, *, process=False, omitted=()):
     for module in ['b2b', 'pos']:
         assert (module in modules) == (module not in omitted), module
         if module in modules:
-            assert modules[module]['active'] == (module not in disabled), modules[module]
+            assert (modules[module]['availability'] == 'native') == (module not in disabled), modules[module]
             assert {row['available'] for row in modules[module]['operations']} == {module not in disabled}
         assert any(name.startswith(module+'.') for name in index['admitted']) == (module not in disabled)
     denied = 'unmounted' if process else 403

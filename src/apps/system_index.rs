@@ -1,17 +1,22 @@
-//! The system index of one shop: every module with its owned operations, the app and native capabilities behind them, services by binding state, and overlaps a reviewer should look at. It lists facts and never grants a call.
+//! The system index of one shop: every native module, installed app and bundled package it could install, with availability, owned operations and origin, services by binding state, and overlaps a reviewer should look at. It answers a need with the entries that meet it, lists facts and never grants a call.
 use super::action_index::{Duplicate, duplicates};
 use super::capability_contract_bridge::{ManifestContractReport, package_report};
-use crate::auth::SecureRoutes;
+use super::need_match::Need;
+use crate::auth::{SecureRoutes, allowed};
 use crate::capabilities::operation;
 use crate::foundation::{App, merchant};
-use crate::project::{self, Listed, Package};
+use crate::project::{self, Availability, Listed, Package};
 use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_app_model::manifest::value_digest;
+use veyndo_app_model::manifest::{Manifest, value_digest};
+use veyndo_app_model::origin::Origin;
+use veyndo_app_platform::domain::bundled_purpose::purpose;
+use veyndo_app_platform::domain::distribution::PLATFORM_PUBLISHER;
 use veyndo_app_platform::domain::{action_admission, approval, package_contract};
 use veyndo_core::process_config;
 use veyndo_core::{RequestContext, Result};
@@ -20,7 +25,7 @@ use veyndo_host::tasks::SurfaceChannel;
 use veyndo_host::{Binding, OperationRef};
 
 /// The version of the index document; a change of its shape raises it.
-const INDEX_VERSION: u8 = 1;
+const INDEX_VERSION: u8 = 2;
 /// Modules per page of the agent tool unless the caller asks for fewer or more.
 const PAGE: usize = 8;
 const MAX_PAGE: usize = 50;
@@ -74,8 +79,44 @@ pub(crate) enum ModuleKind {
     Native,
     /// A stateless calculation linked into the process; no server operation dispatches it.
     Local,
-    /// An installed package.
+    /// An installed or installable package.
     App,
+}
+/// Where a package comes from, and whether that is more than its own word.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Provenance {
+    #[serde(flatten)]
+    origin: Origin,
+    /// Its publisher signed the package, or the server ships exactly this content.
+    verified: bool,
+}
+impl Provenance {
+    fn of(package: &Package) -> Option<Self> {
+        let m = &package.manifest;
+        let release = |publisher: &str| Origin {
+            publisher: publisher.to_owned(),
+            name: m.name.get("en").unwrap_or(&m.id).clone(),
+            version: m.version.clone(),
+            digest: package.digest.clone(),
+        };
+        // The signature was checked when the package was installed, and it covers every statement in it.
+        let proven = match &m.distribution {
+            Some(signed) => Some(signed.publisher.as_str()),
+            None => approval::approved(m, &Value::Null).then_some(PLATFORM_PUBLISHER),
+        };
+        let origin = m.origin.clone();
+        match proven {
+            Some(publisher) => Some(Self {
+                origin: origin.unwrap_or_else(|| release(publisher)),
+                verified: true,
+            }),
+            None => origin.map(|origin| Self {
+                origin,
+                verified: false,
+            }),
+        }
+    }
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,7 +134,16 @@ struct IndexedModule {
     id: String,
     version: String,
     kind: ModuleKind,
-    active: bool,
+    availability: Availability,
+    /// Its name by language, as the module or package states it.
+    title: BTreeMap<String, String>,
+    /// What a bundled package is for, by language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    purpose: Option<&'static BTreeMap<String, String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    license: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    origin: Option<Provenance>,
     #[serde(skip_serializing_if = "Option::is_none")]
     unresolved: Option<String>,
     contract_hash: String,
@@ -106,14 +156,48 @@ struct IndexedModule {
     surfaces: Vec<String>,
     studio: Vec<String>,
     operations: Vec<IndexedOperation>,
+    /// The sentences a need is compared with.
+    #[serde(skip)]
+    statements: Vec<String>,
 }
-fn indexed(listed: Listed) -> IndexedModule {
+/// What a package says about itself: its names, its purpose and each of its actions.
+fn package_statements(m: &Manifest) -> Vec<String> {
+    let described = m.presentation.iter().flat_map(|p| p.description.values());
+    m.name
+        .values()
+        .chain(purpose(&m.id).into_iter().flat_map(BTreeMap::values))
+        .chain(described)
+        .cloned()
+        .chain(
+            m.actions
+                .iter()
+                .map(|a| format!("{} {}", a.name, a.description)),
+        )
+        .collect()
+}
+/// The index entry of a module; `package` is the app behind it.
+fn indexed(listed: Listed, package: Option<&Package>) -> IndexedModule {
     let Listed {
         name,
         module,
-        active,
+        availability,
         unresolved,
     } = listed;
+    let title = match (package, module.capability) {
+        (Some(p), _) => p.manifest.name.clone().into_iter().collect(),
+        (None, Some(capability)) => capability.title,
+        (None, None) => BTreeMap::new(),
+    };
+    let statements = match package {
+        Some(p) => package_statements(&p.manifest),
+        None => title
+            .values()
+            .cloned()
+            .chain(module.operations.keys().filter_map(|name| {
+                operation(name).map(|native| format!("{name} {}", native.summary()))
+            }))
+            .collect(),
+    };
     let kind = if module.package.is_some() {
         ModuleKind::App
     } else if project::is_native(&name) {
@@ -123,7 +207,12 @@ fn indexed(listed: Listed) -> IndexedModule {
     };
     IndexedModule {
         kind,
-        active,
+        availability,
+        title,
+        purpose: package.and_then(|p| purpose(&p.manifest.id)),
+        license: package.and_then(|p| p.manifest.license.clone()),
+        origin: package.and_then(Provenance::of),
+        statements,
         unresolved,
         operations: module
             .operations
@@ -131,7 +220,7 @@ fn indexed(listed: Listed) -> IndexedModule {
             .map(|(name, contract)| IndexedOperation {
                 name,
                 contract,
-                available: active,
+                available: availability.ready(),
             })
             .collect(),
         name,
@@ -230,13 +319,37 @@ pub(crate) struct SystemIndex {
     services: Vec<Service>,
     duplicates: Vec<Duplicate>,
 }
+/// The bundled packages a shop has not installed, whatever version of them it may have had before.
+pub(super) fn installable(packages: &[Package]) -> Vec<Package> {
+    approval::bundled()
+        .filter_map(|text| serde_json::from_str::<Manifest>(text).ok())
+        .filter(|m| packages.iter().all(|p| p.manifest.id != m.id))
+        .map(|manifest| Package {
+            digest: approval::canonical_digest(&manifest),
+            manifest,
+            active: false,
+            contract: None,
+        })
+        .collect()
+}
 pub(crate) fn build(shop: &str, packages: &[Package], services: Vec<Service>) -> SystemIndex {
+    let offered = installable(packages);
+    let package = |name: &str| {
+        let id = name.strip_prefix("app.")?;
+        packages
+            .iter()
+            .chain(&offered)
+            .find(|p| p.manifest.id == id)
+    };
     let mut index = SystemIndex {
         version: INDEX_VERSION,
         digest: String::new(),
-        modules: project::tenant_catalog(shop, packages)
+        modules: project::tenant_catalog(shop, packages, &offered)
             .into_iter()
-            .map(indexed)
+            .map(|listed| {
+                let package = package(&listed.name);
+                indexed(listed, package)
+            })
             .collect(),
         services,
         duplicates: duplicates(packages),
@@ -250,6 +363,9 @@ pub(crate) fn build(shop: &str, packages: &[Package], services: Vec<Service>) ->
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Selection {
     kind: Option<ModuleKind>,
+    availability: Option<Availability>,
+    /// What the shop should be able to do, in the merchant's own words. The entries that meet it come best first.
+    need: Option<String>,
     /// A module name such as `checkout` or `app.engraving`.
     module: Option<String>,
     /// Only the module that owns this operation.
@@ -296,10 +412,15 @@ fn page(
     default_limit: usize,
     admitted: impl Fn(&str) -> bool,
 ) -> Page {
-    let chosen: Vec<_> = index
+    let mut chosen: Vec<_> = index
         .modules
         .into_iter()
         .filter(|m| selection.kind.is_none_or(|kind| kind == m.kind))
+        .filter(|m| {
+            selection
+                .availability
+                .is_none_or(|wanted| wanted == m.availability)
+        })
         .filter(|m| selection.module.as_ref().is_none_or(|name| *name == m.name))
         .filter(|m| {
             selection
@@ -308,6 +429,12 @@ fn page(
                 .is_none_or(|name| m.operations.iter().any(|o| o.name == *name))
         })
         .collect();
+    if let Some(need) = selection.need.as_deref().map(Need::new) {
+        let fit = |m: &IndexedModule| need.fit(&m.name, m.statements.iter().map(String::as_str));
+        chosen.retain(|m| need.met(fit(m)));
+        // Of two equal answers the one that needs less work comes first.
+        chosen.sort_by_cached_key(|m| (Reverse(fit(m)), m.availability, m.name.clone()));
+    }
     let total = chosen.len();
     let limit = selection
         .limit
@@ -356,28 +483,35 @@ pub(crate) async fn read_page(a: &App, h: &RequestContext, selection: Selection)
     read(a, h, selection, PAGE).await
 }
 
-/// Match identifiers and descriptions locally. Only structured contract facts
+/// Match identifiers and descriptions locally. Only structured contract facts and texts of this server
 /// enter the prompt, never free-form instructions from an installed manifest.
 fn planner_matches(
     contracts: &[(&CapabilityContract, &str)],
     native: &[(&str, &str)],
+    dormant: &[(&Package, Availability)],
     query: &str,
 ) -> Vec<Value> {
-    fn terms(text: &str) -> BTreeSet<String> {
-        text.split(|c: char| !c.is_alphanumeric())
-            .filter(|s| s.chars().count() > 2)
-            .map(str::to_lowercase)
-            .collect()
-    }
-    let wanted = terms(query);
+    let need = Need::new(query);
     let mut ranked = Vec::new();
-    let mut add = |id: &str, description: &str, facts: Value| {
-        let tokens = terms(&format!("{id} {description}"));
-        let score =
-            wanted.intersection(&tokens).count() + 3 * wanted.intersection(&terms(id)).count();
-        if score > 0 {
-            ranked.push((std::cmp::Reverse(score), id.to_owned(), facts));
+    let mut offer = |id: &str, statements: &[String], facts: Value| {
+        let fit = need.fit(id, statements.iter().map(String::as_str));
+        if fit.any() {
+            ranked.push((Reverse(fit), id.to_owned(), facts));
         }
+    };
+    for (package, availability) in dormant {
+        let m = &package.manifest;
+        // The name of a bundled package is this server's own text; another package is named by its ID.
+        let facts = match availability {
+            Availability::Installable => {
+                json!({"app":m.id,"name":m.name.get("en"),"availability":availability})
+            }
+            _ => json!({"app":m.id,"availability":availability}),
+        };
+        offer(&format!("app.{}", m.id), &package_statements(m), facts);
+    }
+    let mut add = |id: &str, description: &str, facts: Value| {
+        offer(id, &[format!("{id} {description}")], facts);
     };
     for (c, app) in contracts {
         add(
@@ -434,11 +568,20 @@ fn summary(packages: &[Package], h: &RequestContext, query: &str) -> Value {
         .filter(|op| op.admitted_now(h))
         .map(|op| (op.name, op.summary()))
         .collect();
+    // An app that is not switched on is only an answer for someone who may install or switch it on.
+    let offered = installable(packages);
+    let dormant: Vec<_> = packages
+        .iter()
+        .filter(|p| !p.active)
+        .map(|p| (p, Availability::Inactive))
+        .chain(offered.iter().map(|p| (p, Availability::Installable)))
+        .filter(|_| allowed(h, "apps.manage"))
+        .collect();
     json!({
         "nativeOperationsCount": native.len(),
         "totalContracts": reports.iter().map(|r| r.contracts.len()).sum::<usize>(),
         "totalGaps": reports.iter().map(|r| r.unmapped_gaps.len()).sum::<usize>(),
-        "matches": planner_matches(&contracts, &native, query),
+        "matches": planner_matches(&contracts, &native, &dormant, query),
     })
 }
 /// Tenant-scoped, permission-filtered architecture facts for this planning turn.

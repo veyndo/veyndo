@@ -55,6 +55,33 @@ def bundle_digest(bundle):
     return digest({name: value for name, value in bundle.items() if name != 'digest'})
 
 
+def tool_call(name, arguments):
+    return {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}
+
+
+def plan_reads(profile):
+    """Every route, tool and bundle that reads the plan of a model: its name, path, body and whether a merchant asks."""
+    commerce = '/api/merchant/commerce'
+    for channel in ('agent', 'storefront', 'admin', 'embed'):
+        yield f'tasks/{channel}', f'{commerce}/tasks/{profile}/{channel}', None, True
+        yield f'mcp/{channel}', '/mcp', tool_call('commerce.tasks.plan', {'profileId': profile, 'channel': channel}), True
+    yield 'storefront', f'/store-api/commerce/tasks/{profile}', None, False
+    design = {'profileId': profile, 'brandName': 'Plan'}
+    yield 'design/plan', f'{commerce}/design/plan', design, True
+    yield 'design/publish', f'{commerce}/design/publish', {**design, 'directionId': 'editorial'}, True
+    yield 'handover/export', f'{commerce}/handover/export', {'profileId': profile, 'operatorApproved': True}, True
+
+
+def plan_digest(name, answer):
+    """The digest under which one of these answers names the plan."""
+    if name.startswith('mcp/'):
+        assert not answer['result'].get('isError'), answer
+        answer = answer['result']['structuredContent']
+    if name == 'design/publish':
+        assert answer['published']['planDigest'] == answer['planDigest'], answer
+    return answer['planDigest']
+
+
 def operations(plan):
     """The operations a plan of one channel offers."""
     return {action['operation'] for task in plan['tasks'] for action in task['actions']}

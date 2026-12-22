@@ -22,6 +22,8 @@ export const memberGroups: Record<ManifestMember, DifferenceGroup> = {
   runtime: "details",
   name: "details",
   category: "details",
+  license: "details",
+  origin: "details",
   presentation: "details",
   distribution: "details",
   settings: "details",

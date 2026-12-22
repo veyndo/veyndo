@@ -22,6 +22,7 @@ pub mod native_lifecycle_snapshot;
 mod native_lifecycle_types;
 pub mod object_extensions;
 pub mod ontology;
+pub mod origin;
 pub mod package;
 mod package_actions;
 pub mod payment_provider;
