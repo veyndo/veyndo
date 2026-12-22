@@ -1935,6 +1935,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/domain/receipt_text.rs](../components/orders/src/domain/receipt_text.rs) | Four-language document labels and authoritative snapshot-to-print projection over the typed receipt snapshot. |
 | [components/orders/src/domain/reconciliation.rs](../components/orders/src/domain/reconciliation.rs) | Cross-model fulfilment and settlement reconciliation (C10): maps every obligation to its required follow-up action, caller role and settlement status. |
 | [components/orders/src/domain/rentals.rs](../components/orders/src/domain/rentals.rs) | Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle (C02). |
+| [components/orders/src/domain/shown_facts.rs](../components/orders/src/domain/shown_facts.rs) | What the stored document of an order shows about its payment, its parcels and its end. |
 | [components/orders/src/domain.rs](../components/orders/src/domain.rs) | Rules of orders, free of I/O. |
 | [components/orders/src/http/account_orders.rs](../components/orders/src/http/account_orders.rs) | Customer-owned order reads share one tenant/identity predicate and a public projection. |
 | [components/orders/src/http/company.rs](../components/orders/src/http/company.rs) | Company basis transport: reading and saving the shop-wide or channel-specific company data under the settings rights. |

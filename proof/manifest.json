@@ -4600,9 +4600,14 @@
       "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "components/orders/src/domain/shown_facts.rs": {
+      "status": "unproved",
+      "sha256": "96b5feb12fd9e1a28f6c1d98f2215274461b234514021ec837a496c0c12db379",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+    },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "8974b255a0c752338dcd510f0dd805ab2a717bf30ef94453f951a8f6be45171c",
+      "sha256": "19ccb1f17a7ea26f9cb226b407fd8fc1c7d82795c9da989e761fd6c1bfb92bfd",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http/account_orders.rs": {
@@ -4622,7 +4627,7 @@
     },
     "components/orders/src/http/delivery_split.rs": {
       "status": "reviewed-binding",
-      "sha256": "1d9f5cd115eeb74b91996996591d64aaae5b1e76a9d6f2e0c6a8ba60966a0433",
+      "sha256": "8e6705b2fb9397e07b5224f3b5efd742c1461ee5bd30d99a31296f4b6fc832cc",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http/downloads.rs": {
@@ -4632,7 +4637,7 @@
     },
     "components/orders/src/http/transitions.rs": {
       "status": "unproved",
-      "sha256": "1035d3ecebdb0f3d2d4bd9ecdaec34d82432c6c52ae5a2bde86e1bc8b69c1e2a",
+      "sha256": "6472399a1a6c1a9843c43cd5b0562941a8ba6880d6b245e0e68ad5b4f3e60779",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http.rs": {
@@ -4657,7 +4662,7 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "4e52c282484bf507c135766c46ac7ddd9ba1f04906f1651666df7740b68014cc",
+      "sha256": "8ffebce6a59b30ac53f74c93dfda9cdc87621d377778c242dce3a8eee1c7113c",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/service/order_totals.rs": {
@@ -6087,7 +6092,7 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "6849036d0dccf9ad41d325492f0c34d9e47deac813c1f8ee270464f89290022a",
+      "sha256": "991cba006ab7b2b6aa181daa4d30e6bd2b06c1863dbb56b2ec7fbf5a2d86809d",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/studio/src/http/outbox.rs": {
@@ -10902,7 +10907,7 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "7b745ab0a18e17bb6956f53954160f8e1d762f014f8e8578802423e068d70712",
+      "sha256": "1ced998123d5d140a5fbacc86f754e3507b4ae1c41fecd84605d766e13d2f8d9",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/orders_kernel/facts.rs": {
@@ -11827,7 +11832,7 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "e3d43870ee6946d262712acf84ff87c5d8cc407b00239131484e6285808ce7ea",
+      "sha256": "de60d069cf6f969bd0860c9873038bd6ae2fbd50bea906d151bbf8be605cb8b9",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "proof/lakefile.toml": {
@@ -11911,7 +11916,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "eb3d4f48e70f0804827cdc64aace23ae24bd00faf70f439f4244b483ce9e604d",
+      "sha256": "80079a2944479141fbeca0b39dbdaafc7e70d37f8d6735f8dcf9fde0608494f8",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {

@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
 | payments | 137 | 3 | 134 |
-| orders | 83 | 4 | 79 |
-| **all** | **383** | **20** | **363** |
+| orders | 87 | 4 | 83 |
+| **all** | **387** | **20** | **367** |
 
 ## Functions that bind proved rules
 
@@ -61,7 +61,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (47)
+### document-shape (51)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -77,6 +77,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/orders/src/domain/order_fields.rs`: `order_fields`
 - `components/orders/src/domain/order_patches.rs`: `TrackingUrl::of`, `strip_cart_token`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::deliveries`
+- `components/orders/src/domain/shown_facts.rs`: `Payment::settled`, `Shown::settles`, `parcels`, `shown`
 - `components/payments/src/domain/attempt.rs`: `Attempt::ctx`, `context_of`
 - `components/payments/src/domain/dispute_evidence.rs`: `suggest`
 - `components/payments/src/domain/disputes.rs`: `answered`, `reported`
