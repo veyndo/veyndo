@@ -298,6 +298,8 @@ def origins(h):
     for publisher in ('fixture', 'veyndo'):
         refused = problem(install({**plain, 'origin': stated(publisher)}, None, h, 403))
         assert 'signed by this publisher' in refused['detail'], refused
+        refused = problem(install({**plain, 'id': publisher + '_alerts'}, None, h, 403))
+        assert 'require signed packages' in refused['detail'], refused
     foreign = ledger('fixture_named')
     refused = problem(install({**foreign['manifest'], 'origin': stated('other')}, foreign['contract'], h, 400))
     assert refused['pointer'] == '/origin/publisher', refused
@@ -363,6 +365,18 @@ def bound_models(h, other):
         apps = {name for name in offered('engraved_gifts', h, channel) if name.startswith('app.')}
         assert rules <= apps <= callable_now, (channel, apps)
     assert not any(name.startswith('app.') for channel in ('storefront', 'embed') for name in offered('engraved_gifts', h, channel))
+
+    # However a request writes it, the binding reaches the version it publishes and keeps what the author bound.
+    spaced = call(COMPILE, model('spaced_gifts', apps=[{'app': ' engraving '}]), h)
+    assert spaced['boundApps'] == bound['boundApps'], spaced
+    several = model('several_gifts', apps=[{'app': 'engraving'}])
+    several['definitions'].append(model('several_gifts', '1.1.0')['definitions'][0])
+    several = call(COMPILE, {**several, 'versionReq': '^1.0.0'}, h)
+    assert (several['rootVersion'], several['boundApps']) == ('1.1.0', bound['boundApps']), several
+    preset = model('preset_gifts', apps=[{'app': 'edi', 'version': '^0.1'}])
+    preset['definitions'][0]['parameters'] = {'boundApps': {'valueType': 'array', 'required': False, 'default': [{'app': 'engraving', 'version': '^1.1.0'}]}}
+    preset = call(COMPILE, preset, h)
+    assert [b['app'] for b in preset['boundApps']] == ['edi', 'engraving'], preset
 
     # An app whose service the operator did not connect is reported, not offered.
     edi = call(COMPILE, model('edi_orders', apps=[{'app': 'edi', 'version': '^0.1'}]), h)

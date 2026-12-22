@@ -561,6 +561,9 @@ pub struct StoredModelDefinition {
     pub version: String,
     pub compiled_digest: String,
     pub definition: Value,
+    /// When the version was published, in microseconds; all rows of one publication share it.
+    #[serde(skip)]
+    pub published_at: i64,
 }
 
 /// List recent compiled business-model definitions for `tenant`.
@@ -570,7 +573,8 @@ pub async fn list_model_definitions(
 ) -> Result<Vec<StoredModelDefinition>> {
     Ok(sqlx::query_as!(
         StoredModelDefinition,
-        r#"SELECT model_id, version, compiled_digest, definition
+        r#"SELECT model_id, version, compiled_digest, definition,
+                  (extract(epoch FROM created_at) * 1000000)::bigint AS "published_at!"
            FROM business_model_definitions
            WHERE tenant=$1
            ORDER BY created_at DESC, model_id ASC, version ASC"#,
@@ -588,7 +592,8 @@ pub async fn model_versions(
 ) -> Result<Vec<StoredModelDefinition>> {
     Ok(sqlx::query_as!(
         StoredModelDefinition,
-        r#"SELECT model_id, version, compiled_digest, definition
+        r#"SELECT model_id, version, compiled_digest, definition,
+                  (extract(epoch FROM created_at) * 1000000)::bigint AS "published_at!"
            FROM business_model_definitions
            WHERE tenant=$1 AND ($2::text IS NULL OR model_id=$2)
            ORDER BY model_id ASC, created_at DESC, version DESC"#,

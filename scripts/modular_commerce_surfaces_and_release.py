@@ -8,6 +8,7 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 from testing.database import psql, target
 from testing.model_plans import Offers, bundle_digest, model_digest, plan_digest, plan_reads, tool_call
@@ -77,6 +78,133 @@ def stored(tenant, model):
     query = "SELECT coalesce(jsonb_agg(to_jsonb(d) ORDER BY version), '[]') FROM business_model_definitions d WHERE tenant=:'shop' AND model_id=:'model';"
     command = psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}", "-v", f"model={model}")
     return json.loads(subprocess.run(command, input=query, text=True, capture_output=True, check=True).stdout)
+
+
+COMPILE = "/api/merchant/commerce/models/compile"
+EXPORT = "/api/merchant/commerce/handover/export"
+IMPORT = "/api/merchant/commerce/handover/import"
+
+
+def shop(name):
+    """A new shop: the headers of its owner and those of a visitor."""
+    tenant = f"{name}-{uuid.uuid4().hex[:10]}"
+    account = {"workspaceId": tenant, "workspaceName": name, "name": "Operator", "email": tenant + "@example.test", "password": "Synthetic-p1-password-2026!"}
+    token = req("/api/auth/register", account)["token"]
+    return {"x-tenant": tenant, "Authorization": "Bearer " + token}, {"x-tenant": tenant}
+
+
+def model(name, version="1.0.0", capability="orders.fulfilment", part=None, values=None):
+    """A definition with one capability and, where named, one nested model."""
+    entries = [{"kind": "capability", "entryId": "main", "capability": capability, "version": "^1.0.0"}]
+    if part:
+        entries.append({"kind": "sub_model", "instanceId": "part", "modelId": part, "version": "^1.0.0", "bindings": {}})
+    declared = {name: {"valueType": "object", "required": True} for name in values or {}}
+    return {"id": name, "version": version, "parameters": declared, "values": values or {}, "entries": entries, "exports": []}
+
+
+def publication(*definitions):
+    """The request that publishes the last of these definitions with the others as its parts."""
+    root = definitions[-1]
+    return {"rootId": root["id"], "versionReq": "=" + root["version"], "definitions": list(definitions)}
+
+
+def keep_as_earlier_release(tenant, *definitions):
+    """Stores a publication as the release before exact versions did: with its ranges and the digest of the last definition on every row."""
+    root = definitions[-1]
+    rows = [{name: value for name, value in d.items() if name != "values" or value} for d in definitions]
+    query = ("INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition) "
+             "SELECT :'shop', d->>'id', d->>'version', :'digest', d FROM jsonb_array_elements(:'rows'::jsonb) d;")
+    variables = {"shop": tenant, "rows": json.dumps(rows), "digest": model_digest(definitions, root["id"], root["version"])}
+    command = psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", *(part for name, value in variables.items() for part in ("-v", f"{name}={value}")))
+    subprocess.run(command, input=query, text=True, capture_output=True, check=True)
+
+
+def earlier_releases():
+    """Models stored before nested models had exact versions keep their content, can be sent again and reach another shop."""
+    (owner, public), (other, visitor) = shop("earlier-a"), shop("earlier-b")
+    tenant = public["x-tenant"]
+    leaf, inner, outer = model("leaf", capability="pricing.metering"), model("inner", part="leaf"), model("outer", part="inner")
+    keep_as_earlier_release(tenant, leaf, inner, outer)
+    kept = {name: stored(tenant, name) for name in ("leaf", "inner", "outer")}
+    before = plan_digests("outer", owner, public)
+    assert len(set(before.values())) == 1, before
+    request = publication(leaf, inner, outer)
+    assert req(COMPILE, request, headers=owner)["planDigest"] == before["storefront"]
+    # A part released afterwards does not enter the model that is already sold.
+    req(COMPILE, publication(model("leaf", "1.1.0", capability="payments.settlement")), headers=owner)
+    assert plan_digests("outer", owner, public) == before
+    assert req(COMPILE, request, headers=owner)["planDigest"] == before["storefront"]
+    changed = publication({**leaf, "entries": model("leaf")["entries"]}, inner, outer)
+    assert "is already published" in req(COMPILE, changed, headers=owner, expected=409)["errors"][0]["detail"]
+    assert {name: [row for row in stored(tenant, name) if row["version"] == "1.0.0"] for name in kept} == kept
+    # The version of a built-in model that an earlier release gave other content stays in this shop.
+    keep_as_earlier_release(tenant, model("rental"), model("rented", part="rental"))
+    bundle = req(EXPORT, {"profileId": "outer", "operatorApproved": True}, headers=owner)
+    assert bundle["omittedDefinitions"] == ["rental@1.0.0", "rented@1.0.0"], bundle
+    assert set(bundle["modelDigests"]) == {"leaf@1.0.0", "leaf@1.1.0", "inner@1.0.0", "outer@1.0.0"}, bundle["modelDigests"]
+    assert bundle["modelDigests"]["outer@1.0.0"] == kept["outer"][0]["compiled_digest"]
+    assert req(IMPORT, bundle, headers=other)["planDigest"] == before["storefront"]
+    assert plan_digests("outer", other, visitor) == before
+    for name in ("rental", "rented"):
+        answer = req(EXPORT, {"profileId": name, "operatorApproved": True}, headers=owner, expected=409)
+        assert "under a new version" in answer["errors"][0]["detail"], answer
+    check("INV3 A model of an earlier release keeps its parts and its plan when a part is released, and reaches another shop without what only its own shop can hold")
+
+
+def written_rule():
+    """The digests of a definition and of a bundle follow the written rule for every kind of number and text, and nothing a caller states replaces them."""
+    (owner, public), (other, _) = shop("rule-a"), shop("rule-b")
+    values = {"numbers": {"small": [0.00001, 0.00001234, 9.99e-6, 1e-7, 5e-324, 0.1, 1.0, 1, -0.0],
+                          "large": [1e15, 1e16, -1.5e16, 1.2345678901234567e19, 2**63, 2**64 - 1, 2**64, -2**63, 1e20, 1.7976931348623157e308]},
+              "text": {"b": "Größe \"€\" \\ \n\t\x01\x7f 😀", "a": None, "Z": True, "é": []}}
+    definition = model("numbers", values=values)
+    published = req(COMPILE, publication(definition), headers=owner)
+    assert published["digest"] == model_digest([definition], "numbers", "1.0.0"), published
+    names = plan_digests("numbers", owner, public)
+    assert set(names.values()) == {published["planDigest"]}, (names, published["planDigest"])
+    bundle = req(EXPORT, {"profileId": "numbers", "operatorApproved": True}, headers=owner)
+    assert bundle["digest"] == bundle_digest(bundle)
+    assert req(IMPORT, bundle, headers=other)["planDigest"] == published["planDigest"]
+    # The complete profile names a published model, but a changed one is no published model, whatever digest it states.
+    assert req(EXPORT, {"profile": bundle["profile"], "operatorApproved": True}, headers=owner) == bundle
+    dearer = json.loads(json.dumps(bundle["profile"]))
+    dearer["parameters"]["numbers"]["small"][5] = 0.2
+    unknown = {**bundle["profile"], "id": "unpublished"}
+    for profile in (dearer, unknown):
+        answer = req(EXPORT, {"profile": profile, "operatorApproved": True}, headers=owner, expected=409)
+        assert "is not published in this shop" in answer["errors"][0]["detail"], answer
+    # A model that exists only as a prerelease is read on every channel until a release replaces it.
+    early = req(COMPILE, publication(model("early", "1.0.0-beta.1")), headers=owner)
+    assert set(plan_digests("early", owner, public).values()) == {early["planDigest"]}
+    released = req(COMPILE, publication(model("early", "0.9.0", capability="pricing.metering")), headers=owner)
+    assert set(plan_digests("early", owner, public).values()) == {released["planDigest"]}
+    check("INV3 Every digest follows the written rule for small, large and negative numbers and for text; an export hands over published content only")
+
+
+def publications_at_once():
+    """Publications that share parts wait for each other, in whatever order each names them; one version has one content."""
+    owner, public = shop("together")
+    for turn in range(4):
+        parts = [model(f"part-{turn}-{number}") for number in range(25)]
+        offers = [publication(*(parts if number % 2 else parts[::-1]), model(f"offer-{turn}-{number}")) for number in range(4)]
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda offer: req(COMPILE, offer, headers=owner), offers))
+        contents = [publication(model(f"one-{turn}", values={"price": {"amountMinor": number}})) for number in range(4)]
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda content: attempt(content, owner), contents))
+        assert sorted(answers) == [200, 409, 409, 409], answers
+        row = stored(public["x-tenant"], f"one-{turn}")[0]
+        assert row["definition"]["values"] == contents[answers.index(200)]["definitions"][0]["values"], (answers, row)
+    check("INV3 Publications at the same time all succeed when they share parts, and exactly one content wins a version")
+
+
+def attempt(request, headers):
+    """The status of a publication that may be refused."""
+    try:
+        req(COMPILE, request, headers=headers)
+        return 200
+    except AssertionError as refused:
+        return refused.args[0][1]
 
 
 def main():
@@ -352,6 +480,9 @@ def main():
     assert "does not contain the model" in answer["errors"][0]["detail"], answer
     check("INV3 Shop B recomputes each digest by the written rule; a changed parameter under a published version gives 409 and leaves the row unchanged")
     check("P1.2 Live portable handover export/import across clean PostgreSQL tenants verified")
+    earlier_releases()
+    written_rule()
+    publications_at_once()
 
     # 6. P1.2: Real veyndo-cli binary against running server using generated Rust SDK
     import tempfile

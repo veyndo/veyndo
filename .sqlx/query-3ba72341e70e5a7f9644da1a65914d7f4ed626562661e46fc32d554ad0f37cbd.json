@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT model_id, version, compiled_digest, definition\n           FROM business_model_definitions\n           WHERE tenant=$1\n           ORDER BY created_at DESC, model_id ASC, version ASC",
+  "query": "SELECT model_id, version, compiled_digest, definition,\n                  (extract(epoch FROM created_at) * 1000000)::bigint AS \"published_at!\"\n           FROM business_model_definitions\n           WHERE tenant=$1\n           ORDER BY created_at DESC, model_id ASC, version ASC",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,12 @@
             "name": "definition"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "published_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -57,8 +63,9 @@
       false,
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "8312f78d6c5576f04737681d9ca17072f82ebdbee69752358ccc6013b2e313e6"
+  "hash": "3ba72341e70e5a7f9644da1a65914d7f4ed626562661e46fc32d554ad0f37cbd"
 }

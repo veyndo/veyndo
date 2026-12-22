@@ -5,9 +5,10 @@ A published model version never changes. The server proves that by computing eve
 ## The rule
 
 1. Write the value as JSON. Sort the names of every object by Unicode code point. Keep the order of every list. Leave out spaces and line breaks. Write text as UTF-8 and escape only `"`, `\` and control characters.
-2. Take the SHA-256 of those bytes and write it as 64 lowercase hexadecimal digits.
+2. Write a whole number from −2^63 to 2^64 − 1 in decimal digits. Every other number is the nearest 64-bit floating-point number. Write it with the fewest digits that read back as the same number: without an exponent from `0.00001` to below 10^16, always with a decimal point (`0.25`, `1.0`), otherwise with a signed exponent without leading zeros (`1e-6`, `1.5e+20`).
+3. Take the SHA-256 of those bytes and write it as 64 lowercase hexadecimal digits.
 
-In Python that is:
+For values without unusual numbers, that is in Python:
 
 ```python
 import hashlib, json
@@ -17,7 +18,9 @@ def digest(value):
     return hashlib.sha256(text.encode()).hexdigest()
 ```
 
-In Rust it is `veyndo_host::plan::digest`. Nothing else in the server or the Studio hashes a model.
+Python writes some very small and very large numbers differently. [`scripts/testing/model_plans.py`](../scripts/testing/model_plans.py) has the complete rule. In Rust it is `veyndo_host::plan::digest`. Nothing else in the server or the Studio hashes a model.
+
+`1` and `1.0` are different numbers for a digest. The server reads a definition the way its database returns it: a floating-point number of 10^16 or more, positive or negative, becomes the whole number that its digits state (`1.5e+16` is `15000000000000000`) if that has 64 bits, and `-0.0` becomes `0.0`.
 
 ## What each digest covers
 
@@ -39,12 +42,14 @@ The order in which definitions and entries are sent does not matter. A changed p
 
 ## Published versions
 
-Before it stores a version, the server binds each nested model to the exact version it was compiled with (`=1.2.0`). A later release of a part therefore cannot change a model that is already sold.
+Before it stores a version, the server binds each nested model to the exact version it was compiled with (`=1.2.0`). A later release of a part therefore cannot change a model that is already sold. A model stored by an earlier release can still hold a range (`^1.0.0`). It is read with the part that was published together with it, otherwise with the latest one that existed at that time.
 
 Publishing the same content again succeeds and changes nothing. Publishing other content under a version that exists is refused with `409`, and the stored row stays as it is. This holds for compiling over HTTP and MCP, for composing and for importing a bundle. The versions of the built-in models count as published, so a shop cannot give `rental@1.0.0` another meaning. Give changed content a new version.
 
 An import computes the digest of the bundle and of every definition in it. A stated digest that does not match is refused with `409`. The plan of the exporting shop is in the bundle for information only: the importing shop resolves the model against its own modules and apps.
 
+An export hands over what is published. A caller can name the model by its id or send the complete profile; a profile that differs from the published one is refused with `409`, whatever digest it states. An earlier release could store a shop's own model under the version of a built-in one. No other shop can import that version, so the bundle leaves it out together with every model that contains it and names both in `omittedDefinitions`. Exporting such a model itself is refused with `409`: publish it under a new version first.
+
 ## Checking a bundle yourself
 
-[`scripts/testing/model_plans.py`](../scripts/testing/model_plans.py) implements this page in Python, independently of the server. The suite `modular_commerce_surfaces_and_release` compares both on every run and imports a version with one changed parameter and a correctly computed digest.
+`scripts/testing/model_plans.py` implements this page in Python, independently of the server. The suite `modular_commerce_surfaces_and_release` compares both on every run and imports a version with one changed parameter and a correctly computed digest.

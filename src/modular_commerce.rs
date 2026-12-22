@@ -14,7 +14,7 @@ use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::{header as req_header, tenant};
 use veyndo_core::{Error, Result, StatusCode, bad, conflict, uid};
-use veyndo_host::composition::{ModelDefinition, ModelRegistry};
+use veyndo_host::composition::ModelDefinition;
 use veyndo_host::design_system::{
     apply_scoped_region_patch, audit_direction, plan_site_from_tasks, propose_three_directions,
     publish_site,
@@ -71,6 +71,7 @@ use veyndo_shop::types::settings::BusinessModelRef;
 mod checkout;
 mod metering;
 mod plans;
+mod published;
 mod publishing;
 mod records;
 pub(crate) use checkout::bind_checkout_obligations;
@@ -410,6 +411,7 @@ fn compose_definition(
         version: version.into(),
         compiled_digest: String::new(),
         definition: json!(&definition),
+        published_at: 0,
     };
     build_custom_profile_from_stored(&[row], id)?;
     Ok(definition)
@@ -2377,15 +2379,8 @@ fn build_custom_profile_version(
     if !defs.iter().any(|d| d.model_id == id) {
         return Ok(None);
     }
-    let mut reg = ModelRegistry::default();
-
-    for row in defs {
-        let def: ModelDefinition =
-            serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
-
-        reg.register(def).map_err(bad)?;
-    }
-    compiled_profile(reg.compile(id, version_req).map_err(bad)?).map(Some)
+    let registry = published::registry_of(&published::published_definitions(defs)?)?;
+    compiled_profile(registry.compile(id, version_req).map_err(bad)?).map(Some)
 }
 
 /// The commercial profile a compiled definition describes, with its digest and the values of every instance.
@@ -4178,6 +4173,7 @@ mod strangler_tests {
                 }],
                 "exports": []
             }),
+            published_at: 0,
         }];
         let summary = custom_model_summary_json(&stored, &stored[0]);
         assert_eq!(summary["capabilities"], json!(["inventory.reservations"]));
@@ -4309,6 +4305,7 @@ mod strangler_tests {
                 version: "1.0.0".into(),
                 compiled_digest: String::new(),
                 definition: json!(def),
+                published_at: 0,
             };
             build_custom_profile_from_stored(&[row], "portfolio")
                 .unwrap()

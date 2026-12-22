@@ -112,6 +112,9 @@ pub struct PortableProjectBundle {
     /// The digest of each definition, by `id@version`.
     #[serde(default)]
     pub model_digests: BTreeMap<String, String>,
+    /// Definitions of the exporting shop, by `id@version`, that no other shop can import.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub omitted_definitions: BTreeSet<String>,
     pub lock: Frozen,
     /// The resolved plan of the exporting shop. Another shop resolves its own.
     pub plan_digest: String,
@@ -133,6 +136,13 @@ pub fn bundle_digest(bundle: &Value) -> String {
     plan::digest(&content)
 }
 
+/// The published models of a shop that travel in a bundle, each with its digest.
+#[derive(Default)]
+pub struct PortableModels {
+    pub definitions: Vec<(ModelDefinition, String)>,
+    pub omitted: BTreeSet<String>,
+}
+
 /// N08 & F07: Freeze a resolved model and the definitions it consists of into a secret-free handover bundle.
 pub fn handover_to_production(
     catalog: &Catalog,
@@ -140,7 +150,7 @@ pub fn handover_to_production(
     plan: &ResolvedPlan,
     policy: &DeveloperRolePolicy,
     operator_approved: bool,
-    definitions: Vec<(ModelDefinition, String)>,
+    models: PortableModels,
 ) -> Check<PortableProjectBundle> {
     policy.can_publish_production(operator_approved)?;
     let surface_task_counts = [
@@ -151,15 +161,17 @@ pub fn handover_to_production(
     .into_iter()
     .map(|(name, channel)| (name.into(), plan.surface(channel).tasks.len()))
     .collect();
-    let model_digests = definitions
+    let model_digests = models
+        .definitions
         .iter()
         .map(|(d, digest)| (format!("{}@{}", d.id, d.version), digest.clone()))
         .collect();
     let mut bundle = PortableProjectBundle {
         format: 1,
         profile: profile.clone(),
-        definitions: definitions.into_iter().map(|(d, _)| d).collect(),
+        definitions: models.definitions.into_iter().map(|(d, _)| d).collect(),
         model_digests,
+        omitted_definitions: models.omitted,
         lock: profile.freeze(catalog)?,
         plan_digest: plan.digest.clone(),
         digest: String::new(),
@@ -240,7 +252,14 @@ pub fn run(catalog: &Catalog, planner: Planner, args: Vec<String>) -> Check<Stri
         requires_operator_approval_for_publish: true,
     };
     let plan = planner(&profile)?;
-    let bundle = handover_to_production(catalog, &profile, &plan, &policy, true, Vec::new())?;
+    let bundle = handover_to_production(
+        catalog,
+        &profile,
+        &plan,
+        &policy,
+        true,
+        PortableModels::default(),
+    )?;
     serde_json::to_string_pretty(&serde_json::json!({
         "bundle": bundle,
         "clients": distribution_manifest(),
@@ -320,7 +339,14 @@ mod tests {
             // Without operator approval, handover must fail (F02/F07).
             let plan = resolve(&profile);
             let handover = |approved| {
-                handover_to_production(&catalog, &profile, &plan, &policy, approved, Vec::new())
+                handover_to_production(
+                    &catalog,
+                    &profile,
+                    &plan,
+                    &policy,
+                    approved,
+                    PortableModels::default(),
+                )
             };
             assert!(handover(false).is_err());
 

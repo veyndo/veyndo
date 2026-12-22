@@ -1,15 +1,18 @@
 //! Publishing business models: the apps a merchant binds to one, the immutable stored version with the digest the server computes, and the portable bundle another shop imports. `docs/model-digests.md` states the digest rule.
 use super::plans::{ShopCapabilities, wire};
+use super::published::{is_built_in, portable, published_definitions, registry_of};
 use super::{
     App, BusinessModelProfile, CompileModelReq, HandoverExportReq, Json, KernelModelDef,
     KernelModelLock, KernelObligationNode, KernelObligationState, KernelOfferVersion,
-    PgKernelStore, RequestContext, Result, State, Value, bad, canonical_sha256, compiled_profile,
-    composition_obligations, conflict, json, load_builtin_profile, map_kernel_err, merchant,
-    order_store, resolve_profile_for_tenant,
+    PgKernelStore, RequestContext, Result, State, Value, bad, build_custom_profile_from_stored,
+    build_custom_profile_version, canonical_sha256, compiled_profile, composition_obligations,
+    conflict, json, load_builtin_profile, map_kernel_err, merchant, order_store,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_host::autonomous::{DeveloperRolePolicy, bundle_digest, handover_to_production};
+use veyndo_host::autonomous::{
+    DeveloperRolePolicy, PortableModels, bundle_digest, handover_to_production,
+};
 use veyndo_host::composition::{CompiledModel, ModelDefinition, ModelRegistry, ParameterSpec};
 use veyndo_host::plan::digest;
 use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
@@ -26,13 +29,16 @@ pub(super) struct BindAppReq {
 fn requested(binds: &[BindAppReq], shop: &ShopCapabilities) -> Vec<AppBinding> {
     binds
         .iter()
-        .map(|bind| AppBinding {
-            app: bind.app.trim().to_owned(),
-            version: bind.version.clone().unwrap_or_else(|| {
-                // An app that is not installed stays unbound to a version; the plan refuses it.
-                shop.installed(&bind.app)
-                    .map_or_else(|| "*".into(), |version| format!("^{version}"))
-            }),
+        .map(|bind| {
+            let app = bind.app.trim();
+            AppBinding {
+                app: app.to_owned(),
+                version: bind.version.clone().unwrap_or_else(|| {
+                    // An app that is not installed stays unbound to a version; the plan refuses it.
+                    shop.installed(app)
+                        .map_or_else(|| "*".into(), |version| format!("^{version}"))
+                }),
+            }
         })
         .collect()
 }
@@ -45,7 +51,12 @@ pub(super) fn bind_apps(
     shop: &ShopCapabilities,
 ) -> Result<()> {
     let mut bindings = inherited;
-    if let Some(stated) = def.values.get(BOUND_APPS) {
+    let default = def.parameters.get(BOUND_APPS).map(|spec| &spec.default);
+    if let Some(stated) = def
+        .values
+        .get(BOUND_APPS)
+        .or(default.and_then(Option::as_ref))
+    {
         bindings.extend(parse_bindings(stated).map_err(bad)?);
     }
     bindings.extend(requested(binds, shop));
@@ -138,23 +149,34 @@ fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
 }
 
 /// Stores every definition under its own digest. A version that is already published with other content,
-/// by this shop or as a built-in model, refuses the whole transaction.
+/// by this shop or as a built-in model, refuses the whole transaction. Every publication takes the rows
+/// in the same order, so two that share parts wait for each other and both succeed.
 async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
     registry: &ModelRegistry,
     definitions: &[ModelDefinition],
 ) -> Result<()> {
+    let stored = order_store::list_model_definitions(tx, t).await?;
+    let published = registry_of(&published_definitions(&stored)?)?;
+    let mut definitions: Vec<_> = definitions.iter().collect();
+    definitions.sort_by_key(|def| (&def.id, &def.version));
     for def in definitions {
-        if load_builtin_profile(&def.id).is_ok_and(|built_in| built_in.version == def.version) {
+        if is_built_in(&def.id, &def.version) {
             return Err(order_store::published_with_other_content(
                 &def.id,
                 &def.version,
             ));
         }
-        let own = registry
-            .compile(&def.id, &format!("={}", def.version))
-            .map_err(bad)?;
+        let exact = format!("={}", def.version);
+        let own = registry.compile(&def.id, &exact).map_err(bad)?;
+        // A row of an earlier release can carry the digest of another model, so its content decides.
+        if published
+            .compile(&def.id, &exact)
+            .is_ok_and(|known| known.digest == own.digest)
+        {
+            continue;
+        }
         let pinned = wire(registry.pinned(def).map_err(bad)?)?;
         order_store::save_model_definition(tx, t, &def.id, &def.version, &own.digest, &pinned)
             .await?;
@@ -209,17 +231,19 @@ pub(super) async fn exec_compile_models(
     let shop = ShopCapabilities::load(a, h, t).await?;
     super::expand_composition(a, t, &mut req, &shop).await?;
     if !composed && !req.bind_apps.is_empty() {
+        // The request can bring several versions of the root; the one it asks for gets the apps.
+        let version = registry_of(&req.definitions)?
+            .compile(&req.root_id, &req.version_req)
+            .map_err(bad)?
+            .root_version;
         let root = req
             .definitions
             .iter_mut()
-            .find(|d| d.id == req.root_id)
+            .find(|d| d.id == req.root_id && d.version == version)
             .ok_or_else(|| bad("bindApps needs the definition of the root model"))?;
         bind_apps(root, Vec::new(), &req.bind_apps, &shop)?;
     }
-    let mut registry = ModelRegistry::default();
-    for def in &req.definitions {
-        registry.register(def.clone()).map_err(bad)?;
-    }
+    let registry = registry_of(&req.definitions)?;
     let compiled = registry
         .compile(&req.root_id, &req.version_req)
         .map_err(bad)?;
@@ -257,54 +281,89 @@ pub(super) async fn exec_compile_models(
     Ok(published)
 }
 
+/// The published model a caller names, by its id or as the complete profile. A stated profile has to be
+/// the published one: another content or digest would leave the shop under a name it never published.
+fn exported_profile(
+    req: &HandoverExportReq,
+    stored: &[order_store::StoredModelDefinition],
+) -> Result<BusinessModelProfile> {
+    let (id, version) = match (&req.profile, &req.profile_id) {
+        (Some(stated), _) => (&stated.id, Some(&stated.version)),
+        (None, Some(id)) => (id, None),
+        (None, None) => return Err(bad("Either profile or profileId is required")),
+    };
+    let own = match version {
+        None => build_custom_profile_from_stored(stored, id)?,
+        Some(v) if stored.iter().any(|d| (&d.model_id, &d.version) == (id, v)) => {
+            build_custom_profile_version(stored, id, &format!("={v}"))?
+        }
+        Some(_) => None,
+    };
+    let published = own.map_or_else(|| load_builtin_profile(id), Ok);
+    let Some(stated) = &req.profile else {
+        return published;
+    };
+    published
+        .ok()
+        .filter(|published| digest(published) == digest(stated))
+        .ok_or_else(|| {
+            conflict(&format!(
+                "{id}@{} is not published in this shop with this content",
+                stated.version
+            ))
+        })
+}
+
 pub(super) async fn handover_export_http(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<HandoverExportReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let profile = match (req.profile, req.profile_id.as_deref()) {
-        (Some(p), _) => p,
-        (None, Some(id)) => resolve_profile_for_tenant(&a.core.db, &t, id).await?,
-        (None, None) => return Err(bad("Either profile or profileId is required")),
-    };
-    let plan = ShopCapabilities::load(&a, &h, &t).await?.plan(&profile)?;
-    let mut tx = a.core.db.begin().await?;
-    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
-    tx.commit().await?;
-    let mut registry = ModelRegistry::default();
-    let mut rows = Vec::with_capacity(stored.len());
-    for row in stored {
-        let def: ModelDefinition =
-            serde_json::from_value(row.definition).map_err(|e| bad(e.to_string()))?;
-        registry.register(def.clone()).map_err(bad)?;
-        rows.push(def);
-    }
-    let mut definitions = Vec::with_capacity(rows.len());
-    for def in rows {
-        // The importer computes the same digests from the bundle, so parts go out in exact versions.
-        let compiled = registry
-            .compile(&def.id, &format!("={}", def.version))
-            .map_err(bad)?;
-        definitions.push((registry.pinned(&def).map_err(bad)?, compiled.digest));
-    }
     let policy = DeveloperRolePolicy {
         agent_id: h
             .principal
             .user
             .clone()
             .unwrap_or_else(|| "operator".into()),
-        project_id: t,
+        project_id: t.clone(),
         allowed_sandbox_permissions: BTreeSet::new(),
         requires_operator_approval_for_publish: true,
     };
+    policy
+        .can_publish_production(req.operator_approved)
+        .map_err(bad)?;
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let profile = exported_profile(&req, &stored)?;
+    let plan = ShopCapabilities::load(&a, &h, &t).await?.plan(&profile)?;
+    let (portable, omitted) = portable(published_definitions(&stored)?);
+    let name = format!("{}@{}", profile.id, profile.version);
+    if omitted.contains(&name) {
+        return Err(conflict(&format!(
+            "{name} uses the version of a built-in model for other content; publish it under a new version to hand it over"
+        )));
+    }
+    let registry = registry_of(&portable)?;
+    let mut definitions = Vec::with_capacity(portable.len());
+    for def in portable {
+        // The importer computes the same digests from the bundle.
+        let compiled = registry
+            .compile(&def.id, &format!("={}", def.version))
+            .map_err(bad)?;
+        definitions.push((def, compiled.digest));
+    }
     let bundle = handover_to_production(
         crate::project::host_catalog(),
         &profile,
         &plan,
         &policy,
         req.operator_approved,
-        definitions,
+        PortableModels {
+            definitions,
+            omitted,
+        },
     )
     .map_err(bad)?;
     Ok(Json(wire(bundle)?))
@@ -421,20 +480,19 @@ pub(super) async fn handover_import_http(
             "The digest of the bundle does not match its content; export the bundle again",
         ));
     }
-    let mut registry = ModelRegistry::default();
-    for def in &import.definitions {
-        registry.register(def.clone()).map_err(bad)?;
-    }
+    let registry = registry_of(&import.definitions)?;
     let (profile, compiled) = verified_model(&import, &registry)?;
     let shop = ShopCapabilities::load(&a, &h, &t).await?;
     let plan = shop.plan(&profile)?;
-    let offered = runnable_compositions(&import.definitions, &registry, &shop, &profile)?;
+    let mut offered = runnable_compositions(&import.definitions, &registry, &shop, &profile)?;
+    offered.extend(compiled);
+    offered.sort_by(|a, b| (&a.root_id, &a.root_version).cmp(&(&b.root_id, &b.root_version)));
     profile
         .freeze(crate::project::host_catalog())
         .map_err(bad)?;
     let mut tx = a.core.db.begin().await?;
     store_definitions(&mut tx, &t, &registry, &import.definitions).await?;
-    for model in compiled.iter().chain(&offered) {
+    for model in &offered {
         publish_offer(&mut tx, &t, model).await?;
     }
     tx.commit().await?;

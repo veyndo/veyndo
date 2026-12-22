@@ -190,7 +190,8 @@ impl ShopCapabilities {
     }
 }
 
-/// The digest of a published model, or of the built-in profile.
+/// The digest of a published model, or of the built-in profile. The server wrote `compiledDigest` when it
+/// compiled the model; a profile that a caller sends never gets here before it was compared with that.
 fn model_digest(profile: &BusinessModelProfile) -> String {
     profile
         .parameters

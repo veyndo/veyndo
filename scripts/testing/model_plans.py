@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import subprocess
+from decimal import Decimal
 
 from testing.runtime import ROOT
 
@@ -13,14 +14,37 @@ BUYER_VERBS = {'discover_offers', 'inspect_action_space', 'read_ledger_statement
 AGREEMENT_ONLY = {('usage-billing', 'storefront'): {'commerce.eis.request_quote', 'commerce.eis.commit_agreement'}}
 
 
+def written(value):
+    """A value as the text its digest is taken of."""
+    if isinstance(value, dict):
+        return '{' + ','.join(f'{written(name)}:{written(value[name])}' for name in sorted(value)) + '}'
+    if isinstance(value, (list, tuple)):
+        return '[' + ','.join(map(written, value)) + ']'
+    if isinstance(value, float) or type(value) is int and not -2**63 <= value < 2**64:
+        shortest = repr(float(value))
+        return format(Decimal(shortest), 'f') if 1e-5 <= abs(value) < 1e-4 else re.sub(r'(e[+-])0', r'\1', shortest)
+    return json.dumps(value, ensure_ascii=False)
+
+
 def digest(value):
-    text = json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
-    return hashlib.sha256(text.encode()).hexdigest()
+    return hashlib.sha256(written(value).encode()).hexdigest()
+
+
+def as_stored(value):
+    """A definition with its numbers as the database returns them."""
+    if isinstance(value, dict):
+        return {name: as_stored(entry) for name, entry in value.items()}
+    if isinstance(value, list):
+        return [as_stored(entry) for entry in value]
+    if isinstance(value, float):
+        whole = int(Decimal(repr(value))) if abs(value) >= 1e16 else None
+        return whole if whole is not None and -2**63 <= whole < 2**64 else value + 0.0
+    return value
 
 
 def model_digest(definitions, model, version):
     """The digest of one definition; nested models in the version the entry names."""
-    known = {(d['id'], d['version']): d for d in definitions}
+    known = {(d['id'], d['version']): d for d in as_stored(definitions)}
     entries, instances, exports, bindings, specs = {}, set(), set(), {}, {}
 
     def expand(definition, prefix, given):
