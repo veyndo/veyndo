@@ -2797,7 +2797,12 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
 }
 
 pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
-    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())))
+    kernel_store(&a.core.db)
+}
+
+/// The kernel store on the scoped pool; it only works inside the scope of one shop.
+pub(crate) fn kernel_store(db: &veyndo_runtime::scoped_pool::ScopedPool) -> PgKernelStore {
+    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(db.clone())))
 }
 
 pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {

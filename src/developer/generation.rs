@@ -7,6 +7,8 @@ use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
+use veyndo_app_model::commerce_hooks::Contract as Hooks;
+use veyndo_app_platform::domain::generation_hook::Draft;
 use veyndo_app_platform::service::build_lineage::{self, Ancestor, Started};
 use veyndo_cognition::inference::Choice;
 use veyndo_core::Error;
@@ -18,7 +20,7 @@ use veyndo_core::request_context::RequestContext;
 /// An App Studio generation request: the private environment, the task, the model and the current definition.
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct GenerationRequest {
+pub(super) struct GenerationRequest {
     #[serde(deserialize_with = "lenient")]
     environment: Option<String>,
     #[serde(deserialize_with = "lenient")]
@@ -26,11 +28,61 @@ struct GenerationRequest {
     inference: Value,
     references: Value,
     #[serde(deserialize_with = "lenient")]
-    mode: Option<String>,
-    manifest: Value,
+    pub(super) mode: Option<String>,
+    pub(super) manifest: Value,
+    /// `keep` leaves the examples of a rule as they are; otherwise its contract is written with them.
+    #[serde(deserialize_with = "lenient")]
+    pub(super) examples: Option<String>,
     /// Which version or pattern the current definition started from.
     #[serde(flatten)]
-    started: Started,
+    pub(super) started: Started,
+}
+impl GenerationRequest {
+    /// The private environment of the shop, the task and the chosen model.
+    pub(super) async fn admitted(&self, a: &App, t: &str) -> Result<(&str, &str, Choice)> {
+        let stage = self
+            .environment
+            .as_deref()
+            .ok_or(bad("Private environment required"))?;
+        staging::owned(a, t, stage).await?;
+        let prompt = self
+            .prompt
+            .as_deref()
+            .filter(|s| !s.trim().is_empty() && s.len() <= 8000)
+            .ok_or(bad("Prompt required, maximum 8000 bytes"))?;
+        if self.manifest.to_string().len() > 65536 {
+            return Err(bad(
+                "Current app definition exceeds the model context limit",
+            ));
+        }
+        let choice = serde_json::from_value(self.inference.clone())
+            .map_err(|_| bad("Select an inference provider"))?;
+        Ok((stage, prompt, choice))
+    }
+    /// The checkout rule the current definition already has.
+    pub(super) fn rule(&self) -> Option<Hooks> {
+        view::<Draft>(&self.manifest).commerce_hooks
+    }
+}
+
+/// What the current definition of a request descends from.
+pub(super) async fn origin(
+    a: &App,
+    t: &str,
+    input: &GenerationRequest,
+    empty: bool,
+    payment: &[Value],
+) -> Result<Ancestor> {
+    match view::<Described>(&input.manifest).id {
+        // An empty shell starts over; it is no edit of an earlier version of the same id.
+        Some(_) if empty && !input.started.named() => Ok(Ancestor::default()),
+        Some(app) => build_lineage::ancestor(a, t, &app, &input.started, payment).await,
+        // Nothing exists yet, so nothing of a person's can be lost.
+        None => Ok(Ancestor {
+            base: Some(json!({})),
+            ..Ancestor::default()
+        }),
+    }
 }
 
 /// The app a posted definition describes.
@@ -59,25 +111,7 @@ struct BuildRecord<'a> {
 /// Generates, repairs and saves one reviewable app build from the provider's structured output.
 pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
     let input: GenerationRequest = view(v);
-    let stage = input
-        .environment
-        .as_deref()
-        .ok_or(bad("Private environment required"))?;
-    staging::owned(a, t, stage).await?;
-    let prompt = input
-        .prompt
-        .as_deref()
-        .filter(|s| !s.trim().is_empty() && s.len() <= 8000)
-        .ok_or(bad("Prompt required, maximum 8000 bytes"))?;
-    if v.get("manifest")
-        .is_some_and(|m| m.to_string().len() > 65536)
-    {
-        return Err(bad(
-            "Current app definition exceeds the model context limit",
-        ));
-    }
-    let choice: Choice = serde_json::from_value(input.inference.clone())
-        .map_err(|_| bad("Select an inference provider"))?;
+    let (stage, prompt, choice) = input.admitted(a, t).await?;
     if !matches!(input.mode.as_deref(), None | Some("compose" | "edit"))
         || v.get("mode").is_some_and(|mode| !mode.is_string())
     {
@@ -111,16 +145,7 @@ pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) ->
         include_str!("../../crates/cognition/prompts/app-generation.v4.txt")
     };
     let payment = routes::payment_actions();
-    let ancestor = match view::<Described>(&input.manifest).id {
-        // An empty shell starts over; it is no edit of an earlier version of the same id.
-        Some(_) if guided && !input.started.named() => Ancestor::default(),
-        Some(app) => build_lineage::ancestor(a, t, &app, &input.started, &payment).await?,
-        // Nothing exists yet, so nothing of a person's can be lost.
-        None => Ancestor {
-            base: Some(json!({})),
-            ..Ancestor::default()
-        },
-    };
+    let ancestor = origin(a, t, &input, guided, &payment).await?;
     let _cluster = crate::performance::cluster_lease::Lease::acquire(a, t, "model", 2).await?;
     let edit_system = generation_edits::system(&settings.locales);
     let context = format!(

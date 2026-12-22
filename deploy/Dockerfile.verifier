@@ -1,4 +1,4 @@
-# Page verifier: measures generated pages in Chromium. The same image runs the page builder, which gets no network
+# Page verifier: measures generated pages and app views in Chromium. The same image runs the page builder, which gets no network
 # (see compose.try.yaml). It contains no shop code, no database driver and no key; the key is supplied at runtime.
 FROM node:24-bookworm-slim AS tools
 WORKDIR /deps
@@ -18,6 +18,8 @@ WORKDIR /app
 COPY --from=tools /deps/node_modules /app/frontend/node_modules
 COPY deploy/verifier/package-lock.json /app/frontend/package-lock.json
 COPY scripts/glass/ /app/scripts/glass/
+COPY scripts/hooks/ /app/scripts/hooks/
+COPY scripts/locked/ /app/scripts/locked/
 COPY sdks/headless/ /app/sdks/headless/
 COPY LICENSE THIRD_PARTY.md /app/
 COPY fixtures/licenses/ deploy/notices/THIRD_PARTY_NOTICES.txt /app/licenses/

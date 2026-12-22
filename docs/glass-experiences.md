@@ -15,8 +15,8 @@ A merchant can read a result with `GET /api/merchant/commerce/glass/artifacts/{d
 
 `scripts/try.sh` and `deploy/compose.yaml` start the quality runner as two containers of one image, `deploy/Dockerfile.verifier`:
 
-- The **page builder** compiles the sources. It has no network, no key and no writable disk. It checks and bundles the sources one build at a time and never executes them.
-- The **page verifier** opens the built page in Chromium. It holds `GLASS_QA_SIGNING_KEY` and reaches the shop server and nothing else.
+- The **page builder** compiles the sources of a page and the [checkout rules of App Studio](app-studio.md#the-language-and-the-locked-build). It has no network, no key and no writable disk. It checks and bundles the sources one build at a time and never executes them.
+- The **page verifier** opens the built page in Chromium, and app views for the [review of the interface](app-studio.md#five-reviews-before-a-release). It holds `GLASS_QA_SIGNING_KEY` and reaches the shop server and nothing else.
 
 Neither container gets the Docker socket or a folder of the machine. Nothing is skipped when one of them is missing. Without the key a complete installation does not start; elsewhere the server answers `503` to the runner and to a request for a measurement, and the refused release names the setting. While the verifier or the builder is stopped, a new version waits and Studio says so; after two minutes the refused release names the verifier as the reason. The live version stays online.
 
@@ -31,7 +31,7 @@ python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 10
 
 | Variable | Where | Meaning |
 | --- | --- | --- |
-| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503` and no new version can go live. |
+| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503`, no new Glass version can go live, and App Studio can neither build a checkout rule nor finish the review of an app with views. |
 | `GLASS_BUILD_IMAGE` | runner | Build image, `node:24-bookworm-slim` by default. It must be present locally because the runner never downloads it. |
 | `GLASS_QA_RUNNER_ID` | runner | Name of the runner in stored results. |
 

@@ -162,6 +162,14 @@ pub async fn ancestor(
     Ok(found)
 }
 
+/// The newest version of an app, whatever the next one says it started from.
+pub async fn newest(a: &State, t: &str, app: &str) -> Result<Option<Value>> {
+    let mut tx = a.db.begin().await?;
+    let row = shared::ancestor(&mut tx, Scope { tenant: t, app }, None).await?;
+    tx.commit().await?;
+    Ok(row.map(|row| row.get("manifest")))
+}
+
 /// Joins what the model read and answered with the base of the draft. The answer has to be a complete app.
 pub fn proposal(
     ancestor: &Ancestor,

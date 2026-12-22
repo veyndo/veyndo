@@ -6,6 +6,8 @@ import { compile } from "./app-model";
 import type { ExampleReport } from "./app-examples";
 /** Members whose compiler message its author needs word for word. */
 const sources = ["/commerceHooks/source", "/configuration/wasmSource"];
+/** A price rule is named by its place in the list. */
+const rule = /^\/priceRules\/\d+\/source$/;
 const none = { stamp: "", message: "", source: "" };
 export function useExampleRun(manifest: Manifest, request?: RequestFn) {
   const [done, setDone] = useState<{ stamp: string; report: ExampleReport }>(),
@@ -38,7 +40,8 @@ export function useExampleRun(manifest: Manifest, request?: RequestFn) {
           pointer?: string;
           diagnostic?: string;
         };
-        const source = !!pointer && sources.includes(pointer);
+        const source =
+          !!pointer && (sources.includes(pointer) || rule.test(pointer));
         setFailure({
           stamp,
           message,

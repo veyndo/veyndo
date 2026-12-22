@@ -30,6 +30,7 @@ def verify_versions(tools):
     def release(built):
         run, build = built
         app = build['app']
+        tools['release_ready'](owner, {'id': build['buildId'], 'digest': build['digest']})
         call(f"/api/developer/builds/{build['buildId']}/stage", {'approve': True, 'digest': build['digest']}, owner)
         found = next(c for c in call(f'/api/environments/{workspace}/diff', session=owner)['changes'] if c['key'] == 'app:' + app)
         call(f'/api/environments/{workspace}/release', {'approve': True, 'selections': [{'key': found['key'], 'digest': found['digest']}]}, owner)

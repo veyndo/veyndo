@@ -45,6 +45,7 @@ def verify_development(tools, owner, stage, station, worker, need):
         return call('/api/developer', session=owner)['builds']
 
     def calls():
+        """Model calls that wrote an extension; each follows one that compared the brief with the index."""
         return state['calls'].count('build')
 
     def attempts():
@@ -91,12 +92,12 @@ def verify_development(tools, owner, stage, station, worker, need):
     control(run, 'resume')
     built = ended(owner, run)
     assert built['state'] == 'ready' and not built['approvalRequired'], built
-    assert calls() == 1 and attempts() == before + 1, (calls(), before, attempts())
+    assert calls() == 1 and attempts() == before + 2, (calls(), before, attempts())
     result = built['development']
     saved = [b for b in builds() if b['id'] == result['buildId']]
     assert len(saved) == len(builds()) == 1 and saved[0]['digest'] == result['digest'], builds()
     assert (saved[0]['environment'], saved[0]['state'], saved[0]['origin']) == (workspace, 'draft', 'model'), saved
-    assert built['cost']['modelCalls'] == station['cost']['modelCalls'] + 1, built['cost']
+    assert built['cost']['modelCalls'] == station['cost']['modelCalls'] + 2, built['cost']
     assert built['preview']['verdict'] == station['preview']['verdict'], built['preview']['verdict']
     for session in (owner, stage):
         assert not any(p['id'] == 'gift_station' for p in call('/api/apps', session=session)['packages'])
@@ -160,4 +161,23 @@ def verify_development(tools, owner, stage, station, worker, need):
     done = ended(owner, fourth)
     assert done['state'] == 'ready' and done['development']['outcome'] == 'build' and calls() == known + 1, done
     passed('an exhausted daily AI limit fails the build before any call; after it is raised the same run builds')
+
+    # 7. App Studio may still find that the work exists or cannot be done; the run ends with that answer and no version.
+    usual, known, saved = state['triage'], calls(), len(builds())
+    answers = (({'answer': 'not_possible', 'entry': '', 'reason': 'No extension can call the label printer.'},
+                {'outcome': 'notPossible', 'reason': 'No extension can call the label printer.'}),
+               ({'answer': 'exists', 'entry': 'automation.save', 'reason': ''}, {'outcome': 'exists', 'entry': 'automation.save'}))
+    for told, expected in answers:
+        run = tools['ask'](owner, need)['taskId']
+        state['triage'] = {**usual, 'kind': 'none', **told}
+        try:
+            develop(run)
+            value = ended(owner, run)
+        finally:
+            state['triage'] = usual
+        assert value['state'] == 'ready' and not value['approvalRequired'], value
+        assert {k: value['development'].get(k) for k in expected} == expected and 'buildId' not in value['development'], value
+        develop(run, 409)
+    assert calls() == known and len(builds()) == saved, (state['calls'], builds())
+    passed('a brief App Studio cannot build, or that an entry already does, ends its run with that answer and stores nothing')
     return built

@@ -1,20 +1,19 @@
 //! App Studio for agent runs: one build from an approved brief, the build an interrupted attempt already saved, and
 //! taking a released build back. Every generation that ends without a build is recorded here with its cost, whether a
 //! run or the visual editor asked for it.
-use super::generation;
+use super::brief;
 use crate::apps::{need_index, service_limits::platform};
-use crate::commerce;
 use crate::foundation::App;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::future::Future;
 use std::time::Duration;
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_app_platform::domain::design_context::reopened;
 use veyndo_app_platform::service::released_build;
 use veyndo_app_platform::store::developer_builds::written_since;
-use veyndo_cognition::inference::Choice;
 use veyndo_cognition::inference::meter::metered;
+use veyndo_cognition::inference::{Choice, Provider};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Error, Result, StatusCode, conflict};
@@ -27,13 +26,13 @@ use veyndo_intelligence::store::failed_builds;
 const LIMIT: Duration = Duration::from_secs(600);
 
 /// Runs one generation. When it ends without a build after a model answered, the attempt is kept with its cost.
-pub(super) async fn recorded(
+pub(super) async fn recorded<T>(
     a: &App,
     live: &str,
     run: Option<&str>,
     (app, brief): (Option<&str>, &str),
-    work: impl Future<Output = Result<Value>>,
-) -> Result<Value> {
+    work: impl Future<Output = Result<T>>,
+) -> Result<T> {
     let (result, cost) = metered(tokio::time::timeout(LIMIT, work)).await;
     let result = result.unwrap_or_else(|_| {
         Err(Error(
@@ -59,22 +58,8 @@ pub(super) async fn recorded(
     result
 }
 
-/// The saved build as generation returns it.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Saved {
-    #[serde(deserialize_with = "lenient")]
-    id: String,
-    #[serde(deserialize_with = "lenient")]
-    app: String,
-    #[serde(deserialize_with = "lenient")]
-    version: String,
-    #[serde(deserialize_with = "lenient")]
-    digest: String,
-}
-/// Starts one build from a brief over today's generation: a new, empty extension that the guided brief compiler
-/// fills. It answers with a build or with the entry that already exists; a build that is not possible is an error of
-/// the generation until App Studio states it as an outcome of its own.
+/// Hands an approved brief to App Studio, which builds a new extension, names the entry that already does it or says
+/// why it cannot be built.
 async fn start(
     a: &App,
     h: &RequestContext,
@@ -96,36 +81,42 @@ async fn start(
             return Ok(Outcome::Exists { entry: taken });
         }
     }
-    let (settings, _) = commerce::config(a, &work.live).await?;
-    let request = json!({
-        "environment": work.environment,
-        "prompt": work.brief,
-        "mode": "compose",
-        "inference": choice.map_or_else(|| json!({"provider":"platform","model":null}), |c| json!(c)),
-        "manifest": {"id":work.app,"version":"0.1.0","coreApi":"1","runtime":"declarative",
-            "name":{settings.main_locale.as_str():work.app},
-            "permissions":["data.read","data.write","admin.slot"],
-            "entities":[],"views":[],"surfaces":[],"actions":[],"slots":[],"settings":[]},
-    });
-    let saved: Saved = view(
-        &recorded(
-            a,
-            &work.live,
-            Some(run),
-            (Some(&work.app), &work.brief),
-            generation::generate(a, &work.live, h, &request),
-        )
-        .await?,
-    );
-    if saved.app != work.app {
-        return Err(conflict("The build belongs to another extension"));
+    let new = brief::Brief {
+        environment: work.environment.clone(),
+        prompt: work.brief.clone(),
+        inference: choice.cloned().unwrap_or(Choice {
+            provider: Provider::Platform,
+            model: None,
+        }),
+        app: Some(work.app.clone()),
+    };
+    let task = (Some(work.app.as_str()), work.brief.as_str());
+    let answer = brief::start(a, &work.live, h, &new);
+    match recorded(a, &work.live, Some(run), task, answer).await? {
+        brief::Outcome::Build(build) => {
+            let saved: Saved = view(&build.document);
+            if saved.app != work.app {
+                return Err(conflict("The build belongs to another extension"));
+            }
+            Ok(Outcome::Build {
+                build_id: build.id,
+                digest: build.digest,
+                app: saved.app,
+                version: saved.version,
+            })
+        }
+        brief::Outcome::Exists(entry) => Ok(Outcome::Exists { entry: entry.id }),
+        brief::Outcome::NotPossible(reason) => Ok(Outcome::NotPossible { reason }),
     }
-    Ok(Outcome::Build {
-        build_id: saved.id,
-        digest: saved.digest,
-        app: saved.app,
-        version: saved.version,
-    })
+}
+/// The names of a saved build.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Saved {
+    #[serde(deserialize_with = "lenient")]
+    app: String,
+    #[serde(deserialize_with = "lenient")]
+    version: String,
 }
 /// One build for a run. Builds belong to the live shop, so they are written as its trusted owner writes them.
 pub(crate) async fn develop(

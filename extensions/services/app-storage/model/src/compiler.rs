@@ -5,7 +5,8 @@ use crate::{
     manifest::{self, Manifest},
     native_lifecycle, object_extensions, ontology, origin,
     package::{self, CompileError},
-    payment_provider, presentation, settings, subscriptions, surfaces, triggers, views,
+    payment_provider, presentation, price_rules, settings, subscriptions, surfaces, triggers,
+    views,
 };
 pub use chrono::{DateTime, Utc};
 /// Trusted host policies have no defaults. These decisions never come from package JSON or a caller's role/tenant fields.
@@ -79,6 +80,7 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
         configuration: _,
         settings: _,
         commerce_hooks: _,
+        price_rules: _,
         payment_provider: _,
         entities: _,
         slots: _,
@@ -143,6 +145,10 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
         },
         |s| package::Policy::component_source(policy, s),
     )
+    .map_err(model)?;
+    price_rules::validate(&m.price_rules, &m.permissions, |s| {
+        package::Policy::component_source(policy, s)
+    })
     .map_err(model)?;
     business_capability::validate(
         &business_capability::Context {

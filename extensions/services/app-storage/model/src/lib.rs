@@ -27,6 +27,7 @@ pub mod package;
 mod package_actions;
 pub mod payment_provider;
 pub mod presentation;
+pub mod price_rules;
 pub mod publication;
 pub mod query_contract;
 pub mod schema;

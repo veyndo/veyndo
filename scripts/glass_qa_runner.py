@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Measures queued Glass experiences for a running shop server: build without network, browser check, signed result.
+"""Does the work a shop server hands out: builds without network, checks in a browser, signed results.
 
-The runner asks the server for work, builds the experience in a local container without
-network, opens the exact digest in Chromium at three sizes and sends a signed result.
-It needs Docker with the image `node:24-bookworm-slim` (`GLASS_BUILD_IMAGE` selects
+For Glass it builds the experience in a local container without network and opens the exact
+digest in Chromium at three sizes. For App Studio it compiles a hook program in the same
+container, or opens every view of a build in four languages and three sizes for its interface
+review. Each result is signed. It needs Docker with the image `node:24-bookworm-slim` (`GLASS_BUILD_IMAGE` selects
 another), `npm ci` in `frontend/` and the browser driver of `scripts/testing/runtime.py`.
 
 `GLASS_QA_SIGNING_KEY` is shared with the server and nobody else; give it in the

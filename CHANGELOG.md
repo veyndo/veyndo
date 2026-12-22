@@ -1,5 +1,26 @@
 # Changelog
 
+## App Studio writes rules, and five reviews release a version · 22 December 2026
+
+Breaking for API clients:
+
+- A version made in App Studio goes live only after five separate reviews of exactly its digest: architecture,
+  security, behaviour, interface and economics. `POST /api/environments/{id}/release` and `POST /api/apps` answer
+  409 and name the open ones. Start and read them with `POST` and `GET /api/developer/builds/{id}/reviews`.
+- `POST /api/developer/generate` answers a description of a new app with `outcome`: `build`, `exists` with the
+  entry of the system index, or `not_possible` with a reason. Only `build` stores a version.
+- A changed definition of an app developed in App Studio is saved as a version before it is installed in the live shop.
+
+New:
+
+- `POST /api/developer/briefs` starts a build from a description for planners and agents.
+- App Studio writes checkout rules from a description: first the contract with frozen examples, then a TypeScript
+  program that is built in a locked container without network.
+- An app can bring its own price rules (`priceRules`, permission `commerce.prices`). They are registered for the
+  installing shop only and retired with the app.
+- The page *System* shows native modules with their contract, a contract test and a coding task.
+- Building programs and reviewing app views need the runner `scripts/glass_qa_runner.py` and `GLASS_QA_SIGNING_KEY`.
+
 ## One entrance for every need · 22 December 2026
 
 - A need stated in the workspace chat ends with one reasoned answer: use, combine, install, build or

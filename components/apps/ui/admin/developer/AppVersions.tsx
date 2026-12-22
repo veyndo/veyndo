@@ -6,6 +6,7 @@ import { useScenarioText } from "../../../../intelligence/ui/admin/scenarios/sce
 import AppDiagnostics from "./AppDiagnostics";
 import AppServiceStatus from "./AppServiceStatus";
 import AppServiceTest from "./AppServiceTest";
+import { VersionReviews } from "./AppReleaseReviews";
 import AppUpgradeCheck from "./AppUpgradeCheck";
 import type { AppStudioKey } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
@@ -111,6 +112,13 @@ export default function AppVersions({
                 )}
               </section>
             )}
+            <VersionReviews
+              build={b}
+              request={studio.request}
+              disabled={
+                studio.busy || !rights || !rights.includes("developer.manage")
+              }
+            />
             {rights?.includes("apps.manage") && (
               <AppUpgradeCheck
                 build={b}

@@ -253,9 +253,11 @@ export default function AppConnections({
       </details>
       <details>
         <summary>{a("serverModules")}</summary>
-        <AppModules manifest={manifest} onChange={onChange} />
+        <AppModules manifest={manifest} onChange={onChange} request={request} />
         <AppConfigurationModule manifest={manifest} onChange={onChange} />
-        {(manifest.commerceHooks || manifest.configuration?.inputs) && (
+        {(manifest.commerceHooks ||
+          manifest.configuration?.inputs ||
+          !!manifest.priceRules?.length) && (
           <section className="app-model-card">
             <header>
               <h2>{b("bench")}</h2>

@@ -14,10 +14,16 @@ use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 pub(crate) mod agent_connection;
+pub(crate) mod brief;
 mod builds;
 mod generation;
+mod hook_generation;
+mod model_run;
+mod modules;
+mod reviews;
 mod routes;
 pub(crate) mod run_builds;
+mod runner;
 pub(crate) use routes::router;
 
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
@@ -53,11 +59,7 @@ async fn invoke_admitted(a: &App, h: &RequestContext, name: &str, v: &Value) -> 
             veyndo_app_platform::service::app_builds::archive(&a.core, h, v).await?
         }
         "developer.builds" => routes::list(State(a.clone()), h.clone()).await?.0,
-        "developer.import" => {
-            routes::import(State(a.clone()), h.clone(), Json(v.clone()))
-                .await?
-                .0
-        }
+        "developer.import" => routes::import_from_agent(a, h, v).await?,
         "developer.stage" => {
             let id = input.build_id.as_deref().ok_or(bad("Build ID required"))?;
             veyndo_app_platform::service::app_builds::stage(

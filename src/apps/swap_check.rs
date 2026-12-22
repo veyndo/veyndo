@@ -127,6 +127,7 @@ fn skeleton(m: &Manifest) -> Manifest {
     m.permissions = vec!["package".into()];
     // The host runs whichever hooks and payment methods are active; no caller names this app for them.
     m.commerce_hooks = None;
+    m.price_rules.clear();
     m.payment_provider = None;
     for action in &mut m.actions {
         action.input_schema = json!({"type": "object"});

@@ -128,6 +128,8 @@ pub struct EntityBinding {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HooksBinding {
     pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<commerce_hooks::Program>,
     pub records: Vec<commerce_hooks::Record>,
     pub hooks: Vec<Element<String>>,
 }
@@ -178,6 +180,8 @@ pub struct PackageFacts {
     pub capability: Option<veyndo_app_model::business_capability::Contract>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub configuration: Option<veyndo_app_model::configuration::Contract>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub price_rules: Vec<veyndo_app_model::price_rules::PriceRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<veyndo_app_model::settings::Setting>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -443,6 +447,7 @@ pub(crate) fn contracts_to_manifest(report: &ManifestContractReport) -> Result<M
         presentation,
         capability,
         configuration,
+        price_rules,
         settings,
         slots,
         event_filters,
@@ -470,6 +475,7 @@ pub(crate) fn contracts_to_manifest(report: &ManifestContractReport) -> Result<M
         lifecycles: contracts.restore_all(&binding.lifecycles, lifecycle)?,
         permissions: report.permissions.clone(),
         configuration,
+        price_rules,
         settings,
         commerce_hooks: binding
             .commerce_hooks
@@ -479,6 +485,7 @@ pub(crate) fn contracts_to_manifest(report: &ManifestContractReport) -> Result<M
                     source: bound.source.clone(),
                     hooks: contracts.restore_all(&bound.hooks, hook)?,
                     records: bound.records.clone(),
+                    program: bound.program.clone(),
                 })
             })
             .transpose()?,

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Native App Studio exercised through real HTTP/PostgreSQL: shared IR, version isolation, data, routes, MCP and selective release."""
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
+from testing import native_module_checks
 import copy,json,os,pathlib,subprocess,time,urllib.request,urllib.error,uuid
 base=os.getenv('BASE_URL','http://127.0.0.1:8787');checks=[]
 def call(path,body=None,session=None,tenant=None,expected=200,method=None):
@@ -70,6 +72,7 @@ call('/api/apps/'+m['id']+'/http/guides',{'id':'other','fields':fields},other,st
 tools=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/list'},a,stage)['result']['tools'];assert any(t['name']=='app.'+m['id']+'.list_guides' for t in tools)
 passed('Real typed app records, dynamic translations/main inheritance, keyset API and MCP work; stale writes, disabled languages and cross-shop reads fail')
 change=next(c for c in call('/api/environments/'+stage+'/diff',session=a)['changes'] if c['key']=='app:'+m['id'])
+reviewed(base,{'x-tenant':a['workspace'],'Authorization':'Bearer '+a['token']},b)
 call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},a)
 assert call('/store-api/apps/'+m['id']+'/http/guides',tenant=a['workspace'])['elements']==[]
 assert next(s for s in call('/store-api/apps/surfaces',tenant=a['workspace'])['surfaces'] if s['app']==m['id'])['native']
@@ -153,4 +156,10 @@ call('/api/developer/builds/'+edited['id']+'/stage',{'approve':True,'digest':edi
 staged=next(p for p in call('/api/apps',session=a,tenant=stage)['packages'] if p['id']==oak['id'])['manifest']['configuration'];assert authored(staged)==rules
 legacy=json.loads((extensions/'gift-message/manifest.json').read_text());legacy['id']='gift_'+uuid.uuid4().hex[:8];save(legacy,400)
 passed('An edited product configuration saves only when its real module gives every expected surcharge, reaches private staging unchanged, and the older form without inputs stays a reviewed package')
+# A colleague who may read App Studio sees and tests modules, and hands nothing in.
+seat=uuid.uuid4().hex[:12]+'@example.test'
+invited=call('/api/workspace/invitations',{'email':seat,'role':'viewer'},a)
+reader=call('/api/auth/accept',{'name':'Studio reader','password':'Synthetic-app-studio-2026!','invitationToken':invited['token']})
+call('/api/workspace/members/'+reader['user']['id'],{'role':'viewer','active':True,'permissions':['developer.read']},a,method='PUT');reader['workspace']=a['workspace']
+passed(native_module_checks.verify(lambda path,body=None,session=None,expected=200:call(path,body,session,expected=expected),a,reader,other))
 print(json.dumps({'passed':len(checks),'checks':checks,'paidInference':False},indent=2))

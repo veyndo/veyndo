@@ -110,6 +110,56 @@
       "id": "merchant-planner@7",
       "path": "prompts/merchant-planner.v7.txt",
       "sha256": "93e38766c2a1a0895e3790326321de5ab223baa96a9c7653279a6f98d09ce28b"
+    },
+    {
+      "id": "app-brief-triage@1",
+      "path": "prompts/app-brief-triage.v1.txt",
+      "sha256": "836927c83d50881bdfe8ec6c2493a27f5048303c4ba6d94d9a05b29f4b2b5745"
+    },
+    {
+      "id": "app-hook-contract@1",
+      "path": "prompts/app-hook-contract.v1.txt",
+      "sha256": "dddcb3e652371be0f859aac46ea01897afcd38b6b13ecb8d7a35a1c3e88de42c"
+    },
+    {
+      "id": "app-hook-program@1",
+      "path": "prompts/app-hook-program.v1.txt",
+      "sha256": "b74bfdc6729d9db7b5a32963763065d2356475d2925a92b1a47ee85767e58e96"
+    },
+    {
+      "id": "app-review-architecture@1",
+      "path": "prompts/app-review-architecture.v1.txt",
+      "sha256": "86aac29c5bb785bb47ad9b1e109b20110c2f7fc9d9b979045c2749764a3f12ba"
+    },
+    {
+      "id": "app-review-behaviour@1",
+      "path": "prompts/app-review-behaviour.v1.txt",
+      "sha256": "3d47f3b59c1f6ee4504813145cd1c4fda950da25ad1e3944fd456002a5c0052f"
+    },
+    {
+      "id": "app-review-economics@1",
+      "path": "prompts/app-review-economics.v1.txt",
+      "sha256": "11b213afee8f7f77c6e38abfc7e95e2225a99f01e030a9474234efec45966bb3"
+    },
+    {
+      "id": "app-review-interface@1",
+      "path": "prompts/app-review-interface.v1.txt",
+      "sha256": "844c0fbb3d9afe71dae87a1b07204d095ab24a3ac35c1ec6d930b4338a111a01"
+    },
+    {
+      "id": "app-review-security@1",
+      "path": "prompts/app-review-security.v1.txt",
+      "sha256": "f20f42ef66cfa961d20c93a5a07d02d7fdaedee739be90b4714b954c6daa6bae"
+    },
+    {
+      "id": "native-module-task@1",
+      "path": "prompts/native-module-task.v1.txt",
+      "sha256": "8a27e17faad3908d04099e35459d28ad832c42ba639a217015fc7340ff004c52"
+    },
+    {
+      "id": "business-actor@1",
+      "path": "prompts/business-actor.v1.txt",
+      "sha256": "a749a70f3f49c7c5f3909f2e2ba2ab86ca60311c5921b40d28866f708ac42b8d"
     }
   ]
 }

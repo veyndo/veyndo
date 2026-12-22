@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT c.relname::text AS \"name!\",\n               (c.relforcerowsecurity OR NOT EXISTS (\n                   SELECT 1 FROM pg_attribute a\n                   WHERE a.attrelid = c.oid AND a.attname = 'tenant' AND NOT a.attisdropped\n               )) AS \"guarded!\"\n        FROM pg_class c\n        JOIN pg_namespace n ON n.oid = c.relnamespace\n        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname = ANY($1)\n        UNION ALL\n        SELECT n.nspname::text, true FROM pg_namespace n WHERE n.nspname = ANY($1)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "guarded!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "NameArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "c0701d45cfcdd9b91bfb1fb4dd5cd1bc03436f78c57070bfd47009b0e8da402a"
+}

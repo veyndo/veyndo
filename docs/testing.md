@@ -209,8 +209,8 @@ repetitions; `pooler`, the shortest of the three, runs `signed_pooler` and
 `transaction_pooler`, including their real one-backend PgBouncer checks, and after
 them the acceptance suites of the business kernel and the Glass surface:
 `eis_contract_suite`, `model_algebra`, `kernel_invariants`, `recovery_and_release`,
-`glass_browser_suite`, `glass_proposal_suite` and `vendor_free_install`. The single suite registry
-remains authoritative.
+`glass_browser_suite`, `glass_proposal_suite`, `app_hook_programs`, `app_release_reviews` and
+`vendor_free_install`. The single suite registry remains authoritative.
 Partition validation rejects duplicates and missing special suites. A newly
 registered suite automatically enters `core`; it cannot disappear between jobs.
 
@@ -329,9 +329,10 @@ back through the API:
 | `coupon-in-cart` | A coupon from *Rules & flows* is redeemed in the storefront cart and ordered | Coupon saved, order total after discount |
 | `b2b-quote` | The merchant answers a company buyer's quote request | Offered lines; the buyer's accepted cart carries the price |
 | `pos-sale` | A cash sale on the POS register | POS order, amount, stock decrement |
-| `app-studio-template` | A person renames a button of an App Studio template, tries it in the private preview, saves a version, installs it in a sandbox and releases it | No version after the preview; installed in the sandbox and not live; the released package carries the new label and keeps the other languages |
-| `app-studio-wasm` | A Wasm pricing app is imported and its rule changed from one to two percent. The test bench names the differing situations, saving is refused until the new results are taken over, then the app is installed in a sandbox and released | A guest's storefront cart stays at 169.00 with the sandbox app and shows 172.31 with the four hook results after the release |
-| `app-studio-service` | A service app is imported; the Studio shows the operator's approvals, installs it in a sandbox, calls the sandbox service and releases the version | Two loopback services record the calls: the sandbox service only the Studio call, the live service only the call after the release |
+| `app-studio-template` | A person renames a button of an App Studio template, tries it in the private preview, saves a version, installs it in a sandbox, runs the five release reviews and releases it | No version after the preview; installed in the sandbox and not live; a release without reviews is refused; the released package carries the new label and keeps the other languages |
+| `app-studio-wasm` | A Wasm pricing app is imported and its rule changed from one to two percent. The test bench names the differing situations, saving is refused until the new results are taken over, then the app is installed in a sandbox, reviewed and released | A guest's storefront cart stays at 169.00 with the sandbox app and shows 172.31 with the four hook results after the release |
+| `app-studio-service` | A service app is imported; the Studio shows the operator's approvals, installs it in a sandbox, calls the sandbox service, runs the reviews and releases the version | Two loopback services record the calls: the sandbox service only the Studio call, the live service only the call after the release |
+| `app-studio-author` | A person describes checkout rules in words, answered with recorded answers of `qwen3.6:35b`. A rule for Mondays is refused with its reason. A bulk discount becomes a program that the runner builds; twice the discount fails five of seven frozen examples; the original is reviewed and released. The page *System* tests the contract of a native module and shows a handed-in one as not installed | No version after the refused brief; ten pieces cost 1690.00 with the sandbox app and 1680.00 after the release, nine stay at 1521.00 |
 | `app-capabilities` | The system index is searched for an operation and finds Slack for a need; a combined model runs with a bound app and names the app once it is off; an installed app's action updates a draft, a workflow is refused with its reason | Module count and fingerprint equal the index; the reasons stand in the visible page |
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
 | `business-simulation` | A rental business with four roles is simulated in a sandbox by fixed rules, read by role and in the books; a second run is stopped | The steps on screen equal the recorded ones; the live shop has no order |
@@ -346,9 +347,10 @@ back through the API:
 | `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
 | `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
-It starts its own server on a free loopback port, a local payment-provider fixture
-and a local Ollama-wire model fixture that answers only the sample catalogue (no
-real model is ever called), and registers one disposable shop per journey. Fixture
+It starts its own server on a free loopback port, the runner that builds hook programs in the
+locked container and measures app views in Chromium, a local payment-provider fixture
+and a local Ollama-wire model fixture that answers only the sample catalogue and the recorded
+checkout rule (no real model is ever called), and registers one disposable shop per journey. Fixture
 setup (provider order, B2B quote request, POS channel) goes through
 the API; the platform operator and the connected payout provider are written to the test
 database; every step under test goes through the browser. Journeys are independent:
@@ -822,6 +824,21 @@ contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swa
 They observe installed versions and actual records/DDL, denied foreign mutations,
 lease fences, provider signatures, replay and export bytes. Existing apps,
 services, staging, connectors and automation suites verify compatibility.
+
+Two suites start the runner of App Studio. They need Docker with `node:24-bookworm-slim`,
+the packages in `frontend/` and a `TMPDIR` that Docker can mount:
+
+- `testing/app_hook_programs` builds programs in the locked container without network. It
+  compares 72 random carts with the same program in plain JavaScript, checks refused and
+  runaway programs, plays recorded answers of `qwen3.6:35b` through the server and shows that
+  the author of a program cannot change its examples.
+- `testing/app_release_reviews` runs the five reviews over real builds in Chromium. It spoils a
+  build in one way per role, leaves out each role in turn, changes a reviewed version, lets
+  another model judge, and refuses foreign, incomplete or wrongly signed measurements.
+
+`python3 scripts/testing/app_hook_live.py --set first` asks a real local model to write three
+rules and checks each against carts it never saw. It is no registered suite, because its
+result depends on the model.
 
 Frontend tests exercise native code-behind, action allowlists, actor draft restore,
 revision conflicts, iframe bundle rejection, controls and package consent. These

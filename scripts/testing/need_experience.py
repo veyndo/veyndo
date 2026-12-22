@@ -23,6 +23,7 @@ def verify_experience(tools, owner, stage, built, need, person):
     call(f"/api/developer/builds/{build['id']}/stage", {'approve': True, 'digest': build['digest']}, owner)
     changes = call(f'/api/environments/{workspace}/diff', session=owner)['changes']
     change = next(c for c in changes if c['key'] == 'app:gift_station')
+    tools['release_ready'](owner, build)
     call(f'/api/environments/{workspace}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, owner)
     assert package()['active'], package()
     take_back(400, approve=False)

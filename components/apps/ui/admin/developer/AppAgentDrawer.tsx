@@ -8,6 +8,7 @@ import { useAppWorkspaceText } from "../../../../../frontend/src/shared/i18n/app
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { AppStudio } from "./useAppStudio";
 import AppAgentPanel, { type AppAgentRequest } from "./AppAgentPanel";
+import type { Mode } from "./useAppProposal";
 export function useAppAgentEntry(
   studio: AppStudio,
   request: RequestFn,
@@ -20,7 +21,7 @@ export function useAppAgentEntry(
   return {
     show: (
       prompt?: string,
-      target?: { app: string; mode: "edit" | "compose"; environment?: string },
+      target?: { app: string; mode: Mode; environment?: string },
     ) => {
       if (prompt)
         setSeed({

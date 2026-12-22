@@ -31,9 +31,11 @@ struct DeclaredProperties {
     properties: serde_json::Map<String, Value>,
 }
 impl DeclaredProperties {
-    /// Whether the answer is a whole app document or an app patch, which needs the larger budget.
+    /// Whether the answer is an app document, an app patch, a rule contract or a program, which need the larger budget.
     fn declares_app_document(&self) -> bool {
-        self.properties.contains_key("manifest") || self.properties.contains_key("patch")
+        ["manifest", "patch", "examples", "program"]
+            .iter()
+            .any(|member| self.properties.contains_key(*member))
     }
 }
 

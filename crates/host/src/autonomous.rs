@@ -1,4 +1,4 @@
-//! Autonomous agent development, ephemeral sandboxes, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
+//! Autonomous agent development, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
 use crate::Catalog;
 use crate::Check;
 use crate::composition::ModelDefinition;
@@ -9,25 +9,6 @@ use crate::tasks::{ActionBinding, SurfaceChannel};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-
-/// F01 & F06: Isolated, expiring ephemeral project used for autonomous agent development and dual-role preview.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct EphemeralProject {
-    pub project_id: String,
-    pub environment: String,
-    pub expires_at_epoch_secs: u64,
-    pub synthetic_data_isolated: bool,
-    pub max_operations_per_hour: u32,
-    pub preview_roles: Vec<String>,
-    pub missing_production_prerequisites: Vec<String>,
-}
-
-impl EphemeralProject {
-    pub fn is_expired(&self, now_epoch_secs: u64) -> bool {
-        now_epoch_secs >= self.expires_at_epoch_secs
-    }
-}
 
 /// F02 & F04: Scoped developer-agent role allowing sandbox iteration while requiring operator approval for real effects.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -372,17 +353,6 @@ mod tests {
             assert!(privileged.iter().any(|t| t.action_id == "capture"));
         }
 
-        let ephem = EphemeralProject {
-            project_id: "tmp-1".into(),
-            environment: "local".into(),
-            expires_at_epoch_secs: 2000,
-            synthetic_data_isolated: true,
-            max_operations_per_hour: 500,
-            preview_roles: vec!["customer".into(), "operator".into()],
-            missing_production_prerequisites: vec!["payments.live_credentials".into()],
-        };
-        assert!(!ephem.is_expired(1999));
-        assert!(ephem.is_expired(2000));
         assert_eq!(distribution_manifest().len(), 5);
     }
 }

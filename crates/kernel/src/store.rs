@@ -1093,6 +1093,64 @@ impl PgKernelStore {
         Ok(())
     }
 
+    /// Atom 3: Offer a retired evaluator for new quotes again; its version and digest stay what they were.
+    pub async fn reactivate_evaluator(
+        &self,
+        tenant: &str,
+        port_id: &str,
+        version: &str,
+    ) -> Result<(), KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let active = sqlx::query_scalar!(
+            r#"
+            UPDATE public.kernel_evaluator_registry
+            SET status = 'active', revision = revision + 1
+            WHERE tenant = $1 AND port_id = $2 AND version = $3 AND status = 'retired'
+            RETURNING id AS "id!"
+            "#,
+            tenant,
+            port_id,
+            version
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("reactivate evaluator failed: {e}")))?;
+        record(
+            &mut tx,
+            tenant,
+            Kind::Evaluator,
+            &active,
+            "evaluator.reactivated",
+        )
+        .await?;
+        tx.commit().await.map_err(|e| {
+            KernelError::internal(format!("commit reactivate evaluator tx failed: {e}"))
+        })?;
+        Ok(())
+    }
+
+    /// Atom 3: The digest a tenant knows for one version of an evaluator, read on the caller's connection.
+    pub async fn evaluator_digest_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        port_id: &str,
+        version: &str,
+    ) -> Result<Option<String>, KernelError> {
+        sqlx::query_scalar!(
+            r#"
+            SELECT artifact_digest AS "artifact_digest!"
+            FROM public.kernel_evaluator_registry
+            WHERE tenant = $1 AND port_id = $2 AND version = $3
+            "#,
+            tenant,
+            port_id,
+            version
+        )
+        .fetch_optional(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read evaluator digest failed: {e}")))
+    }
+
     /// Atom 4: Publish an immutable ModelLock inside an active tenant connection.
     pub async fn publish_model_lock_in_conn(
         conn: &mut PgConnection,

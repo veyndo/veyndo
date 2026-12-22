@@ -1,11 +1,12 @@
-//! A package proves its executable parts before it is stored: frozen configuration examples and the commerce hook component.
+//! A package proves its executable parts before it is stored: frozen configuration examples, price rules and the commerce hook component.
 use crate::domain::{field_values, model_contract};
 use crate::service::configuration_examples;
 use crate::service::configuration_runtime::{prepare_source, validate_fee};
+use crate::service::price_rules;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::{Result, bad};
 
-/// Verifies the executable parts of a package: its configuration examples and its commerce hook component.
+/// Verifies the executable parts of a package: its configuration examples, its price rules and its commerce hook component.
 pub async fn verify_package(m: &Manifest) -> Result<()> {
     if let Some(c) = &m.configuration {
         let entity = m
@@ -23,6 +24,7 @@ pub async fn verify_package(m: &Manifest) -> Result<()> {
         .await?;
         configuration_examples::verify(c).await?;
     }
+    price_rules::verify(m).await?;
     let Some(c) = &m.commerce_hooks else {
         return Ok(());
     };

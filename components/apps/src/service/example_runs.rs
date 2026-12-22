@@ -4,11 +4,13 @@ use crate::domain::app_generation::default_actions;
 use crate::domain::build_admission;
 use crate::service::configuration_examples;
 use crate::service::configuration_runtime::prepare_source;
+use crate::service::price_rules;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::Arc;
 use veyndo_app_model::business_capability::Expected;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_app_model::price_rules::PriceDecision;
 use veyndo_apps::business_examples;
 use veyndo_apps::sandbox::Sandbox;
 use veyndo_core::document::view;
@@ -21,11 +23,12 @@ struct Bench {
     manifest: Value,
 }
 
-/// The decision a commerce hook gave, or the fee a configuration gave; a refused configuration has none.
+/// The decision a commerce hook or price rule gave, or the fee a configuration gave; a refused configuration has none.
 #[derive(Serialize)]
 #[serde(untagged)]
 enum Answer {
     Decision(Expected),
+    Price(PriceDecision),
     Fee(Option<i64>),
 }
 
@@ -33,12 +36,12 @@ enum Answer {
 #[derive(Serialize)]
 pub struct Case {
     kind: &'static str,
-    id: String,
+    pub id: String,
     pointer: String,
     expected: Answer,
     observed: Option<Answer>,
-    error: Option<String>,
-    passed: bool,
+    pub error: Option<String>,
+    pub passed: bool,
 }
 
 /// All examples of a draft.
@@ -46,6 +49,18 @@ pub struct Case {
 pub struct Report {
     pub examples: Vec<Case>,
     pub passed: bool,
+}
+impl Report {
+    /// What an author learns from a failed run: every wrong example with both decisions.
+    pub fn failures(&self) -> Vec<Value> {
+        self.examples
+            .iter()
+            .filter(|case| !case.passed)
+            .map(|case| {
+                json!({"example":case.id,"expected":case.expected,"observed":case.observed,"error":case.error})
+            })
+            .collect()
+    }
 }
 
 /// Names the source that does not compile instead of the first example that needs it.
@@ -118,6 +133,15 @@ pub async fn run(request: &Value) -> Result<Report> {
             error: case.error,
         }));
     }
+    examples.extend(price_rules::run(&m).await?.into_iter().map(|case| Case {
+        kind: "price",
+        passed: case.passed(),
+        id: format!("{}.{}", case.rule, case.id),
+        pointer: case.pointer,
+        expected: Answer::Price(case.expected),
+        observed: case.observed.map(Answer::Price),
+        error: case.error,
+    }));
     let passed = examples.iter().all(|case| case.passed);
     Ok(Report { examples, passed })
 }

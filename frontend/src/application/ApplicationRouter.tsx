@@ -16,6 +16,16 @@ const Merchant = lazy(() => import("../admin/shell/Merchant"));
 const PasswordRecovery = lazy(() => import("../admin/shell/PasswordRecovery"));
 const Storefront = lazy(() => import("../storefront/shell/Storefront"));
 const PlatformConsole = lazy(() => import("../platform/PlatformConsole"));
+const ReviewPage = lazy(
+  () => import("../../../components/apps/ui/admin/developer/ReviewPage"),
+);
+/** An app view is measured in the look of the shell that shows it. */
+const reviewFrames = {
+  admin: lazy(() => import("../admin/shell/AppReviewFrame")),
+  shop: lazy(() => import("../storefront/shell/AppReviewFrame")),
+};
+/** The browser runner of the interface review opens one view of a build on its own. */
+const review = location.hash === "#app-review";
 /** The surface the address names: its fragment first, then what this host shows by itself. */
 function addressed() {
   const { hash, hostname, search } = location;
@@ -54,7 +64,9 @@ export default function ApplicationRouter() {
       location.replace(studioAddress(studio, hostnameShop()));
   }, [moving, studio]);
   if (canonical || moving) return <div role="status">…</div>;
-  const content = hub ? (
+  const content = review ? (
+    <ReviewPage frames={reviewFrames} />
+  ) : hub ? (
     <AdminHub />
   ) : surface === "recovery" ? (
     <PasswordRecovery />

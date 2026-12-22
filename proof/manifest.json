@@ -858,8 +858,8 @@
     },
     "components/apps/src/domain/consent.rs": {
       "status": "unproved",
-      "sha256": "8969c71c2c8a70db845cb39a5403fcc88ef5171107afa921193d835e688930a3",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "e39d2dd15e52699f863d6c80f867945a555cd4aa85757302a96f3e86a0c2cdac",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/domain/core_extensions.rs": {
       "status": "reviewed-binding",
@@ -929,7 +929,7 @@
     "components/apps/src/domain/generation_brief.rs": {
       "status": "unproved",
       "sha256": "28d4e72fa930eafbadd30492e9579eb609a329d0b52ce4aa2633dbccf5c4bf6c",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/domain/generation_contract.rs": {
       "status": "unproved",
@@ -1104,7 +1104,7 @@
     "components/apps/src/domain.rs": {
       "status": "unproved",
       "sha256": "201b91c67b61ae5f0012857805e695b7a4d5ea9e68395eff5b4978de7751f974",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1143,8 +1143,8 @@
     },
     "components/apps/src/http/packages.rs": {
       "status": "unproved",
-      "sha256": "539762d5a4bf96247e1c5938d1f25de73fb0a7235f6a8a36825e2955c6ff4868",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "0610bf526c650bf1213d7c03fac3342565d265c6cf9e354e32730aa59028c054",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/http/record_history.rs": {
       "status": "unproved",
@@ -1204,7 +1204,7 @@
     "components/apps/src/ports.rs": {
       "status": "unproved",
       "sha256": "525164eef452171afeed7dc3b61889f29e313dc7b4c667fb97f989d8c2648d16",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1213,8 +1213,8 @@
     },
     "components/apps/src/service/app_builds.rs": {
       "status": "unproved",
-      "sha256": "111ce16c8a42fb1cbccfef1864fd9d088a4bbdf5464de9e2b322afff0e7a4201",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "89435c501e0ff7c6e5e27e4ed1e41b32654a1441edd747c28a859c43f093da90",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/app_ports.rs": {
       "status": "unproved",
@@ -1223,13 +1223,13 @@
     },
     "components/apps/src/service/app_preview.rs": {
       "status": "unproved",
-      "sha256": "0ff0347c85825be3fc982e78098495c33e0007d924d0081c1bf034c8bb8ed3c4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "75539806456c3218daaa4f8427e83560723634c1840643469d764d0efd4eb0f4",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/build_lineage.rs": {
       "status": "unproved",
-      "sha256": "4c4e9244b5dfd2f73555cf575a43e1357164ffa2001db3fcc6b2f2012d17d7f3",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "38e7b29c9db53e92c2a41f3b20a7438ae8ea11295a79334c404be0d4fb84e0ea",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/business_policy.rs": {
       "status": "unproved",
@@ -1283,8 +1283,8 @@
     },
     "components/apps/src/service/example_runs.rs": {
       "status": "unproved",
-      "sha256": "f8ebece6353065bf8dac28cb7cfaefba092ac6f7df676291ac694810d0261d38",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "483d1f41e753e9e665286010b468026539ea01b1ec739dd6bc9241dd41d80128",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/external_orders.rs": {
       "status": "reviewed-binding",
@@ -1333,8 +1333,8 @@
     },
     "components/apps/src/service/package_verification.rs": {
       "status": "unproved",
-      "sha256": "8a874ad38bb416d196d0b606a41ccdd554a86d166861690a7700f4f18241ea18",
-      "review": "Job callbacks, completion evidence, package verification, installation, activation and upgrade review moved into the apps component behind host ports without behavior change"
+      "sha256": "22c30ea0258794435eaed4a00d53d0a009cbe69173add7a3d6d862c7a229fcc5",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/record_import.rs": {
       "status": "unproved",
@@ -1374,7 +1374,7 @@
     "components/apps/src/service.rs": {
       "status": "unproved",
       "sha256": "a41279a226a138bdcb855e898637c05c6e7d50b91aa5c00318bf1c180ef4a003",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/store/action_log.rs": {
       "status": "unproved",
@@ -1454,7 +1454,7 @@
     "components/apps/src/store/developer_builds.rs": {
       "status": "unproved",
       "sha256": "953116a717c17d554b9de69c384c0cb7ec9203041c41c00dd936a0572caa1883",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/store/environments.rs": {
       "status": "unproved",
@@ -1569,7 +1569,7 @@
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
       "sha256": "71ba8cb1bc60222eb88890cec7653bf56e74c1039f9cab13c93c6ef57857b5f9",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -1684,7 +1684,7 @@
     "components/apps/src/store.rs": {
       "status": "unproved",
       "sha256": "81ae27b1597fe05cfc82425cddda3675bd82f08ff944e611cf2bf8bcf48dfb6a",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1698,8 +1698,8 @@
     },
     "components/apps/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "749fa88a56e716d53c9cd68bcd1497b516ae04784021f4f5346545b55409a9d5",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "670a1572d917d87d1ee559c7361b48e8601f8459944788ec4556c970a64ed9c1",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/b2b/src/domain/contract.rs": {
       "status": "unproved",
@@ -3559,7 +3559,7 @@
     "components/intelligence/src/domain/actors/roles.rs": {
       "status": "unproved",
       "sha256": "8c60287766b4f927a9c9bfa089641a1856eaa400f4c510cdf6c025377f2c8880",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/intelligence/src/domain/actors/rules.rs": {
       "status": "unproved",
@@ -3954,7 +3954,7 @@
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
       "sha256": "4e0757d5c9de046f38f780d859aa0a57a43b7add8dc21151a20ca73aaac32e6d",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/intelligence/src/service/scenarios/business/plan.rs": {
       "status": "unproved",
@@ -4809,7 +4809,7 @@
     "components/orders/src/domain/shown_facts.rs": {
       "status": "unproved",
       "sha256": "32fbbdf33133a83bfc8c487418acdd7b556dac4e29dfa3f18e390a57e8cc2e79",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
@@ -5299,7 +5299,7 @@
     "components/payments/src/service/payout_provider.rs": {
       "status": "unproved",
       "sha256": "6b567a476ce239746da070e10c72d9c60f04365a92c76f63655b8ecdf7db0574",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/payments/src/service/payouts.rs": {
       "status": "unproved",
@@ -6053,8 +6053,8 @@
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
-      "sha256": "e683bd3aa73b8cc34f5f459fe1716e50e8a9a444aeabee9d53ef751b0aec12fc",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "9a43da9fe22f0cbd18cc598da2670de31f483bee66d61eb733447e7b43b3f1ca",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/shop/src/service/container_resources.rs": {
       "status": "unproved",
@@ -6394,7 +6394,7 @@
     "components/studio/src/ports.rs": {
       "status": "unproved",
       "sha256": "f6792284bb50a353676398e817663dfa256b5a49b2e11ea40493c7beed8b6f69",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6529,7 +6529,7 @@
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
       "sha256": "2aaa2abeb90e620638d25cde6656f03a4e58f5abce7436fe4e122a3606707060",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -6809,7 +6809,7 @@
     "crates/cognition/src/inference/request.rs": {
       "status": "unproved",
       "sha256": "d7a7c0a88384d63f5c1943a3d79806a702c6e96634d94ced2e5a8a968a38a1b6",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/cognition/src/inference/schema.rs": {
       "status": "unproved",
@@ -6863,8 +6863,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "bba728199dc4d4ef87c8d0ca9b83b3946be63bfb97f593ac3b0d6e7f3679ade3",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "2ce40753ae6055cd3f4944af079c9d522787edee1330c6c1b2cb31aff642739c",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6919,17 +6919,12 @@
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
       "sha256": "e4b08d3642767c4e63a3fcdd8f1ff8f7da6e9409bf9f8a3d1d6cd333694f62b4",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
-    },
-    "crates/host/src/autonomous_dev.rs": {
-      "status": "unproved",
-      "sha256": "140aa0f8e9ad6a06a19ba60430070bb4ff893ff798adba894cb22a81983c70a1",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
-      "sha256": "d9913908906a88115caa2dec11580f9bb201f97edf1877d64239b5a4b843d099",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "d03a1aa2e636a3e152bf2682879314cfd482db7c7f315d15d75b58a6ef89279c",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
@@ -6984,7 +6979,7 @@
     "crates/host/src/lib.rs": {
       "status": "unproved",
       "sha256": "d3f9129a96936d9ead975bcb53581499270cca46b1566b98e59d462f13be1c9f",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -7109,7 +7104,7 @@
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
       "sha256": "c0372b39c3e8992453bf0a2ca99d35347803327dd95ecab7c8ccbf47935e9adf",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -7203,8 +7198,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "0d25ab4932d17544fa6f62c7e97df382dc417054fb14cb0ff393d9235c2718fb",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "fb64521383ab521180f242a1cf76493bb21f184d5e40c8075cacf376dc9ab7c4",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -8284,7 +8279,7 @@
     "extensions/services/app-storage/data-service/src/install_policy.rs": {
       "status": "unproved",
       "sha256": "ad04cb72cd67bad31b0fb6e4178f151a6cafb006389b463a6ca5fba6e61728bf",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/data-service/src/install_role.rs": {
       "status": "unproved",
@@ -8338,8 +8333,8 @@
     },
     "extensions/services/app-storage/data-service/src/portable.rs": {
       "status": "unproved",
-      "sha256": "692618597cd6b88ea97286742bcdc5c6cb51459e9d6806c3dc1cfb85f38e39c4",
-      "review": "Apps 0.26.0: original native lifecycle and bounded before/after record history moved into shared managed_hooks on the existing mutation/outbox transaction. Native package/field/reference/language/identity admission remains unchanged. Independent real PostgreSQL/identity/HTTP/MCP/SDK tests and Linux container verify current approval/digest/CAS/state/history scopes/retention and full late-failure rollback. Explicit optional schema-2 write grants and unsupported native policies fail closed; no new proved policy claim for host SQL/network."
+      "sha256": "831114dd4d2bb708a27107794c2c971494ba9d357247e7be743f3d6139aa4d33",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/data-service/src/reader.rs": {
       "status": "unproved",
@@ -8468,13 +8463,13 @@
     },
     "extensions/services/app-storage/model/src/commerce_hooks.rs": {
       "status": "unproved",
-      "sha256": "46c7aba401c201c6c5ce43241e017d68cb06e9f313e00a91f4e72faae63ae1ec",
-      "review": "Reviewed strict configuration/library/exact-argument and typed-hook/frozen-decision contract extraction into pinned Apps 0.13.0/model 0.9.0/runtime 0.2.0. Canonical native currency/value/reference/source policy, full compiler order, required expected-null wire semantics, exact problem pointers, WIT projection, bounded guest comparison and contribution limits preserved. Native async cache/source/current-package/library fences and checkout/release remain attached. 96 model and 19 runtime tests, independent seven-plus-five preflight examples, native 74 app units, unchanged 34 package digests, isolated PostgreSQL contract and ten real integrated HTTP/MCP/B2B/configuration/preview/release/AI/Marketplace modules pass. Kernel unchanged; model/runtime/host/SQL remains unproved."
+      "sha256": "e1ccca2aa617d1738b6bf7fb31af373cc9f7e4d8422a5ab1c5b528915f756959",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/model/src/compiler.rs": {
       "status": "unproved",
       "sha256": "3e66d1ca6c3c0af08e9101b7df145b462d23499c6004400eabbf0c6c588666a0",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/model/src/configuration.rs": {
       "status": "unproved",
@@ -8529,7 +8524,7 @@
     "extensions/services/app-storage/model/src/lib.rs": {
       "status": "unproved",
       "sha256": "cd1315080d4aba29dd164cfcccdb9913a3a0cbc8841204de7fa9dea0974dd8c6",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/model/src/lifecycle.rs": {
       "status": "unproved",
@@ -8539,7 +8534,7 @@
     "extensions/services/app-storage/model/src/manifest.rs": {
       "status": "unproved",
       "sha256": "15ae1ad1c0a32662ef4d6652a4a9abed7ee7c75d8cc45c8dec700619d9726086",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/model/src/native_lifecycle.rs": {
       "status": "unproved",
@@ -8578,8 +8573,8 @@
     },
     "extensions/services/app-storage/model/src/package.rs": {
       "status": "unproved",
-      "sha256": "03fb309f8649efa7329713b98ee52e49fd0361e92accca9af0c186f08e0f15a5",
-      "review": "Reviewed complete standard compiler extraction in Apps 0.16/model 0.12. All 19 original before/common/after domain stages now run inside one shared compiler with preserved order, first model kind/pointer or native host error, internal actual view lookup and exhaustive Manifest field coverage. Native manifest_policy delegates value/reference/currency/scope/source/base, current Ed25519 keys, namespace/network/read and clock decisions to original owners; direct verified predicates remain attached. No no-op host domain callbacks or alternative serving compiler. Independent 116 model and 24 runtime tests include all 34 canonical packages, nineteen invalid-domain controls and denied-policy/callback-order cases. Native 74 app and two provider units, seventeen real HTTP/PostgreSQL app/schema/preview/staging/isolation/lifecycle/distribution/surface/assistant/event/generation/marketplace/payment modules, unchanged native digests and Clippy pass. Kernel unchanged; shared compiler, policy adapters and SQL/host effects remain unproved."
+      "sha256": "c04901776a2ab3f59499f17d7ea052dec55dcc830b45f82a77f9e9541c058978",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "extensions/services/app-storage/model/src/package_actions.rs": {
       "status": "unproved",
@@ -9439,12 +9434,12 @@
     "src/apps/capability_binding.rs": {
       "status": "unproved",
       "sha256": "8c0c6ea92f858f38d218b947804236f94e683ac4d9f1a8945b63e55da78c581f",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
       "sha256": "0971c9fb1373117c0ded45e13142d35d1981b54bfe1d03cd30e51eceef804761",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/capability_projection.rs": {
       "status": "unproved",
@@ -9454,7 +9449,7 @@
     "src/apps/capability_tests.rs": {
       "status": "unproved",
       "sha256": "6bdd99f157e6be8f8128a54a67d701adb3429930cb943eaa45a507bc48420ea4",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -9553,8 +9548,8 @@
     },
     "src/apps/install_host.rs": {
       "status": "unproved",
-      "sha256": "86be13ab65a69136843f7b3fa95347dc020b867667f4573de01f329916a77c49",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "57b44515cba80ff40433621beb3165237b83cd8925bc2a8dbb828d910eca10fe",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/job_import.rs": {
       "status": "unproved",
@@ -9584,7 +9579,7 @@
     "src/apps/mod.rs": {
       "status": "unproved",
       "sha256": "90518cbc3568fd0da8f001e5986b00088e2422b7e124f5402e6f363395496d56",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9628,13 +9623,13 @@
     },
     "src/apps/registry.rs": {
       "status": "unproved",
-      "sha256": "64471c11288deec32e27a56f912bf1a6a229321fd564965b9f99868d606eabea",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "d737cea8e87e8e0d030c4b7a10c61fb557a16a6e3ec8e00a79f98261608606c6",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/routes.rs": {
       "status": "unproved",
       "sha256": "305387f04b344386a1692186bd3b729ccfcf8949b58f4f46339f4b92a59bfad2",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9688,8 +9683,8 @@
     },
     "src/apps/swap_check.rs": {
       "status": "unproved",
-      "sha256": "26b4987e23afb3d6ab55bf1cb73ed0cc4dbe853d2de0e42381a1e785b45bef9c",
-      "review": "The swap check compares the operations and workflows of two packages and the places a package appears in"
+      "sha256": "03b8c28c8bb7f6c356fc48e8b4993b5b22b2d9c4994ff6ceb14e110d0f0c996f",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/apps/system_index.rs": {
       "status": "unproved",
@@ -10438,23 +10433,23 @@
     },
     "src/developer/builds.rs": {
       "status": "unproved",
-      "sha256": "b8e630d7996b2a459f836cf4bb34cf9a61aa49c7b3d8dc3d0b210a7e9d61b50d",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "cae64ca4729e836c4a2dfe6538cf22159b308835b338ca6e885d710d54307b14",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "efb054ed7ba0e3cb8e5d24cfee4c7fc35ac26e470eab1d12f822d094112579f7",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "3a01af8d2353d0f10001170e33d1bc43025985a15dd3d3069c11db149db9bb87",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/developer/mod.rs": {
       "status": "unproved",
       "sha256": "3021cd07e8a37b53a9e005dae9d45faecb936046d2bb73f1cd9c9aae7e0dd3f9",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/developer/routes.rs": {
       "status": "unproved",
       "sha256": "88e9495f035e66151d5030cbcc28aa8eb727037739e38d9e343cded096916779",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/documents/domain_search.rs": {
       "status": "unproved",
@@ -10589,7 +10584,7 @@
     "src/glass_ops_quality.rs": {
       "status": "unproved",
       "sha256": "83a9f9d704d0dfbb315904660746e5a78f7c99700fb1c9c0727816cdc231b479",
-      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium.; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10834,7 +10829,7 @@
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "a2be7dc8a6df97984273fdcff763fcc0e350e331fa3505f95f640e8215d5ec6d",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10909,12 +10904,12 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "1f06ee39b102fe069b0c2ebd2479b1b7363804d74ae9c3e9551d8cb4407a9d7b",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "edfda239791b43f421101271b09e17cfdef193c40b134eeb2c643ac7181e098c",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "d195f13dfc867927dd8918c976ac796cb2a972500b5fbb9702704781899268f7",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11394,7 +11389,7 @@
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
       "sha256": "c2350bd5d977d70ce1729423c63aa58188504276bc76b82901ab4a7628e7f8f4",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -11603,8 +11598,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "cf51a980c32a5c24c674d688cb3cda84b66d8755050123f011f85f0cff609012",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "202920e63733d09d7c69fbfdf0c59e471ec62296e888a0d468f244e472579d0d",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -11810,12 +11805,122 @@
       "status": "unproved",
       "sha256": "e86ee8db5c26e113496146eb0d011f3c718cced101573e5ecbeaf82fc67f3e2f",
       "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/apps/src/domain/generation_hook.rs": {
+      "status": "unproved",
+      "sha256": "cc557a93298b6e05f9e9a5d976db35b5a6ee73fe122f2520badcdc7707bd5a9f",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/domain/hook_program.rs": {
+      "status": "unproved",
+      "sha256": "d2d19dc5c258b56232a63f08ecefe9cb36436092c840dfe6d411bd070080aee1",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/domain/release_review.rs": {
+      "status": "unproved",
+      "sha256": "fddf7ac3a230148004950142125d3b7b954fa4bcf37d031c7050631aa663a89f",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/domain/review_rules.rs": {
+      "status": "unproved",
+      "sha256": "91fca13b8a339433d7ab32baa8ba9030acdf86a1fdea35cdb66f739705e086de",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/domain/sample_records.rs": {
+      "status": "unproved",
+      "sha256": "79a399daeb0ce59f8f76aff23a1b0d987e86ba8f88abec75d0f297546b2266b8",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/service/hook_builds.rs": {
+      "status": "unproved",
+      "sha256": "d5520525327faba3f8420d8d7a26218fa4d7fd86c7ed2fb8bc045dfb5d8e87f0",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/service/price_rules.rs": {
+      "status": "unproved",
+      "sha256": "03a3fcc6b400abe4653de7456497564172189b1b11a21191d115dd2c1580031b",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/service/release_reviews.rs": {
+      "status": "unproved",
+      "sha256": "6cee8154220a98a7350757aa0a4da4c4c64aa596ca8587fcb9eb31e6c56c81b2",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/service/review_behaviour.rs": {
+      "status": "unproved",
+      "sha256": "2e089de99187684097f1fcdc602719ded6d2a37c0396629fa5eacd8febc0d1e0",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/service/review_economics.rs": {
+      "status": "unproved",
+      "sha256": "73527a99366be9907b90e9135ad93e219d6900fc073daccac8639926d3fcf823",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/store/developer_jobs.rs": {
+      "status": "unproved",
+      "sha256": "98795d4efd9e3ca04639995f3fdeda3e32f8294e8c21243fc9bb1b870aa116d6",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/store/developer_modules.rs": {
+      "status": "unproved",
+      "sha256": "c03967bbc107e5f7bd682500b973a4bda39454e0fd60c483135d5214c85a60ca",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "components/apps/src/store/developer_reviews.rs": {
+      "status": "unproved",
+      "sha256": "4645000e60eac54a9137dce24264bf3397ccf29869098a71069e7d37cf52d460",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/host/src/goal_spec.rs": {
+      "status": "unproved",
+      "sha256": "a113de16d70d91e769c981092bf761f51251f11fc8b96f31be6a24f7a3bd9211",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "extensions/services/app-storage/model/src/price_rules.rs": {
+      "status": "unproved",
+      "sha256": "07f9ee4991aee212a888e6bed415ed52dc09a4546a9af1a3b6cac2aedf6a48e0",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/apps/price_rules.rs": {
+      "status": "unproved",
+      "sha256": "3ec6e20bb16f62719a59fc6c92bff086b5a3c11e8cce19586e654c79500a4aba",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/brief.rs": {
+      "status": "unproved",
+      "sha256": "87d805e2929ae5dd9e9d8e3b6075d08f48c7f3bc006b0fba36cf3ade2eee1e4e",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/hook_generation.rs": {
+      "status": "unproved",
+      "sha256": "6bbfee91b8b1ba9a418c6f0ab57ceae459e04a0bc777687cd5747b34792d1717",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/model_run.rs": {
+      "status": "unproved",
+      "sha256": "6a3c43ede137dee567ecbb75568909b8f0764ab7aaded7c145acc9e382552ad0",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/modules.rs": {
+      "status": "unproved",
+      "sha256": "339d5ac7dc8af94dd268dc123012a884510d294d93024817230752c1763b132f",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/reviews.rs": {
+      "status": "unproved",
+      "sha256": "730614aef1ce1476dd0a7333f09248575c04c37bbf14c332c0f9ee6715a08b69",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "src/developer/runner.rs": {
+      "status": "unproved",
+      "sha256": "09ffa93789dc5d9babbaa54100600217035b0d748accd66a1cdbe5cff30943a4",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     }
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "05ca30b09858bb3a48b3b8e4726ada98c91bd64a0e39acdc0eccc0b8f172734b",
-      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
+      "sha256": "4f88b599cca1006887b4323241ec475eb7bb5fd1fa3491cc11f41ea6b19df4ec",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "Cargo.lock": {
       "sha256": "35275018e6dd740924d465221f604dc5505f1bdff0d3ff857a1e2828c7073d1a",
@@ -12131,11 +12236,11 @@
     },
     "components.json": {
       "sha256": "2cc853244fa1dc684c931ce4b04471567cb76df026c319bcb7aa64d3302440a5",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components.lock.json": {
       "sha256": "9526a6bf6787d7c9ca6adc74929304fe422ee467b3fe949d84dacbc12aec3110",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -12227,7 +12332,7 @@
     },
     "crates/cognition/prompts/manifest.json": {
       "sha256": "299b61f0497000efa9e6aa5ebc281d163c44c9ae093f21dd1918b3f8cd862309",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
       "sha256": "7d368215afb79fb94e5d266f1879eb961d91347be7fbb71ed83efcbd6a1a7f7b",
@@ -12287,7 +12392,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "1057a2f54d623ce1b74d12063ddcd8130ea4e17395aaceda116953aef974a384",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12355,7 +12460,7 @@
     },
     "fixtures/app-every-field.json": {
       "sha256": "8b768ed1c02e1ff53cae11b77a89b642f328cccecb189fbf04f92671d5f85f1b",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",
@@ -12519,7 +12624,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "756a4a302e49eb205d7116a1d365d05f8ae870f9187cb937bfe02cdc008ff792",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
@@ -12532,6 +12637,46 @@
     "crates/cognition/prompts/merchant-planner.v7.txt": {
       "sha256": "93e38766c2a1a0895e3790326321de5ab223baa96a9c7653279a6f98d09ce28b",
       "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/apps/migrations/0028-release-evidence.sql": {
+      "sha256": "da9bd7456b5da94dda5116e86a556d8a6e65ee93ac65dca108df50aeccc6fdb0",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-brief-triage.v1.txt": {
+      "sha256": "836927c83d50881bdfe8ec6c2493a27f5048303c4ba6d94d9a05b29f4b2b5745",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-hook-contract.v1.txt": {
+      "sha256": "dddcb3e652371be0f859aac46ea01897afcd38b6b13ecb8d7a35a1c3e88de42c",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-hook-program.v1.txt": {
+      "sha256": "b74bfdc6729d9db7b5a32963763065d2356475d2925a92b1a47ee85767e58e96",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-review-architecture.v1.txt": {
+      "sha256": "86aac29c5bb785bb47ad9b1e109b20110c2f7fc9d9b979045c2749764a3f12ba",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-review-behaviour.v1.txt": {
+      "sha256": "3d47f3b59c1f6ee4504813145cd1c4fda950da25ad1e3944fd456002a5c0052f",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-review-economics.v1.txt": {
+      "sha256": "11b213afee8f7f77c6e38abfc7e95e2225a99f01e030a9474234efec45966bb3",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-review-interface.v1.txt": {
+      "sha256": "844c0fbb3d9afe71dae87a1b07204d095ab24a3ac35c1ec6d930b4338a111a01",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/app-review-security.v1.txt": {
+      "sha256": "f20f42ef66cfa961d20c93a5a07d02d7fdaedee739be90b4714b954c6daa6bae",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+    },
+    "crates/cognition/prompts/native-module-task.v1.txt": {
+      "sha256": "8a27e17faad3908d04099e35459d28ad832c42ba639a217015fc7340ff004c52",
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     }
   }
 }

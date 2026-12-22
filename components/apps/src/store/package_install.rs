@@ -184,6 +184,7 @@ pub async fn install_package(
     let mut tx = a.db.begin_privileged().await?;
     let result = install_tx(a.rules, a.commerce, &mut tx, t, m, contract).await?;
     tx.commit().await?;
+    a.commerce.settle(&a.db, t).await?;
     Ok(result)
 }
 /// Explicitly returns an installed package to an earlier published version of this shop. The exact
@@ -198,6 +199,7 @@ pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result
     let (m, contract) = package_contracts::version(&mut tx, t, app, version).await?;
     let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps).await?;
     tx.commit().await?;
+    a.commerce.settle(&a.db, t).await?;
     Ok(result)
 }
 /// The rollback to `version` that the contract of the installed version declares, if it does.

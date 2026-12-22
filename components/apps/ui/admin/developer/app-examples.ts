@@ -20,8 +20,16 @@ type Observed<Kind extends string, Answer, Seen = Answer> = {
 };
 export type CommerceResult = Observed<"commerce", Decision, Decision | null>;
 export type ConfigurationResult = Observed<"configuration", number | null>;
+export type PriceRule = NonNullable<Manifest["priceRules"]>[number];
+type PriceDecision = PriceRule["examples"][number]["expected"];
+/** The id names the rule and the example. */
+export type PriceResult = Observed<
+  "price",
+  PriceDecision,
+  PriceDecision | null
+>;
 export type ExampleReport = {
-  examples: (CommerceResult | ConfigurationResult)[];
+  examples: (CommerceResult | ConfigurationResult | PriceResult)[];
   passed: boolean;
 };
 /** The server keeps at most this many situations of each kind. */

@@ -7,6 +7,7 @@ release. No model quality is measured here."""
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import threading
@@ -19,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, urlunsplit
 
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import verify_development
@@ -103,7 +105,9 @@ RECORDED = {
                                           refusal='unsafe')))],
     GREETING: [(lambda seen: True, answer('The shop uses EUR.', verdict('question', 'The merchant asked for the currency.', [])))],
 }
-state = {'recorded': RECORDED, 'stubborn': None, 'garbled': False, 'extension': None, 'calls': [], 'plans': [],
+# What App Studio decides about an approved brief before it writes anything; a case may put another decision here.
+RECORDS = {'analysis': 'Own records do this.', 'answer': 'build', 'entry': '', 'kind': 'records', 'reason': ''}
+state = {'recorded': RECORDED, 'stubborn': None, 'garbled': False, 'extension': None, 'triage': RECORDS, 'calls': [], 'plans': [],
          'hold': threading.Event(), 'reached': threading.Event()}
 state['hold'].set()
 
@@ -152,6 +156,9 @@ class Provider(BaseHTTPRequestHandler):
             texts = body['input'] if isinstance(body['input'], list) else [body['input']]
             return self.respond({'embeddings': [words(text) for text in texts]})
         assert self.path == '/v1/responses', self.path
+        if body['instructions'].startswith('[prompt:app-brief-triage@'):
+            state['calls'].append('triage')
+            return self.respond(text(state['triage']))
         if body['instructions'].startswith('[prompt:app-brief@'):
             state['calls'].append('build')
             state['reached'].set()
@@ -195,6 +202,8 @@ env = {**os.environ, 'DATABASE_URL': urlunsplit(url._replace(path='/' + database
        'OPENAI_BASE_URL': origin + '/v1', 'OPENAI_API_KEY': 'synthetic-need-verdicts', 'DEMO_CATALOG': 'fashion',
        # A killed worker keeps its share of the connection budget until its lease ends.
        'DB_CLUSTER_CONNECTION_BUDGET': '200',
+       # Signs the recorded interface review a release needs; the server and the suite share it.
+       'GLASS_QA_SIGNING_KEY': secrets.token_hex(32),
        'EMBEDDING_MODEL': 'synthetic-needs-' + uuid.uuid4().hex[:8], 'EMBEDDING_MODEL_REVISION': '0'}
 for name in ('RERANKER_URL', 'DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL'):
     env.pop(name, None)
@@ -272,6 +281,11 @@ def run_of(session, run):
 def ended(session, run, *states):
     states = states or ('ready', 'failed', 'uncertain', 'paused', 'cancelled')
     return until(lambda: (v := run_of(session, run))['state'] in states and v, ('run ends', run, states))
+
+
+def release_ready(session, build):
+    """Brings a built version through the five reviews every version made in App Studio needs before its release."""
+    reviewed(base, session, build, env['GLASS_QA_SIGNING_KEY'])
 
 
 def settled(shop):
@@ -447,7 +461,7 @@ try:
     without_right(owner)
     tools = {'call': call, 'sql': sql, 'until': until, 'ended': ended, 'run_of': run_of, 'ask': ask, 'account': account,
              'member': member, 'start': start, 'state': state, 'passed': passed, 'decided': decided, 'answer': answer,
-             'verdict': verdict}
+             'verdict': verdict, 'release_ready': release_ready}
     built = verify_development(tools, owner, stage, station, worker, STATION)
     verify_experience(tools, owner, stage, built, LABELS, PERSON)
     verify_versions(tools)

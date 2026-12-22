@@ -41,6 +41,7 @@ export const memberGroups: Record<ManifestMember, DifferenceGroup> = {
   webhooks: "workflows",
   commerceHooks: "code",
   configuration: "code",
+  priceRules: "code",
   permissions: "access",
   actions: "access",
   apiRoutes: "access",

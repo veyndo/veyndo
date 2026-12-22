@@ -5,10 +5,11 @@ use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
+use veyndo_app_platform::domain::generation_hook;
 use veyndo_app_platform::service::app_builds::{self, Origin};
 use veyndo_app_platform::service::build_lineage::{self, Ancestor, Author, Lineage, Started};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Result, bad};
+use veyndo_core::{Result, bad, conflict};
 
 /// The definition a build is saved with.
 #[derive(Deserialize, Default)]
@@ -74,9 +75,17 @@ struct Import {
     current: Value,
 }
 
+/// How an import reached the server.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Channel {
+    Http,
+    /// The agent endpoint; whatever arrives there was written by an agent.
+    Agent,
+}
+
 /// Saves an imported definition. A person's version keeps the base of its draft. An agent's version is merged
 /// when it names what it started from; without that it is stored exactly as sent.
-pub(super) async fn import(a: &App, t: &str, v: &Value) -> Result<Value> {
+pub(super) async fn import(a: &App, t: &str, v: &Value, channel: Channel) -> Result<Value> {
     let input: Import = view(v);
     if input.current.to_string().len() > 65536 {
         return Err(bad(
@@ -96,12 +105,21 @@ pub(super) async fn import(a: &App, t: &str, v: &Value) -> Result<Value> {
         author,
         parent: ancestor.parent.as_deref(),
     };
-    if input.origin.as_deref() == Some("person") {
+    if input.origin.as_deref() == Some("person") && channel == Channel::Http {
         let lineage = Lineage {
             base: ancestor.base.clone(),
             ..Lineage::default()
         };
         return app_builds::save(&a.core, t, v, &origin(Author::Person), &lineage).await;
+    }
+    let before = match &ancestor.manifest {
+        Some(manifest) => Some(manifest.clone()),
+        None => build_lineage::newest(a, t, &app).await?,
+    };
+    if before.is_some_and(|before| generation_hook::rewrites_examples(&before, &input.manifest)) {
+        return Err(conflict(
+            "The examples are frozen for the author of the code. Keep every example of the version you started from and add new ones, or let a person change them in App Studio",
+        ));
     }
     let started = input.current.is_object() || input.started.parent.is_some();
     let read = if input.current.is_object() {

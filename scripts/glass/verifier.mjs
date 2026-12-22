@@ -1,13 +1,13 @@
 /**
  * Start of the page verifier image.
  *
- *     node scripts/glass/verifier.mjs           measure queued pages until the container stops
+ *     node scripts/glass/verifier.mjs           measure queued pages and views until the container stops
  *     node scripts/glass/verifier.mjs --build   run the page builder (needs a container without network)
  *     node scripts/glass/verifier.mjs --health  exit 0 only when this container does its work
  */
 import fs from "node:fs";
 import path from "node:path";
-import { builderAnswers, ROOT } from "./container.mjs";
+import { builderAnswers, ROOT } from "../locked/container.mjs";
 
 const HEARTBEAT = "/tmp/page-verifier-alive";
 /** One measurement with its build ends within the claim lease of ten minutes; an idle verifier asks every few seconds. */
