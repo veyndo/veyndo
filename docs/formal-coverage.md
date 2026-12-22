@@ -12,11 +12,11 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | Component | Functions | Binds a proved rule | Unproved |
 | --- | ---: | ---: | ---: |
 | core | 0 | 0 | 0 |
-| pricing | 126 | 9 | 117 |
+| pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
 | payments | 132 | 3 | 129 |
-| orders | 78 | 4 | 74 |
+| orders | 79 | 4 | 75 |
 | **all** | **373** | **20** | **353** |
 
 ## Functions that bind proved rules
@@ -167,7 +167,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
 - `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (64)
+### constructor-or-accessor (65)
 
 Builds or reads a value without a decision of its own.
 
@@ -175,7 +175,7 @@ Builds or reads a value without a decision of its own.
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
 - `components/orders/src/domain/kernel_ledger.rs`: `OrderLedgerEvent::amount_minor`, `OrderLedgerEvent::unit`, `receivable_account`, `revenue_account`
-- `components/orders/src/domain/kernel_steps.rs`: `LineKind::closing_step`, `LineKind::composed_type`, `LineKind::opening_step`, `line_of`, `step`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::closing_step`, `LineKind::composed_type`, `LineKind::line_name`, `LineKind::opening_step`, `line_of`, `step`
 - `components/orders/src/domain/obligations.rs`: `FulfilmentKind::from`, `Obligation::from_items`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::new`
 - `components/payments/src/domain/agent_policy.rs`: `Policy::default`
@@ -205,7 +205,7 @@ Returns fixed catalogue data (states, providers, schema); reviewed data, no rule
 - `components/payments/src/domain/risk.rs`: `Policy::default`, `Thresholds::default`, `day`, `review`, `yes`
 - `components/payments/src/domain/state.rs`: `code`
 
-### signed-arithmetic (17)
+### signed-arithmetic (16)
 
 Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 
@@ -215,7 +215,6 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/payments/src/domain/payouts.rs`: `Transaction::validate`, `totals`
 - `components/payments/src/domain/settlements.rs`: `ObligationLedger::authorized_hold_minor`, `ObligationLedger::open_balance_minor`, `state`
 - `components/pricing/src/domain/context.rs`: `fix_quantity`
-- `components/pricing/src/domain/metering.rs`: `UsageTariff::rate`
 - `components/pricing/src/domain/money.rs`: `Minor::at_scale`, `Minor::checked_add`, `Minor::checked_sub`, `Minor::sum`
 - `components/pricing/src/domain/offer.rs`: `TermWindow::duration_secs`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::metered_estimate_minor`

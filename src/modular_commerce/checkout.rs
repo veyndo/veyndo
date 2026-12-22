@@ -13,6 +13,7 @@ use veyndo_kernel::binding::{Agreement, ModelLock};
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationState;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::terms::UsageTariff;
 use veyndo_orders::domain::kernel_steps::RESERVE_CAPACITY;
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation};
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, mirror_of, order_of};
@@ -230,6 +231,15 @@ pub(super) async fn attest_window(
     Ok(written.is_some())
 }
 
+/// Whether a metered cart line names the unit and the included units its published tariff bills.
+fn states_agreed_usage(tariff: Option<&Value>, unit: &str, included: u64) -> bool {
+    tariff.is_none_or(|published| {
+        serde_json::from_value::<UsageTariff>(published.clone()).is_ok_and(|tariff| {
+            tariff.unit.as_deref() == Some(unit) && tariff.included_units == included
+        })
+    })
+}
+
 /// A composed order has one immutable lock. Never let a partial selection,
 /// different version or changed commercial term fall through to the DTC path.
 async fn checkout_composition(
@@ -300,7 +310,15 @@ async fn checkout_composition(
                     && line.period.as_ref() == Some(period)
                     && timing_matches(timing)
             }
-            ChargeKind::Metered { timing, .. } => line.charge == "usage" && timing_matches(timing),
+            ChargeKind::Metered {
+                unit,
+                included,
+                timing,
+            } => {
+                line.charge == "usage"
+                    && timing_matches(timing)
+                    && states_agreed_usage(line.tariff.as_ref(), unit, *included)
+            }
             ChargeKind::Milestone { schedule } => {
                 line.charge == "milestone" && schedule == "acceptance"
             }
@@ -377,6 +395,8 @@ pub(crate) async fn bind_checkout_obligations(
             total_minor: draft.total_minor,
             cart: &draft.cart_id,
             item_count: draft.items.iter().map(|item| item.quantity).sum(),
+            document: order,
+            lines: &parsed.obligations,
             allocations: &allocations,
             origin: opening::Origin::Checkout,
         },

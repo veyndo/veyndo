@@ -2171,24 +2171,14 @@ impl Tool for CommerceMeteringRecordInput {
     type Output = CommerceMeteringRecordOutput;
 }
 
-/// Input of `commerce.metering.rate`: Rate unrated metered events in a period idempotently using a declared UsageTariff
+/// Input of `commerce.metering.rate`: Close a billing period of a subscription once with the tariff its agreement carries; the request states no price
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceMeteringRateInput {
-    #[serde(rename = "currency")]
-    pub currency: String,
-    #[serde(rename = "meterUnit")]
-    pub meter_unit: String,
+    /// The period the readings were recorded for, such as 2027-01.
     #[serde(rename = "periodKey")]
     pub period_key: String,
     #[serde(rename = "subscriptionId")]
     pub subscription_id: String,
-    #[serde(rename = "tariff")]
-    pub tariff: Value,
-    #[serde(rename = "tariffVersion")]
-    pub tariff_version: String,
-    /// Fields the contract leaves open.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, Value>,
 }
 
 /// Part of the `commerce.metering.rate` contract.
@@ -4197,6 +4187,35 @@ pub struct CommerceModelsCompileInputComposeProfilesItemResourcesItem {
 
 /// Part of the `commerce.models.compile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputComposeProfilesItemTariffsValue {
+    /// Fee of every period in minor units.
+    #[serde(rename = "baseMinor", default, skip_serializing_if = "Option::is_none")]
+    pub base_minor: Option<i64>,
+    /// The most a period costs.
+    #[serde(rename = "capMinor", default, skip_serializing_if = "Option::is_none")]
+    pub cap_minor: Option<i64>,
+    /// The shop's own currency when left out.
+    #[serde(rename = "currency", default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    #[serde(
+        rename = "includedUnits",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub included_units: Option<i64>,
+    /// Price of every unit beyond the included ones.
+    #[serde(rename = "minorPerUnit")]
+    pub minor_per_unit: i64,
+    /// Whether the amounts include tax; gross when left out.
+    #[serde(rename = "taxBasis", default, skip_serializing_if = "Option::is_none")]
+    pub tax_basis: Option<String>,
+    /// The metered unit, as the readings name it.
+    #[serde(rename = "unit")]
+    pub unit: String,
+}
+
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInputComposeProfilesItem {
     #[serde(rename = "id")]
     pub id: String,
@@ -4204,6 +4223,10 @@ pub struct CommerceModelsCompileInputComposeProfilesItem {
     pub products: Option<BTreeMap<String, String>>,
     #[serde(rename = "resources", default, skip_serializing_if = "Option::is_none")]
     pub resources: Option<Vec<CommerceModelsCompileInputComposeProfilesItemResourcesItem>>,
+    /// What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.
+    #[serde(rename = "tariffs", default, skip_serializing_if = "Option::is_none")]
+    pub tariffs:
+        Option<BTreeMap<String, CommerceModelsCompileInputComposeProfilesItemTariffsValue>>,
     #[serde(rename = "version")]
     pub version: String,
     /// Fields the contract leaves open.
@@ -13239,7 +13262,7 @@ impl Tool for CommerceEisRecordMeterReadingInput {
     type Output = CommerceEisRecordMeterReadingOutput;
 }
 
-/// Input of `commerce.eis.close_billing_period`: Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger
+/// Input of `commerce.eis.close_billing_period`: Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisCloseBillingPeriodInput {
     #[serde(rename = "agreementId")]
@@ -13250,36 +13273,8 @@ pub struct CommerceEisCloseBillingPeriodInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub approval_digest: Option<String>,
-    #[serde(
-        rename = "buyerAccountId",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub buyer_account_id: Option<String>,
-    #[serde(rename = "currency", default, skip_serializing_if = "Option::is_none")]
-    pub currency: Option<String>,
     #[serde(rename = "periodKey")]
     pub period_key: String,
-    #[serde(
-        rename = "sellerAccountId",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub seller_account_id: Option<String>,
-    #[serde(rename = "taxBps", default, skip_serializing_if = "Option::is_none")]
-    pub tax_bps: Option<i64>,
-    #[serde(
-        rename = "unitMinorPerUnit",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub unit_minor_per_unit: Option<i64>,
-    #[serde(
-        rename = "valuationPortId",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub valuation_port_id: Option<String>,
 }
 
 /// Part of the `commerce.eis.close_billing_period` contract.

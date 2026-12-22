@@ -38,9 +38,9 @@ use veyndo_kernel::binding::{
 use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
 use veyndo_kernel::eis::buyer::BUYER_VERBS;
 use veyndo_kernel::eis::{
-    EisExecutionTrace, all_eis_verbs, build_action_space_report, build_mcp_tools,
-    execute_eis_verb_traced, normalize_eis_verb_name, register_wasm_evaluator_persistent,
-    sync_and_collect_evaluators,
+    EisExecutionTrace, EvaluatorSummary, all_eis_verbs, build_action_space_report, build_mcp_tools,
+    execute_eis_verb_traced, normalize_eis_verb_name, published_rule,
+    register_wasm_evaluator_persistent, sync_and_collect_evaluators,
 };
 use veyndo_kernel::ledger::{
     LedgerAccount as KernelLedgerAccount, LedgerEntry as KernelLedgerEntry,
@@ -51,12 +51,17 @@ use veyndo_kernel::obligation_dag::{
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::terms::{
+    PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
+    check_published,
+};
 use veyndo_kernel::traits::{
     IdempotencyKey as KernelIdempotencyKey, KernelRegistry as KernelPortRegistry,
-    ProjectLock as KernelProjectLock, RequestScope as KernelRequestScope, ValuationPort,
-    canonical_sha256,
+    ProjectLock as KernelProjectLock, RequestScope as KernelRequestScope, canonical_sha256,
 };
-use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+use veyndo_kernel::valuation::{
+    ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput,
+};
 use veyndo_orders::domain::kernel_steps::{PAY_OUT_SHARES, SPLIT_SETTLEMENT};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
@@ -65,7 +70,6 @@ use veyndo_orders::store::commerce_models as order_store;
 use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_payments::domain::payouts::SettlementSplit;
 use veyndo_payments::store::settlement_splits as split_store;
-use veyndo_pricing::domain::metering::UsageTariff;
 use veyndo_pricing::domain::offer::SubjectRef;
 use veyndo_pricing::store::metering as meter_store;
 use veyndo_shop::service::read_cache::config as shop_settings;
@@ -97,6 +101,9 @@ struct ProfileReference {
     resources: Vec<ResourceBinding>,
     #[serde(default)]
     products: BTreeMap<String, String>,
+    /// What metered usage of a line costs, by line id.
+    #[serde(default)]
+    tariffs: BTreeMap<String, UsageTariff>,
 }
 
 #[derive(Deserialize)]
@@ -244,15 +251,12 @@ struct RecordMeterReq {
     period_key: String,
 }
 
+/// A period to bill. The agreement states what it costs, so a price in the request is refused.
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RateMeterReq {
     subscription_id: String,
     period_key: String,
-    tariff_version: String,
-    currency: String,
-    meter_unit: String,
-    tariff: UsageTariff,
 }
 
 #[derive(Deserialize)]
@@ -404,6 +408,44 @@ fn compose_definition(
     Ok(definition)
 }
 
+/// Give the usage lines of a profile the tariffs a composition publishes for them. Unless a tariff says otherwise it is in
+/// the shop's own currency and includes tax, like the prices of its products.
+fn bind_tariffs(
+    profile: &mut BusinessModelProfile,
+    tariffs: &BTreeMap<String, UsageTariff>,
+    shop_currency: &str,
+) -> Result<()> {
+    for (line_id, stated) in tariffs {
+        let line = profile
+            .commitments
+            .iter_mut()
+            .find(|line| line.line_id == *line_id && line.charge == "usage")
+            .ok_or_else(|| bad(format!("'{line_id}' charges no usage a tariff could price")))?;
+        let tariff = UsageTariff {
+            currency: Some(
+                stated
+                    .currency
+                    .clone()
+                    .unwrap_or_else(|| shop_currency.to_string()),
+            ),
+            tax_basis: Some(stated.tax_basis.unwrap_or(TaxBasis::Gross)),
+            ..stated.clone()
+        };
+        if tariff.unit.is_none() {
+            return Err(bad(format!("the tariff of '{line_id}' names no unit")));
+        }
+        if veyndo_pricing::types::currency::scale(tariff.currency.as_deref().unwrap_or_default())
+            .is_none()
+        {
+            return Err(bad(format!(
+                "the tariff of '{line_id}' names an unknown currency"
+            )));
+        }
+        line.tariff = Some(json!(tariff));
+    }
+    Ok(())
+}
+
 async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Result<()> {
     if req.compose_profiles.is_empty() {
         return Ok(());
@@ -418,6 +460,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
         .strip_prefix('=')
         .ok_or_else(|| bad("composition requires an exact =x.y.z version"))?;
     semver::Version::parse(version).map_err(|e| bad(e.to_string()))?;
+    let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
     let defs = order_store::list_model_definitions(&mut tx, t).await?;
     tx.commit().await?;
@@ -455,6 +498,11 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
             }
             products.insert(format!("{}:{line}", profile.id), product.trim().to_owned());
         }
+        bind_tariffs(
+            &mut profile,
+            &reference.tariffs,
+            &settings.currencies.base_currency,
+        )?;
         profiles.push(profile);
     }
     let mut def = compose_definition(&req.root_id, version, profiles)?;
@@ -480,7 +528,7 @@ fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {
     if lines.is_empty() {
         return Err(bad("empty composition"));
     }
-    Ok(lines
+    let nodes: Vec<KernelObligationNode> = lines
         .into_iter()
         .map(|line| KernelObligationNode {
             node_key: line.line_id.clone(),
@@ -491,7 +539,22 @@ fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {
             state: KernelObligationState::Ready,
             trigger_kind: "manual".into(),
         })
-        .collect())
+        .collect();
+    check_published(&nodes).map_err(map_kernel_err)?;
+    Ok(nodes)
+}
+
+const UNBOUND_TARIFF: &str = "a tariff is published with composeProfiles";
+
+/// Whether a definition states a tariff on one of its commitments. Only a composition binds commitments one by one.
+fn states_tariff(definition: &ModelDefinition) -> bool {
+    definition
+        .values
+        .get("commitments")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .any(|line| line.get("tariff").is_some_and(|tariff| !tariff.is_null()))
 }
 
 async fn review_composition(
@@ -555,23 +618,11 @@ async fn review_composition(
     Ok(None)
 }
 
-async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
-    if req
-        .definitions
-        .iter()
-        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
-    {
-        return Err(bad("composedOf is reserved; use composeProfiles"));
-    }
-    expand_composition(a, t, &mut req).await?;
-    let mut reg = ModelRegistry::default();
-    for def in &req.definitions {
-        reg.register(def.clone()).map_err(bad)?;
-    }
-    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
-    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
-        return Ok(preview);
-    }
+/// The kernel form of a compiled model. A composition promises its commercial lines, any other model its capabilities.
+fn kernel_model_lock(
+    compiled: &veyndo_host::composition::CompiledModel,
+    composed: bool,
+) -> Result<KernelModelLock> {
     let mut kernel_nodes: Vec<KernelObligationNode> = compiled
         .entries
         .iter()
@@ -596,7 +647,7 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
             kernel_params.insert(scoped, v.clone());
         }
     }
-    if !req.compose_profiles.is_empty() {
+    if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
         kernel_nodes = composition_obligations(
@@ -613,7 +664,7 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
         .into_iter()
         .collect();
     let lock_digest = canonical_sha256(&required_capabilities).map_err(bad)?;
-    let kernel_lock = KernelModelLock {
+    Ok(KernelModelLock {
         id: format!("{}@{}", compiled.root_id, compiled.root_version),
         model_id: compiled.root_id.clone(),
         version: compiled.root_version.clone(),
@@ -627,30 +678,96 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
             obligations: kernel_nodes,
             edges: Vec::new(),
         },
-    };
-    let mut tx = a.core.db.begin().await?;
+    })
+}
+
+/// Publish a model for the shop: its immutable lock and the offer that sells it.
+async fn publish_model(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    lock: &KernelModelLock,
+    composed: bool,
+) -> Result<()> {
     veyndo_orders::ports::kernel()?
-        .store_model_lock(&mut tx, t, &kernel_lock)
+        .store_model_lock(&mut *tx, t, lock)
         .await?;
     let default_offer = KernelOfferVersion {
         tenant: t.to_string(),
-        id: format!(
-            "offer:{}",
-            if req.compose_profiles.is_empty() {
-                &kernel_lock.model_id
-            } else {
-                &kernel_lock.id
-            }
-        ),
-        model_lock_id: kernel_lock.id.clone(),
+        id: format!("offer:{}", if composed { &lock.id } else { &lock.model_id }),
+        model_lock_id: lock.id.clone(),
         offer_version: 1,
-        digest: kernel_lock.digest.clone(),
-        parameters: kernel_lock.definition.parameters.clone(),
+        digest: lock.digest.clone(),
+        parameters: lock.definition.parameters.clone(),
         active: true,
     };
-    PgKernelStore::publish_offer_in_conn(&mut tx, &default_offer)
+    PgKernelStore::publish_offer_in_conn(tx, &default_offer)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(map_kernel_err)
+}
+
+/// Whether a definition is a composition of profiles, whose lines are promised one by one.
+fn is_composition(definition: &ModelDefinition) -> bool {
+    definition.values.contains_key("composedOf")
+}
+
+/// Publish a definition the shop keeps without a lock, so that an agreement on it takes over the prices it states. A
+/// model that was compiled as part of another one has no digest of its own and stays as it is.
+async fn publish_stored_model(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    defs: &[order_store::StoredModelDefinition],
+    row: &order_store::StoredModelDefinition,
+) -> Result<()> {
+    let id = format!("{}@{}", row.model_id, row.version);
+    match PgKernelStore::get_model_lock_in_conn(&mut *tx, t, &id).await {
+        Ok(_) => return Ok(()),
+        Err(missing) if missing.code == "validation_error" => {}
+        Err(failed) => return Err(map_kernel_err(failed)),
+    }
+    let mut registry = ModelRegistry::default();
+    let mut composed = false;
+    for def in defs {
+        let Ok(read) = serde_json::from_value::<ModelDefinition>(def.definition.clone()) else {
+            continue;
+        };
+        composed |= std::ptr::eq(def, row) && is_composition(&read);
+        registry.register(read).map_err(bad)?;
+    }
+    match registry.compile(&row.model_id, &format!("={}", row.version)) {
+        Ok(compiled) if compiled.digest == row.compiled_digest => {
+            publish_model(tx, t, &kernel_model_lock(&compiled, composed)?, composed).await
+        }
+        _ if composed => Err(conflict(
+            "the stored composition does not match its digest; publish it as a new version",
+        )),
+        _ => Ok(()),
+    }
+}
+
+async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
+    if req
+        .definitions
+        .iter()
+        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
+    {
+        return Err(bad("composedOf is reserved; use composeProfiles"));
+    }
+    if req.definitions.iter().any(states_tariff) {
+        return Err(bad(UNBOUND_TARIFF));
+    }
+    expand_composition(a, t, &mut req).await?;
+    let mut reg = ModelRegistry::default();
+    for def in &req.definitions {
+        reg.register(def.clone()).map_err(bad)?;
+    }
+    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
+        return Ok(preview);
+    }
+    let composed = !req.compose_profiles.is_empty();
+    let kernel_lock = kernel_model_lock(&compiled, composed)?;
+    let mut tx = a.core.db.begin().await?;
+    publish_model(&mut tx, t, &kernel_lock, composed).await?;
     for def in &req.definitions {
         let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
         order_store::save_model_definition(
@@ -747,6 +864,8 @@ async fn commit_merchant_agreement_in_kernel(
     tenant: &str,
     agreement_id: &str,
     req: &BindAgreementReq,
+    shop_currency: &str,
+    evaluators: &[EvaluatorSummary],
 ) -> Result<(veyndo_kernel::binding::Agreement, usize)> {
     let lock = build_agreement_model_lock(
         &req.model_id,
@@ -771,6 +890,12 @@ async fn commit_merchant_agreement_in_kernel(
     PgKernelStore::publish_model_lock_in_conn(&mut *tx, tenant, &lock)
         .await
         .map_err(map_kernel_err)?;
+    // The published model states the prices, whatever this request repeats of it.
+    let lock = PgKernelStore::get_model_lock_in_conn(&mut *tx, tenant, &lock.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let price = PublishedPrice::of(&lock).map_err(map_kernel_err)?;
+    let currency = price.currency.unwrap_or_else(|| shop_currency.to_string());
     let offer_id = format!("offer:{}", lock.id);
     let offer_digest = canonical_sha256(&(&lock.digest, 1_i32)).map_err(bad)?;
     PgKernelStore::publish_offer_in_conn(
@@ -787,7 +912,8 @@ async fn commit_merchant_agreement_in_kernel(
     )
     .await
     .map_err(map_kernel_err)?;
-    let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+    let val_port = published_rule(host_kernel_registry(), tenant, &lock, evaluators)
+        .map_err(map_kernel_err)?;
     let quote_id = format!("quote:agr:{agreement_id}");
     let quote = PgKernelStore::create_quote_in_conn(
         &mut *tx,
@@ -796,14 +922,15 @@ async fn commit_merchant_agreement_in_kernel(
         &offer_id,
         1,
         "principal:merchant",
-        &val_port,
+        val_port.as_ref(),
         ValuationInput {
             selection_key: format!("agreement:{agreement_id}"),
-            unit_minor: 0,
+            unit_minor: price.unit_minor,
             quantity: 1,
             usage_units: 0,
-            tax_bps: 0,
-            currency: "EUR".into(),
+            tax_bps: price.tax_bps,
+            currency: currency.clone(),
+            // The store puts the server's time here.
             time_epoch_secs: 0,
             context: BTreeMap::from([("modelId".into(), lock.id.clone())]),
         },
@@ -823,7 +950,18 @@ async fn commit_merchant_agreement_in_kernel(
             }
         }
     }
-    let agr = PgKernelStore::commit_agreement_in_conn(
+    // Binding bills nothing by itself: the agreement starts with a line of 0 and the prices per use the model publishes.
+    let nothing_due = TermsPosition {
+        key: format!("agreement:{agreement_id}"),
+        tax_bps: price.tax_bps,
+        price: PositionPrice::Amount(PositionAmount {
+            unit_minor: 0,
+            quantity: 1,
+            total_minor: 0,
+            tax_minor: 0,
+        }),
+    };
+    let agr = PgKernelStore::commit_agreement_on_terms_in_conn(
         &mut *tx,
         tenant,
         &quote.id,
@@ -833,6 +971,11 @@ async fn commit_merchant_agreement_in_kernel(
         None,
         Vec::new(),
         agreement_id,
+        StatedTerms {
+            positions: vec![nothing_due],
+            minor_digits: veyndo_pricing::types::currency::scale(&currency),
+            ..StatedTerms::default()
+        },
     )
     .await
     .map_err(map_kernel_err)?;
@@ -849,6 +992,12 @@ async fn commit_merchant_agreement_in_kernel(
 
 async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Result<Value> {
     let id = req.agreement_id.clone().unwrap_or_else(uid);
+    let (settings, _) = shop_settings(&a.core, t).await?;
+    // The model may pin a price rule of the shop that this process has not loaded yet.
+    let evaluators =
+        sync_and_collect_evaluators(&kernel_store_for_app(a), host_kernel_registry(), t)
+            .await
+            .map_err(map_kernel_err)?;
     let mut tx = a.core.db.begin().await?;
     // Verify that the bound agreement version & compiled digest correspond to an actual compiled definition or builtin snapshot.
     let defs = order_store::list_model_definitions(&mut tx, t).await?;
@@ -891,6 +1040,7 @@ async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Res
                 ),
             ));
         }
+        publish_stored_model(&mut tx, t, &defs, matched).await?;
     } else {
         let builtin = load_builtin_profile(&req.model_id).map_err(|_| {
             Error(
@@ -921,8 +1071,15 @@ async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Res
             ));
         }
     }
-    let (kernel_agr, kernel_open_obligations) =
-        commit_merchant_agreement_in_kernel(&mut tx, t, &id, &req).await?;
+    let (kernel_agr, kernel_open_obligations) = commit_merchant_agreement_in_kernel(
+        &mut tx,
+        t,
+        &id,
+        &req,
+        &settings.currencies.base_currency,
+        &evaluators,
+    )
+    .await?;
     let stored = order_store::bind_agreement(
         &mut tx,
         t,
@@ -2700,9 +2857,17 @@ async fn handover_import_http(
         }
         let mut tx = a.core.db.begin().await?;
         for def in &req.definitions {
+            let composed = is_composition(def);
+            if states_tariff(def) && !composed {
+                return Err(bad(UNBOUND_TARIFF));
+            }
             let compiled = reg
                 .compile(&def.id, &format!("={}", def.version))
                 .map_err(bad)?;
+            if composed {
+                let lock = kernel_model_lock(&compiled, composed)?;
+                publish_model(&mut tx, &t, &lock, composed).await?;
+            }
             let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
             order_store::save_model_definition(
                 &mut tx,
@@ -3165,6 +3330,7 @@ pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>>
             "eval.linear",
             "1.0.0",
         )));
+        let _ = reg.register_valuation(Arc::new(SettledTaxValuation::new()));
         let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
             "payout.webhook",
             "1.0.0",
@@ -3898,7 +4064,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.metering.rate",
-        "Rate unrated metered events in a period idempotently using a declared UsageTariff",
+        "Close a billing period of a subscription once with the tariff its agreement carries; the request states no price",
     ),
     (
         "commerce.splits.record",
@@ -3970,7 +4136,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.eis.close_billing_period",
-        "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+        "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price",
     ),
     (
         "commerce.eis.approve_mandate_action",
@@ -4010,6 +4176,24 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
     })
 }
 
+/// The tariff a composition publishes for a line that charges for usage.
+fn tariff_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "unit": {"type": "string", "minLength": 1, "description": "The metered unit, as the readings name it."},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "The shop's own currency when left out."},
+            "taxBasis": {"type": "string", "enum": ["net", "gross"], "description": "Whether the amounts include tax; gross when left out."},
+            "baseMinor": {"type": "integer", "minimum": 0, "description": "Fee of every period in minor units."},
+            "includedUnits": {"type": "integer", "minimum": 0},
+            "minorPerUnit": {"type": "integer", "minimum": 0, "description": "Price of every unit beyond the included ones."},
+            "capMinor": {"type": "integer", "minimum": 0, "description": "The most a period costs."}
+        },
+        "required": ["unit", "minorPerUnit"],
+        "additionalProperties": false
+    })
+}
+
 fn schema_core(name: &str) -> Option<Value> {
     Some(match name {
         "commerce.models.compile" => json!({
@@ -4017,7 +4201,7 @@ fn schema_core(name: &str) -> Option<Value> {
             "properties": {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
-                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
                 "definitions": {"type": "array", "items": {"type": "object"}}
@@ -4127,13 +4311,10 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
             "type": "object",
             "properties": {
                 "subscriptionId": {"type": "string", "minLength": 1},
-                "periodKey": {"type": "string", "minLength": 1},
-                "tariffVersion": {"type": "string", "minLength": 1},
-                "currency": {"type": "string", "minLength": 1},
-                "meterUnit": {"type": "string", "minLength": 1},
-                "tariff": {"type": "object"}
+                "periodKey": {"type": "string", "minLength": 1, "description": "The period the readings were recorded for, such as 2027-01."}
             },
-            "required": ["subscriptionId", "periodKey", "tariffVersion", "currency", "meterUnit", "tariff"]
+            "required": ["subscriptionId", "periodKey"],
+            "additionalProperties": false
         }),
         "commerce.splits.record" => json!({
             "type": "object",
@@ -4655,6 +4836,7 @@ mod strangler_tests {
             ledger_accounts: vec![],
             outbox_effects: vec![],
             attestations: vec![],
+            agreed: Default::default(),
         };
 
         let legacy_only = agreement_parity_response(Some(legacy.clone()), None).unwrap();
@@ -5050,6 +5232,7 @@ mod strangler_tests {
                 resource_type,
                 resource_key,
                 requires_slot,
+                tariff,
             } = line.clone();
             let other = |value: &str, a: &str, b: &str| if value == a { b } else { a }.to_string();
             let set = |v: Option<String>| Some(v.map_or("set".into(), |v| format!("{v} changed")));
@@ -5067,6 +5250,13 @@ mod strangler_tests {
                 with(&|l| l.resource_type = other(&resource_type, "meter", "entitlement")),
                 with(&|l| l.resource_key = set(resource_key.clone())),
                 with(&|l| l.requires_slot = !requires_slot),
+                with(&|l| {
+                    l.charge = "usage".into();
+                    l.tariff = Some(match &tariff {
+                        Some(stated) => json!({ "changed": stated }),
+                        None => json!({ "minorPerUnit": 1 }),
+                    });
+                }),
             ]
         }
 

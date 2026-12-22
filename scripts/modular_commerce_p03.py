@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
+from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 checks = []
@@ -300,21 +301,25 @@ def verify_last_window(tenant, auth, public, suffix):
 
 
 def verify_metered_billing(auth, suffix):
-    """A bound agreement bills the tariff's total once, in the rating and in the kernel."""
+    """A bound agreement bills its own tariff once, in the rating and in the kernel, and no other."""
     commerce = "/api/merchant/commerce"
-    profile = next(m for m in req("/store-api/commerce/models", headers=auth)["models"] if m["id"] == "usage-billing")
-    model = {"rootId": f"metered-{suffix}", "versionReq": "=1.0.0", "definitions": [], "composeProfiles": [{"id": profile["id"], "version": profile["version"]}]}
-    preview = req(f"{commerce}/models/compile", {**model, "previewOnly": True}, headers=auth)
-    published = req(f"{commerce}/models/compile", {**model, "reviewedDigest": preview["reviewedDigest"]}, headers=auth)
-    subscription = f"sub-kernel-{suffix}"
-    bound = req(f"{commerce}/agreements", {"agreementId": subscription, "modelId": model["rootId"], "modelVersion": "1.0.0", "compiledDigest": published["digest"], "openObligations": 1}, headers=auth)
+    subscription, model = f"sub-kernel-{suffix}", f"metered-{suffix}"
+    tariff = {"unit": "reading", "baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2}
+    bound = usage_agreement(req, auth, subscription, tariff, model)
 
     def record(event, quantity):
         return req(f"{commerce}/metering/record", {"subscriptionId": subscription, "externalEventId": event, "source": "meter-1", "meterUnit": "reading", "quantity": quantity, "periodKey": "2026-12"}, headers=auth)
 
-    rate = {"subscriptionId": subscription, "periodKey": "2026-12", "tariffVersion": "v3", "currency": "EUR", "meterUnit": "reading", "tariff": {"baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2}}
+    rate = {"subscriptionId": subscription, "periodKey": "2026-12"}
     assert record("m1", 800)["authority"] == "kernel"
     assert record("m2", 500)["kernelAgreementId"] == bound["kernelAgreementId"]
+    # A request that states a price of its own closes nothing, over HTTP and over MCP.
+    own_price = {**rate, "tariff": {**tariff, "minorPerUnit": 1}}
+    req(f"{commerce}/metering/rate", own_price, headers=auth, expected=422)
+    req(f"{commerce}/metering/rate", {**rate, "currency": "EUR"}, headers=auth, expected=422)
+    called = req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.metering.rate", "arguments": own_price}}, headers=auth)
+    assert called.get("error") or called["result"]["isError"], called
+    assert not req(f"/api/merchant/orders/{subscription}/projection", headers=auth)["ledgerAccounts"]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         bills = list(pool.map(lambda _: req(f"{commerce}/metering/rate", rate, headers=auth), range(4)))
     assert all(bill == bills[0] for bill in bills), bills
@@ -326,9 +331,9 @@ def verify_metered_billing(auth, suffix):
     billed = [a for a in found["attestations"] if a["attestationType"] == "usage.period_billed"]
     assert len(billed) == 1 and billed[0]["evidence"]["ledgerTransactionId"] == bill["kernelLedgerTxId"], billed
     assert [node["state"] for _, node in found["obligations"]] == ["ready"], "the next period is still to come"
-    req(f"{commerce}/metering/rate", {**rate, "tariffVersion": "v4"}, headers=auth, expected=409)
+    assert bill["tariffVersion"] == f"{model}@1.0.0", bill
     req(f"{commerce}/metering/record", {"subscriptionId": subscription, "externalEventId": "m3", "source": "meter-1", "meterUnit": "reading", "quantity": 1, "periodKey": "2026-12"}, headers=auth, expected=409)
-    check("K8 1300 metered units cost 3500 in the rating and in the kernel ledger; repeats return the same bill")
+    check("K8 1300 metered units cost 3500 by the agreement's own tariff in the rating and in the kernel ledger; repeats return the same bill and a stated tariff is refused")
 
 
 def verify_replay(tenant, auth, kernel, order):
@@ -943,39 +948,30 @@ def main():
         headers=auth,
     )
     assert r2["periodTotalUnits"] == 1300
-    rated = req(
-        "/api/merchant/commerce/metering/rate",
-        {
-            "subscriptionId": "sub-mess-1",
-            "periodKey": "2026-12",
-            "tariffVersion": "v3",
-            "currency": "EUR",
-            "meterUnit": "reading",
-            "tariff": {"baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2},
-        },
-        headers=auth,
-    )
+    rate = "/api/merchant/commerce/metering/rate"
+    period = {"subscriptionId": "sub-mess-1", "periodKey": "2026-12"}
+    # Nobody has agreed on a price for these readings yet.
+    req(rate, period, headers=auth, expected=409)
+    messdienst = {"unit": "reading", "baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2}
+    published = publish_tariff(req, auth, "messdienst-plan", messdienst)
+    bind(req, auth, "sub-mess-1", "messdienst-plan", published)
+    rated = req(rate, period, headers=auth)
     assert rated["totalUnits"] == 1300
     assert rated["rated"] == {
+        "key": "usage-billing:usage-meter",
+        "unit": "reading",
+        "units": 1300,
         "baseMinor": 2900,
+        "includedUnits": 1000,
         "billableUnits": 300,
         "overageMinor": 600,
+        "taxMinor": 0,
         "totalMinor": 3500,
     }, rated
-    # Unit mismatch rejected
-    req(
-        "/api/merchant/commerce/metering/rate",
-        {
-            "subscriptionId": "sub-mess-1",
-            "periodKey": "2026-12",
-            "tariffVersion": "v3",
-            "currency": "EUR",
-            "meterUnit": "kwh",
-            "tariff": {"baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2},
-        },
-        headers=auth,
-        expected=400,
-    )
+    # The tariff prices readings, so usage in another unit has no price.
+    bind(req, auth, "sub-mess-2", "messdienst-plan", published)
+    req("/api/merchant/commerce/metering/record", {"subscriptionId": "sub-mess-2", "externalEventId": "evt-k1", "source": "sensor-gw-02", "meterUnit": "kwh", "quantity": 5, "periodKey": "2026-12"}, headers=auth)
+    req(rate, {**period, "subscriptionId": "sub-mess-2"}, headers=auth, expected=409)
     check("C04/C05 concurrent metered usage idempotency and exact Messdienst tariff rating in PostgreSQL")
 
     # 6. C08 & C09 Multi-Provider Settlement Splits, Verified Payout Gate & Cent-Exact Refund
@@ -1223,12 +1219,26 @@ def main():
         reg = req("/store-api/account/register", {"name": "Own Reader", "email": email, "password": "Synthetic-p03-password-2026!"}, headers=headers)
         return {**headers, "x-customer-token": reg["customerToken"]}
 
+    plan = f"course-plan-{suffix}"
+    publish_tariff(
+        req, auth, plan, {"unit": "kWh", "baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3},
+        others=[{"id": "digital-access", "version": "1.0.0", "products": {"digital-unlock": ent_sku}}], product=phys_sku,
+    )
+    composed = {"offerId": f"offer:{plan}@1.0.0", "offerVersion": 1}
+    metered_line = {"referencedId": phys_sku, "quantity": 1, "offer": {
+        **composed, "lineId": "usage-billing:usage-meter",
+        "subject": {"tenant": tenant, "source": "orders", "resourceType": "meter", "id": "power", "version": "1"},
+        "commitment": {"kind": "process_usage"},
+        "charge": {"kind": "metered", "unit": "kWh", "included": 100, "timing": "arrears"}}}
+
     def buy_access(headers, session, email, key, subject):
         made = req("/store-api/checkout/cart", {"session": session}, headers=headers)
         own = {**headers, "sw-context-token": made["token"]}
         req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=own, method="PUT")
         offer = {**mixed_items[1]["offer"], "subject": {**mixed_items[1]["offer"]["subject"], "id": subject}}
-        made = req("/store-api/checkout/cart/line-item", {"items": [{**mixed_items[1], "offer": offer}]}, headers=own)
+        # The offer combines access with metered usage, and the shopper agrees to its published tariff.
+        offer.update(composed, lineId="digital-access:digital-unlock")
+        made = req("/store-api/checkout/cart/line-item", {"items": [{**mixed_items[1], "offer": offer}, metered_line]}, headers=own)
         made = req("/store-api/checkout/context", {"revision": made["revision"], "checkout": {**made["checkout"], "customerEmail": email, "address": addr, "billingAddress": addr}}, headers=own, method="PUT")
         return req(
             "/store-api/checkout/order",
@@ -1258,7 +1268,7 @@ def main():
         (first_order["id"], 555, other_auth),
     ]:
         req("/api/merchant/commerce/metering/record", {"subscriptionId": meter, "externalEventId": "own-1", "source": "meter", "meterUnit": "kWh", "quantity": quantity, "periodKey": "2026-12"}, headers=headers)
-    req("/api/merchant/commerce/metering/rate", {"subscriptionId": first_order["id"], "periodKey": "2026-12", "tariffVersion": "v1", "currency": "EUR", "meterUnit": "kWh", "tariff": {"baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3}}, headers=auth)
+    req("/api/merchant/commerce/metering/rate", {"subscriptionId": first_order["id"], "periodKey": "2026-12"}, headers=auth)
     mine = req("/store-api/account/commerce", headers=first)
     assert {e["subjectId"] for e in mine["entitlements"]} == {"app:course:access:first-course", "gift-course"}, mine
     assert all("holderId" not in e for e in mine["entitlements"]), mine

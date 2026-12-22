@@ -296,6 +296,7 @@ pub fn compile_algebraic_model(
     let dag = ObligationDag::new(all_nodes.clone(), all_edges.clone());
     dag.validate_acyclic()
         .map_err(|e| CompileError(e.to_string()))?;
+    crate::terms::check_published(&all_nodes).map_err(|e| CompileError(e.message))?;
 
     let mut params_with_meta: BTreeMap<String, serde_json::Value> = resolved_params.clone();
     params_with_meta.insert(

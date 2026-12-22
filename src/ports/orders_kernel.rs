@@ -18,6 +18,7 @@ mod money;
 pub(crate) mod opening;
 #[cfg(test)]
 mod port_tests;
+mod price;
 
 /// The principal every fact of the shop itself is attested by.
 const MERCHANT: &str = "principal:merchant";
@@ -105,7 +106,10 @@ async fn project(
     let ledger_accounts = PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, Some(id))
         .await
         .map_err(map_kernel_err)?;
-    let outbox_effects = PgKernelStore::list_outbox_effects_in_conn(conn, tenant, id)
+    let outbox_effects = PgKernelStore::list_outbox_effects_in_conn(&mut *conn, tenant, id)
+        .await
+        .map_err(map_kernel_err)?;
+    let agreed = PgKernelStore::agreed_terms_in_conn(conn, tenant, id)
         .await
         .map_err(map_kernel_err)?;
     Ok(AgreementProjection {
@@ -115,6 +119,7 @@ async fn project(
         ledger_accounts,
         outbox_effects,
         attestations,
+        agreed,
     })
 }
 

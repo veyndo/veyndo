@@ -1,4 +1,4 @@
-//! Idempotent metered usage ledger, quota allowances and tiered tariff rating for variable billing (C04/C05).
+//! Idempotent metered usage ledger of a billing period (C04). What the usage costs is decided by the terms of its agreement in the kernel.
 use crate::ValidationError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -78,63 +78,12 @@ impl UsagePeriodLedger {
     }
 }
 
-/// Tariff combining base fee, included allowance and per-unit overage rate with optional cap (C05).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct UsageTariff {
-    pub base_minor: i64,
-    pub included_units: u64,
-    pub minor_per_unit: i64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cap_minor: Option<i64>,
-}
-
-/// Breakdown of rated base + overage charges for one period.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RatedPeriod {
-    pub base_minor: i64,
-    pub billable_units: u64,
-    pub overage_minor: i64,
-    pub total_minor: i64,
-}
-
-impl UsageTariff {
-    pub fn rate(&self, measured_units: u64) -> Result<RatedPeriod, ValidationError> {
-        if self.base_minor < 0 || self.minor_per_unit < 0 {
-            return Err(ValidationError::new("tariff amounts must be non-negative"));
-        }
-        let billable_units = measured_units.saturating_sub(self.included_units);
-        let billable_i64 = i64::try_from(billable_units)
-            .map_err(|_| ValidationError::new("billable units overflow"))?;
-        let overage_minor = billable_i64
-            .checked_mul(self.minor_per_unit)
-            .ok_or_else(|| ValidationError::new("overage amount overflow"))?;
-        let raw_total = self
-            .base_minor
-            .checked_add(overage_minor)
-            .ok_or_else(|| ValidationError::new("tariff total overflow"))?;
-        let total_minor = match self.cap_minor {
-            Some(cap) if cap >= 0 => raw_total.min(cap),
-            Some(_) => return Err(ValidationError::new("tariff cap must be non-negative")),
-            None => raw_total,
-        };
-        Ok(RatedPeriod {
-            base_minor: self.base_minor,
-            billable_units,
-            overage_minor,
-            total_minor,
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn duplicate_measurements_never_change_the_rated_invoice_and_overage_matches_messdienst_example()
-     {
+    fn duplicate_measurements_never_change_the_units_of_a_period() {
         let mut ledger = UsagePeriodLedger::new("agr-1", "2026-12", "reading");
         let m1 = UsageMeasurement {
             event_id: "evt-1".into(),
@@ -158,17 +107,5 @@ mod tests {
         assert!(ledger.record(&m2).unwrap());
         let units = ledger.close();
         assert_eq!(units, 1300);
-
-        // Matches UMBAUPLAN messdienst example: 1000 included, 2 cents/unit -> 300 * 2 = 600 minor (6 EUR).
-        let tariff = UsageTariff {
-            base_minor: 2900,
-            included_units: 1000,
-            minor_per_unit: 2,
-            cap_minor: None,
-        };
-        let rated = tariff.rate(units).unwrap();
-        assert_eq!(rated.billable_units, 300);
-        assert_eq!(rated.overage_minor, 600);
-        assert_eq!(rated.total_minor, 3500);
     }
 }

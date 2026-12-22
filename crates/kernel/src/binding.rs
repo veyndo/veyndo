@@ -2,6 +2,7 @@
 use crate::effects::{OutboxEffect, RecordedAttestation};
 use crate::ledger::LedgerAccount;
 use crate::obligation_dag::{ObligationEdge, ObligationNode};
+use crate::terms::AgreedTerms;
 use crate::traits::{KernelError, canonical_sha256};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -179,4 +180,7 @@ pub struct AgreementProjection {
     pub outbox_effects: Vec<OutboxEffect>,
     #[serde(default)]
     pub attestations: Vec<RecordedAttestation>,
+    /// The terms both sides agreed on and when the obligations are due.
+    #[serde(default)]
+    pub agreed: AgreedTerms,
 }

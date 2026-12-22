@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_meter_readings (\n                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed\n            )\n            VALUES ($1, $2, $3, $4, '_period_close', 0, 'unit', $5, true)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9ead18fee3abf45091fa30d4118d84311c009b758984c10265fe2ed89527b349"
+}

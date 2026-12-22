@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_agreement_terms (tenant, agreement_id, terms_seq, amendment_id, terms, effective_from)\n            SELECT $1, $2, COALESCE(MAX(terms_seq), 0) + 1, $3, $4, clock_timestamp()\n            FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $2\n            RETURNING terms_seq AS \"seq!\", (EXTRACT(EPOCH FROM effective_from) * 1000000)::bigint AS \"from_micros!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreement_terms",
+            "name": "terms_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "from_micros!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "f94a184a4e72e10e66e57953bf23ad9810550ccc087939347f0dfadc89518724"
+}

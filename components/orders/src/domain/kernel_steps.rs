@@ -181,9 +181,14 @@ impl LineKind {
         format!("{COMMITMENT}{}", self.commitment())
     }
 
+    /// The name of the `index`-th line of this kind, such as `rental_1`.
+    pub fn line_name(self, index: usize) -> String {
+        format!("{}_{index}", self.name())
+    }
+
     /// The obligations of the `index`-th line of this kind, each waiting for the one before it.
     pub fn line(self, index: usize) -> (Vec<ObligationNode>, Vec<ObligationEdge>) {
-        let line = format!("{}_{index}", self.name());
+        let line = self.line_name(index);
         let nodes: Vec<ObligationNode> = self
             .steps()
             .iter()

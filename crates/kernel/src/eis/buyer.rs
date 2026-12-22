@@ -2,16 +2,15 @@
 use super::{
     ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs, EvaluatorSummary, PRICE_KEYS,
     ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
-    normalize_eis_verb_name, parse_typed_args, published_unit_minor, resolve_valuation_port,
-    stated_amounts,
+    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
 };
 use crate::binding::{Agreement, ModelLock, OfferVersion};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::ObligationNode;
 use crate::principal::Mandate;
 use crate::store::PgKernelStore;
-use crate::traits::{KernelError, KernelRegistry, PortRuntimeKind, RequestScope, VersionedPortId};
-use crate::valuation::ValuationInput;
+use crate::traits::{KernelError, KernelRegistry, RequestScope};
+use crate::valuation::{SettledTaxValuation, ValuationInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -358,71 +357,35 @@ fn published_price(
         unit_minor: input.unit_minor,
         tax_bps: input.tax_bps,
         currency: input.currency,
-        evaluator: offered_evaluator(registry, evaluators, lock, requested)?,
+        evaluator: offered_evaluator(registry, evaluators, offer, lock, requested)?,
     })
 }
 
-/// The evaluator that prices an offer: the Wasm component its model pins by digest, else the evaluator built into the host. A buyer may name it but not replace it.
+/// The evaluator that prices an offer: the rule its model pins by digest, else the host's default for the model. A buyer may name it but not replace it.
 fn offered_evaluator(
     registry: &Arc<RwLock<KernelRegistry>>,
     evaluators: &[EvaluatorSummary],
+    offer: &OfferVersion,
     lock: Option<&ModelLock>,
     requested: Option<&str>,
 ) -> Result<String, KernelError> {
-    let pins: BTreeMap<String, VersionedPortId> = lock
-        .and_then(|lock| lock.definition.parameters.get("_pinnedPorts"))
-        .map(|raw| serde_json::from_value(raw.clone()))
-        .transpose()
-        .map_err(|e| KernelError::internal(format!("decode pinned ports failed: {e}")))?
-        .unwrap_or_default();
-    let components: Vec<&VersionedPortId> = pins
-        .values()
-        .filter(|pin| pin.runtime_kind == PortRuntimeKind::WasmComponent)
-        .collect();
-    let offered: Vec<&EvaluatorSummary> = evaluators
-        .iter()
-        .filter(|e| e.status == "active")
-        .filter(|e| {
-            if components.is_empty() {
-                e.runtime_kind == "rust"
-            } else {
-                components.iter().any(|pin| {
-                    pin.port_id == e.port_id
-                        && pin.version == e.version
-                        && pin.digest == e.artifact_digest
-                })
-            }
-        })
-        .collect();
-    let chosen = match requested.map(str::trim).filter(|name| !name.is_empty()) {
-        Some(name) => offered
-            .iter()
-            .find(|e| e.id == name || e.port_id == name || e.mcp_tool_name == name)
-            .ok_or_else(|| {
-                KernelError::validation(format!("evaluator '{name}' does not price this offer"))
-            })?,
-        None => match offered.as_slice() {
-            [only] => only,
-            [] => {
-                return Err(KernelError::validation(
-                    "the evaluator that prices this offer is not available",
-                ));
-            }
-            _ => {
-                return Err(KernelError::validation(
-                    "valuationPortId required: several evaluators price this offer",
-                ));
-            }
-        },
+    let pinned = rules::pinned_rules(registry, lock)?;
+    let port = rules::quote_rule(registry, &offer.tenant, lock, requested, evaluators)?;
+    let rule = port.port_id();
+    let id = format!("{}@{}", rule.port_id, rule.version);
+    let prices_offer = if pinned.is_empty() {
+        // Native rules read the same amount differently, for example with tax included.
+        rules::quote_rule(registry, &offer.tenant, lock, None, evaluators)?.port_id() == rule
+    } else {
+        pinned.contains(rule)
     };
-    let port = resolve_valuation_port(registry, Some(&chosen.id), evaluators)?;
-    if port.port_id().digest != chosen.artifact_digest {
-        return Err(KernelError::conflict(format!(
-            "evaluator '{}' differs from its registered digest",
-            chosen.id
-        )));
+    if prices_offer {
+        Ok(id)
+    } else {
+        Err(KernelError::validation(format!(
+            "evaluator '{id}' does not price this offer"
+        )))
     }
-    Ok(chosen.id.clone())
 }
 
 /// Offer and evaluator of a quote request; the remaining fields are checked by the verb itself.
@@ -500,6 +463,15 @@ async fn published_quote(
                 "{field} is fixed by the published offer"
             )));
         }
+    }
+    // The price rule reads these two from the context; they say how much of the price is tax.
+    if let Some(key) = [SettledTaxValuation::BASIS, SettledTaxValuation::TAXES]
+        .into_iter()
+        .find(|key| input.context.contains_key(*key))
+    {
+        return Err(KernelError::validation(format!(
+            "context.{key} is fixed by the published offer"
+        )));
     }
     if !(1..=MAX_UNITS).contains(&input.quantity) || input.usage_units > MAX_UNITS {
         return Err(KernelError::validation(format!(
@@ -670,19 +642,18 @@ mod tests {
     }
 
     fn native() -> (Arc<RwLock<KernelRegistry>>, Vec<EvaluatorSummary>) {
-        let port = Arc::new(ReferenceLinearValuation::new("eval.linear", "1.0.0"));
-        let digest = crate::traits::ValuationPort::port_id(port.as_ref())
-            .digest
-            .clone();
+        let ports: [Arc<dyn crate::traits::ValuationPort>; 2] = [
+            Arc::new(ReferenceLinearValuation::new("eval.linear", "1.0.0")),
+            Arc::new(SettledTaxValuation::new()),
+        ];
         let mut registry = KernelRegistry::default();
-        registry.register_valuation(port).unwrap();
-        (
-            Arc::new(RwLock::new(registry)),
-            vec![
-                evaluator("a.flat", "wasm", "other"),
-                evaluator("eval.linear", "rust", &digest),
-            ],
-        )
+        let mut listed = vec![evaluator("a.flat", "wasm", "other")];
+        for port in ports {
+            let rule = port.port_id();
+            listed.push(evaluator(&rule.port_id, "rust", &rule.digest));
+            registry.register_valuation(port).unwrap();
+        }
+        (Arc::new(RwLock::new(registry)), listed)
     }
 
     #[test]
@@ -732,18 +703,49 @@ mod tests {
     #[test]
     fn only_the_evaluator_of_the_offer_prices_it() {
         let (registry, evaluators) = native();
-        let named =
-            |lock: &ModelLock, name| offered_evaluator(&registry, &evaluators, Some(lock), name);
+        let on_sale = offer(json!({}));
+        let named = |lock: &ModelLock, name| {
+            offered_evaluator(&registry, &evaluators, &on_sale, Some(lock), name)
+        };
         let free = model(json!({}));
         assert_eq!(named(&free, None).unwrap(), "eval.linear@1.0.0");
         assert!(named(&free, Some("a.flat@1.0.0")).is_err());
+        // Another rule of the host would read the published amount as one that includes tax.
+        assert!(named(&free, Some(SettledTaxValuation::NAME)).is_err());
+        let mut gross = model(json!({}));
+        gross.definition.obligations.push(ObligationNode {
+            node_key: "usage".into(),
+            debtor_party: "buyer".into(),
+            creditor_party: "merchant".into(),
+            type_uri: "veyndo:usage:meter".into(),
+            payload: json!({"tariff": {"unit": "call", "minorPerUnit": 7, "taxBasis": "gross"}}),
+            state: crate::obligation_dag::ObligationState::Ready,
+            trigger_kind: "manual".into(),
+        });
+        let settled = format!(
+            "{}@{}",
+            SettledTaxValuation::NAME,
+            SettledTaxValuation::VERSION
+        );
+        for name in [None, Some(SettledTaxValuation::NAME)] {
+            assert_eq!(named(&gross, name).unwrap(), settled);
+        }
+        assert!(named(&gross, Some("eval.linear")).is_err());
         let pin = |port: &str, runtime: &str, digest: &str| {
             model(json!({"_pinnedPorts": {"valuation": {
                 "portId": port, "version": "1.0.0", "runtimeKind": runtime, "digest": digest
             }}}))
         };
-        let built_in = pin("shop.linear", "nativeRust", "of another host");
-        assert_eq!(named(&built_in, None).unwrap(), "eval.linear@1.0.0");
+        let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let bundled = &crate::traits::ValuationPort::port_id(&bundled).digest;
+        let built_in = pin("veyndo.linear.valuation", "nativeRust", bundled);
+        assert_eq!(
+            named(&built_in, None).unwrap(),
+            "veyndo.linear.valuation@1.0.0"
+        );
+        assert!(named(&built_in, Some("eval.linear")).is_err());
+        let elsewhere = pin("shop.linear", "nativeRust", "of another host");
+        assert!(named(&elsewhere, None).is_err());
         let changed = pin("a.flat", "wasmComponent", "changed");
         assert!(named(&changed, None).is_err() && named(&changed, Some("eval.linear")).is_err());
     }

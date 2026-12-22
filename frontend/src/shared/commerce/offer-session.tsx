@@ -15,7 +15,7 @@ import {
   offerLines,
   priceProduct,
   productIsChoice,
-  readMetering,
+  statedMetering,
   readSlots,
   resolveLineProduct,
   type CatalogProductOption,
@@ -227,7 +227,7 @@ export function useOffer(
       (line) => productOf(line)?.id,
       first?.slot,
       first?.id ?? "",
-      readMetering(model),
+      statedMetering(model),
       // Several pools, or a reviewed composition, need their own reservation each.
       resources.length > 1 || composed
         ? new Map(

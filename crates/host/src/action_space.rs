@@ -481,7 +481,7 @@ pub fn compile_channel_projections(
     mandates: &[Mandate],
 ) -> (ActionSpaceReport, ChannelProjectionBundle) {
     let evaluators: Vec<EvaluatorSummary> = registry
-        .valuation_ports()
+        .valuations_for(tenant)
         .into_iter()
         .map(|meta| EvaluatorSummary {
             mcp_tool_name: port_mcp_tool_name(&meta.port_id, &meta.version),
@@ -578,7 +578,7 @@ mod tests {
             )
             .unwrap(),
         );
-        reg.register_valuation(port).unwrap();
+        reg.register_shop_valuation("t", port).unwrap();
 
         let pl = ProjectLock {
             project_id: "test-dyn".into(),

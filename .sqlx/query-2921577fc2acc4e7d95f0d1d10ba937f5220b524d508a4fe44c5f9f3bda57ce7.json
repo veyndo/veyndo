@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT t.terms_seq AS \"seq!\", t.amendment_id AS \"amendment_id!\", t.terms AS \"terms!\",\n                   (EXTRACT(EPOCH FROM t.effective_from) * 1000000)::bigint AS \"from_micros!\"\n            FROM public.kernel_agreement_terms t\n            WHERE t.tenant = $1 AND t.agreement_id = $2\n            ORDER BY t.terms_seq\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreement_terms",
+            "name": "terms_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amendment_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreement_terms",
+            "name": "amendment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "terms!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreement_terms",
+            "name": "terms"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "from_micros!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "2921577fc2acc4e7d95f0d1d10ba937f5220b524d508a4fe44c5f9f3bda57ce7"
+}
