@@ -1066,6 +1066,55 @@ fn obligation_to_settle(
         .ok_or_else(|| conflict("Agreement conflict or no remaining open obligations"))
 }
 
+/// Partners are paid by releasing their shares, so their obligation ends by no other word while a share waits.
+async fn partners_are_paid(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    agreement: &veyndo_kernel::binding::Agreement,
+    type_uri: &str,
+) -> Result<()> {
+    if LineKind::of_obligation(type_uri) == Some(LineKind::Settlement)
+        && !split_store::nothing_waits(conn, tenant, order_of(agreement)).await?
+    {
+        return Err(conflict("The shares of this order are not paid out yet"));
+    }
+    Ok(())
+}
+
+/// The obligation an attestation names.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AttestedObligation {
+    #[serde(alias = "agreement_id")]
+    agreement_id: String,
+    #[serde(alias = "obligation_id")]
+    obligation_id: String,
+}
+
+/// An attestation is held to the same rule as a settlement. What it leaves unnamed or unknown is refused by the kernel.
+async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<()> {
+    let Ok(named) = AttestedObligation::deserialize(args) else {
+        return Ok(());
+    };
+    let mut tx = a.core.db.begin().await?;
+    if let Some(agreement) = veyndo_orders::ports::kernel()?
+        .find_agreement(&mut tx, tenant, &named.agreement_id)
+        .await?
+    {
+        let obligations = PgKernelStore::list_obligations_in_conn(&mut tx, tenant, &agreement.id)
+            .await
+            .map_err(map_kernel_err)?;
+        for (_, obligation) in obligations
+            .iter()
+            .filter(|(id, one)| *id == named.obligation_id || one.node_key == named.obligation_id)
+        {
+            partners_are_paid(&mut tx, tenant, &agreement, &obligation.type_uri).await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
     let Some(agreement) = agreement_for(&mut tx, t, &req.agreement_id, "settle_agreement").await?
@@ -1102,12 +1151,7 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
         ));
     }
     let obligation = obligation_to_settle(obligations, req.obligation.as_deref())?;
-    // Partners are paid by releasing their shares. Nobody states a payout that has not happened.
-    if LineKind::of_obligation(&obligation.1.type_uri) == Some(LineKind::Settlement)
-        && !split_store::nothing_waits(&mut tx, t, order_of(&agreement)).await?
-    {
-        return Err(conflict("The shares of this order are not paid out yet"));
-    }
+    partners_are_paid(&mut tx, t, &agreement, &obligation.1.type_uri).await?;
     let key = format!("settle:{}:{}:{}", agreement.id, obligation.0, req.revision);
     let written = facts::settle(
         &mut tx,
@@ -3443,6 +3487,9 @@ async fn eis_execute_core(
     });
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
         crate::auth::permit(h, eis_access::permission(canon))?;
+    }
+    if resolved_canon == Some("submit_attestation") {
+        attestation_is_due(a, &tenant_id, &args).await?;
     }
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();

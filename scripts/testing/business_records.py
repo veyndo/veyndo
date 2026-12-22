@@ -412,6 +412,17 @@ def verify_division(shop, check):
     assert shop.owed(order, clerk)[1]['settlement_1_pay_out']['actions'] == []
     for headers in (clerk, shop.owner):
         settle(headers, 409)
+    shop.post('/eis/setup', {
+        'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
+        'mandates': [{'id': 'm-op', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}]})
+    known = shop.req(f'/api/merchant/orders/{order}/projection', headers=shop.owner)
+    payout = next(id for id, one in known['obligations'] if one['nodeKey'] == 'settlement_1_pay_out')
+
+    def attest(key, expected):
+        return shop.req('/api/merchant/commerce/eis/execute', {'verb': 'submit_attestation', 'args': {
+            'agreementId': known['agreement']['id'], 'obligationId': payout, 'attestationType': 'paid', 'proofDigest': 'a' * 64,
+        }}, headers={**shop.owner, 'Idempotency-Key': key + order}, expected=expected)
+    assert attest('early-', 409)['errors'][0]['detail'] == 'The shares of this order are not paid out yet'
     assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'ready'
     row = shop.records('splits', order=order)['elements'][0]
     shop.post('/splits/refund', {'orderId': order, 'refundMinor': 2500, 'revision': row['revision']})
