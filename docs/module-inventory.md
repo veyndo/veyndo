@@ -3723,7 +3723,6 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/developer_documents.py](../scripts/developer_documents.py) | Local model wire fixtures verify app generation, provenance and document privacy, without paid providers. |
 | [scripts/distribution/__init__.py](../scripts/distribution/__init__.py) | Release evidence: what the production images ship, under which licences, and which addresses are compiled in. |
 | [scripts/distribution/addresses.py](../scripts/distribution/addresses.py) | Find addresses of the project's own services in shipped sources. Each needs a reviewed entry in deploy/addresses.json that says why an installation does not depend on it. |
-| [scripts/distribution/build_inputs.py](../scripts/distribution/build_inputs.py) | Check without building that each production Dockerfile copies every file its Rust crates compile in, so a new embedded file cannot break an image unnoticed. |
 | [scripts/distribution/image.py](../scripts/distribution/image.py) | Check a finished image file by file: notices, linked crates, bundled packages and the notices of its base system. |
 | [scripts/distribution/names.py](../scripts/distribution/names.py) | Keep one source for the published image names: every other mention must agree with deploy/images.conf. |
 | [scripts/distribution/notices.py](../scripts/distribution/notices.py) | Write the notices of all shipped packages from locked archives whose checksum was verified first. |
@@ -3912,7 +3911,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
-| [scripts/testing/image_context.py](../scripts/testing/image_context.py) | Check real Rust include! inputs against the production image's explicit build COPY set. |
+| [scripts/testing/image_context.py](../scripts/testing/image_context.py) | Check real Rust include! inputs against the explicit build COPY set of every production image. |
 | [scripts/testing/integration_partitions.py](../scripts/testing/integration_partitions.py) | Disjoint outer integration partitions; nested production-rights repetitions stay intact. |
 | [scripts/testing/intent_navigation.py](../scripts/testing/intent_navigation.py) | Exercise saved fact categories through native catalog/MCP, source review and selective staging; no models. |
 | [scripts/testing/inventory_batch.py](../scripts/testing/inventory_batch.py) | Concurrent two-product allocation/release on the actual HTTP path, reused by strict runtime verification. |
@@ -3939,6 +3938,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/offline.py](../scripts/testing/offline.py) | Runs a suite so that it and every process it starts reach this machine only; the kernel refuses any other address. |
 | [scripts/testing/operation_contracts.py](../scripts/testing/operation_contracts.py) | Generate typed operation contracts from the compiled canonical registry. |
 | [scripts/testing/outbox_cases.py](../scripts/testing/outbox_cases.py) | Disposable real-transaction counterexamples for subscriber schedules and commit-order gaps. |
+| [scripts/testing/packaged_install.py](../scripts/testing/packaged_install.py) | The installation scripts/try.sh started from the finished images does a merchant's first work, and its page verifier is confined and cannot be skipped. |
 | [scripts/testing/parallel_check.py](../scripts/testing/parallel_check.py) | Owned background verification process group; failures stay fatal and logs survive cleanup. |
 | [scripts/testing/partition_coverage.py](../scripts/testing/partition_coverage.py) | Transfer same-source raw LLVM/Python profiles; official collectors calculate coverage. |
 | [scripts/testing/payment_expiry.py](../scripts/testing/payment_expiry.py) | Reservation expiry through the real payment worker: an expired provider attempt is cancelled once (state `expired`) and puts its stock back exactly once; a second expiry pass finds nothing to release. |
