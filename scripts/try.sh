@@ -59,13 +59,17 @@ check_keys() {
 explain_failure() {
   echo >&2
   echo 'The system is not complete, so it is not reported as started:' >&2
-  local service state health
+  local service state health named=
   while IFS='|' read -r service state health; do
     if [ "$state" != running ] || { [ -n "$health" ] && [ "$health" != healthy ]; }; then
       echo "- $service is $state${health:+ ($health)}. Last lines of its log:" >&2
+      named=1
       "${compose[@]}" logs --no-color --no-log-prefix --tail 8 "$service" 2>&1 | sed 's/^/    /' >&2
     fi
   done < <("${compose[@]}" ps --all --format '{{.Service}}|{{.State}}|{{.Health}}')
+  if [ -z "$named" ]; then
+    echo '- Not every part could be created. Docker names the reason above. When an image cannot be loaded, docs/first-tour.md shows how to build the images yourself.' >&2
+  fi
   echo 'Read the complete logs with ./scripts/try.sh logs' >&2
 }
 

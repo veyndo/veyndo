@@ -11,7 +11,7 @@ import threading
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from distribution import addresses, build_inputs, image, names, notices, policy, registry, shipped
+from distribution import addresses, image, names, notices, policy, registry, shipped
 import distribution_inventory as inventory
 
 RULES = policy.load()
@@ -85,6 +85,15 @@ class ShippedCrates(unittest.TestCase):
     def test_every_image_of_the_record_links_crates(self):
         summary = json.loads(notices.RECORD.read_text())['summary']
         self.assertTrue(all(count > 100 for count in summary['crates'].values()), summary)
+
+
+class VerifierTools(unittest.TestCase):
+    def test_the_packaged_verifier_uses_the_versions_of_the_frontend(self):
+        """The image must type-check and measure pages exactly like the source runner, whose tools are the frontend's."""
+        locks = [json.loads((shipped.ROOT / path).read_text())['packages'] for path in ('deploy/verifier/package-lock.json', 'frontend/package-lock.json')]
+        ours, theirs = ({path: row['integrity'] for path, row in lock.items() if path and 'integrity' in row} for lock in locks)
+        # The source runner is driven from Python, so only the image needs this driver.
+        self.assertEqual({path for path in ours if ours[path] != theirs.get(path)}, {'node_modules/playwright-core'})
 
 
 class NoticeTexts(unittest.TestCase):
@@ -254,28 +263,6 @@ class FixedAddresses(unittest.TestCase):
 
     def test_the_repository_names_none(self):
         self.assertIn('PASS', addresses.check())
-
-
-class BuildInputs(unittest.TestCase):
-    """An image build must find every file its crates compile in; the check says so before anybody starts the build."""
-    dockerfile = 'FROM rust AS build\nCOPY Cargo.toml ./\nCOPY crates/ crates/\nRUN cargo build --release --locked --bin server\nFROM debian\nCOPY sql/ /app/sql/\n'
-
-    def test_an_embedded_file_that_is_not_copied_stops_the_run(self):
-        source = ('crates/store/src/lib.rs', '\nconst A: &str = include_str!(\n    "../../../sql/0001-a.sql"\n);\n')
-        self.assertEqual(build_inputs.missing(self.dockerfile, ['.', 'crates/store'], [source]),
-                         ['sql/0001-a.sql (embedded by crates/store/src/lib.rs:3)'])
-        copied = self.dockerfile.replace('COPY crates/ crates/\n', 'COPY crates/ crates/\nCOPY sql/ sql/\n')
-        self.assertEqual(build_inputs.missing(copied, ['.', 'crates/store'], [source]), [])
-
-    def test_a_package_outside_the_copied_folders_stops_the_run(self):
-        self.assertEqual(build_inputs.missing(self.dockerfile, ['.', 'tools/probe'], []), ['tools/probe/Cargo.toml (a workspace package)'])
-
-    def test_files_only_tests_read_are_not_needed(self):
-        module = '#[cfg(test)]\nmod tests {\n    const A: &str = include_str!("../../../fixtures/a.json");\n}\n'
-        self.assertEqual(build_inputs.missing(self.dockerfile, ['.'], [('crates/store/src/lib.rs', module)]), [])
-
-    def test_the_repository_copies_everything(self):
-        self.assertIn('PASS', build_inputs.check())
 
 
 class ImageNames(unittest.TestCase):

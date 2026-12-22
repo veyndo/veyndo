@@ -80,6 +80,18 @@ export async function buildIsolated(files) {
   return socket ? buildInService(files, socket) : buildInContainer(files);
 }
 
+/** Whether a build could start now. A local container needs no service that has to run beforehand. */
+export function builderAnswers() {
+  const socketPath = process.env.GLASS_BUILD_SOCKET;
+  if (!socketPath) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    http.get({ socketPath, path: "/health", timeout: 2000 }, (response) => {
+      response.resume();
+      resolve(response.statusCode === 200);
+    }).on("error", () => resolve(false)).on("timeout", () => resolve(false));
+  });
+}
+
 /** Builds one set of experience sources. The container gets no network, no capabilities and a read-only file system. */
 export function buildInContainer(files) {
   const image = imageId();

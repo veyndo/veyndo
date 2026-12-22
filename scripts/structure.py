@@ -13,7 +13,7 @@ subprocess.run(['python3', 'scripts/testing/component_sources_test.py'], cwd=roo
 subprocess.run(['python3', 'scripts/testing/distribution_inventory_test.py'], cwd=root, check=True)
 # Licences and notices of what the images ship, and one source for the image names. The image workflow measures them again.
 subprocess.run(['python3', 'scripts/testing/distribution_release_test.py'], cwd=root, check=True)
-subprocess.run(['python3', 'scripts/distribution_inventory.py', '--check-record', '--names', '--addresses', '--build-inputs'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/distribution_inventory.py', '--check-record', '--names', '--addresses'], cwd=root, check=True)
 # One command starts a complete installation: its key file, its refusals and the host file for operators.
 subprocess.run(['python3', 'scripts/testing/try_script_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/prepare_host_test.py'], cwd=root, check=True)

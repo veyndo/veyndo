@@ -31,7 +31,7 @@ A personal session is your own merchant sign-in as a bearer token. Deploying
 an app needs it; an integration key cannot install apps.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://shop.example.com   # your server; http://127.0.0.1:8788 for the local tour
 read -r VEYNDO_EMAIL
 read -rs VEYNDO_PASSWORD
 printf '{"email":"%s","password":"%s"}' "$VEYNDO_EMAIL" "$VEYNDO_PASSWORD" |

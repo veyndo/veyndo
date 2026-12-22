@@ -36,12 +36,15 @@ veyndo completions zsh > "${fpath[1]}/_veyndo"
 ## Sign in
 
 ```bash
-veyndo login --email you@example.com
+veyndo --server https://shop.example.com login --email you@example.com
 ```
 
 ```bash
-veyndo login --with-key --shop my-shop
+veyndo --server https://shop.example.com login --with-key --shop my-shop
 ```
+
+The first sign-in names your server; there is no built-in one. It is stored with the
+credential, so later commands do not need `--server`.
 
 | Way | What it stores | Notes |
 | --- | --- | --- |
@@ -230,8 +233,8 @@ line per entry with `app logs --follow`).
 
 ## Server address
 
-`--server`, `VEYNDO_SERVER` or the value stored at login; the default is
-`https://api.veyndo.ai`. Plain HTTP is accepted only for loopback addresses
+`--server`, `VEYNDO_SERVER` or the value stored at login, in this order. Without any of
+them a command stops and says how to name one. Plain HTTP is accepted only for loopback addresses
 (`http://127.0.0.1:8080`, `http://shop.localhost:3000`).
 
 ## Development and tests

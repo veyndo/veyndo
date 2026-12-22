@@ -6,9 +6,8 @@
  *     node scripts/glass/verifier.mjs --health  exit 0 only when this container does its work
  */
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
-import { ROOT } from "./container.mjs";
+import { builderAnswers, ROOT } from "./container.mjs";
 
 const HEARTBEAT = "/tmp/page-verifier-alive";
 /** One measurement with its build ends within the claim lease of ten minutes; an idle verifier asks every few seconds. */
@@ -17,15 +16,6 @@ const SILENT_MS = 10 * 60_000;
 function refuse(reason) {
   console.error(`The page verifier does not start: ${reason}`);
   process.exit(1);
-}
-
-function builderAnswers() {
-  return new Promise((resolve) => {
-    http.get({ socketPath: process.env.GLASS_BUILD_SOCKET, path: "/health", timeout: 2000 }, (response) => {
-      response.resume();
-      resolve(response.statusCode === 200);
-    }).on("error", () => resolve(false)).on("timeout", () => resolve(false));
-  });
 }
 
 if (process.argv.includes("--health")) {

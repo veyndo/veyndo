@@ -89,9 +89,9 @@ separate React design mutation endpoints.
 
 ### Hosting and verification boundaries
 
-Hosted `*.veyndo.ai` uses `https://experience.veyndo.ai/connect`. Self-hosters can
-supply the public build setting `VITE_EXPERIENCE_ORIGIN` with a plain HTTPS origin
-(loopback HTTP is allowed for local development). Server keys, seller credentials
+The connection opens the page designer at `EXPERIENCE_ORIGIN`, a setting of the commerce
+server with a plain HTTPS origin (loopback HTTP is allowed for local development).
+Without it the entry says that self-service hosting is not configured. Server keys, seller credentials
 and Storyfront implementation stay private. The normal storefront/POS/marketplace
 channel creation flow does not silently install Storyfront.
 

@@ -6,6 +6,10 @@ COPY .cargo/ .cargo/
 COPY .sqlx/ .sqlx/
 COPY src ./src
 COPY crates/ crates/
+COPY migrations/ migrations/
+COPY profiles/ profiles/
+COPY templates/ templates/
+COPY contracts/browser-reads.json contracts/browser-reads.json
 COPY tools/ tools/
 COPY sdks/rust/ sdks/rust/
 COPY components/ components/

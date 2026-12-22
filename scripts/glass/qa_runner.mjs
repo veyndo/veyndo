@@ -2,8 +2,8 @@
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { buildIsolated, ROOT, sha256 } from "./container.mjs";
-import { harness, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
+import { builderAnswers, buildIsolated, ROOT, sha256 } from "./container.mjs";
+import { embed, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
 
 const RUNNER = "glass-qa-runner/1";
 const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
@@ -78,10 +78,19 @@ async function measureViewport(browser, work, operations, { name, width }) {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error.message ?? error)));
-    const host = `${base}/__glass-quality-harness`;
-    await page.route(host, (route) => route.fulfill({ contentType: "text/html", body: harness(work.frameUrl) }));
+    let refused;
+    page.on("requestfailed", (request) => {
+      if (request.url().includes(work.artifact.digest)) refused = request.failure()?.errorText;
+    });
+    // The host page comes from the server itself. Chromium lets no page of unknown origin open a frame on a private address.
+    const open = async () => {
+      await page.goto(`${base}/health`);
+      await page.evaluate(embed, work.frameUrl);
+    };
     const served = page.waitForResponse((response) => response.url().includes(work.artifact.digest), { timeout: 30_000 });
-    await page.goto(host, { waitUntil: "load" });
+    served.catch(() => {}); // Reported below, with the browser's own reason when there is one.
+    await open();
+    if (refused) throw new Error(`the browser did not open the experience: ${refused}`);
     const response = await served;
     if (!response.ok()) throw new Error(`the experience answered ${response.status()}`);
     const servedSha256 = sha256(await response.body());
@@ -103,7 +112,7 @@ async function measureViewport(browser, work, operations, { name, width }) {
     const merchantLayout = await frame.evaluate(measureLayout);
 
     // The picture shows the buyer's page from top to bottom.
-    await page.goto(host, { waitUntil: "load" });
+    await open();
     await page.evaluate((height) => {
       document.getElementById("experience").style.height = `${height}px`;
     }, Math.min(Math.max(layout.height, HEIGHTS[name]), MAX_HEIGHT));
@@ -213,8 +222,13 @@ async function handle(work) {
   say({ event: "measured", tenant: current.tenant, runId: current.runId, digest: answer.artifactDigest, passed: answer.passed, auditId: answer.auditId, findings: answer.findings });
 }
 
-/** Asks for work. A server that is restarting is asked again; a server that refuses the key is not. */
+/** Asks for work when a build could start. A server that is restarting is asked again; a server that refuses the key is not. */
 async function claim() {
+  // Taken work nobody can build would look measured-in-progress for a whole lease and hide the stopped builder.
+  if (!(await builderAnswers())) {
+    say({ event: "waiting", error: "the page builder does not answer" });
+    return {};
+  }
   try {
     const answer = await send("/api/glass/quality/claim", "", { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) });
     if (heartbeat) fs.writeFileSync(heartbeat, new Date().toISOString());

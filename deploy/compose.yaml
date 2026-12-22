@@ -90,6 +90,8 @@ services:
       ACCOUNT_MAIL_SHOP: ${ACCOUNT_MAIL_SHOP:-}
       SHOP_DOMAIN_SUFFIX: ${SHOP_DOMAIN_SUFFIX:-}
       STUDIO_FRAME_ORIGINS: ${STUDIO_FRAME_ORIGINS:-}
+      EXPERIENCE_ORIGIN: ${EXPERIENCE_ORIGIN:-}
+      DOCUMENTATION_URL: ${DOCUMENTATION_URL:-}
     networks: [default, pages]
     depends_on:
       provision: {condition: service_completed_successfully}

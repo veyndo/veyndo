@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -197,3 +198,23 @@ class Installation:
             text = response.read().decode()
         assert response.status == 200 and '<html' in text.lower(), text[:300]
         return page
+
+    def without_verifier(self, shop, offer, direction, stop, start, database):
+        """A new version waits while the verifier or its builder is stopped, the server says why, and the live page stays. `database` is a psql command."""
+        stop()
+        before = self.shown_page(shop)
+        waiting = self.build_page(shop, offer, direction)
+        refused = self.promote(shop, waiting, 409)
+        assert 'browser audit' in json.dumps(refused), refused
+        # The server reports a silent verifier after two minutes; the stored time is moved instead of waiting for them.
+        subprocess.run(database, input="SELECT set_config('rac.system','on',false); UPDATE glass_build_runs SET updated_at=updated_at-interval '1 hour' "
+                       f"WHERE id='{waiting['run']}';", text=True, check=True, stdout=subprocess.DEVNULL)
+        state = self.page_state(shop, waiting)
+        assert state['verifier']['configured'] and state['verifier']['unansweredSince'], state['verifier']
+        refused = self.promote(shop, waiting, 409)
+        assert 'start the page verifier' in json.dumps(refused), refused
+        assert self.shown_page(shop) == before
+        start()
+        self.measured(shop, waiting)
+        self.promote(shop, waiting)
+        return self.live_page(shop, waiting)

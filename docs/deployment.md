@@ -20,8 +20,11 @@ python3 scripts/prepare_host.py --domain commerce-api.YOUR-DOMAIN --admin-email 
 ```
 
 This creates ignored `deploy/.env` with mode 0600, independent generated database,
-instance and operator credentials. It refuses to overwrite an existing file and
-never prints secret values. Configure the private inference endpoint and optional
+instance and operator credentials and the keys the parts of the installation share.
+It refuses to overwrite an existing file and
+never prints secret values. A file from an earlier release lacks newer keys;
+`python3 scripts/prepare_host.py --add-missing-keys` appends only those and changes
+nothing else. Configure the private inference endpoint and optional
 provider/app endpoints there. Transfer this private file securely to the selected
 host; do not commit it or paste resolved Compose configuration into logs.
 
@@ -31,9 +34,24 @@ Public Compose enforces `SEED_DEMO=false`, `ALLOW_PUBLIC_SIGNUP=false` and
 ## Start the backend and your operator account
 
 ```sh
-docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build postgres qdrant commerce gateway
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 docker compose --env-file deploy/.env -f deploy/compose.yaml --profile operator-setup run --rm operator
 ```
+
+This starts the shop server with its workers, the connector service, the page
+builder and the page verifier. The commerce service runs with `INSTALLATION=complete`:
+it refuses to start and names the setting when one of these is missing.
+
+| Setting | Shared with | Purpose |
+| --- | --- | --- |
+| `PLATFORM_SECRET_KEY` | every commerce process | Encrypts app secrets, signs recovery links. 64 hexadecimal characters |
+| `GLASS_QA_SIGNING_KEY` | page verifier | Signs measurements of generated pages |
+| `CONNECTOR_SERVICE_URL` | | Address of the connector service; every app it hosts is offered from there |
+| `CONNECTOR_GATEWAY_TOKEN` | connector service | Admits calls from commerce |
+| `COMMERCE_PUBLIC_ORIGIN` | | Address under which browsers reach the installation |
+
+Leave `INSTALLATION` unset for a partial installation, for example a development
+server. A part without its setting then answers with its own error.
 
 The image builds the real Rust binary and frontend, including the shared analytics
 SDK. Rust runs as UID 10001. The one-shot operator service receives the initial
@@ -94,9 +112,9 @@ the migration job when your names differ from the defaults.
 
 Ollama is an operator-controlled private service. Compose does not download a
 model or reserve a GPU. Optional OpenAI/Anthropic credentials stay in Rust.
-The [connected-app service](connected-apps.md) is optional; configure private
-Google/Slack clients, encryption/gateway keys and the actual callback URL before
-starting the `connected-apps` profile. Storyfront remains independently deployed;
+The [connected-app service](connected-apps.md) starts with the installation;
+configure private Google/Slack clients before a merchant connects those apps.
+Storyfront remains independently deployed;
 configure its admitted tenant mappings and `APP_SERVICES` as in
 [Storyfront setup](storyfront.md). Creating a commerce shop does not automatically
 provision those external services or enable real payment credentials.
@@ -182,6 +200,25 @@ model hosts you operate under a public name. A cluster-internal model address
 such as `http://ollama:11434` comes from `OLLAMA_URL`, because the console
 accepts only HTTPS endpoints. [Sovereign AI mode](sovereign-ai.md).
 
+## Addresses of your installation
+
+The server and the browser code contain no host name of ours that an installation
+depends on. Without these settings every page stays on the address that served it.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `COMMERCE_PUBLIC_ORIGIN` | loopback address | Studio, sign-in and links in mails |
+| `SHOP_DOMAIN_SUFFIX` | unset | Domain below which every shop gets its own host |
+| `STUDIO_FRAME_ORIGINS` | your own Studio and `HOSTED_FRONTEND_ORIGIN` | Pages that may show a shop in a frame, separated by spaces |
+| `EXPERIENCE_ORIGIN` | unset | A separate page designer. Without it Studio says that self-service hosting is not configured |
+| `DOCUMENTATION_URL` | the handbook files in the source repository | Folder of the handbook that Studio links to |
+| `IDENTITY_RECOVERY_URL` | unset | Entry of your own identity service, see [account security](account-security.md) |
+
+`python3 scripts/distribution_inventory.py --addresses` reports every address of our
+services in a shipped source. Each remaining one is listed with its reason in
+[`deploy/addresses.json`](../deploy/addresses.json): links a person may open,
+identifiers that programs compare and origins of build dependencies.
+
 ## Personal agents and agent signatures
 
 Account linking for personal agents needs no external account or secret and is
@@ -227,9 +264,10 @@ and a **direct/session** `DATABASE_LISTENER_URL` under the non-owner login. Set
 
 ## Production image compile-time dependencies
 
-Run `python3 scripts/testing/image_context.py` before building `deploy/Dockerfile`.
+Run `python3 scripts/testing/image_context.py` before building an image.
 This CI gate reads literal Rust `include_str!`/`include_bytes!` dependencies and
-checks them against the Rust stage COPY set. Its negative control removes the
+checks them against the Rust stage COPY set of every image: all sources for
+`deploy/Dockerfile`, and the workspace packages its binary compiles for each other one. Its negative control removes the
 historical app-manifest COPY and must find the missing inputs. These files are used by app approval and package compatibility checks; tests against a full checkout
 alone cannot detect their absence from a container build. The final image still
 contains no Python interpreter. A green dependency check does not replace an

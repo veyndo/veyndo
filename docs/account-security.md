@@ -1,7 +1,15 @@
 # Personal identity, recovery and two-factor sign-in
 
 The native Rust account remains the owner of merchant passwords, active workspace
-membership and personal sessions. The private Experience service verifies email
+membership and personal sessions. There are two ways to recover a password:
+
+| Way | For | What it needs |
+| --- | --- | --- |
+| [A mailed link](#recovery-by-mail) | Every installation | The Email app of one shop the operator names |
+| An identity service | Installations that already run one, such as the hosted system | `IDENTITY_BROKER_KEY`, `IDENTITY_BROKER_ISSUER`, `IDENTITY_RECOVERY_URL` |
+
+The rest of this section describes the identity service. The private Experience
+service verifies email
 through its existing transactional email transport and sends short-lived signed
 identity assertions. Neither an email link nor an app integration key is a Studio
 session. Personal security is operational state, never sandbox configuration.
@@ -32,6 +40,35 @@ sequenceDiagram
   Merchant->>Studio: Redeem handoff
 ```
 
+## Recovery by mail
+
+A person opens **Forgot your password?** on the sign-in page, enters an address and
+gets a link that sets a new password. No service outside the installation is needed.
+
+1. Choose a shop that only operators manage. Its Email app sends the mail, and whoever
+   controls that app also controls the messages with the links.
+2. Allow its mail server: `EMAIL_SMTP_HOSTS=mail.example.com` for the connector service.
+3. Connect the Email app in that shop and switch delivery on.
+4. Set `ACCOUNT_MAIL_SHOP=<shop ID>` for the commerce service and restart it.
+
+What holds for every link:
+
+- It names the account and its current credential revision, ends after 30 to 40 minutes
+  and is signed with a key derived from `PLATFORM_SECRET_KEY`. Any password change makes
+  it unusable, so it works once.
+- It leads to `COMMERCE_PUBLIC_ORIGIN`. A request cannot choose another address.
+- Using it ends all sessions of the account and signs nobody in. Two-factor sign-in
+  stays switched on and is asked for at the next sign-in.
+- The answer to a request is the same for a known and an unknown address. Requests are
+  limited per network and per account like sign-in attempts.
+
+When recovery cannot work, `POST /api/auth/recovery` answers `503` and names the reason:
+no shop is set, or its Email app is missing, switched off or in test mode.
+`GET /api/auth/recovery` tells the sign-in page which way exists.
+
+This covers accounts of Studio and the operator console. Customer accounts of a
+storefront have no recovery by mail yet.
+
 ## Merchant and operator interfaces
 
 **Team & access → Account security** and the operator console's **Account security**
@@ -53,11 +90,10 @@ pretend that an email was verified. Hosted Start/Experience use verified identit
 
 Keep `IDENTITY_BROKER_KEY` and `IDENTITY_BROKER_ISSUER` consistent between the native
 owner and its approved private identity service. Set `IDENTITY_RECOVERY_URL` to
-an HTTPS recovery entry without embedded credentials, query or fragment; the
-hosted default is `https://start.veyndo.ai/recover`. `/api/auth/recovery` returns
-`available: false` without a configured broker and valid destination. Recovery
-needs the existing private email provider; no second mailer or public reset-by-email
-endpoint is introduced. Back up the existing native encryption key with PostgreSQL;
+an HTTPS recovery entry without embedded credentials, query or fragment. There is no
+built-in address: without this setting the sign-in page offers the mailed link, or says
+that recovery is off when `ACCOUNT_MAIL_SHOP` is unset too. Mail always goes through the
+existing Email app and its delivery queue. Back up the existing native encryption key with PostgreSQL;
 factor secrets use the existing authenticated encryption owner.
 
 Migration **091** adds operational factor/challenge state, email verification,

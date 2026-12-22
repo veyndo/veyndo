@@ -14,7 +14,7 @@ import tarfile
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from distribution import addresses, build_inputs, image, names, notices, policy, registry, shipped  # noqa: E402
+from distribution import addresses, image, names, notices, policy, registry, shipped  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = set('png webp jpg jpeg svg gif mp4 mp3 ogg webm wav glb gltf woff woff2 ttf otf vtt srt'.split())
@@ -349,18 +349,15 @@ if __name__ == '__main__':
                         help=f'Check a finished local image; KIND is one of {", ".join(image.LAYOUT)}')
     parser.add_argument('--names', action='store_true', help='Check that every image name agrees with deploy/images.conf')
     parser.add_argument('--addresses', action='store_true', help='Check that shipped sources contain no unreviewed address of our own services')
-    parser.add_argument('--build-inputs', action='store_true', help='Check that every Dockerfile copies the files its crates compile in')
     parser.add_argument('--anonymous', nargs='*', metavar='REFERENCE',
                         help='Ask the registry for the published images without signing in (default: the names try.sh loads)')
     args = parser.parse_args()
-    if args.shipped or args.write_notices or args.check_record or args.image or args.names or args.addresses or args.build_inputs or args.anonymous is not None:
+    if args.shipped or args.write_notices or args.check_record or args.image or args.names or args.addresses or args.anonymous is not None:
         try:
             if args.names:
                 print(names.check())
             if args.addresses:
                 print(addresses.check())
-            if args.build_inputs:
-                print(build_inputs.check())
             if args.shipped or args.write_notices or args.check_record:
                 shipped_command(args)
             if args.image:

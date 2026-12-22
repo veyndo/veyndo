@@ -210,7 +210,8 @@ def vendored(policy, components):
         if len(row['reason'].split()) < 6:
             raise ValueError(f'The vendored entry {row["name"]} needs a reason')
     known = [path.rstrip('/') for row in reviewed for path in (*row['paths'], row['notice'])]
-    known += [row['path'] for row in components.values()]
+    # The generated notices are the answer to this question, not a file that needs one.
+    known += [row['path'] for row in components.values()] + ['deploy/notices']
     for path in build_inputs():
         if any(path == item or path.startswith(item + '/') for item in known) or PurePosixPath(path).name in ('LICENSE', 'THIRD_PARTY.md'):
             continue

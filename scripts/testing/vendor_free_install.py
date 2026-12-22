@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 from testing import offline  # noqa: E402
 from testing.app_approval import consent  # noqa: E402
-from testing.database import create_temp_db, drop_temp_db  # noqa: E402
+from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402
 from testing.mail_contracts.wire import SMTP  # noqa: E402
 from testing.runtime import artifact_path, browser_driver, require_fresh_binary, serve, stop  # noqa: E402
 from testing.self_hosted_steps import Installation  # noqa: E402
@@ -195,27 +195,6 @@ def recover_password(server, mailbox, shop):
     assert not mailbox.links('nobody@example.test')
 
 
-def stopped_verifier(server, shop, offer, verifier, database):
-    """Without the verifier a new version waits, the server says why, and the live page stays."""
-    verifier.stop()
-    before = server.shown_page(shop)
-    waiting = server.build_page(shop, offer, 'expressive')
-    refused = server.promote(shop, waiting, 409)
-    assert 'browser audit' in json.dumps(refused), refused
-    # The server reports a silent verifier after two minutes; the stored time is moved instead of waiting for them.
-    subprocess.run(database, input="SELECT set_config('rac.system','on',false); UPDATE glass_build_runs SET updated_at=updated_at-interval '1 hour' "
-                   f"WHERE id='{waiting['run']}';", text=True, check=True, stdout=subprocess.DEVNULL)
-    state = server.page_state(shop, waiting)
-    assert state['verifier']['configured'] and state['verifier']['unansweredSince'], state['verifier']
-    refused = server.promote(shop, waiting, 409)
-    assert 'start the page verifier' in json.dumps(refused), refused
-    assert server.shown_page(shop) == before
-    verifier.start()
-    server.measured(shop, waiting)
-    server.promote(shop, waiting)
-    return server.live_page(shop, waiting)
-
-
 def in_browser(server, mailbox):
     """The same six steps by hand in Chromium; the browser itself may open no other address."""
     node, module = browser_driver()
@@ -263,8 +242,7 @@ def main():
         step('a password is recovered by mail; the link works once')
         server.publish_page(shop, offer)
         step('a generated page is measured and published')
-        from testing.database import client
-        stopped_verifier(server, shop, offer, verifier, [*client(scratch), '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
+        server.without_verifier(shop, offer, 'expressive', verifier.stop, verifier.start, [*client(scratch), '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
         step('with a stopped verifier nothing new goes live, the reason is shown and the live page stays')
         in_browser(server, mailbox)
         print('PASS a complete installation without any address of ours and without AI keys; open: the business package', flush=True)

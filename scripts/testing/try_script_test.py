@@ -14,7 +14,7 @@ echo "$*" >> "$RECORD"
 case "$*" in
   "volume inspect "*) exit "${VOLUME_MISSING:-1}";;
   *" up "*) exit "${UP_STATUS:-0}";;
-  *" ps "*) printf 'commerce|running|healthy\\npage-verifier|exited|\\n';;
+  *" ps "*) printf 'commerce|running|healthy\\n%s' "$OTHER";;
   *" logs "*) echo 'The page verifier does not start: GLASS_QA_SIGNING_KEY is missing';;
 esac
 '''
@@ -31,7 +31,7 @@ class TryScript(unittest.TestCase):
 
     def run_script(self, *arguments, **settings):
         env = {'PATH': f'{self.folder}:{os.environ["PATH"]}', 'RECORD': str(self.folder / 'record'),
-               'TRY_ENV_FILE': str(self.keys), 'HOME': os.environ['HOME'], **settings}
+               'TRY_ENV_FILE': str(self.keys), 'HOME': os.environ['HOME'], 'OTHER': 'page-verifier|exited|\n', **settings}
         return subprocess.run([ROOT / 'scripts/try.sh', *arguments], env=env, text=True, capture_output=True, umask=0o022)
 
     def values(self):
@@ -82,6 +82,12 @@ class TryScript(unittest.TestCase):
         self.assertIn('- page-verifier is exited', done.stderr)
         self.assertIn('GLASS_QA_SIGNING_KEY is missing', done.stderr)
         self.assertNotIn('- commerce is', done.stderr)
+        self.assertNotIn('Open http', done.stdout)
+
+    def test_an_image_that_cannot_be_loaded_fails_the_start_with_a_way_out(self):
+        done = self.run_script(UP_STATUS='1', OTHER='')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('build the images yourself', done.stderr)
         self.assertNotIn('Open http', done.stdout)
 
 

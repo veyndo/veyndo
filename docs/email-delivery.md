@@ -26,7 +26,7 @@ support-mail import app. Email Delivery is a transactional mail service of its o
      STARTTLS (normally 587) or implicit TLS (normally 465). Other valid ports work
      with TLS. Set `EMAIL_SMTP_HOSTS=smtp.example.com,smtp.other.example` in the
      operator environment and restart the connector. In hosted Compose, use
-     `deploy/.env` and the `connected-apps` profile. Exact host approval, public IP
+     `deploy/.env`. Exact host approval, public IP
      validation and a pinned resolved address prevent tenant-supplied connections
      to internal infrastructure. Certificate verification cannot be disabled.
 4. Enable delivery with **Test mode** still checked, save and preview a mail.
@@ -36,9 +36,8 @@ support-mail import app. Email Delivery is a transactional mail service of its o
    sender/transport. Real use needs your own credentials and sender verification.
 
 For hosted service URLs, follow the [connected-app operator setup](connected-apps.md#operator-setup):
-provide the persistent 32-byte URL-safe Base64 encryption key and gateway token, then include an `email` entry
-in `APP_SERVICES` pointing to `https://YOUR_COMMERCE_DOMAIN/connected-apps/email`
-with the same gateway token. Preserve your other app entries. The browser receives
+provide the persistent 32-byte URL-safe Base64 encryption key and the gateway token. Commerce finds
+the app through `CONNECTOR_SERVICE_URL`. The browser receives
 neither that token nor provider credentials.
 
 New installations are **disabled**, **test mode on**, **automatic confirmations off**.
@@ -47,6 +46,13 @@ An empty credential UI field preserves an existing credential; **Remove credenti
 and disable delivery** clears both. API callers can explicitly clear one with an
 empty string. Switching API provider clears the old key unless a new one is supplied;
 changing SMTP host/username clears the old SMTP password. Settings are revision checked.
+
+## Password links for your team
+
+One shop can send the mails with password links for all Studio and operator accounts of
+the installation. The operator names it with `ACCOUNT_MAIL_SHOP`. These mails use the
+sender, mail server and delivery queue of that shop's Email app.
+[Set up recovery by mail](account-security.md#recovery-by-mail).
 
 ## Brevo SMTP and hosted Experience
 

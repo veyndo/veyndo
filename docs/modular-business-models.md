@@ -209,7 +209,7 @@ Built directly on `sdks/rust` (`veyndo-sdk`), every terminal command calls the s
 
 ```bash
 # Authenticate cleanly without putting secrets in shell history
-veyndo login --email owner@shop.example --password-stdin < .pwd
+veyndo --server http://127.0.0.1:8787 login --email owner@shop.example --password-stdin < .pwd
 
 # Generate deterministic TaskSpec plans for any profile and channel
 veyndo model plan combined-messdienst storefront

@@ -20,6 +20,7 @@ on:
       - 'scripts/distribution/**'
       - 'scripts/distribution_inventory.py'
       - 'scripts/testing/packaged_install.py'
+      - 'scripts/testing/self_hosted_steps.py'
   workflow_dispatch:
 permissions:
   contents: read
