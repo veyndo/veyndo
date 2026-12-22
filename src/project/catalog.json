@@ -273,7 +273,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "2afebac705bfe3860eb7ba3ed7b1257cda5621a223387f3165acc00a2474530c",
+    "sourceHash": "1a3587bf6bd9c5d594dcac2b9149ed03b4305efb6371c5381acd36aa8c768a14",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -2002,7 +2002,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "f27333a30779606ba5e1d6b2860cdabd0dcd1a06eff383345c2ada34e3f64bff",
+    "sourceHash": "0342b3b41357ec0e8bf226b8ca5a4fac41cae66df80bfef155ccbf9086cf867d",
     "studio": [],
     "surfaces": [],
     "tables": [

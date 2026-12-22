@@ -122,17 +122,14 @@ await step("creates a shop in Studio", async () => {
 });
 
 await step("publishes a rental offer in Studio", async () => {
+  await openArea("modularCommerce&view=reservations");
+  await merchant.getByRole("button", { name: "Ressource anlegen" }).click();
+  const resource = merchant.getByRole("dialog", { name: "Ressource anlegen" });
+  await resource.getByLabel(/^Ressource/).fill(pool);
+  await resource.getByLabel(/^Kapazität/).fill("2");
+  await resource.getByRole("button", { name: "Bestätigen" }).click();
+  await resource.waitFor({ state: "hidden" });
   await openArea("modularCommerce");
-  const operations = merchant.getByRole("region", {
-    name: "Produktive PostgreSQL-Operationen",
-  });
-  await operations
-    .getByLabel("Kapazitäts-Ressource", { exact: true })
-    .fill(pool);
-  await operations.getByLabel("Gesamtkapazität").fill("2");
-  await merchant
-    .getByRole("button", { name: "Kapazitäts-Pool speichern" })
-    .click();
   const composer = merchant.getByRole("region", {
     name: "Geschäftsmodelle kombinieren",
   });

@@ -32,8 +32,7 @@ export type BriefAnswer = (
         id: string;
         module: string;
         kind: string;
-        active: boolean;
-        availability?: string;
+        availability: string;
         title: string;
       };
     }

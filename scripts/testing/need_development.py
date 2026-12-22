@@ -175,7 +175,8 @@ def verify_development(tools, owner, stage, station, worker, need):
             value = ended(owner, run)
         finally:
             state['triage'] = usual
-        assert value['state'] == 'ready' and not value['approvalRequired'], value
+        # Nothing was applied, so the run never counts as applied work; it cannot be approved a second time either.
+        assert value['state'] == 'ready' and value['approvalRequired'] and value['error'] is None, value
         assert {k: value['development'].get(k) for k in expected} == expected and 'buildId' not in value['development'], value
         develop(run, 409)
     assert calls() == known and len(builds()) == saved, (state['calls'], builds())

@@ -36,6 +36,10 @@ def verify_experience(tools, owner, stage, built, need, person):
     assert take_back()['skipped'][0]['reason'] == 'already_off'
     newer = copy.deepcopy(build['manifest'])
     newer['version'] = '9.0.0'
+    # A person saves the later version by hand; it needs its reviews like the first one.
+    call('/api/apps', consent({'manifest': newer}), owner, 409)
+    tools['release_ready'](owner, call('/api/developer/import', {'environment': workspace, 'prompt': 'Later version', 'summary': newer['name'],
+                                                                 'manifest': newer}, owner))
     call('/api/apps', consent({'manifest': newer}), owner)
     assert take_back()['skipped'][0]['reason'] == 'changed_since' and package()['active'], package()
     passed('a released build goes back out of the live shop through its run; a later version stays, and the right to manage apps is needed')

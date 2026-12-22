@@ -193,6 +193,7 @@ def run():
             return value
 
         def start(overrides=None):
+            (ROOT / ".run").mkdir(exist_ok=True)
             log = open(ROOT / ".run/app-surfaces-test.log", "ab")
             p = subprocess.Popen([str(ROOT / "target/debug/veyndo")], cwd=ROOT, env={**env, **(overrides or {})}, stdout=log, stderr=log)
             log.close()

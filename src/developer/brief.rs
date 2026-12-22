@@ -55,10 +55,8 @@ pub(crate) struct Entry {
     pub(crate) id: String,
     pub(crate) module: String,
     pub(crate) kind: String,
-    pub(crate) active: bool,
     /// Whether the entry is native, active, inactive or installable, as the index says it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) availability: Option<String>,
+    pub(crate) availability: String,
     pub(crate) title: String,
 }
 impl Outcome {
@@ -185,7 +183,7 @@ fn unknown_at_checkout(locale: &str, missing: &[String]) -> String {
     }
 }
 
-/// The members of the index a brief is compared with. A member another release adds is read when it is there.
+/// The members of the index a brief is compared with.
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Index {
@@ -196,8 +194,7 @@ struct Index {
 struct Module {
     name: String,
     kind: String,
-    active: bool,
-    availability: Option<String>,
+    availability: String,
     operations: Vec<Operation>,
 }
 #[derive(Deserialize, Default)]
@@ -216,22 +213,12 @@ fn candidates(index: Index, titles: &BTreeMap<String, String>) -> Candidates {
     let mut listing = String::new();
     for module in index.modules {
         let title = titles.get(&module.name).cloned().unwrap_or_default();
-        let state = match (&module.availability, module.active) {
-            (Some(availability), _) => availability.as_str(),
-            (None, true) => "active",
-            (None, false) => "inactive",
-        };
         // Writing into a string cannot fail.
-        let _ = writeln!(
-            listing,
-            "{} ({}, {state}) {title}",
-            module.name, module.kind
-        );
+        let _ = writeln!(listing, "{} ({}) {title}", module.name, module.availability);
         let entry = |id: &str, title: String| Entry {
             id: id.to_owned(),
             module: module.name.clone(),
             kind: module.kind.clone(),
-            active: module.active,
             availability: module.availability.clone(),
             title,
         };
@@ -384,8 +371,8 @@ mod tests {
 
     fn index() -> Index {
         view(&json!({"modules":[
-            {"name":"marketing","kind":"native","active":true,"operations":[{"name":"automation.save"}]},
-            {"name":"app.engraving","kind":"app","active":false,"availability":"installable","operations":[]}]}))
+            {"name":"marketing","kind":"native","availability":"native","operations":[{"name":"automation.save"}]},
+            {"name":"app.engraving","kind":"app","availability":"installable","operations":[]}]}))
     }
 
     #[test]
@@ -394,7 +381,7 @@ mod tests {
         let found = candidates(index(), &titles);
         assert_eq!(
             found.listing,
-            "marketing (native, active) \n- automation.save: Save a flow\napp.engraving (app, installable) \n"
+            "marketing (native) \n- automation.save: Save a flow\napp.engraving (installable) \n"
         );
         assert_eq!(found.entries.len(), 3);
         assert_eq!(found.entries["automation.save"].module, "marketing");
@@ -418,7 +405,7 @@ mod tests {
             Ok(Triage::Build { rule: false })
         ));
         assert!(
-            matches!(answer("exists", "app.engraving", "none", ""), Ok(Triage::Exists(e)) if !e.active)
+            matches!(answer("exists", "app.engraving", "none", ""), Ok(Triage::Exists(e)) if e.availability == "installable")
         );
         assert!(
             matches!(answer("not_possible", "", "none", "No robot"), Ok(Triage::NotPossible(r)) if r == "No robot")

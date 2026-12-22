@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-22T17:48:33+00:00",
-  "head": "f147a6d1d4c451929a11b915bf22b5aded7964e5",
-  "reason": "automation.list takes an optional kind and ID"
+  "recordedAt": "2026-12-22T20:17:25+00:00",
+  "head": "a697a48ce6a294c9bf58f6f9e7accfe90c1f1b0c",
+  "reason": "The tool list and planner prompts of five merged packages: verdicts, record lists, reviewed App Studio builds"
  },
  "steps": []
 }

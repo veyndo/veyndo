@@ -26,7 +26,7 @@ def outcomes(call, state, seen, stage, denied, foreign):
     operation = module['operations'][0]['name']
     exists = brief('Something the shop has', {**RECORDS, 'answer': 'exists', 'entry': operation, 'kind': 'none'})
     assert exists['outcome'] == 'exists' and exists['entry']['id'] == operation and exists['entry']['module'] == module['name'], exists
-    assert exists['entry']['active'] is module['active'] and set(exists) == {'outcome', 'entry'}, exists
+    assert exists['entry']['availability'] == module['availability'] == 'native' and set(exists) == {'outcome', 'entry'}, exists
     # The model read every entry of this shop's index, and the wish as untrusted data.
     question = state['triages'][-1]['messages'][-1]['content']
     assert all(f"\n{m['name']} (" in question for m in index['modules'])

@@ -4,9 +4,9 @@
  "runDigest": "676d762dcb4e2e932aa2e26288c576c5c11d5bbc6e698dc60efcc5d2b5cf43fb",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T15:11:40+00:00",
-  "reason": "merchant-planner@7 ends every need with a verdict; work operations carry their contract description; decisions of earlier scenarios are unchanged",
-  "head": "a632a13019ff2d7e216e387af536722d1e1f69a2"
+  "recordedAt": "2026-12-22T20:17:25+00:00",
+  "reason": "The tool list and planner prompts of five merged packages: verdicts, record lists, reviewed App Studio builds",
+  "head": "a697a48ce6a294c9bf58f6f9e7accfe90c1f1b0c"
  },
  "steps": [
   {
@@ -26,6 +26,7 @@
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "commerce.tasks.plan",
      "commerce.tools.discover",
      "knowledge.behavior",
@@ -54,7 +55,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "9b35bae7a219695193f215fd76405a0d50cb2029297b1f2c972b5249ceebc45f",
     "schemaDigest": null
    },
    "decision": {

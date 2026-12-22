@@ -19,15 +19,14 @@ export default function AppBriefAnswer({ studio }: { studio: AppStudio }) {
       </Notice>
     );
   const { entry } = answer;
-  const state = entry.availability ?? (entry.active ? "active" : "inactive");
   return (
     <Notice title={t("exists")} action={close}>
       <p>{t("existsHint", { name: entry.title || entry.id })}</p>
       <p>
         <code>{entry.id}</code>
       </p>
-      {state === "inactive" && <p>{t("inactive")}</p>}
-      {state === "installable" && <p>{t("installable")}</p>}
+      {entry.availability === "inactive" && <p>{t("inactive")}</p>}
+      {entry.availability === "installable" && <p>{t("installable")}</p>}
       <Stack direction="row">
         <Button
           type="button"

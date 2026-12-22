@@ -17,7 +17,7 @@ const entry = {
   id: "app.returns",
   module: "app.returns",
   kind: "app",
-  active: false,
+  availability: "inactive",
   title: "Returns desk",
 };
 function Panel({ request, mode }: { request: RequestFn; mode?: Mode }) {
