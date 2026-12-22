@@ -438,6 +438,13 @@ def packaged_server(bundle, omitted):
         finally:
             stop(process)
         if 'b2b' in omitted:
+            # The standard server contains company code, but this database has no company tables yet.
+            process = serve(env, 'http://'+address, log, project_lock=lock)
+            try:
+                manual_order(owner)
+                print('PASS standard server erases a customer before company tables exist')
+            finally:
+                stop(process)
             enable_procurement(env, owner['x-tenant'])
         process = serve(env, 'http://'+address, log)
         try:
