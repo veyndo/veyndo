@@ -1986,7 +1986,7 @@ const traders = {
   entry: "Händler & Auszahlungen",
   view: "settlements",
   list: "Händler und Auszahlungen",
-  record: "Hofladen Nord",
+  record: "Hofladen-Nord",
   check: (row) => row.getByText(/^90,00\s€$/).waitFor(),
 };
 await businessNavigation(
@@ -2167,10 +2167,10 @@ await journey("business-records", "de-DE", async (watcher) => {
     await studioNavigation(page, "Händler & Auszahlungen").click();
     const payouts = list(page, "Händler und Auszahlungen");
     await payouts
-      .getByRole("button", { name: "Auszahlung freigeben: Hofladen Nord" })
+      .getByRole("button", { name: "Auszahlung freigeben: Hofladen-Nord" })
       .click();
     assert.deepEqual(await shares(), {
-      "Hofladen Nord": false,
+      "Hofladen-Nord": false,
       Marktplatz: false,
     });
     await page
@@ -2178,15 +2178,15 @@ await journey("business-records", "de-DE", async (watcher) => {
       .getByRole("button", { name: "Bestätigen" })
       .click();
     await page
-      .getByText("Erledigt: Auszahlung freigeben (Hofladen Nord)")
+      .getByText("Erledigt: Auszahlung freigeben (Hofladen-Nord)")
       .waitFor();
     await payouts
       .getByRole("listitem")
-      .filter({ hasText: "Hofladen Nord" })
+      .filter({ hasText: "Hofladen-Nord" })
       .getByText("Freigegeben")
       .waitFor();
     assert.deepEqual(await shares(), {
-      "Hofladen Nord": true,
+      "Hofladen-Nord": true,
       Marktplatz: false,
     });
     await payouts
