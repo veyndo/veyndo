@@ -4298,7 +4298,7 @@
     },
     "components/marketing/src/domain/inputs.rs": {
       "status": "unproved",
-      "sha256": "402dd50f85a2c8e6aa03e6b9a3c84e3a679fbafd3225aaa368f3a425f63b8733",
+      "sha256": "4df8376c117b350e0a7d39259ba3901d8a244fffd4a452d80269b2bfef73eaa9",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/line_facts.rs": {
@@ -12396,7 +12396,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dc2a56246bbb220bbd8abddb5758a79c3d068d2694593d36e0d47d8e924542e1",
+      "sha256": "eabf287473ef6e01417b95f03ae81b5c8257c7ca6b6dd37401d8b131182199d6",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ucp/b2b-negotiation.json": {

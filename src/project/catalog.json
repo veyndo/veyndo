@@ -3227,7 +3227,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "ff5eda35e784d2c4b92a2a4402fee225468631a408f5b1efa2272340dbcb1839",
+    "sourceHash": "d26eba6286bae77f41ab549a30b0ccba86a1555823bdc017464f90a143e277c9",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
