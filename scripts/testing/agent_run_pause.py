@@ -79,6 +79,7 @@ def verify_pause(call, h, mode, sql, start, passed, started, release, captured, 
     ready = until(run, 'ready', 'failed', 'uncertain')
     assert ready['state'] == 'ready' and ready['completedModelSteps'] == 2, ready
     assert captured == ['read', 'final'], captured
+    first = ready['preview']
     assert attempts() == before, 'Continuing a paused run uses the attempt it was admitted with'
     progress = json.loads(sql(f"SELECT json_agg(data->>'state' ORDER BY id) FROM outbox WHERE tenant='{tenant}' "
                               f"AND kind='intelligence.run.changed' AND data->>'taskId'='{run}'"))
@@ -136,12 +137,27 @@ def verify_pause(call, h, mode, sql, start, passed, started, release, captured, 
         assert document in {s.get('documentId') for s in saved['architectureSources']['sources']}, saved['architectureSources']
         assert document not in {s.get('documentId') for s in saved['documentSources']}, saved['documentSources']
 
+    # The model reads a domain itself that shares no word with the instruction.
+    model = 'probemodel' + uuid.uuid4().hex[:8]
+    call(base, '/api/merchant/commerce/models/compile', {'rootId': model, 'versionReq': '=1.0.0', 'definitions': [
+        {'id': model, 'version': '1.0.0', 'parameters': {}, 'exports': ['main'],
+         'entries': [{'kind': 'capability', 'entryId': 'main', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}]}]}, h)
+    for _ in range(200):
+        chunks = json.loads(sql(f"SELECT coalesce(json_agg(d.id||':'||c.position),'[]') FROM knowledge_documents d JOIN knowledge_chunks c "
+                                f"ON c.tenant=d.tenant AND c.document_id=d.id WHERE d.tenant='{tenant}' AND d.origin_kind='model' AND d.origin_id='{model}'"))
+        if chunks:
+            break
+        time.sleep(.1)
+    else:
+        raise AssertionError('The compiled model never became business model knowledge')
+    mode['domainRead'] = {'domain': 'business_model', 'query': model}
     kept, _ = held(f'Use {app} for a bounded proposal')
     disclosed(kept)
     paused_after_first_call(kept)
     resume(kept)
     ready = until(kept, 'ready', 'failed', 'uncertain')
     assert ready['state'] == 'ready', ready
+    mode.pop('domainRead')
     preview = ready['preview']
     used = {d['domain']: {s['sourceId'] for s in d['sources']} for d in preview['knowledgeDomains']}
     given = {domain: {s['sourceId'] for s in sources if s.get('sourceId')} for domain, sources in {
@@ -149,14 +165,19 @@ def verify_pause(call, h, mode, sql, start, passed, started, release, captured, 
         'business_model': preview['businessModelSources']['sources'],
         'software_architecture': preview['architectureSources']['sources'],
         'experience': preview['experienceSources']['sources']}.items()}
+    reads = [r for r in preview['toolTrace'] if r['tool'] == 'knowledge.domain.search']
+    assert len(reads) == 1 and not given['business_model'], (reads, given)
+    given['business_model'] = {s['sourceId'] for s in reads[0]['result']['sources']}
+    assert given['business_model'] and given['business_model'] <= set(chunks), (given, chunks)
     assert used == {domain: ids for domain, ids in given.items() if ids}, (used, given)
-    assert 'software_architecture' in used and 'business_model' not in used, used
+    assert 'software_architecture' in used, used
+    assert 'business_model' not in [d['domain'] for d in first['knowledgeDomains']], first['knowledgeDomains']
     # No embedding provider runs beside this suite, so the shop has no vectors; the evidence says so.
     assert preview['documentRetrieval'] == {'state': 'not_indexed'}, preview['documentRetrieval']
     assert not any('text' in s for s in preview['architectureSources']['sources']), preview['architectureSources']
     explained = call(base, f'/api/agent/runs/{kept}/explanation', h=h)['explanation']
     assert {s['scope'] for s in explained['sources'] if s['reference'].startswith(document)} == {'apps.read'}, explained
-    passed('Saved evidence names exactly the knowledge domains whose passages reached the model and says that no meaning search took part')
+    passed('Saved evidence names exactly the knowledge domains whose passages reached the model, in the prompt or by its own read, and says that no meaning search took part')
 
     withdrawn, _ = held(f'Use {app} for a second bounded proposal')
     disclosed(withdrawn)

@@ -4,7 +4,7 @@
 use super::models::Models;
 use super::retrieval::{QueryVector, SourceQuery, retrieve_domain, search_vector};
 use crate::domain::knowledge_domain::{
-    DomainContext, KnowledgeDomain, PassageIdentity, used_domains,
+    DomainContext, KnowledgeDomain, PassageIdentity, read_domains, used_domains,
 };
 use crate::domain::prompt_context::snapshot;
 use crate::ports::AgentHost;
@@ -33,9 +33,11 @@ pub struct PlanningKnowledge {
 }
 
 impl PlanningKnowledge {
-    /// The domains whose passages reached the model, with the identity of each passage.
-    pub fn used(&self) -> Value {
-        used_domains(&[
+    /// The domains whose passages reached the model, with the identity of each passage: those of
+    /// the prompt and those the model read itself in this tool trace.
+    pub fn used(&self, trace: &[Value]) -> Value {
+        let read = read_domains(trace);
+        let mut given = vec![
             (KnowledgeDomain::Enterprise, &self.document_sources),
             (
                 KnowledgeDomain::BusinessModel,
@@ -49,7 +51,9 @@ impl PlanningKnowledge {
                 KnowledgeDomain::Experience,
                 &self.experience_sources.sources,
             ),
-        ])
+        ];
+        given.extend(read.iter().map(|(domain, sources)| (*domain, sources)));
+        used_domains(&given)
     }
 
     /// The knowledge part of the planning prompt.
@@ -245,9 +249,26 @@ mod tests {
         });
         let knowledge: PlanningKnowledge = view(&saved);
         assert_eq!(
-            knowledge.used(),
+            knowledge.used(&[]),
             json!([
                 {"domain":"enterprise","sources":[{"sourceId":"d:0","contentHash":"h"}]},
+                {"domain":"software_architecture","sources":[{"sourceId":"app-1:0","contentHash":"a"}]}
+            ])
+        );
+        // What the model read itself counts too, once; other tools, failed and omitted reads do not.
+        let trace = [
+            json!({"tool":"knowledge.domain.search","result":{"domain":"business_model","sources":[{"sourceId":"m:0","contentHash":"b","text":"x"}]}}),
+            json!({"tool":"knowledge.domain.search","result":{"domain":"software_architecture","sources":[{"sourceId":"app-1:0","contentHash":"a"}]}}),
+            json!({"tool":"knowledge.domain.search","result":{"domain":"experience","sources":[]}}),
+            json!({"tool":"knowledge.domain.search","result":{"omitted":true}}),
+            json!({"tool":"knowledge.source.detail","result":{"id":"d","content_hash":"h2","content":"x"}}),
+            json!({"tool":"app.forged.read","result":{"domain":"experience","sources":[{"sourceId":"e:0"}]}}),
+        ];
+        assert_eq!(
+            knowledge.used(&trace),
+            json!([
+                {"domain":"enterprise","sources":[{"sourceId":"d:0","contentHash":"h"},{"sourceId":"d","contentHash":"h2"}]},
+                {"domain":"business_model","sources":[{"sourceId":"m:0","contentHash":"b"}]},
                 {"domain":"software_architecture","sources":[{"sourceId":"app-1:0","contentHash":"a"}]}
             ])
         );

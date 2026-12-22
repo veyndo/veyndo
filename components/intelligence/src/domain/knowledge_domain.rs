@@ -189,20 +189,74 @@ pub fn passages(sources: &Value) -> impl Iterator<Item = PassageIdentity> + '_ {
         .filter(|p| p.source_id.is_some())
 }
 
-/// The passages of a domain a plan was really given: source and content identity, no text. A domain
-/// that contributed nothing, or whose passages did not fit the prompt, is not listed.
+/// The passages of a domain a plan was really given: source and content identity, no text, each
+/// once. A domain that contributed nothing, or whose passages did not fit the prompt, is not listed.
 pub fn used_domains(contributions: &[(KnowledgeDomain, &Value)]) -> Value {
     json!(
-        contributions
+        KnowledgeDomain::ALL
             .iter()
-            .filter_map(|(domain, sources)| {
-                let used = passages(sources)
-                    .map(|p| json!({"sourceId": p.source_id, "contentHash": p.content_hash}))
-                    .collect::<Vec<_>>();
+            .filter_map(|domain| {
+                let mut used = Vec::new();
+                for (_, sources) in contributions.iter().filter(|(d, _)| d == domain) {
+                    for p in passages(sources) {
+                        let identity =
+                            json!({"sourceId": p.source_id, "contentHash": p.content_hash});
+                        if !used.contains(&identity) {
+                            used.push(identity);
+                        }
+                    }
+                }
                 (!used.is_empty()).then(|| json!({"domain": domain.as_str(), "sources": used}))
             })
             .collect::<Vec<_>>()
     )
+}
+
+/// A read the model requested itself, as the tool trace keeps it.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ToolRead {
+    #[serde(deserialize_with = "lenient")]
+    tool: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    result: ToolReadResult,
+}
+
+/// The parts of a knowledge read that say what the model received.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ToolReadResult {
+    #[serde(deserialize_with = "lenient")]
+    domain: Option<String>,
+    sources: Value,
+    #[serde(deserialize_with = "lenient")]
+    id: Option<String>,
+    content_hash: Value,
+}
+
+/// The knowledge the model read itself with a tool, by domain: the passages of a search or one
+/// opened source. An answer that did not fit the trace carries a marker and no source.
+pub fn read_domains(trace: &[Value]) -> Vec<(KnowledgeDomain, Value)> {
+    trace
+        .iter()
+        .map(view::<ToolRead>)
+        .filter_map(|read| {
+            let result = read.result;
+            match read.tool.as_deref()? {
+                "knowledge.domain.search" => Some((
+                    KnowledgeDomain::parse(result.domain.as_deref()?)?,
+                    result.sources,
+                )),
+                "knowledge.preview" => Some((KnowledgeDomain::Enterprise, result.sources)),
+                // Only merchant sources can be opened by their ID.
+                "knowledge.source.detail" => Some((
+                    KnowledgeDomain::Enterprise,
+                    json!([{"sourceId": result.id?, "contentHash": result.content_hash}]),
+                )),
+                _ => None,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

@@ -132,7 +132,8 @@ vector half in `semantic`: `used`, `not_requested`, `not_indexed` or `unavailabl
 with a reason. An unreachable embedding provider or index is therefore never shown
 as an empty domain; a PostgreSQL failure is an error. The planner reads the same
 envelopes with one query embedding, and its saved evidence lists in
-`knowledgeDomains` only the domains whose passages reached the model.
+`knowledgeDomains` only the domains whose passages reached the model, in the prompt
+or by its own read.
 `GET /api/knowledge/status` returns sources, passages, searchable and waiting
 passages and the last change per domain; Studio shows them under **Shop knowledge**.
 
