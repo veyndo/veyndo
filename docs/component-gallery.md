@@ -358,6 +358,7 @@ a.vy-button {
   color: var(--vy-color-danger);
 }
 .vy-input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 40px;
   padding: var(--vy-space-2) var(--vy-space-3);
@@ -1260,6 +1261,19 @@ a.vy-button {
   padding: 0.75rem;
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
+}
+.vy-sf-offer-flow {
+  display: grid;
+  gap: var(--vy-space-4);
+}
+.vy-sf-slot-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--vy-space-3);
+}
+.vy-sf-slot-fields > .vy-field {
+  flex: 1 1 200px;
 }
 .vy-sf-flow-step {
   padding: 0.75rem;

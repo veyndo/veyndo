@@ -74,15 +74,15 @@ The `host` API object, method names and argument order are those of the generate
 | [`GET /health`](#getHealth) | public | Try it |
 | [`GET /release/status`](#getReleaseStatus) | public | request |
 | [`POST /store-api/commerce/capacity/reserve`](#postStoreCommerceCapacityReserve) | public | request |
-| [`GET /store-api/commerce/capacity/{resourceKey}`](#getStoreCommerceCapacityByResourceKey) | public | request |
+| [`GET /store-api/commerce/capacity/{resourceKey}`](#getStoreCommerceCapacityByResourceKey) | public | Try it |
 | [`GET /store-api/commerce/eis/action-space`](#getStoreCommerceEisActionSpace) | public | request |
 | [`POST /store-api/commerce/eis/execute`](#postStoreCommerceEisExecute) | public | request |
 | [`GET /store-api/commerce/entitlements/{holder}`](#getStoreCommerceEntitlementsByHolder) | public | request |
 | [`GET /store-api/commerce/glass/active`](#getStoreCommerceGlassActive) | public | request |
 | [`GET /store-api/commerce/glass/frame/{tenant}/{surface}/{digest}`](#getStoreCommerceGlassFrameByTenantBySurfaceByDigest) | public | request |
-| [`GET /store-api/commerce/models`](#getStoreCommerceModels) | public | request |
+| [`GET /store-api/commerce/models`](#getStoreCommerceModels) | public | Try it |
 | [`POST /store-api/commerce/ops/psp/webhook`](#postStoreCommerceOpsPspWebhook) | public | request |
-| [`GET /store-api/commerce/tasks/{profile}`](#getStoreCommerceTasksByProfile) | public | request |
+| [`GET /store-api/commerce/tasks/{profile}`](#getStoreCommerceTasksByProfile) | public | Try it |
 | [`POST /api/merchant/commerce/design/plan`](#postMerchantCommerceDesignPlan) | settings.read | request |
 | [`POST /api/merchant/commerce/design/publish`](#postMerchantCommerceDesignPublish) | channels.manage | request |
 | [`GET /api/merchant/commerce/eis/action-space`](#getMerchantCommerceEisActionSpace) | orders.read | request |
@@ -342,7 +342,7 @@ let result = client.host().post_store_commerce_capacity_reserve(RequestOptions::
 
 Permission: public, no credential. Source: `src/modular_commerce.rs`. SDK method: `getStoreCommerceCapacityByResourceKey`.
 
-<p class="docs-try-note">Needs a cart, buyer or object token: run the example against your own shop.</p>
+<div class="docs-try" data-method="GET" data-path="/store-api/commerce/capacity/{resourceKey}" data-params='["resourceKey"]'></div>
 
 <div class="docs-examples" markdown="1">
 
@@ -554,7 +554,7 @@ let result = client.host().get_store_commerce_glass_frame_by_tenant_by_surface_b
 
 Permission: public, no credential. Source: `src/modular_commerce.rs`. SDK method: `getStoreCommerceModels`.
 
-<p class="docs-try-note">Needs a cart, buyer or object token: run the example against your own shop.</p>
+<div class="docs-try" data-method="GET" data-path="/store-api/commerce/models" data-params='[]'></div>
 
 <div class="docs-examples" markdown="1">
 
@@ -626,7 +626,7 @@ let result = client.host().post_store_commerce_ops_psp_webhook(RequestOptions::j
 
 Permission: public, no credential. Source: `src/modular_commerce.rs`. SDK method: `getStoreCommerceTasksByProfile`.
 
-<p class="docs-try-note">Needs a cart, buyer or object token: run the example against your own shop.</p>
+<div class="docs-try" data-method="GET" data-path="/store-api/commerce/tasks/{profile}" data-params='["profile"]'></div>
 
 <div class="docs-examples" markdown="1">
 
