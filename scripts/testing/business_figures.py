@@ -8,6 +8,15 @@ FIGURES = '/api/merchant/reports/business'
 DAY = 86400
 
 
+def settled(figures):
+    """The figures without the moment they were counted for, which moves with every request."""
+    due = figures.get('returnsDue')
+    if due is None:
+        return figures
+    assert abs(due['dueBefore'] - time.time() - DAY) < 60, due
+    return {**figures, 'returnsDue': {**due, 'dueBefore': None}}
+
+
 def seed(shop, now):
     """Rentals, meters, access rights and splits in every state that a figure has to tell apart."""
     def rental(name, due, *steps):
@@ -85,9 +94,10 @@ def verify(call, sql):
     # The right to a figure is the right to its records; without it the figure is named and not shown.
     everything = ['returnsDue', 'openUsage', 'activeAccess', 'duePayouts']
     assert figures(shop.key('overview.read')) == {'withheld': everything}
-    clerk = figures(shop.key('overview.read', 'orders.read'))
-    assert clerk == {**{name: seen[name] for name in everything[:3]}, 'withheld': ['duePayouts']}, clerk
-    assert figures(shop.key('overview.read', 'orders.read', 'payments.read')) == seen
+    known = settled(seen)
+    clerk = settled(figures(shop.key('overview.read', 'orders.read')))
+    assert clerk == {**{name: known[name] for name in everything[:3]}, 'withheld': ['duePayouts']}, clerk
+    assert settled(figures(shop.key('overview.read', 'orders.read', 'payments.read'))) == known
     # A right to payments alone does not open the records of orders.
     assert figures(shop.key('overview.read', 'payments.read')) == {'withheld': everything}
     figures(shop.key('catalog.read', 'payments.read'), expected=403)
