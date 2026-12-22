@@ -54,7 +54,9 @@ def previous_release():
                      key=lambda path: (int(path.name[:4]), str(path)))
     if not forward:
         raise SystemExit('No forward migration exists yet; set UPGRADE_FROM to the release to upgrade from')
-    added = [git('log', '--diff-filter=A', '-1', '--format=%H', '--', str(path.relative_to(ROOT))) for path in forward]
+    # A file that arrived with a merge commit has no plain "added" entry; without -m it would look uncommitted.
+    added = [git('log', '-m', '--first-parent', '--diff-filter=A', '-1', '--format=%H', '--', str(path.relative_to(ROOT)))
+             for path in forward]
     if not all(added):
         return git('rev-parse', 'HEAD')
     newest = max(added, key=lambda sha: int(git('show', '-s', '--format=%ct', sha)))
