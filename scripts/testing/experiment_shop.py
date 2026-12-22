@@ -71,6 +71,8 @@ class Model:
         self.value = {}
         # What a synthetic customer of a scenario answers.
         self.scenario = {}
+        # What the planner told the model last.
+        self.told = ''
         fixture = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -79,6 +81,7 @@ class Model:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                fixture.told = body.get('instructions', '')
                 said = fixture.scenario if 'customer-scenario' in body.get('instructions', '') else {
                     'summary': 'Synthetic proposal', 'changes': [], 'experience': None, 'expected_experience_revision': None, **fixture.value}
                 answer = response(body, {'tool_calls': []}, 'openai') if body.get('tools') else {

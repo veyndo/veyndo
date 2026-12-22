@@ -151,6 +151,18 @@ const words = {
     "{reserved} sur {total} réservés, {step} par étape",
     "{reserved} de {total} reservados, {step} por paso",
   ],
+  atRisk: [
+    "At risk: {total}. Every start and every publication reserves {step} of it.",
+    "Auf dem Spiel: {total}. Jeder Start und jede Veröffentlichung reserviert davon {step}.",
+    "En jeu : {total}. Chaque lancement et chaque publication en réserve {step}.",
+    "En riesgo: {total}. Cada inicio y cada publicación reserva {step} de ese importe.",
+  ],
+  watchedFor: [
+    "Watched after publishing, in days: {days}",
+    "Beobachtung nach dem Veröffentlichen, in Tagen: {days}",
+    "Surveillance après la publication, en jours : {days}",
+    "Vigilancia tras publicar, en días: {days}",
+  ],
   budgetSpent: [
     "The budget does not cover another step.",
     "Das Budget deckt keinen weiteren Schritt.",

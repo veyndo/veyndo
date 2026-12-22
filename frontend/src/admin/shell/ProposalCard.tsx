@@ -18,6 +18,7 @@ import OperationFacts, {
 } from "../../shared/agents/OperationFacts";
 import type { RequestFn } from "./studio-types";
 import ProposalSimulation from "../../../../components/studio/ui/admin/proposals/ProposalSimulation";
+import { GoalReview } from "../../../../components/intelligence/ui/admin/intelligence/GoalTerms";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -111,6 +112,9 @@ export default function ProposalCard({
             operation={factsIndex[step.name]}
             known={!factsReady || step.name in factsIndex}
           />
+          {step.name === "knowledge.goal.create" && (
+            <GoalReview value={step.arguments_json} />
+          )}
           <details>
             <summary>{step.name}</summary>
             <pre>{step.arguments_json}</pre>

@@ -195,6 +195,7 @@ def from_a_sentence(shop, model):
                   'limits': {'refundRateMaxBps': 2000, 'minimumOrders': 5}, 'budget': {'totalMinor': 1_000_000, 'stepMinor': 1_000_000}, 'deadline': day(60)}})}
     run, preview = shop.proposal(model, {'operations': [operation]},
                                  'I want more paid orders by the end of the quarter, never more than 20 percent refunds, and I risk 10,000 euros')
+    assert 'the merchant approves the step and not the summary' in model.told and f'Today is {day(0)}' in model.told, 'the planner says how a sentence becomes a goal'
     reviewed = json.loads(preview['proposal']['operations'][0]['arguments_json'])['goal']
     assert reviewed['channel'] == 'default' and reviewed['watchDays'] == 7 and reviewed['budget']['currency'] == 'EUR', reviewed
     assert not goals(shop), 'nothing is saved before the merchant approves'

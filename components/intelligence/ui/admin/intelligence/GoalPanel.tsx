@@ -13,13 +13,9 @@ import { useState } from "react";
 import { useExperimentFormat } from "./experiment-format";
 import type { GoalRow, Measure } from "./experiment-types";
 import { useGoalText } from "./goal-i18n";
+import GoalTerms, { shares } from "./GoalTerms";
 import "./autopilot.css";
 export type Currency = { code: string; scale: number };
-const shares = [
-  ["refundRateMaxBps", "limitRefundRate", "atMostPercent"],
-  ["failedCheckoutsMaxBps", "limitFailedCheckouts", "atMostPercent"],
-  ["marginMinBps", "limitMargin", "atLeastPercent"],
-] as const;
 type Share = (typeof shares)[number][0];
 type Draft = Record<Share, string> & {
   title: string;
@@ -239,7 +235,7 @@ function GoalCard({
   onClose: () => void;
 }) {
   const t = useGoalText(),
-    { money, percent, day } = useExperimentFormat();
+    { money } = useExperimentFormat();
   const { goal, budget } = row;
   const amount = (minor: number) =>
     money(minor, budget.currency, budget.currencyScale);
@@ -252,20 +248,7 @@ function GoalCard({
       title={goal.title}
       actions={<Badge tone={open ? "accent" : "neutral"}>{t(state)}</Badge>}
     >
-      <p>
-        {t(goal.measure)} · {goal.channel} ·{" "}
-        {t("until", { date: day(goal.deadline) })}
-      </p>
-      <ul>
-        {shares.map(([field, word, bound]) => {
-          const limit = goal.limits[field];
-          return limit === undefined ? null : (
-            <li key={field}>
-              {t(word)}, {t(bound)}: {percent(limit)}
-            </li>
-          );
-        })}
-      </ul>
+      <GoalTerms goal={goal} />
       <div className="autopilot-meter">
         <span>
           {t("budgetUsed", {

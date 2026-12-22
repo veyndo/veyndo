@@ -321,8 +321,14 @@ seven clients at 8/s and one at 96/s, on the `standard` plan (20/s and a burst o
   correct in every run. With `TENANT_CONCURRENCY=256` and matching pools 421 buyers got to
   the race and exactly 100 bought.
 
+The release image of commit `1215955a` gave the same picture on 22 December 2026, this time on a
+Docker VM that waited for its disk less than 1 % of the run: `client-limits` met every SLO with
+1 279 of the noisy client's 5 685 requests admitted and none of the other seven refused by their
+own limit; `hot-sku` failed at the default concurrency (64 % refused at the first step, 99 units
+sold) and with `TENANT_CONCURRENCY=256` sold exactly 100 units to 379 competing buyers.
+
 These are results of one machine that also carries the clients, without network latency. They
-do not size a deployment; the staging measurement below does.
+are no acceptance for two hosts and do not size a deployment; the staging measurement below does.
 
 ### Required instances and database (extrapolated)
 

@@ -16,10 +16,11 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::environments::parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, hash};
 use veyndo_identity::allowed;
+use veyndo_intelligence::domain::goal::guidance;
 use veyndo_intelligence::service::goals;
 use veyndo_intelligence::store::agent_runs::claim_conversation;
 
-/// A native operation the planner may propose, with the product write contract for product operations.
+/// A native operation the planner may propose, with the product write contract for product operations and the rule for a stated goal.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OperationEntry {
@@ -27,6 +28,8 @@ struct OperationEntry {
     input_schema: Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     product_contract: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    guidance: Option<String>,
 }
 
 /// The native configuration operations the actor may propose, with their schemas and the product write contract.
@@ -41,6 +44,7 @@ pub fn catalogue<H: WorkHost>(host: &H, h: &RequestContext) -> Vec<Value> {
                 product_contract: name
                     .starts_with("merchant.product.")
                     .then(product_write_guidance),
+                guidance: (name == GOAL).then(|| guidance(chrono::Utc::now().date_naive())),
             })
         })
         .collect()

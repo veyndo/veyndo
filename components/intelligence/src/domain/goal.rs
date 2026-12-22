@@ -142,6 +142,22 @@ impl Goal {
     }
 }
 
+/// What a planner has to know to turn a merchant's sentence into a goal; a relative deadline counts from `today`.
+pub fn guidance(today: NaiveDate) -> String {
+    format!(
+        "When the merchant says what should improve, one limit that must hold, how much may be risked and until when, the \
+         proposal must carry exactly one step in operations, because the merchant approves the step and not the summary: \
+         {{\"name\":\"knowledge.goal.create\",\"label\":\"…\",\"arguments_json\":\"{{\\\"goal\\\":{{…}}}}\"}}. \
+         One limit is enough. It is not a tool to call, it needs no private workspace, so propose it in the live shop too, \
+         and it changes no product, price or layout. title keeps the merchant's own words. More orders or buyers is measure \
+         paidOrders, more revenue is netRevenue. Shares are basis points, one percent is 100; amounts are minor units, one \
+         euro is 100. Leave out channel unless the merchant named a sales channel, and leave out every other field that was \
+         not said and is not required. When the merchant named no amount at risk, no limit or no deadline, the proposal \
+         carries no step and the summary asks for it; never fill in a usual value. \
+         Today is {today}."
+    )
+}
+
 /// What the orders of one group of visitors show, in minor units of the goal's currency.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

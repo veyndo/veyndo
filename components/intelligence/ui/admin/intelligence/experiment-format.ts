@@ -16,6 +16,19 @@ export function useExperimentFormat() {
         return `${amount.toFixed(scale)} ${currency}`;
       }
     },
+    /** The decimal places of a currency the server did not send a scale for. */
+    digits: (currency: string) => {
+      try {
+        return (
+          new Intl.NumberFormat("en", {
+            style: "currency",
+            currency,
+          }).resolvedOptions().maximumFractionDigits ?? 2
+        );
+      } catch {
+        return 2;
+      }
+    },
     percent: (bps: number) =>
       new Intl.NumberFormat(locale, {
         style: "percent",
