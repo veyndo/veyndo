@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE b2b_quotes q SET revision=revision+1,data=data||jsonb_build_object('message','',\n            'quote',(SELECT coalesce(jsonb_object_agg(kept.key,kept.value),'{}') FROM jsonb_each(q.data->'quote') kept WHERE kept.key=ANY('{status,customerGroup,lineItems,price,shippingCosts,discounts,currencyContext}')),\n            'messages',(SELECT coalesce(jsonb_agg(said.entry||'{\"message\":\"\"}' ORDER BY said.n),'[]') FROM jsonb_array_elements(q.data->'messages') WITH ORDINALITY said(entry,n)))\n          WHERE tenant=$1 AND buyer_id=$2 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "b2b_quotes",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9b3b8c8f275befdc4ee5031a1f85dfb8bcd1eef58595fe03c67d81848f07c10f"
+}

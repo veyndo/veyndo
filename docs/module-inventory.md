@@ -3859,6 +3859,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/eis_access_checks.py](../scripts/testing/eis_access_checks.py) | Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged. |
 | [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
 | [scripts/testing/erasure_checks.py](../scripts/testing/erasure_checks.py) | Erasing a customer removes the person everywhere an account reaches, and leaves what their orders owe verifiable. |
+| [scripts/testing/erasure_races.py](../scripts/testing/erasure_races.py) | An erasure at the same time as an order, a new cart, a sign-in or a flow, and beside a customer with a similar address. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/glass_browser_suite.py](../scripts/testing/glass_browser_suite.py) | Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |

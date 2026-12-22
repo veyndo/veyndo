@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND strpos(data::text, $2) > 0 ORDER BY id FOR UPDATE",
+  "query": "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND data::text ~* $2 ORDER BY id FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "0110f9bb4fae20db7085d0a0f04bd8a856f300fd51bd3ab878c2b2e58e6aa0b1"
+  "hash": "1138bb29e7d286320d0091f927650ae24f59830623f769f88ce3ea440a46a374"
 }

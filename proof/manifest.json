@@ -1757,8 +1757,8 @@
     },
     "components/b2b/src/store/approvals.rs": {
       "status": "unproved",
-      "sha256": "2ad2a0aa0fd7096dd9c5fd673d16d41fb325e143a37d0e8ad7c092a486cf9ffc",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "f01d7bea45b31c5b8a4f55b3cde45a77b18d3ddff36fcda1bb2496e1be157637",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/b2b/src/store/carts.rs": {
       "status": "unproved",
@@ -1787,8 +1787,8 @@
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
-      "sha256": "a2046ec0d3552e9b6cea62f3fde4df777db58a2393419057862d78b8c09768ae",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "eb2d511f2cbec201b6abf7715c80773a0672a1b350e95fd90f3b79d841bdc362",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/b2b/src/store/references.rs": {
       "status": "unproved",
@@ -2217,8 +2217,8 @@
     },
     "components/catalog/src/store/reviews.rs": {
       "status": "unproved",
-      "sha256": "8353b0434d68df8c47d918531c7a6a221d1bc7f6a7c0f498f1dc931871f8f4c8",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b4ebd85455ea0317625a77e7bea455c8ac65203f9e8f4675523cee332c28c704",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/catalog/src/store/rule_products.rs": {
       "status": "unproved",
@@ -2417,8 +2417,8 @@
     },
     "components/checkout/src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "a4af3a7844e5f01e7270fb2c189c9e487a0bdd9993bbca07a01940175329acd2",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "4835cedc87f75618fd503f1e1f2182b7c495ce5b48cb808e0b2f16966daa90fb",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/ports/fulfilment.rs": {
       "status": "unproved",
@@ -2512,8 +2512,8 @@
     },
     "components/checkout/src/store/cart_create.rs": {
       "status": "unproved",
-      "sha256": "83494287c92472cc2e3cd06184339ca456b8172321f07f041f35315e63d9b954",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "1978578305d62bded8806f06c188d4de090dd2d613209d0e917f584038824390",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
@@ -2547,8 +2547,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "22a633b33f194847ed7ac0af2448e8f40a10449e6071119787634fbdf7716a1c",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "2e9634b602b4170b6c1cb857366b55bcbe1d09cce75da743aa8539281ab5efa6",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2577,8 +2577,8 @@
     },
     "components/checkout/src/store/order_snapshot.rs": {
       "status": "unproved",
-      "sha256": "07ad09c067e2471ac5ccce6e8bf9ff56d74be6b8439067d5e6313b420863b146",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "48b1413f11ce07da1f03621fa4642a56a4773585cbe798dceae751fd1433cf90",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/procurement_carts.rs": {
       "status": "unproved",
@@ -2887,8 +2887,8 @@
     },
     "components/core/src/store/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "114bcfab044ffbe8bd9db3c5492f379f6a4ee7be7497aa618a98ec751e941989",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "dd77f01aaa98989bbc4967bf573852df807aba4366a2da06ba42dce2f6641f9e",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
@@ -3037,8 +3037,8 @@
     },
     "components/customers/src/ports.rs": {
       "status": "unproved",
-      "sha256": "c43d6d78a677e286587f21f1dfb452dc762876027345e0d49d13aaa384570cf8",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "a95a1f844a0d8d61e40e87b88f50f5cb88dabb22db52727e4e7f89a82ccf6121",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/service/address_book.rs": {
       "status": "unproved",
@@ -3067,8 +3067,8 @@
     },
     "components/customers/src/service/sign_in.rs": {
       "status": "unproved",
-      "sha256": "80b55440d8134f6a5a9f94bed6845392bcf99361b43392b72bf130e26124579b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "6af5c91887bb30fcc228ef7f81c423059a82494a69f593c7cce51ccb9113c17b",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/service.rs": {
       "status": "unproved",
@@ -3127,8 +3127,8 @@
     },
     "components/customers/src/store/erasure.rs": {
       "status": "unproved",
-      "sha256": "b2c9e34f38f4c86c084809118725a2c3b8147a682cb63f7161ebd66bf60e193e",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "5afb98e43a15281ff1eb9f362875647078207a35a416979cddf63385872f7262",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/store/export_pages.rs": {
       "status": "unproved",
@@ -3157,8 +3157,8 @@
     },
     "components/customers/src/store/purchase_customers.rs": {
       "status": "unproved",
-      "sha256": "d148ad9df57ac992674b297159c856ab6702e8424ca1c306f537e5b23c0568da",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0a2ffe8fb1d5165f9a59ceef0768a02fbfd5bc1c43bfac7edbe93473eabb4897",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/store/references.rs": {
       "status": "unproved",
@@ -3177,8 +3177,8 @@
     },
     "components/customers/src/store/sign_in.rs": {
       "status": "unproved",
-      "sha256": "dc00d37628336f7b4eef2c6a4dbe9711b350b2f41c234594ed14787ab6ff2d54",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c4fbd39f5cea2ec34cc7a0cba987765f1766b69ccd8156e1e17c12af6b5b6741",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
@@ -4427,8 +4427,8 @@
     },
     "components/marketing/src/store/outbox_retention.rs": {
       "status": "unproved",
-      "sha256": "a261385c2e3f2cf69f9f90302b488326e54df88da1551b45f48b3cc0a1101ab5",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "23e6aa29db4f62c9f519b79ed2c69c467d0b89acbe21dc3e38f4617fcf7c02ae",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -6317,8 +6317,8 @@
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "584201f26d4dfac86ce1f3baa1fc6c98ef6c1eab081b4aff8156abfacf585b42",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "8957edac9bd95109604af6490025fb100a35bf92eff047805d30d75e27d3a519",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -6782,8 +6782,8 @@
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
-      "sha256": "97600d12058a65c63c21a68866822ef61685b6b71f65a22de618998f065ba9cb",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "771f0add61a8bfc7f374d7c330dc0bb23e7d875650fb1b960e7321712b853300",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
@@ -6832,8 +6832,8 @@
     },
     "crates/kernel/src/references.rs": {
       "status": "unproved",
-      "sha256": "07d794e008d99ce1438fe64af45a4767e6196b14af6d8bf99f18808da2344243",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "803cce327bb6035290edf427c156096b09c744a44354a4a0d85db536a781ff69",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/replay.rs": {
       "status": "unproved",
@@ -6847,13 +6847,13 @@
     },
     "crates/kernel/src/store/amendments.rs": {
       "status": "unproved",
-      "sha256": "6993337594751c99103145902f6f2aea0a4d48a266f360d8d7388a2293521671",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "1727afba8befc8cd95e672e4719fb1368fd0c0680390cdf4aeb1599748f1706d",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/attestations.rs": {
       "status": "unproved",
-      "sha256": "00ef57b8ac09d8c2c8d7907d1c103e802d9bd378d63b6011bd5331f401e0c3ed",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "7ed0fc8ea206dc117460bb8d8bffa0af2a20b54b8a769552175eed1cf52839e5",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -6867,13 +6867,13 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "f2ef11940f4a9ff94e5cb35580cdec19d4a50716b50319c5e8a4e2acef712197",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "7a4a837a93acacc01cd20b0860f02ce1bf09596c320ce77cff4a14519a871e3a",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "dc8b4b7d18d9cf8d77ccefac2f7522292a04f8f9d249ae290d366c8aad0d6d0a",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "f9c16ec2d18deb7a2b014937aa73ebefd6da2b0773936404d23ad57fc7123929",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -6882,8 +6882,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "361619dbcbc51376d4a08914c807cd80f5b1485f79cbe1375374c16995818ca8",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "8ae2208ffea278a98538d0a1535bc3c596c0dd6facfbf924d65bac2b152b397a",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6952,8 +6952,8 @@
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "120d588f24450d9ddb5ac097ad67ec8cdaed4067d5f2be06515ba24ffe270a4d",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "81d5823c597a1c61f91dfde487a60c9638c2737ded5b03806fa2212e6a39697d",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
@@ -10107,8 +10107,8 @@
     },
     "src/eis_access/own_orders.rs": {
       "status": "unproved",
-      "sha256": "db706ca5b90213ac5c462ee686f59c906644a5371ca477e4eea75e78bc4a2287",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "a70553920d601d4f487108be58f026cc80e407afe99132f25014bf16d6511cf4",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/eis_access.rs": {
       "status": "unproved",
@@ -10572,13 +10572,13 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "0aea30363a4aed986bc1af79fb400a5974afd6374ae2e496b3487483e3d43f1f",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "643ebda941250f9323917112936c815acda19e735b9c764d68e968687a50cb45",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "eb42e3f2efa92d5688613ab6b0d2da1817de1d614e21f3d768078f4673c6fee9",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "241da9c469e0c499aeb7893ad2c439baa37e9cbb5e002b1064285a31c01cab28",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -10847,8 +10847,8 @@
     },
     "src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "fb93f4dd094547795047789e86701e689f0e849c1bf9d82671d80337d8f1e92d",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "fb6e950c31d8157da01a4696e4df836c0e26e78c59b3aeca9fef5e7159817b20",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/apps.rs": {
       "status": "unproved",
@@ -10867,8 +10867,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "a63977a984dc8d0a11b13d6ceaef48376ab796ca197da9912f304fec406b73e9",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "799974d24aaf6c8c48b01e93e2076e278c75fe626b3b2375c0076b25f2c62445",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
@@ -10877,8 +10877,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "bf2815ad8173e394760bd802b1226c56fd8dba636f9be817ed498712c533e575",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "b217d1f72662cf4363e18cd819deb513524baefc4f88ae136d8adbb9928a0331",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -11687,8 +11687,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "3917f68cdfddd0ca90fb2d987a85b882b36a465e4361003b12f636e27e6463b9",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "ba200d48b2a8de6cc7e608771510f7014205a625eb429cfc9c5324ea5a3a6917",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11911,8 +11911,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0fcdbb3a86625dcd6e0bf3c8e5f786a9bd0344324d18eb208bd8b76f972db2f5",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "3051ae76cc70d001b596be44eeee94de85a51be265ada6d75a11eeb58896e0e5",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
