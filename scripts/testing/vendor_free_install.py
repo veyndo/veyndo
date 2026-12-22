@@ -242,6 +242,8 @@ def main():
         step('a password is recovered by mail; the link works once')
         server.publish_page(shop, offer)
         step('a generated page is measured and published')
+        server.checkout_rule(shop)
+        step('a checkout rule is compiled without network')
         server.without_verifier(shop, offer, 'expressive', verifier.stop, verifier.start, [*client(scratch), '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
         step('with a stopped verifier nothing new goes live, the reason is shown and the live page stays')
         in_browser(server, mailbox)

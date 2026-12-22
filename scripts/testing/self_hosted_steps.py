@@ -142,6 +142,16 @@ class Installation:
         self.call(f"/webhooks/apps/{shop['id']}/{app}/incoming", raw=raw, expected=expected,
                   headers={'x-app-timestamp': stamp, 'x-app-event-id': key, 'x-app-signature': signature})
 
+    def checkout_rule(self, shop):
+        """Compiles a checkout rule of App Studio with the tools of this installation; what cannot run is refused with its reason."""
+        path, merchant = '/api/developer/hooks/build', shop['headers']
+        source = (ROOT / 'fixtures/app-hooks/language.ts').read_text()
+        built = self.call(path, {'language': 'typescript', 'source': source}, merchant)
+        assert built['state'] == 'done' and built['component'].startswith('(component') and built['problem'] is None, built
+        refused = self.call(path, {'language': 'typescript', 'source': source + '\nconst day = Date.now();\n'}, merchant)
+        assert refused['component'] is None and refused['problem']['author'] and 'Date' in refused['problem']['detail'], refused
+        return built
+
     def allow_quotes(self, shop, offer):
         """States the price a generated page quotes and lets its builder request one. Both have an API and no Studio screen yet."""
         self.call('/api/merchant/commerce/eis/setup', {

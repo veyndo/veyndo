@@ -44,12 +44,17 @@ function compile({ script = "", files }) {
   stage(files, WORK);
   const started = Date.now();
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [`--max-old-space-size=${heapMb}`, `/deps/${script}`], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [`--max-old-space-size=${heapMb}`, `/deps/${script}`], { stdio: ["ignore", "pipe", "pipe"], detached: true });
     const output = { stdout: "", stderr: "" };
     let limitExceeded;
     const stop = (limit) => {
       limitExceeded ??= limit;
-      child.kill("SIGKILL");
+      try {
+        // The whole group: a build starts the type checker as a program of its own.
+        process.kill(-child.pid, "SIGKILL");
+      } catch {
+        // It ended on its own in the meantime.
+      }
     };
     for (const name of ["stdout", "stderr"]) {
       child[name].setEncoding("utf8").on("data", (part) => {

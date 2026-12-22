@@ -83,6 +83,8 @@ def main(base, name):
     step('password mail names the missing setting')
     server.publish_page(shop, offer)
     step('a generated page is measured by the packaged verifier and published')
+    server.checkout_rule(shop)
+    step('a checkout rule is compiled by the packaged builder')
     database = [*project.compose, 'exec', '-T', 'postgres', 'psql', '-U', 'commerce', '-X', '-q', '-v', 'ON_ERROR_STOP=1', 'commerce']
     for service, direction in (('page-verifier', 'expressive'), ('page-builder', 'utilitarian')):
         server.without_verifier(shop, offer, direction, lambda: project.switch('stop', service), lambda: project.switch('start', service), database)
