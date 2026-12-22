@@ -46,16 +46,20 @@ pub(crate) fn covers(page: &Value, target: &str) -> bool {
             || inner(b).any(|x| marked(x) && id(x) == target)
     })
 }
+/// A section with its defaults filled in; one this release cannot read is compared as it is written.
+fn whole(block: &Value) -> Value {
+    shape(block).unwrap_or_else(|| block.clone())
+}
 /// Where a section sits (its column, if any, and its position there) and its full saved shape.
 fn located(page: &Value, target: &str) -> Option<(Value, usize, Value)> {
     for (i, block) in sections(page).iter().enumerate() {
         if id(block) == target {
-            return Some((Value::Null, i, shape(block)?));
+            return Some((Value::Null, i, whole(block)));
         }
         for cell in list(block, "cells") {
             for (k, x) in list(cell, "blocks").iter().enumerate() {
                 if id(x) == target {
-                    return Some((json!([block["id"], cell["id"]]), k, shape(x)?));
+                    return Some((json!([block["id"], cell["id"]]), k, whole(x)));
                 }
             }
         }
