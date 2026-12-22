@@ -110,6 +110,33 @@ const DEFAULT_CUSTOM_MODEL = JSON.stringify(
   2,
 );
 
+const TARIFF_FIELDS = [
+  "tariffUnit",
+  "tariffBase",
+  "tariffIncluded",
+  "tariffPrice",
+  "tariffCap",
+] as const;
+type TariffDraft = Partial<Record<(typeof TARIFF_FIELDS)[number], string>>;
+
+/** The tariff to publish for a usage line, or nothing while no field is filled. The server checks what it states. */
+function publishedTariff(draft?: TariffDraft) {
+  const stated = (field: (typeof TARIFF_FIELDS)[number]) =>
+    draft?.[field]?.trim() || undefined;
+  if (!TARIFF_FIELDS.some(stated)) return undefined;
+  const amount = (field: (typeof TARIFF_FIELDS)[number]) => {
+    const value = stated(field);
+    return value === undefined ? undefined : Number(value);
+  };
+  return {
+    unit: stated("tariffUnit"),
+    baseMinor: amount("tariffBase"),
+    includedUnits: amount("tariffIncluded"),
+    minorPerUnit: amount("tariffPrice"),
+    capMinor: amount("tariffCap"),
+  };
+}
+
 export default function ModularCommerceManager({
   request,
   headers,
@@ -147,6 +174,10 @@ export default function ModularCommerceManager({
   const [orderId, setOrderId] = useState("ord-1");
   const [subId, setSubId] = useState("sub-1");
   const [meterQty, setMeterQty] = useState("150");
+  const [meterUnit, setMeterUnit] = useState("unit");
+  const [meterPeriod, setMeterPeriod] = useState(() =>
+    new Date().toISOString().slice(0, 7),
+  );
   const [subCapability, setSubCapability] = useState("pricing.metering");
   const [subjectKey, setSubjectKey] = useState("portal-pro");
   const [partnerId, setPartnerId] = useState("partner-installer");
@@ -205,19 +236,12 @@ export default function ModularCommerceManager({
           subscriptionId: subId,
           externalEventId: `adm-task-${Date.now()}`,
           source: "studio-task",
-          meterUnit: "unit",
+          meterUnit,
           quantity: Math.max(0, Number.parseInt(meterQty, 10) || 1),
-          periodKey: "2026-12",
+          periodKey: meterPeriod,
         };
       case "commerce.metering.rate":
-        return {
-          subscriptionId: subId,
-          periodKey: "2026-12",
-          tariffVersion: "v1",
-          currency: "EUR",
-          meterUnit: "unit",
-          tariff: { baseMinor: 500, includedUnits: 100, minorPerUnit: 5 },
-        };
+        return { subscriptionId: subId, periodKey: meterPeriod };
       case "commerce.entitlements.grant":
         return {
           orderId,
@@ -264,6 +288,7 @@ export default function ModularCommerceManager({
   const [priceProducts, setPriceProducts] = useState<Record<string, string>>(
     {},
   );
+  const [tariffs, setTariffs] = useState<Record<string, TariffDraft>>({});
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
@@ -282,6 +307,12 @@ export default function ModularCommerceManager({
         modelLines(id).flatMap((line) => {
           const product = priceProducts[id + ":" + line.lineId]?.trim();
           return product ? [[line.lineId, product]] : [];
+        }),
+      ),
+      tariffs: Object.fromEntries(
+        modelLines(id).flatMap((line) => {
+          const tariff = publishedTariff(tariffs[id + ":" + line.lineId]);
+          return tariff ? [[line.lineId, tariff]] : [];
         }),
       ),
       resources: capacityLines(id).flatMap((line) => {
@@ -602,6 +633,20 @@ export default function ModularCommerceManager({
               onChange={(e) => setMeterQty(e.target.value)}
             />
           </label>
+          <label>
+            <span>{m("meterUnitLabel")}</span>
+            <TextInput
+              value={meterUnit}
+              onChange={(e) => setMeterUnit(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>{m("meterPeriodLabel")}</span>
+            <TextInput
+              value={meterPeriod}
+              onChange={(e) => setMeterPeriod(e.target.value)}
+            />
+          </label>
           <Button
             type="button"
             tone="secondary"
@@ -614,24 +659,13 @@ export default function ModularCommerceManager({
                     subscriptionId: subId,
                     externalEventId: `adm-${Date.now()}`,
                     source: "admin-console",
-                    meterUnit: "unit",
+                    meterUnit,
                     quantity: qty,
-                    periodKey: "2026-12",
+                    periodKey: meterPeriod,
                   });
                   return (await request(
                     "/api/merchant/commerce/metering/rate",
-                    {
-                      subscriptionId: subId,
-                      periodKey: "2026-12",
-                      tariffVersion: "v1",
-                      currency: "EUR",
-                      meterUnit: "unit",
-                      tariff: {
-                        baseMinor: 500,
-                        includedUnits: 100,
-                        minorPerUnit: 5,
-                      },
-                    },
+                    { subscriptionId: subId, periodKey: meterPeriod },
                   )) as { totalUnits: number; rated: { totalMinor: number } };
                 },
                 (rated) =>
@@ -865,6 +899,40 @@ export default function ModularCommerceManager({
               </label>
             );
           }),
+        )}
+        {selection.map((id) =>
+          modelLines(id)
+            .filter((line) => line.charge === "usage")
+            .map((line) => {
+              const key = id + ":" + line.lineId;
+              return (
+                <fieldset key={key} className="field-row">
+                  <legend>
+                    {m("composeTariff")} · {key}
+                  </legend>
+                  <p>{m("composeTariffHint")}</p>
+                  {TARIFF_FIELDS.map((field) => (
+                    <label key={field}>
+                      {m(field)}
+                      <TextInput
+                        type={field === "tariffUnit" ? "text" : "number"}
+                        min={field === "tariffUnit" ? undefined : 0}
+                        value={tariffs[key]?.[field] ?? ""}
+                        onChange={(event) =>
+                          setTariffs({
+                            ...tariffs,
+                            [key]: {
+                              ...tariffs[key],
+                              [field]: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            }),
         )}
         {selection.map((id) =>
           capacityLines(id).map((line) => {

@@ -312,14 +312,9 @@ fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
         KernelVerb::CloseBillingPeriod {
             agreement_id,
             period_key,
-            valuation_port_id,
         } => (
             "close_billing_period",
-            json!({
-                "agreementId": agreement_id,
-                "periodKey": period_key,
-                "valuationPortId": valuation_port_id,
-            }),
+            json!({ "agreementId": agreement_id, "periodKey": period_key }),
         ),
         KernelVerb::ApproveMandateAction {
             mandate_id,

@@ -65,6 +65,10 @@ third-party terms and copyright ownership preserved. No transfer of copyright
 or blanket permission to relicense someone else's contribution is implied.
 See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Release evidence
+
+The [distribution inventory and governance proposal](distribution-review.md) maps pinned inputs to their source records and identifies the decisions still required for any change of terms.
+
 ## Reference
 
 - [n8n Sustainable Use License 1.0](https://github.com/n8n-io/n8n/blob/master/LICENSE.md)

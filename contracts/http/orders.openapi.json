@@ -2900,6 +2900,57 @@
                   },
                   "type": "array"
                 },
+                "tariffs": {
+                  "additionalProperties": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "baseMinor": {
+                        "description": "Fee of every period in minor units.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "capMinor": {
+                        "description": "The most a period costs.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "description": "The shop's own currency when left out.",
+                        "pattern": "^[A-Z]{3}$",
+                        "type": "string"
+                      },
+                      "includedUnits": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "minorPerUnit": {
+                        "description": "Price of every unit beyond the included ones.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "taxBasis": {
+                        "description": "Whether the amounts include tax; gross when left out.",
+                        "enum": [
+                          "net",
+                          "gross"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": {
+                        "description": "The metered unit, as the readings name it.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "unit",
+                      "minorPerUnit"
+                    ],
+                    "type": "object"
+                  },
+                  "description": "What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.",
+                  "type": "object"
+                },
                 "version": {
                   "type": "string"
                 }

@@ -5,6 +5,7 @@ use crate::effects::{EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
+use crate::terms::StatedTerms;
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
 };
@@ -25,11 +26,12 @@ mod ledger_posting;
 mod metering;
 mod parties;
 mod replay;
+mod terms;
 use crate::replay::EntityKind as Kind;
 pub use attestations::AttestationReceipt;
 use history::record;
 pub use ledger_posting::LedgerReceipt;
-pub use metering::{PeriodClose, PeriodCloseReceipt};
+pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 
 /// Structured delta applied when accepting an immutable Agreement amendment.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -48,7 +50,7 @@ pub struct AmendmentDelta {
 }
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 2] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 3] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -58,6 +60,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 2] = [
         "0002-kernel-state-events",
         include_str!("../../../migrations/kernel/0002-kernel-state-events.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0002-kernel-state-events', 'kernel-state-events-0002') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0003-kernel-agreement-terms",
+        include_str!("../../../migrations/kernel/0003-kernel-agreement-terms.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0003-kernel-agreement-terms', 'kernel-agreement-terms-0003') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -1103,40 +1110,14 @@ impl PgKernelStore {
             crate::traits::PortRuntimeKind::WasmComponent => "wasm",
         };
         let eval_id = format!("{}@{}", port.port_id, port.version);
-        let existing_digest = sqlx::query_scalar!(
-            r#"
-            SELECT artifact_digest AS "artifact_digest!"
-            FROM public.kernel_evaluator_registry
-            WHERE tenant = $1 AND port_id = $2 AND version = $3
-            FOR UPDATE
-            "#,
-            tenant,
-            port.port_id,
-            port.version
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
-
-        if let Some(digest) = existing_digest {
-            if digest != port.digest {
-                return Err(KernelError::conflict(format!(
-                    "cannot mutate immutable evaluator '{}' digest",
-                    eval_id
-                )));
-            }
-            tx.commit().await.map_err(|e| {
-                KernelError::internal(format!("commit evaluator idempotent tx failed: {e}"))
-            })?;
-            return Ok(());
-        }
-
-        sqlx::query!(
+        // Of two calls at the same time one inserts; the other waits here and then compares what is stored.
+        let registered = sqlx::query!(
             r#"
             INSERT INTO public.kernel_evaluator_registry (
                 tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8)
+            ON CONFLICT DO NOTHING
             "#,
             tenant,
             eval_id,
@@ -1150,14 +1131,35 @@ impl PgKernelStore {
         .execute(&mut *tx)
         .await
         .map_err(|e| KernelError::internal(format!("insert evaluator failed: {e}")))?;
-        record(
-            &mut tx,
-            tenant,
-            Kind::Evaluator,
-            std::slice::from_ref(&eval_id),
-            "evaluator.registered",
-        )
-        .await?;
+        if registered.rows_affected() == 1 {
+            record(
+                &mut tx,
+                tenant,
+                Kind::Evaluator,
+                std::slice::from_ref(&eval_id),
+                "evaluator.registered",
+            )
+            .await?;
+        } else {
+            let digest = sqlx::query_scalar!(
+                r#"
+                SELECT artifact_digest AS "artifact_digest!"
+                FROM public.kernel_evaluator_registry
+                WHERE tenant = $1 AND port_id = $2 AND version = $3
+                "#,
+                tenant,
+                port.port_id,
+                port.version
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
+            if digest != port.digest {
+                return Err(KernelError::conflict(format!(
+                    "cannot mutate immutable evaluator '{eval_id}' digest"
+                )));
+            }
+        }
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit evaluator tx failed: {e}")))?;
@@ -1428,6 +1430,21 @@ impl PgKernelStore {
         .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("copy model locks failed: {e}")))?;
+        // A price rule belongs to its shop, so the private shop gets its own copy of the code its models pin.
+        sqlx::query!(
+            r#"
+            INSERT INTO public.kernel_evaluator_registry (
+                tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata
+            )
+            SELECT $2, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata
+            FROM public.kernel_evaluator_registry WHERE tenant = $1
+            "#,
+            tenant,
+            stage
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("copy price rules failed: {e}")))?;
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -1443,6 +1460,36 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("copy offers failed: {e}")))?;
         Ok(())
+    }
+
+    /// The model an offer version is bound to, or nothing when the shop has no such offer.
+    pub async fn offer_model_lock(
+        &self,
+        tenant: &str,
+        offer_id: &str,
+        offer_version: i32,
+    ) -> Result<Option<ModelLock>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let lock_id = sqlx::query_scalar!(
+            r#"
+            SELECT model_lock_id AS "model_lock_id!" FROM public.kernel_offers
+            WHERE tenant = $1 AND id = $2 AND offer_version = $3
+            "#,
+            tenant,
+            offer_id,
+            offer_version
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("lookup offer model failed: {e}")))?;
+        let lock = match lock_id {
+            Some(id) => Some(Self::get_model_lock_in_conn(&mut tx, tenant, &id).await?),
+            None => None,
+        };
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit offer model tx failed: {e}")))?;
+        Ok(lock)
     }
 
     /// Atom 4: Publish a versioned Offer bound to an immutable ModelLock.
@@ -1465,7 +1512,7 @@ impl PgKernelStore {
         offer_version: i32,
         principal_id: &str,
         port: &dyn ValuationPort,
-        input: ValuationInput,
+        mut input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
         let offer_active = sqlx::query_scalar!(
@@ -1513,11 +1560,25 @@ impl PgKernelStore {
             )));
         }
 
+        // A price that depends on time depends on the server's, never on a time someone sends.
+        input.time_epoch_secs =
+            sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
+                .fetch_one(&mut *conn)
+                .await
+                .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        let priced_at = input.time_epoch_secs;
+        let tax_basis = port.tax_basis(&input);
         let valuation = port
             .evaluate(input)
             .map_err(|e| KernelError::validation(format!("valuation failed: {e}")))?;
-        let val_json = serde_json::to_value(&valuation)
+        let mut val_json = serde_json::to_value(&valuation)
             .map_err(|e| KernelError::internal(format!("serialize valuation failed: {e}")))?;
+        // The agreement takes its price rule and tax basis from here.
+        if let Some(fields) = val_json.as_object_mut() {
+            fields.insert("priceRule".into(), serde_json::json!(port_meta));
+            fields.insert("taxBasis".into(), serde_json::json!(tax_basis));
+            fields.insert("pricedAt".into(), serde_json::json!(priced_at));
+        }
         let quote_digest =
             canonical_sha256(&(offer_id, offer_version, &port_meta.digest, &val_json))
                 .map_err(KernelError::internal)?;
@@ -1687,6 +1748,7 @@ impl PgKernelStore {
         tenant: &str,
         agreement_id: &str,
         dag: &ObligationDag,
+        due: &BTreeMap<String, i64>,
     ) -> Result<(), KernelError> {
         let mut incoming_targets: BTreeSet<String> = BTreeSet::new();
         for edge in &dag.edges {
@@ -1704,9 +1766,10 @@ impl PgKernelStore {
                 r#"
                 INSERT INTO public.kernel_obligations (
                     tenant, id, agreement_id, node_key, debtor_party, creditor_party,
-                    type_uri, payload, state, trigger_kind, revision
+                    type_uri, payload, state, trigger_kind, due_at, revision
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                        to_timestamp(($11::bigint)::double precision), 1)
                 "#,
                 tenant,
                 ob_id,
@@ -1717,7 +1780,8 @@ impl PgKernelStore {
                 node.type_uri,
                 node.payload,
                 initial_state,
-                node.trigger_kind
+                node.trigger_kind,
+                due.get(&node.node_key).copied()
             )
             .execute(&mut *conn)
             .await
@@ -1898,6 +1962,35 @@ impl PgKernelStore {
         initial_effects: Vec<NewOutboxEffect>,
         idempotency_key: &str,
     ) -> Result<Agreement, KernelError> {
+        Self::commit_agreement_on_terms_in_conn(
+            conn,
+            tenant,
+            quote_id,
+            allocation_ids,
+            parties,
+            pinned_provider_digests,
+            initial_ledger_tx,
+            initial_effects,
+            idempotency_key,
+            StatedTerms::default(),
+        )
+        .await
+    }
+
+    /// Atom 4+5+6+7: Commit a Quote like [`Self::commit_agreement_in_conn`], with the terms the caller knows beyond model and quote.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn commit_agreement_on_terms_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        quote_id: &str,
+        allocation_ids: &[String],
+        parties: Vec<String>,
+        pinned_provider_digests: BTreeMap<String, String>,
+        initial_ledger_tx: Option<LedgerTransaction>,
+        initial_effects: Vec<NewOutboxEffect>,
+        idempotency_key: &str,
+        stated: StatedTerms,
+    ) -> Result<Agreement, KernelError> {
         if idempotency_key.trim().is_empty() {
             return Err(KernelError::validation("idempotency_key required"));
         }
@@ -1967,6 +2060,10 @@ impl PgKernelStore {
             model_lock.definition.edges.clone(),
         );
         dag.validate_acyclic()?;
+        let (terms, due) =
+            Self::terms_at_commit(&mut *conn, tenant, quote_id, &model_lock, stated).await?;
+        let terms_json = serde_json::to_value(&terms)
+            .map_err(|e| KernelError::internal(format!("serialize terms failed: {e}")))?;
 
         Self::consume_quote(&mut *conn, tenant, quote_id).await?;
 
@@ -1989,9 +2086,9 @@ impl PgKernelStore {
             INSERT INTO public.kernel_agreements (
                 tenant, id, quote_id, offer_id, offer_version, offer_digest,
                 model_lock_id, model_lock_digest, quote_digest, pinned_provider_digests,
-                agreement_digest, parties, state, idempotency_key, revision
+                agreement_digest, parties, terms, state, idempotency_key, revision
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'active', $13, 1)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $14, 'active', $13, 1)
             "#,
             tenant,
             agreement_id,
@@ -2005,7 +2102,8 @@ impl PgKernelStore {
             pinned_json,
             agreement_digest,
             parties_json,
-            idempotency_key
+            idempotency_key,
+            terms_json
         )
         .execute(&mut *conn)
         .await
@@ -2019,7 +2117,7 @@ impl PgKernelStore {
         )
         .await?;
 
-        Self::persist_agreement_dag(&mut *conn, tenant, &agreement_id, &dag).await?;
+        Self::persist_agreement_dag(&mut *conn, tenant, &agreement_id, &dag, &due).await?;
         Self::commit_allocations_in_conn(&mut *conn, tenant, &agreement_id, allocation_ids).await?;
 
         if let Some(mut ledger_tx) = initial_ledger_tx {
@@ -2778,6 +2876,7 @@ impl PgKernelStore {
         let outbox_effects =
             Self::list_outbox_effects_in_conn(&mut tx, tenant, &agreement.id).await?;
         let attestations = Self::list_attestations_in_conn(&mut tx, tenant, &agreement.id).await?;
+        let agreed = Self::agreed_terms_in_conn(&mut tx, tenant, &agreement.id).await?;
         tx.commit().await.map_err(|e| {
             KernelError::internal(format!("commit agreement projection failed: {e}"))
         })?;
@@ -2788,6 +2887,7 @@ impl PgKernelStore {
             ledger_accounts: all_accts,
             outbox_effects,
             attestations,
+            agreed,
         })
     }
 

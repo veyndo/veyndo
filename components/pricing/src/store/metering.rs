@@ -1,8 +1,9 @@
-//! Transactional PostgreSQL store for metered usage ingestion and period tariff rating (C04, C05).
-use crate::domain::metering::{RatedPeriod, UsageTariff};
+//! Transactional PostgreSQL store for metered usage readings and the invoiceable row of each billed period (C04, C05).
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict};
+use veyndo_kernel::terms::{PeriodBill, RatedPosition};
 
 /// Result of recording a metered usage event with DB-enforced idempotency.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -14,16 +15,20 @@ pub struct RecordedUsage {
     pub period_total_units: i64,
 }
 
-/// Persisted rating breakdown for a metered period.
+/// The invoiceable row of a billed period: what the kernel charged for it with the terms of the agreement.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StoredPeriodRating {
     pub subscription_id: String,
     pub period_key: String,
+    /// The published model the tariff comes from, with the number of the amendment that changed it.
     pub tariff_version: String,
     pub currency: String,
     pub total_units: i64,
-    pub rated: RatedPeriod,
+    pub rated: RatedPosition,
+    /// Whether an agreement stated the tariff. Periods billed before agreements carried terms did not.
+    #[serde(skip)]
+    pub agreed: bool,
 }
 
 /// Serialize ingestion with close, including when there are no measurements to lock yet.
@@ -153,103 +158,111 @@ pub async fn period_measurements(
     .await?)
 }
 
-/// Rate all verified measurements of `(subscription_id, period_key)` through `UsageTariff` and persist the invoiceable period row.
-#[allow(clippy::too_many_arguments)]
-pub async fn rate_period(
+/// Wait for readings and other closes of a subscription, then return the row of the period if it is billed already.
+pub async fn billed_period(
+    tx: &mut PgConnection,
+    tenant: &str,
+    subscription_id: &str,
+    period_key: &str,
+) -> Result<Option<StoredPeriodRating>> {
+    if subscription_id.trim().is_empty() || period_key.trim().is_empty() {
+        return Err(bad("Name the subscription and the billing period"));
+    }
+    lock_meter(tx, tenant, subscription_id).await?;
+    let Some(row) = sqlx::query!(
+        "SELECT tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms
+         FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
+        tenant,
+        subscription_id,
+        period_key
+    )
+    .fetch_optional(tx)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let terms = row.pricing_terms.unwrap_or_default();
+    let bill = terms.get("bill").cloned();
+    let agreed = bill.is_some();
+    let rated = match bill {
+        Some(bill) => single(&serde_json::from_value(bill).map_err(|e| bad(e.to_string()))?)?,
+        None => {
+            let units = |stored: i64| u64::try_from(stored).map_err(|_| bad("Negative usage"));
+            RatedPosition {
+                key: row.tariff_version.clone(),
+                unit: terms.get("unit").and_then(Value::as_str).map(str::to_owned),
+                units: units(row.total_units)?,
+                base_minor: row.base_minor,
+                included_units: units(row.included_units)?,
+                billable_units: units(row.overage_units)?,
+                overage_minor: row.overage_minor,
+                tax_minor: 0,
+                total_minor: row.total_minor,
+            }
+        }
+    };
+    Ok(Some(StoredPeriodRating {
+        subscription_id: subscription_id.into(),
+        period_key: period_key.into(),
+        tariff_version: row.tariff_version,
+        currency: row.currency,
+        total_units: row.total_units,
+        rated,
+        agreed,
+    }))
+}
+
+/// A subscription measures one unit per period, so its bill has one position.
+fn single(bill: &PeriodBill) -> Result<RatedPosition> {
+    match bill.rated.as_slice() {
+        [only] => Ok(only.clone()),
+        parts => Err(conflict(&format!(
+            "A subscription period has one tariff position, its bill has {}",
+            parts.len()
+        ))),
+    }
+}
+
+/// Keep what the kernel billed for a period as the invoiceable row of the subscription. Call it after [`billed_period`] found none.
+pub async fn keep_billed_period(
     tx: &mut PgConnection,
     tenant: &str,
     subscription_id: &str,
     period_key: &str,
     tariff_version: &str,
-    currency: &str,
-    meter_unit: &str,
-    tariff: &UsageTariff,
+    bill: &PeriodBill,
 ) -> Result<StoredPeriodRating> {
-    if meter_unit.trim().is_empty() || tariff_version.trim().is_empty() || currency.len() != 3 {
-        return Err(bad("Invalid tariff metadata"));
-    }
-    if subscription_id.trim().is_empty()
-        || period_key.trim().is_empty()
-        || !currency.bytes().all(|c| c.is_ascii_uppercase())
-    {
-        return Err(bad("Invalid billing period or currency"));
-    }
-    lock_meter(tx, tenant, subscription_id).await?;
-    let mismatched_unit: bool = sqlx::query_scalar!(
-        r#"SELECT EXISTS(
-             SELECT 1 FROM usage_measurements
-             WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3 AND meter_unit <> $4
-           ) AS "exists!""#,
+    let rated = single(bill)?;
+    let column = |units: u64| i64::try_from(units).map_err(|_| bad("Usage is too large"));
+    let total_units = column(rated.units)?;
+    sqlx::query!(
+        r#"INSERT INTO usage_period_ratings(
+            tenant, subscription_id, period_key, tariff_version, currency, base_minor,
+            total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms
+        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)"#,
         tenant,
         subscription_id,
         period_key,
-        meter_unit
+        tariff_version,
+        bill.currency,
+        rated.base_minor,
+        total_units,
+        column(rated.included_units)?,
+        column(rated.billable_units)?,
+        rated.overage_minor,
+        rated.total_minor,
+        serde_json::json!({"unit": rated.unit, "bill": bill})
     )
-    .fetch_one(&mut *tx)
+    .execute(tx)
     .await?;
-    if mismatched_unit {
-        return Err(bad("Meter unit mismatch in usage measurements for period"));
-    }
-
-    let total_i64: i64 = sqlx::query_scalar!(
-        r#"SELECT COALESCE(SUM(quantity), 0)::bigint AS "sum!"
-           FROM usage_measurements
-           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3"#,
-        tenant,
-        subscription_id,
-        period_key
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    let total_units = u64::try_from(total_i64).map_err(|_| bad("Negative usage total"))?;
-    let rated = tariff.rate(total_units).map_err(|e| bad(e.to_string()))?;
-
-    let inc_u = i64::try_from(tariff.included_units).map_err(|_| bad("Included overflow"))?;
-    let over_u = i64::try_from(rated.billable_units).map_err(|_| bad("Billable units overflow"))?;
-    let terms = serde_json::json!({"unit":meter_unit,"tariff":tariff});
-    // A replay must match all input terms, even if a changed cap or a different
-    // per-unit price would have produced the same total at today's volume.
-    let sealed=sqlx::query!(
-        "SELECT tariff_version,currency,total_units,pricing_terms,total_minor FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
-        tenant,subscription_id,period_key
-    ).fetch_optional(&mut *tx).await?;
-    if let Some(row) = sealed {
-        if row.tariff_version != tariff_version
-            || row.currency != currency
-            || row.total_units != total_i64
-            || row.pricing_terms.as_ref() != Some(&terms)
-            || row.total_minor != rated.total_minor
-        {
-            return Err(conflict(
-                "Period already closed with different or legacy terms",
-            ));
-        }
-    } else {
-        let changed=sqlx::query_scalar!(
-            r#"SELECT EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2
-               AND tariff_version=$3 AND pricing_terms IS NOT NULL AND (currency<>$4 OR pricing_terms<>$5)) AS "changed!""#,
-            tenant,subscription_id,tariff_version,currency,terms
-        ).fetch_one(&mut *tx).await?;
-        if changed {
-            return Err(conflict("Tariff changes require a new version"));
-        }
-        sqlx::query!(
-            r#"INSERT INTO usage_period_ratings(
-                tenant, subscription_id, period_key, tariff_version, currency, base_minor,
-                total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms
-            ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)"#,
-            tenant, subscription_id, period_key, tariff_version, currency, rated.base_minor, total_i64,
-            inc_u, over_u, rated.overage_minor, rated.total_minor, terms
-        ).execute(&mut *tx).await?;
-    }
-
     Ok(StoredPeriodRating {
         subscription_id: subscription_id.into(),
         period_key: period_key.into(),
         tariff_version: tariff_version.into(),
-        currency: currency.into(),
-        total_units: total_i64,
+        currency: bill.currency.clone(),
+        total_units,
         rated,
+        agreed: true,
     })
 }
 

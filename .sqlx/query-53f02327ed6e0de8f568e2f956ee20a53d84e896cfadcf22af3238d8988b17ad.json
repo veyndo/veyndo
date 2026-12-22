@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms\n         FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tariff_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "tariff_version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "base_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "base_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "total_units",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_units"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "included_units",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "included_units"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "overage_units",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "overage_units"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "overage_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "overage_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "total_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "pricing_terms",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "pricing_terms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "53f02327ed6e0de8f568e2f956ee20a53d84e896cfadcf22af3238d8988b17ad"
+}

@@ -46036,6 +46036,57 @@
                   },
                   "type": "array"
                 },
+                "tariffs": {
+                  "additionalProperties": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "baseMinor": {
+                        "description": "Fee of every period in minor units.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "capMinor": {
+                        "description": "The most a period costs.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "description": "The shop's own currency when left out.",
+                        "pattern": "^[A-Z]{3}$",
+                        "type": "string"
+                      },
+                      "includedUnits": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "minorPerUnit": {
+                        "description": "Price of every unit beyond the included ones.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "taxBasis": {
+                        "description": "Whether the amounts include tax; gross when left out.",
+                        "enum": [
+                          "net",
+                          "gross"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": {
+                        "description": "The metered unit, as the readings name it.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "unit",
+                      "minorPerUnit"
+                    ],
+                    "type": "object"
+                  },
+                  "description": "What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.",
+                  "type": "object"
+                },
                 "version": {
                   "type": "string"
                 }
@@ -46562,38 +46613,21 @@
         "type": "object"
       },
       "CommerceMeteringRateInput": {
+        "additionalProperties": false,
         "properties": {
-          "currency": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "meterUnit": {
-            "minLength": 1,
-            "type": "string"
-          },
           "periodKey": {
+            "description": "The period the readings were recorded for, such as 2027-01.",
             "minLength": 1,
             "type": "string"
           },
           "subscriptionId": {
             "minLength": 1,
             "type": "string"
-          },
-          "tariff": {
-            "type": "object"
-          },
-          "tariffVersion": {
-            "minLength": 1,
-            "type": "string"
           }
         },
         "required": [
           "subscriptionId",
-          "periodKey",
-          "tariffVersion",
-          "currency",
-          "meterUnit",
-          "tariff"
+          "periodKey"
         ],
         "type": "object"
       },
@@ -47443,49 +47477,9 @@
               "null"
             ]
           },
-          "buyerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "currency": {
-            "maxLength": 3,
-            "minLength": 3,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "periodKey": {
             "minLength": 1,
             "type": "string"
-          },
-          "sellerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "taxBps": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "unitMinorPerUnit": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "valuationPortId": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "required": [
@@ -57828,7 +57822,7 @@
     },
     {
       "name": "commerce.metering.rate",
-      "description": "Rate unrated metered events in a period idempotently using a declared UsageTariff",
+      "description": "Close a billing period of a subscription once with the tariff its agreement carries; the request states no price",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceMeteringRateInput"
@@ -58474,7 +58468,7 @@
     },
     {
       "name": "commerce.eis.close_billing_period",
-      "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+      "description": "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisCloseBillingPeriodInput"

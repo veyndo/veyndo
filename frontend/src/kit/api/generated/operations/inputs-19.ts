@@ -59,14 +59,7 @@ export interface Inputs19 {
     source: string;
     subscriptionId: string;
   } & Record<string, JsonValue>;
-  "commerce.metering.rate": {
-    currency: string;
-    meterUnit: string;
-    periodKey: string;
-    subscriptionId: string;
-    tariff: JsonValue;
-    tariffVersion: string;
-  } & Record<string, JsonValue>;
+  "commerce.metering.rate": { periodKey: string; subscriptionId: string };
   "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
     string,
     JsonValue

@@ -13,9 +13,11 @@ use veyndo_kernel::effects::{Attestation, MeterReading};
 use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::{Mandate, Principal};
-use veyndo_kernel::store::{AmendmentDelta, NewOutboxEffect, PgKernelStore};
+use veyndo_kernel::store::{
+    AmendmentDelta, NewOutboxEffect, PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore,
+};
 use veyndo_kernel::traits::{
-    KernelRegistry, ProjectLock, ValuationPort, VersionedPortId, canonical_sha256,
+    KernelError, KernelRegistry, ProjectLock, ValuationPort, VersionedPortId, canonical_sha256,
 };
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
 use veyndo_kernel::wasm::{LINEAR_EVALUATOR_WAT, WasmResourceBudget, WasmValuationPort};
@@ -158,6 +160,52 @@ fn node(key: &str, debtor: &str, creditor: &str, uri: &str) -> ObligationNode {
         state: ObligationState::Ready,
         trigger_kind: "manual".into(),
     }
+}
+
+/// An obligation that bills metered usage of `unit` with this price.
+fn metered(node: ObligationNode, unit: &str, minor_per_unit: i64) -> ObligationNode {
+    ObligationNode {
+        payload: serde_json::json!({"tariff": {"unit": unit, "minorPerUnit": minor_per_unit}}),
+        ..node
+    }
+}
+
+/// Close a period on the agreement's own terms; `rule` is the only price rule this process has.
+async fn close_period(
+    store: &PgKernelStore,
+    tenant: &str,
+    agreement_id: &str,
+    period_key: &str,
+    rule: Arc<dyn ValuationPort>,
+    accounts: (&str, &str),
+    idempotency_key: &str,
+) -> Result<(PeriodCloseReceipt, Option<LedgerTransaction>), KernelError> {
+    let find_rule = |agreed: &VersionedPortId| {
+        if rule.port_id() == agreed {
+            Ok(Arc::clone(&rule))
+        } else {
+            Err(KernelError::conflict("price rule missing"))
+        }
+    };
+    store
+        .close_agreed_period(
+            &PeriodClose {
+                tenant,
+                agreement_id,
+                period_key,
+                buyer: PeriodSide {
+                    account_prefix: accounts.0,
+                    holder: "buyer",
+                },
+                seller: PeriodSide {
+                    account_prefix: accounts.1,
+                    holder: "seller",
+                },
+                idempotency_key,
+            },
+            &find_rule,
+        )
+        .await
 }
 
 async fn seed_party(store: &PgKernelStore, tenant: &str, id: &str, party_ref: &str) {
@@ -466,7 +514,12 @@ async fn double_submodel_and_unknown_wasm_plugin() {
         .expect("compile unknown Wasm port"),
     );
     let mut reg = KernelRegistry::new();
-    reg.register_valuation(wasm_port.clone()).unwrap();
+    // Code from outside the host is never offered to every shop.
+    assert!(reg.register_valuation(wasm_port.clone()).is_err());
+    reg.register_shop_valuation(&tenant, wasm_port.clone())
+        .unwrap();
+    assert!(reg.valuation(&tenant, wasm_port.port_id()).is_some());
+    assert!(reg.valuation("another-shop", wasm_port.port_id()).is_none());
     store
         .register_evaluator(
             &tenant,
@@ -596,11 +649,15 @@ fn compile_upgrade_model_lock(
             "baseFee".into(),
             serde_json::json!({"amountMinor": unit_rate, "currency": "EUR"}),
         )]),
-        obligations: vec![node(
-            "deliver_service",
-            "seller",
-            "buyer",
-            "veyndo:attest:service",
+        obligations: vec![metered(
+            node(
+                "deliver_service",
+                "seller",
+                "buyer",
+                "veyndo:attest:service",
+            ),
+            "calls",
+            unit_rate / 4,
         )],
         edges: Vec::new(),
         submodels: Vec::new(),
@@ -616,7 +673,7 @@ async fn verify_post_restart_amendment_and_close(
     agr_v1: &Agreement,
     v1_lock_digest: &str,
     refund_amend_id: &str,
-    eval_v1: &ReferenceLinearValuation,
+    rule: Arc<dyn ValuationPort>,
 ) {
     let restarted = connect_store().await;
     let reloaded = restarted.get_agreement(tenant, &agr_v1.id).await.unwrap();
@@ -658,38 +715,35 @@ async fn verify_post_restart_amendment_and_close(
         updated_agr.model_lock_digest, v1_lock_digest,
         "amendment never mutates pinned model"
     );
-    let (period_ltx, total_qty) = restarted
-        .close_billing_period(
-            tenant,
-            &agr_v1.id,
-            "2026-12",
-            eval_v1,
-            "acct:buyer:a2",
-            "acct:seller:a2",
-            250,
-            0,
-            "EUR",
-            &format!("idem-close-{run_id}"),
-        )
-        .await
-        .unwrap();
-    assert_eq!(total_qty, 4);
-    assert!(period_ltx.is_some());
-    let dup_close = restarted
-        .close_billing_period(
-            tenant,
-            &agr_v1.id,
-            "2026-12",
-            eval_v1,
-            "acct:buyer:a2",
-            "acct:seller:a2",
-            250,
-            0,
-            "EUR",
-            &format!("idem-close2-{run_id}"),
-        )
-        .await
-        .unwrap_err();
+    let accounts = ("acct:buyer:a2", "acct:seller:a2");
+    let (closed, posted) = close_period(
+        &restarted,
+        tenant,
+        &agr_v1.id,
+        "2026-12",
+        Arc::clone(&rule),
+        accounts,
+        &format!("idem-close-{run_id}"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(closed.units, 4);
+    assert_eq!(
+        posted.unwrap().entries[0].amount_minor,
+        1_000,
+        "four calls at the price of version 1, not of the version published since"
+    );
+    let dup_close = close_period(
+        &restarted,
+        tenant,
+        &agr_v1.id,
+        "2026-12",
+        rule,
+        accounts,
+        &format!("idem-close2-{run_id}"),
+    )
+    .await
+    .unwrap_err();
     assert_eq!(dup_close.code, "conflict");
 }
 
@@ -868,7 +922,7 @@ async fn upgrade_and_restart_preserves_running_agreements() {
         &agr_v1,
         &v1_lock.digest,
         &refund_amend.id,
-        &eval_v1,
+        Arc::new(eval_v1),
     )
     .await;
 }
@@ -1108,7 +1162,7 @@ async fn settle_fleet_lease_lifecycle(
     store: &PgKernelStore,
     tenant: &str,
     agr_id: &str,
-    meter_wasm: &WasmValuationPort,
+    meter_wasm: Arc<dyn ValuationPort>,
     run_id: &str,
 ) {
     let obs = store.list_obligations(tenant, agr_id).await.unwrap();
@@ -1152,23 +1206,19 @@ async fn settle_fleet_lease_lifecycle(
         })
         .await
         .unwrap();
-    let (usage_ltx, qty) = store
-        .close_billing_period(
-            tenant,
-            agr_id,
-            "2026-12",
-            meter_wasm,
-            "acct:fl:lessee",
-            "acct:fl:partner",
-            400,
-            0,
-            "EUR",
-            &format!("idem-fl-close-{run_id}"),
-        )
-        .await
-        .unwrap();
-    assert_eq!(qty, 5);
-    assert_eq!(usage_ltx.unwrap().entries[0].amount_minor, 2_000);
+    let (closed, posted) = close_period(
+        store,
+        tenant,
+        agr_id,
+        "2026-12",
+        meter_wasm,
+        ("acct:fl:lessee", "acct:fl:partner"),
+        &format!("idem-fl-close-{run_id}"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(closed.units, 5);
+    assert_eq!(posted.unwrap().entries[0].amount_minor, 2_000);
     store
         .submit_attestation(&Attestation {
             tenant: tenant.to_string(),
@@ -1212,13 +1262,14 @@ async fn settle_fleet_lease_lifecycle(
             .balance_minor,
         0
     );
+    // The monthly fee went to the partner's own account, metered usage to the one of this agreement.
     assert_eq!(
         accts
             .iter()
-            .find(|a| a.id == "acct:fl:partner")
-            .unwrap()
-            .balance_minor,
-        -10_000
+            .filter(|a| a.id.starts_with("acct:fl:partner"))
+            .map(|a| a.balance_minor)
+            .collect::<Vec<_>>(),
+        [-8_000, -2_000]
     );
     assert_eq!(
         accts
@@ -1259,11 +1310,15 @@ fn fleet_lease_model_lock(port_id: &VersionedPortId) -> ModelLock {
                 "lessee-1",
                 "veyndo:attest:handover",
             ),
-            node(
-                "return_device",
-                "lessee-1",
-                "partner-1",
-                "veyndo:attest:return",
+            metered(
+                node(
+                    "return_device",
+                    "lessee-1",
+                    "partner-1",
+                    "veyndo:attest:return",
+                ),
+                "hours",
+                400,
             ),
         ],
         edges: vec![ObligationEdge {
@@ -1445,14 +1500,14 @@ async fn external_equipment_fleet_e2e_zero_shop() {
         &run_id,
     )
     .await;
-    settle_fleet_lease_lifecycle(&store, &tenant, &agr.id, meter_wasm.as_ref(), &run_id).await;
+    settle_fleet_lease_lifecycle(&store, &tenant, &agr.id, meter_wasm, &run_id).await;
 }
 
 async fn close_and_adjust_rfq_period(
     store: &PgKernelStore,
     tenant: &str,
     agr_id: &str,
-    eval: &ReferenceLinearValuation,
+    eval: Arc<dyn ValuationPort>,
     run_id: &str,
 ) {
     store
@@ -1469,41 +1524,32 @@ async fn close_and_adjust_rfq_period(
         })
         .await
         .unwrap();
-    let (ltx, _) = store
-        .close_billing_period(
-            tenant,
-            agr_id,
-            "2026-Q4",
-            eval,
-            "acct:rfq:ar",
-            "acct:rfq:rev",
-            7_500,
-            0,
-            "EUR",
-            &format!("idem-close-rfq-{run_id}"),
-        )
-        .await
-        .unwrap();
-    assert_eq!(ltx.unwrap().entries[0].amount_minor, 75_000);
-    assert_eq!(
-        store
-            .close_billing_period(
-                tenant,
-                agr_id,
-                "2026-Q4",
-                eval,
-                "acct:rfq:ar",
-                "acct:rfq:rev",
-                7_500,
-                0,
-                "EUR",
-                &format!("idem-close-rfq2-{run_id}"),
-            )
-            .await
-            .unwrap_err()
-            .code,
-        "conflict"
-    );
+    let accounts = ("acct:rfq:ar", "acct:rfq:rev");
+    let (_, posted) = close_period(
+        store,
+        tenant,
+        agr_id,
+        "2026-Q4",
+        Arc::clone(&eval),
+        accounts,
+        &format!("idem-close-rfq-{run_id}"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(posted.unwrap().entries[0].amount_minor, 75_000);
+    let again = close_period(
+        store,
+        tenant,
+        agr_id,
+        "2026-Q4",
+        eval,
+        accounts,
+        &format!("idem-close-rfq2-{run_id}"),
+    )
+    .await;
+    assert_eq!(again.unwrap_err().code, "conflict");
+    let receivable = format!("acct:rfq:ar:{agr_id}:EUR");
+    let revenue = format!("acct:rfq:rev:{agr_id}:EUR");
     store
         .post_ledger_transaction(&LedgerTransaction {
             tenant: tenant.to_string(),
@@ -1513,8 +1559,8 @@ async fn close_and_adjust_rfq_period(
             description: "Volume rebate adjustment".into(),
             reversals_tx_id: None,
             entries: vec![
-                LedgerEntry::debit("acct:rfq:rev", "EUR", 500),
-                LedgerEntry::credit("acct:rfq:ar", "EUR", 500),
+                LedgerEntry::debit(&revenue, "EUR", 500),
+                LedgerEntry::credit(&receivable, "EUR", 500),
             ],
         })
         .await
@@ -1523,7 +1569,7 @@ async fn close_and_adjust_rfq_period(
     assert_eq!(
         accts
             .iter()
-            .find(|a| a.id == "acct:rfq:ar")
+            .find(|a| a.id == receivable)
             .unwrap()
             .balance_minor,
         74_500
@@ -1531,7 +1577,7 @@ async fn close_and_adjust_rfq_period(
     assert_eq!(
         accts
             .iter()
-            .find(|a| a.id == "acct:rfq:rev")
+            .find(|a| a.id == revenue)
             .unwrap()
             .balance_minor,
         -74_500
@@ -1629,7 +1675,7 @@ async fn b2b_rfq_approval_close_once_e2e() {
         model_lock_id: lock.id.clone(),
         offer_version: 1,
         digest: canonical_sha256(&("rfq-offer", 75_000)).unwrap(),
-        parameters: BTreeMap::from([("negotiatedUnitMinor".into(), serde_json::json!(7_500))]),
+        parameters: BTreeMap::from([("unitMinor".into(), serde_json::json!(7_500))]),
         active: true,
     };
     store.publish_offer(&offer).await.unwrap();
@@ -1684,16 +1730,6 @@ async fn b2b_rfq_approval_close_once_e2e() {
         .await
         .unwrap();
     assert_eq!(quote.total_minor, 75_000);
-    ensure_acct(
-        &store,
-        &tenant,
-        "acct:rfq:ar",
-        "rfq-buyer",
-        "receivable",
-        "EUR",
-    )
-    .await;
-    ensure_acct(&store, &tenant, "acct:rfq:rev", "vendor", "revenue", "EUR").await;
     let agr = store
         .commit_agreement(
             &tenant,
@@ -1710,7 +1746,7 @@ async fn b2b_rfq_approval_close_once_e2e() {
         )
         .await
         .unwrap();
-    close_and_adjust_rfq_period(&store, &tenant, &agr.id, &eval, &run_id).await;
+    close_and_adjust_rfq_period(&store, &tenant, &agr.id, Arc::new(eval), &run_id).await;
 }
 
 async fn verify_holdout_milestone_attestation(

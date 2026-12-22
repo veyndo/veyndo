@@ -1193,13 +1193,8 @@ class CommerceMeteringRecordOutput:
 class CommerceMeteringRateInput:
     """Input of the `commerce.metering.rate` tool contract."""
     TOOL: ClassVar[str] = "commerce.metering.rate"
-    currency: str = field(metadata={"json": "currency"})
-    meter_unit: str = field(metadata={"json": "meterUnit"})
     period_key: str = field(metadata={"json": "periodKey"})
     subscription_id: str = field(metadata={"json": "subscriptionId"})
-    tariff: Any = field(metadata={"json": "tariff"})
-    tariff_version: str = field(metadata={"json": "tariffVersion"})
-    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2183,12 +2178,25 @@ class CommerceModelsCompileInputComposeProfilesItemResourcesItem:
 
 
 @dataclass
+class CommerceModelsCompileInputComposeProfilesItemTariffsValue:
+    """Part of the `CommerceModelsCompileInputComposeProfilesItemTariffsValue` tool contract."""
+    minor_per_unit: int = field(metadata={"json": "minorPerUnit"})
+    unit: str = field(metadata={"json": "unit"})
+    base_minor: Optional[int] = field(default=None, metadata={"json": "baseMinor"})
+    cap_minor: Optional[int] = field(default=None, metadata={"json": "capMinor"})
+    currency: Optional[str] = field(default=None, metadata={"json": "currency"})
+    included_units: Optional[int] = field(default=None, metadata={"json": "includedUnits"})
+    tax_basis: Optional[Literal["net", "gross"]] = field(default=None, metadata={"json": "taxBasis"})
+
+
+@dataclass
 class CommerceModelsCompileInputComposeProfilesItem:
     """Part of the `CommerceModelsCompileInputComposeProfilesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     version: str = field(metadata={"json": "version"})
     products: Optional[dict[str, str]] = field(default=None, metadata={"json": "products"})
     resources: Optional[list[CommerceModelsCompileInputComposeProfilesItemResourcesItem]] = field(default=None, metadata={"json": "resources"})
+    tariffs: Optional[dict[str, CommerceModelsCompileInputComposeProfilesItemTariffsValue]] = field(default=None, metadata={"json": "tariffs"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -6832,12 +6840,6 @@ class CommerceEisCloseBillingPeriodInput:
     agreement_id: str = field(metadata={"json": "agreementId"})
     period_key: str = field(metadata={"json": "periodKey"})
     approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
-    buyer_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "buyerAccountId"})
-    currency: Optional[Optional[str]] = field(default=None, metadata={"json": "currency"})
-    seller_account_id: Optional[Optional[str]] = field(default=None, metadata={"json": "sellerAccountId"})
-    tax_bps: Optional[Optional[int]] = field(default=None, metadata={"json": "taxBps"})
-    unit_minor_per_unit: Optional[Optional[int]] = field(default=None, metadata={"json": "unitMinorPerUnit"})
-    valuation_port_id: Optional[Optional[str]] = field(default=None, metadata={"json": "valuationPortId"})
 
 
 @dataclass
@@ -7110,7 +7112,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.currencies.job": {"component": "pricing", "read_only": False, "input": MerchantCurrenciesJobInput, "description": "Read currency job"},
     "merchant.customer.groups": {"component": "pricing", "read_only": False, "input": MerchantCustomerGroupsInput, "description": "Read configured customer groups and their pricing basis"},
     "commerce.metering.record": {"component": "pricing", "read_only": False, "input": CommerceMeteringRecordInput, "description": "Ingest an idempotent metered usage event with deduplication on externalEventId"},
-    "commerce.metering.rate": {"component": "pricing", "read_only": False, "input": CommerceMeteringRateInput, "description": "Rate unrated metered events in a period idempotently using a declared UsageTariff"},
+    "commerce.metering.rate": {"component": "pricing", "read_only": False, "input": CommerceMeteringRateInput, "description": "Close a billing period of a subscription once with the tariff its agreement carries; the request states no price"},
     "merchant.delivery.split": {"component": "shipping", "read_only": False, "input": MerchantDeliverySplitInput, "description": "Move a strict subset of open shipment quantities into another package with revision and requestKey"},
     "checkout.options": {"component": "checkout", "read_only": True, "input": CheckoutOptionsInput, "description": "Read available shipping and payment methods"},
     "checkout.select": {"component": "checkout", "read_only": False, "input": CheckoutSelectInput, "description": "Update country, delivery address, shipping and payment with cart revision"},
@@ -7318,7 +7320,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.eis.accept_amendment": {"component": "host", "read_only": False, "input": CommerceEisAcceptAmendmentInput, "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG"},
     "commerce.eis.submit_attestation": {"component": "host", "read_only": False, "input": CommerceEisSubmitAttestationInput, "description": "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect"},
     "commerce.eis.record_meter_reading": {"component": "host", "read_only": False, "input": CommerceEisRecordMeterReadingInput, "description": "Mutating EIS verb: deduplicate and store an immutable usage meter reading"},
-    "commerce.eis.close_billing_period": {"component": "host", "read_only": False, "input": CommerceEisCloseBillingPeriodInput, "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger"},
+    "commerce.eis.close_billing_period": {"component": "host", "read_only": False, "input": CommerceEisCloseBillingPeriodInput, "description": "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price"},
     "commerce.eis.approve_mandate_action": {"component": "host", "read_only": False, "input": CommerceEisApproveMandateActionInput, "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions"},
     "commerce.eis.reconcile_effect": {"component": "host", "read_only": False, "input": CommerceEisReconcileEffectInput, "description": "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect"},
     "merchant.project.resolve": {"component": "host", "read_only": True, "input": MerchantProjectResolveInput, "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything."},

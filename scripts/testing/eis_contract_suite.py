@@ -1059,7 +1059,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         "values": {"depositMinor": {"amountMinor": 50000, "currency": "EUR"}},
         "obligations": [
             {"nodeKey": "handover", "debtorParty": "merchant", "creditorParty": "buyer", "typeUri": "veyndo:fleet:handover", "payload": {}, "state": "ready", "triggerKind": "manual"},
-            {"nodeKey": "return_asset", "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:fleet:return", "payload": {}, "state": "ready", "triggerKind": "manual"},
+            {"nodeKey": "return_asset", "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:fleet:return", "payload": {"tariff": {"unit": "hours", "minorPerUnit": 500}}, "state": "ready", "triggerKind": "manual"},
         ],
         "edges": [{"fromNode": "handover", "toNode": "return_asset"}],
         "submodels": [],
@@ -1089,7 +1089,7 @@ def check_four_orthogonal_compositions_via_eis(base):
     ob_hand = next(a["defaults"]["obligationId"] for a in sp2_a["actions"] if a["obligationNodeKey"] == "handover")
     eis_exec(h2, "submit_attestation", {"agreementId": agr2, "obligationId": ob_hand, "attestationType": "handover", "proofDigest": hashlib.sha256(b"handover").hexdigest()}, "c2-h")
     eis_exec(h2, "record_meter_reading", {"agreementId": agr2, "periodKey": "2026-12", "meterKey": "engine_hours", "quantity": 12, "unit": "hours"}, "c2-m")
-    eis_exec(h2, "close_billing_period", {"agreementId": agr2, "periodKey": "2026-12", "unitMinorPerUnit": 500, "currency": "EUR"}, "c2-close")
+    eis_exec(h2, "close_billing_period", {"agreementId": agr2, "periodKey": "2026-12"}, "c2-close")
     _, sp2_b = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr2}", headers=h2, expected=200)
     ob_ret = next(a["defaults"]["obligationId"] for a in sp2_b["actions"] if a["obligationNodeKey"] == "return_asset")
     eis_exec(h2, "submit_attestation", {"agreementId": agr2, "obligationId": ob_ret, "attestationType": "return_clean", "proofDigest": hashlib.sha256(b"return").hexdigest()}, "c2-ret")
@@ -1123,7 +1123,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         "pinnedPorts": {},
         "parameters": {"seatQuota": {"unit": "quantity", "required": True, "min": 1}},
         "values": {"seatQuota": 10},
-        "obligations": [{"nodeKey": "deliver_batch", "debtorParty": "merchant", "creditorParty": "b2b-buyer", "typeUri": "veyndo:b2b:batch", "payload": {}, "state": "ready", "triggerKind": "manual"}],
+        "obligations": [{"nodeKey": "deliver_batch", "debtorParty": "merchant", "creditorParty": "b2b-buyer", "typeUri": "veyndo:b2b:batch", "payload": {"tariff": {"unit": "calls", "minorPerUnit": 100}}, "state": "ready", "triggerKind": "manual"}],
         "edges": [],
         "submodels": [],
         "crossEdges": [],
@@ -1151,9 +1151,12 @@ def check_four_orthogonal_compositions_via_eis(base):
     c3 = eis_exec(h3, "commit_agreement", {"quoteId": qid3, "approvalDigest": approval_digest}, "c3-c-ok")
     agr3 = c3["result"]["agreement"]["id"]
     eis_exec(h3, "record_meter_reading", {"agreementId": agr3, "periodKey": "2026-12", "meterKey": "api_calls", "quantity": 40, "unit": "calls"}, "c3-mr")
-    eis_exec(h3, "close_billing_period", {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 100, "currency": "USD"}, "c3-cl1")
+    # The agreement carries its tariff: a request that states one closes nothing.
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 1}}, headers={**h3, "Idempotency-Key": "c3-cl-own"}, expected=400)
+    cl3 = eis_exec(h3, "close_billing_period", {"agreementId": agr3, "periodKey": "2026-12"}, "c3-cl1")
+    assert cl3["result"]["bill"]["totalMinor"] == 40 * 100, cl3
     # Second close on closed period MUST fail (close-once invariant!)
-    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 100, "currency": "USD"}}, headers={**h3, "Idempotency-Key": "c3-cl2"}, expected=409)
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12"}}, headers={**h3, "Idempotency-Key": "c3-cl2"}, expected=409)
     led3 = eis_query(h3, "read_ledger_statement", {"agreementId": agr3})
     assert led3["result"]["conservedNetByUnit"].get("USD") == 0, led3
 

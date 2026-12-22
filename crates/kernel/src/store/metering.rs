@@ -1,42 +1,53 @@
-//! Metered usage: deduplicated readings and the one-way close of a period with the amount its valuation gave.
+//! Metered usage: deduplicated readings and the one-way close of a period with the terms its agreement carries.
 use super::PgKernelStore;
 use super::history::{meter_period_id, record_meter_close};
 use crate::effects::MeterReading;
-use crate::ledger::{LedgerEntry, LedgerTransaction};
-use crate::traits::{KernelError, ValuationPort};
-use crate::valuation::ValuationInput;
+use crate::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
+use crate::terms::{MeteredUsage, PeriodBill, TermsInForce};
+use crate::traits::{KernelError, ValuationPort, VersionedPortId};
 use sqlx::PgConnection;
-use std::collections::BTreeMap;
+use std::sync::Arc;
 
-/// A period to close, with the total its pinned valuation gave for exactly `units` of usage.
+/// One side of a period's posting. Its account is `<prefix>:<agreement>:<currency>`, opened when needed.
+#[derive(Clone, Copy, Debug)]
+pub struct PeriodSide<'a> {
+    pub account_prefix: &'a str,
+    pub holder: &'a str,
+}
+
+/// A period to close. Nothing here states a price: the agreement does.
 #[derive(Clone, Copy, Debug)]
 pub struct PeriodClose<'a> {
     pub tenant: &'a str,
     pub agreement_id: &'a str,
     pub period_key: &'a str,
-    pub units: i64,
-    pub total_minor: i64,
-    pub buyer_acct: &'a str,
-    pub seller_acct: &'a str,
-    pub currency: &'a str,
+    pub buyer: PeriodSide<'a>,
+    pub seller: PeriodSide<'a>,
     pub idempotency_key: &'a str,
 }
+
+/// Finds the price rule an agreement names, by its digest. It must fail when the code is missing.
+pub type RuleLookup<'a> =
+    dyn Fn(&VersionedPortId) -> Result<Arc<dyn ValuationPort>, KernelError> + Send + Sync + 'a;
 
 /// The posting of a closed period, its usage, and whether this call closed it.
 #[derive(Clone, Debug)]
 pub struct PeriodCloseReceipt {
     pub ledger_transaction_id: Option<String>,
     pub units: i64,
-    pub total_minor: i64,
+    pub bill: PeriodBill,
     pub created: bool,
 }
 
-/// Lets readings and the close of one agreement run one after the other, also before the first reading exists.
-async fn lock_meter(
+/// Lets readings, the close and a change of terms of one agreement run one after the other, also before the first
+/// reading exists. The agreement comes first, as in every other change to it: a reading, a posting and an attestation
+/// need its row later, while an amendment holds it from the start.
+pub(super) async fn lock_meter(
     conn: &mut PgConnection,
     tenant: &str,
     agreement_id: &str,
 ) -> Result<(), KernelError> {
+    PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, agreement_id).await?;
     sqlx::query!(
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 7735))",
         serde_json::json!([tenant, agreement_id]).to_string()
@@ -165,6 +176,8 @@ impl PgKernelStore {
     }
 
     /// The receipt of a period this key closed before; any other close of the period is a conflict.
+    ///
+    /// The history names the key that closed the period. Only a close from before that history is known by its posting.
     async fn closed_before(
         conn: &mut PgConnection,
         close: &PeriodClose<'_>,
@@ -183,50 +196,79 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("read meter close failed: {e}")))?
         .unwrap_or_default();
-        let transaction =
+        // A period that cost nothing posted nothing; its key may have posted something else since.
+        let transaction = if recorded.get("total_minor").and_then(|m| m.as_i64()) == Some(0) {
+            None
+        } else {
             Self::find_ledger_transaction_in_conn(&mut *conn, close.tenant, close.idempotency_key)
-                .await?;
-        let total = match &transaction {
-            Some(id) => sqlx::query_scalar!(
-                r#"
-                SELECT COALESCE(SUM(debit_minor), 0)::bigint AS "total!"
-                FROM public.kernel_ledger_entries WHERE tenant = $1 AND transaction_id = $2
-                "#,
-                close.tenant,
-                id
-            )
-            .fetch_one(conn)
-            .await
-            .map_err(|e| KernelError::internal(format!("read closed amount failed: {e}")))?,
-            None => 0,
+                .await?
         };
-        let same_key = recorded.get("idempotency_key").and_then(|k| k.as_str())
-            == Some(close.idempotency_key)
-            || transaction.is_some();
-        if !same_key || total != close.total_minor || units != close.units {
+        let same_key = match recorded.get("idempotency_key").and_then(|k| k.as_str()) {
+            Some(key) => key == close.idempotency_key,
+            None => transaction.is_some(),
+        };
+        if !same_key {
             return Err(KernelError::conflict(format!(
                 "billing period '{}' on agreement '{}' already closed",
                 close.period_key, close.agreement_id
             )));
         }
+        let mut bill = match recorded.get("bill") {
+            Some(bill) => serde_json::from_value::<PeriodBill>(bill.clone())
+                .map_err(|e| KernelError::internal(format!("decode period bill failed: {e}")))?,
+            None => PeriodBill::default(),
+        };
+        // The books are the source of the amount, also for a period an earlier release closed.
+        if let Some(id) = &transaction {
+            let posted = Self::ledger_transaction_in_conn(conn, close.tenant, id).await?;
+            let mut debits = posted
+                .entries
+                .iter()
+                .filter(|entry| entry.side == crate::ledger::EntrySide::Debit);
+            bill.total_minor = debits.clone().map(|entry| entry.amount_minor).sum();
+            if let Some(entry) = debits.next_back() {
+                bill.currency.clone_from(&entry.unit);
+            }
+        }
         Ok(PeriodCloseReceipt {
             ledger_transaction_id: transaction,
             units,
-            total_minor: total,
+            bill,
             created: false,
         })
     }
 
-    /// Atom 6+7: Close a period once with an amount valued outside, and post it as receivable against revenue.
-    ///
-    /// The amount covers `close.units`; other recorded usage is a conflict. The same key returns the first close.
-    pub async fn close_valued_period_in_conn(
+    /// Usage of a period by unit and meter.
+    async fn period_usage(
         conn: &mut PgConnection,
         close: &PeriodClose<'_>,
+    ) -> Result<Vec<MeteredUsage>, KernelError> {
+        sqlx::query_as!(
+            MeteredUsage,
+            r#"
+            SELECT unit AS "unit!", meter_key AS "meter_key!", SUM(quantity)::bigint AS "quantity!"
+            FROM public.kernel_meter_readings
+            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
+            GROUP BY unit, meter_key ORDER BY unit, meter_key
+            "#,
+            close.tenant,
+            close.agreement_id,
+            close.period_key
+        )
+        .fetch_all(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read period usage failed: {e}")))
+    }
+
+    /// Atom 6+7: Close a period once and post what the agreement's own terms give for its usage.
+    ///
+    /// Tariff, price rule, tax basis and currency come from the terms that were in force when the period began. The
+    /// same key returns the first close; another key for a closed period is a conflict.
+    pub async fn close_agreed_period_in_conn(
+        conn: &mut PgConnection,
+        close: &PeriodClose<'_>,
+        rules: &RuleLookup<'_>,
     ) -> Result<PeriodCloseReceipt, KernelError> {
-        if close.total_minor < 0 {
-            return Err(KernelError::validation("period total must be non-negative"));
-        }
         let (units, closed) = Self::meter_period_in_conn(
             &mut *conn,
             close.tenant,
@@ -237,12 +279,46 @@ impl PgKernelStore {
         if closed {
             return Self::closed_before(conn, close, units).await;
         }
-        if units != close.units {
-            return Err(KernelError::conflict(format!(
-                "period '{}' holds {units} recorded units, the valuation covers {}",
-                close.period_key, close.units
-            )));
-        }
+        let TermsInForce { seq, terms, .. } = Self::period_terms(
+            &mut *conn,
+            close.tenant,
+            close.agreement_id,
+            close.period_key,
+        )
+        .await?;
+        let usage = Self::period_usage(&mut *conn, close).await?;
+        let now = sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        let rule = rules(&terms.price_rule)?;
+        let rated = terms.rate(close.period_key, &usage, rule.as_ref(), now)?;
+        let bill = PeriodBill {
+            total_minor: rated
+                .iter()
+                .try_fold(0_i64, |sum, part| sum.checked_add(part.total_minor))
+                .ok_or_else(|| KernelError::validation("the period amount is too large"))?,
+            currency: terms.currency.code,
+            terms_seq: seq,
+            price_rule: Some(terms.price_rule),
+            rated,
+        };
+        Self::mark_period_closed(&mut *conn, close).await?;
+        let posted = Self::post_period(&mut *conn, close, units, &bill).await?;
+        record_meter_close(conn, close, &bill).await?;
+        Ok(PeriodCloseReceipt {
+            ledger_transaction_id: posted,
+            units,
+            bill,
+            created: true,
+        })
+    }
+
+    /// Mark the readings of a period closed; a period without readings gets a marker, so it cannot be billed twice.
+    async fn mark_period_closed(
+        conn: &mut PgConnection,
+        close: &PeriodClose<'_>,
+    ) -> Result<(), KernelError> {
         let marked = sqlx::query!(
             r#"
             UPDATE public.kernel_meter_readings
@@ -256,26 +332,68 @@ impl PgKernelStore {
         .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("mark billing period closed failed: {e}")))?;
-        if marked.rows_affected() == 0 {
-            sqlx::query!(
-                r#"
-                INSERT INTO public.kernel_meter_readings (
-                    tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed
-                )
-                VALUES ($1, $2, $3, $4, '_period_close', 0, 'unit', $5, true)
-                "#,
-                close.tenant,
-                uuid::Uuid::new_v4().to_string(),
-                close.agreement_id,
-                close.period_key,
-                format!("close:{}:{}", close.period_key, close.idempotency_key)
-            )
-            .execute(&mut *conn)
-            .await
-            .map_err(|e| KernelError::internal(format!("insert close marker failed: {e}")))?;
+        if marked.rows_affected() > 0 {
+            return Ok(());
         }
-        let posted = if close.total_minor > 0 {
-            let ltx = LedgerTransaction {
+        sqlx::query!(
+            r#"
+            INSERT INTO public.kernel_meter_readings (
+                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed
+            )
+            VALUES ($1, $2, $3, $4, '_period_close', 0, 'unit', $5, true)
+            "#,
+            close.tenant,
+            uuid::Uuid::new_v4().to_string(),
+            close.agreement_id,
+            close.period_key,
+            format!("close:{}:{}", close.period_key, close.idempotency_key)
+        )
+        .execute(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("insert close marker failed: {e}")))?;
+        Ok(())
+    }
+
+    /// Post the billed amount as receivable against revenue. A period that costs nothing posts nothing. A key that posted
+    /// before belongs to another period or call, so it cannot stand for this one.
+    async fn post_period(
+        conn: &mut PgConnection,
+        close: &PeriodClose<'_>,
+        units: i64,
+        bill: &PeriodBill,
+    ) -> Result<Option<String>, KernelError> {
+        if bill.total_minor == 0 {
+            return Ok(None);
+        }
+        let account = |side: PeriodSide<'_>| {
+            format!(
+                "{}:{}:{}",
+                side.account_prefix, close.agreement_id, bill.currency
+            )
+        };
+        let (buyer, seller) = (account(close.buyer), account(close.seller));
+        for (id, holder, kind) in [
+            (&buyer, close.buyer.holder, "receivable"),
+            (&seller, close.seller.holder, "revenue"),
+        ] {
+            Self::ensure_ledger_account_in_conn(
+                &mut *conn,
+                &LedgerAccount {
+                    tenant: close.tenant.to_string(),
+                    id: id.clone(),
+                    agreement_id: Some(close.agreement_id.to_string()),
+                    holder_ref: holder.to_string(),
+                    account_kind: kind.into(),
+                    unit: bill.currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await?;
+        }
+        let posted = Self::post_ledger_in_conn(
+            conn,
+            &LedgerTransaction {
                 tenant: close.tenant.to_string(),
                 id: format!("tx-period-{}", uuid::Uuid::new_v4()),
                 agreement_id: Some(close.agreement_id.to_string()),
@@ -286,117 +404,36 @@ impl PgKernelStore {
                 ),
                 reversals_tx_id: None,
                 entries: vec![
-                    LedgerEntry::debit(close.buyer_acct, close.currency, close.total_minor),
-                    LedgerEntry::credit(close.seller_acct, close.currency, close.total_minor),
+                    LedgerEntry::debit(&buyer, &bill.currency, bill.total_minor),
+                    LedgerEntry::credit(&seller, &bill.currency, bill.total_minor),
                 ],
-            };
-            Some(
-                Self::post_ledger_in_conn(&mut *conn, &ltx)
-                    .await?
-                    .transaction_id,
-            )
-        } else {
-            None
-        };
-        record_meter_close(conn, close).await?;
-        Ok(PeriodCloseReceipt {
-            ledger_transaction_id: posted,
-            units,
-            total_minor: close.total_minor,
-            created: true,
-        })
-    }
-
-    /// Atom 6+7: Close a metered billing period inside an active tenant connection, valued by a linear port.
-    #[allow(clippy::too_many_arguments)]
-    pub async fn close_billing_period_in_conn(
-        conn: &mut PgConnection,
-        tenant: &str,
-        agreement_id: &str,
-        period_key: &str,
-        port: &dyn ValuationPort,
-        buyer_acct: &str,
-        seller_acct: &str,
-        unit_minor_per_unit: i64,
-        tax_bps: u32,
-        currency: &str,
-        idempotency_key: &str,
-    ) -> Result<(Option<LedgerTransaction>, i64), KernelError> {
-        let (units, _) =
-            Self::meter_period_in_conn(&mut *conn, tenant, agreement_id, period_key).await?;
-        let usage_units = u64::try_from(units)
-            .map_err(|_| KernelError::validation("negative meter sum cannot be billed"))?;
-        let total_minor = if usage_units == 0 {
-            0
-        } else {
-            port.evaluate(ValuationInput {
-                selection_key: format!("period:{period_key}"),
-                unit_minor: unit_minor_per_unit,
-                quantity: 0,
-                usage_units,
-                tax_bps,
-                currency: currency.to_string(),
-                time_epoch_secs: 0,
-                context: BTreeMap::new(),
-            })
-            .map_err(|e| KernelError::validation(format!("period valuation failed: {e}")))?
-            .total_minor
-        };
-        let receipt = Self::close_valued_period_in_conn(
-            &mut *conn,
-            &PeriodClose {
-                tenant,
-                agreement_id,
-                period_key,
-                units,
-                total_minor,
-                buyer_acct,
-                seller_acct,
-                currency,
-                idempotency_key,
             },
         )
         .await?;
-        let transaction = match receipt.ledger_transaction_id {
-            Some(id) => Some(Self::ledger_transaction_in_conn(conn, tenant, &id).await?),
-            None => None,
-        };
-        Ok((transaction, receipt.units))
+        if !posted.created {
+            return Err(KernelError::conflict(format!(
+                "key '{}' already posted '{}'; close billing period '{}' with a key of its own",
+                close.idempotency_key, posted.transaction_id, close.period_key
+            )));
+        }
+        Ok(Some(posted.transaction_id))
     }
 
-    /// Atom 6+7: Close a metered billing period once under TX lock, evaluate usage via pinned ValuationPort, and post balanced receivable/revenue entries.
-    #[allow(clippy::too_many_arguments)]
-    pub async fn close_billing_period(
+    /// Atom 6+7: Close a period with the agreement's own terms in a transaction of its own.
+    pub async fn close_agreed_period(
         &self,
-        tenant: &str,
-        agreement_id: &str,
-        period_key: &str,
-        port: &dyn ValuationPort,
-        buyer_acct: &str,
-        seller_acct: &str,
-        unit_minor_per_unit: i64,
-        tax_bps: u32,
-        currency: &str,
-        idempotency_key: &str,
-    ) -> Result<(Option<LedgerTransaction>, i64), KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let out = Self::close_billing_period_in_conn(
-            &mut tx,
-            tenant,
-            agreement_id,
-            period_key,
-            port,
-            buyer_acct,
-            seller_acct,
-            unit_minor_per_unit,
-            tax_bps,
-            currency,
-            idempotency_key,
-        )
-        .await?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit close_billing_period failed: {e}"))
-        })?;
-        Ok(out)
+        close: &PeriodClose<'_>,
+        rules: &RuleLookup<'_>,
+    ) -> Result<(PeriodCloseReceipt, Option<LedgerTransaction>), KernelError> {
+        let mut tx = self.begin_tenant_tx(close.tenant).await?;
+        let receipt = Self::close_agreed_period_in_conn(&mut tx, close, rules).await?;
+        let posted = match &receipt.ledger_transaction_id {
+            Some(id) => Some(Self::ledger_transaction_in_conn(&mut tx, close.tenant, id).await?),
+            None => None,
+        };
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit period close failed: {e}")))?;
+        Ok((receipt, posted))
     }
 }

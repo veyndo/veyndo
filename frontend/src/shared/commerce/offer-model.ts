@@ -11,6 +11,17 @@ export type CommitmentKindName =
 
 export type CommitmentChargeName = "once" | "recurring" | "usage" | "milestone";
 
+/** What metered usage of a line costs per period, in minor units; the amounts include tax unless the tariff says `net`. */
+export type UsageTariff = {
+  unit?: string;
+  currency?: string;
+  taxBasis?: "net" | "gross";
+  baseMinor?: number;
+  includedUnits?: number;
+  minorPerUnit: number;
+  capMinor?: number;
+};
+
 export type CommitmentSpec = {
   lineId: string;
   commitment: CommitmentKindName;
@@ -27,6 +38,7 @@ export type CommitmentSpec = {
     | "none";
   resourceKey?: string;
   requiresSlot?: boolean;
+  tariff?: UsageTariff | null;
 };
 
 export type CompiledOfferPlan = {
@@ -230,14 +242,28 @@ export function readSlots(model?: ModelSummary): DeclaredSlot[] {
   );
 }
 
-export function readMetering(model?: ModelSummary): MeteringTerms | null {
+/** The unit and allowance the published tariff of a line bills. */
+const tariffTerms = (line: CommitmentSpec): MeteringTerms | null =>
+  line.tariff?.unit
+    ? { unit: line.tariff.unit, included: line.tariff.includedUnits ?? 0 }
+    : null;
+
+/** The usage terms a model states for lines without a tariff of their own. */
+export function statedMetering(model?: ModelSummary): MeteringTerms | null {
   const raw = model?.parameters?.metering;
-  if (!raw || typeof raw !== "object") return null;
-  const { unit, included } = raw as Partial<MeteringTerms>;
+  const { unit, included } = (
+    raw && typeof raw === "object" ? raw : {}
+  ) as Partial<MeteringTerms>;
   return typeof unit === "string" && unit && typeof included === "number"
     ? { unit, included }
     : null;
 }
+
+/** The usage terms a model states, else those of its first line with a tariff. */
+export const readMetering = (model?: ModelSummary): MeteringTerms | null =>
+  statedMetering(model) ??
+  offerLines(model).map(tariffTerms).find(Boolean) ??
+  null;
 
 function buildSubjectRef(
   line: CommitmentSpec,
@@ -360,10 +386,11 @@ export function buildOfferCartItems(
       if (line.timing !== "advance" && line.timing !== "arrears") {
         return { items: [], blockedReason: "undeclaredOffer" };
       }
+      const terms = tariffTerms(line) ?? metering;
       charge = {
         kind: "metered",
-        unit: metering?.unit ?? line.resourceKey ?? "unit",
-        included: metering?.included ?? 0,
+        unit: terms?.unit ?? line.resourceKey ?? "unit",
+        included: terms?.included ?? 0,
         timing: line.timing,
       };
     } else if (line.charge === "milestone") {

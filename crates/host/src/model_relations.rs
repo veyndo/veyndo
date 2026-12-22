@@ -1355,6 +1355,7 @@ mod tests {
             resource_type,
             resource_key,
             requires_slot,
+            tariff,
         } = line.clone();
         let other = |v: String| format!("{v} changed");
         let toggled = |v: Option<String>| Some(v.map_or("set".to_string(), other));
@@ -1372,6 +1373,12 @@ mod tests {
             with(&|l| l.resource_type = other(resource_type.clone())),
             with(&|l| l.resource_key = toggled(resource_key.clone())),
             with(&|l| l.requires_slot = !requires_slot),
+            with(&|l| {
+                l.tariff = Some(match &tariff {
+                    Some(stated) => serde_json::json!({ "changed": stated }),
+                    None => serde_json::json!({ "minorPerUnit": 1 }),
+                })
+            }),
         ]
     }
 

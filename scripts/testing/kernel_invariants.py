@@ -29,6 +29,7 @@ EXPECTED_KERNEL_TABLES = sorted([
     "kernel_offers",
     "kernel_quotes",
     "kernel_agreements",
+    "kernel_agreement_terms",
     "kernel_amendments",
     "kernel_obligations",
     "kernel_obligation_edges",

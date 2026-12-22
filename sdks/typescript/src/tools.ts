@@ -1022,13 +1022,9 @@ export interface CommerceMeteringRecordOutput {
 
 /** Input of `commerce.metering.rate`. */
 export interface CommerceMeteringRateInput {
-  "currency": string;
-  "meterUnit": string;
+  /** The period the readings were recorded for, such as 2027-01. */
   "periodKey": string;
   "subscriptionId": string;
-  "tariff": JsonValue;
-  "tariffVersion": string;
-  [key: string]: unknown;
 }
 
 /** Output of `commerce.metering.rate`. */
@@ -1895,10 +1891,29 @@ export interface CommerceModelsCompileInputComposeProfilesItemResourcesItem {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputComposeProfilesItemTariffsValue {
+  /** Fee of every period in minor units. */
+  "baseMinor"?: number;
+  /** The most a period costs. */
+  "capMinor"?: number;
+  /** The shop's own currency when left out. */
+  "currency"?: string;
+  "includedUnits"?: number;
+  /** Price of every unit beyond the included ones. */
+  "minorPerUnit": number;
+  /** Whether the amounts include tax; gross when left out. */
+  "taxBasis"?: "net" | "gross";
+  /** The metered unit, as the readings name it. */
+  "unit": string;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItem {
   "id": string;
   "products"?: { [key: string]: string };
   "resources"?: Array<CommerceModelsCompileInputComposeProfilesItemResourcesItem>;
+  /** What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it. */
+  "tariffs"?: { [key: string]: CommerceModelsCompileInputComposeProfilesItemTariffsValue };
   "version": string;
   [key: string]: unknown;
 }
@@ -5938,13 +5953,7 @@ export interface CommerceEisRecordMeterReadingOutput {
 export interface CommerceEisCloseBillingPeriodInput {
   "agreementId": string;
   "approvalDigest"?: string | null;
-  "buyerAccountId"?: string | null;
-  "currency"?: string | null;
   "periodKey": string;
-  "sellerAccountId"?: string | null;
-  "taxBps"?: number | null;
-  "unitMinorPerUnit"?: number | null;
-  "valuationPortId"?: string | null;
 }
 
 /** Output of `commerce.eis.close_billing_period`. */
@@ -6729,7 +6738,7 @@ export const toolCatalog = {
   "merchant.currencies.job": { component: "pricing", readOnly: false, description: "Read currency job" },
   "merchant.customer.groups": { component: "pricing", readOnly: false, description: "Read configured customer groups and their pricing basis" },
   "commerce.metering.record": { component: "pricing", readOnly: false, description: "Ingest an idempotent metered usage event with deduplication on externalEventId" },
-  "commerce.metering.rate": { component: "pricing", readOnly: false, description: "Rate unrated metered events in a period idempotently using a declared UsageTariff" },
+  "commerce.metering.rate": { component: "pricing", readOnly: false, description: "Close a billing period of a subscription once with the tariff its agreement carries; the request states no price" },
   "merchant.delivery.split": { component: "shipping", readOnly: false, description: "Move a strict subset of open shipment quantities into another package with revision and requestKey" },
   "checkout.options": { component: "checkout", readOnly: true, description: "Read available shipping and payment methods" },
   "checkout.select": { component: "checkout", readOnly: false, description: "Update country, delivery address, shipping and payment with cart revision" },
@@ -6937,7 +6946,7 @@ export const toolCatalog = {
   "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG" },
   "commerce.eis.submit_attestation": { component: "host", readOnly: false, description: "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect" },
   "commerce.eis.record_meter_reading": { component: "host", readOnly: false, description: "Mutating EIS verb: deduplicate and store an immutable usage meter reading" },
-  "commerce.eis.close_billing_period": { component: "host", readOnly: false, description: "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger" },
+  "commerce.eis.close_billing_period": { component: "host", readOnly: false, description: "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price" },
   "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions" },
   "commerce.eis.reconcile_effect": { component: "host", readOnly: false, description: "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },

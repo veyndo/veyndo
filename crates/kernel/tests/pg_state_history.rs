@@ -13,9 +13,13 @@ use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::EntityKind;
-use veyndo_kernel::store::{AmendmentDelta, NewOutboxEffect, PeriodClose, PgKernelStore};
-use veyndo_kernel::traits::{ProjectSpec, canonical_sha256, compile_model, resolve_project};
-use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+use veyndo_kernel::store::{
+    AmendmentDelta, NewOutboxEffect, PeriodClose, PeriodSide, PgKernelStore,
+};
+use veyndo_kernel::traits::{
+    KernelError, ProjectSpec, VersionedPortId, canonical_sha256, compile_model, resolve_project,
+};
+use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput, bundled_rules};
 
 /// One tenant with a two-party agreement, on its own ids so the tests can share a database.
 struct Shop {
@@ -67,8 +71,14 @@ fn edge(from: &str, to: &str) -> ObligationEdge {
 }
 
 impl Shop {
-    /// Commit an agreement with the chain `reserve -> hand_over -> return` and one held room and one effect.
+    /// An agreement that bills ten cents for each call after the fifth of a period.
     async fn open(name: &str) -> Self {
+        let tariff = json!({"unit": "call", "includedUnits": 5, "minorPerUnit": 10});
+        Self::open_with(name, tariff).await
+    }
+
+    /// Commit an agreement with the chain `reserve -> hand_over -> return`, this tariff, one held room and one effect.
+    async fn open_with(name: &str, tariff: serde_json::Value) -> Self {
         let store = connect_store().await;
         let tenant = format!("{name}-{}", uuid::Uuid::new_v4());
         for party in ["seller", "buyer"] {
@@ -99,7 +109,14 @@ impl Shop {
                 version: "1.0.0".into(),
                 required_capabilities: Vec::new(),
                 parameters: BTreeMap::new(),
-                obligations: vec![node("reserve"), node("hand_over"), node("return")],
+                obligations: vec![
+                    node("reserve"),
+                    node("hand_over"),
+                    ObligationNode {
+                        payload: json!({"tariff": tariff}),
+                        ..node("return")
+                    },
+                ],
                 edges: vec![edge("reserve", "hand_over"), edge("hand_over", "return")],
             },
             &project,
@@ -291,33 +308,39 @@ impl Shop {
             .map_err(|e| e.code)
     }
 
-    /// Close a period for the given usage and amount; returns `(posting, created)`.
-    async fn close(
-        &self,
-        period: &str,
-        units: i64,
-        total_minor: i64,
-        key: &str,
-    ) -> Result<(Option<String>, bool), String> {
+    /// Close a period on the agreed terms; returns `(posting, amount, created)`.
+    async fn close(&self, period: &str, key: &str) -> Result<(Option<String>, i64, bool), String> {
+        let side = |account_prefix| PeriodSide {
+            account_prefix,
+            holder: "party",
+        };
+        let find_rule = |rule: &VersionedPortId| {
+            bundled_rules()
+                .into_iter()
+                .find(|bundled| bundled.port_id() == rule)
+                .ok_or_else(|| KernelError::conflict("price rule missing"))
+        };
         let mut tx = self.begin().await;
-        let receipt = PgKernelStore::close_valued_period_in_conn(
+        let receipt = PgKernelStore::close_agreed_period_in_conn(
             &mut tx,
             &PeriodClose {
                 tenant: &self.tenant,
                 agreement_id: &self.agreement,
                 period_key: period,
-                units,
-                total_minor,
-                buyer_acct: "receivable",
-                seller_acct: "revenue",
-                currency: "EUR",
+                buyer: side("receivable"),
+                seller: side("revenue"),
                 idempotency_key: key,
             },
+            &find_rule,
         )
         .await
         .map_err(|e| e.code)?;
         tx.commit().await.unwrap();
-        Ok((receipt.ledger_transaction_id, receipt.created))
+        Ok((
+            receipt.ledger_transaction_id,
+            receipt.bill.total_minor,
+            receipt.created,
+        ))
     }
 
     async fn run(&self, sql: &'static str) {
@@ -363,7 +386,7 @@ async fn replay_rebuilds_every_row_and_names_each_unexplained_change() {
         .await
         .unwrap();
     shop.meter("2026-12", "reading-1", 40).await.unwrap();
-    shop.close("2026-12", 40, 400, "close-1").await.unwrap();
+    shop.close("2026-12", "close-1").await.unwrap();
     shop.store
         .dispatch_effect_outside_tx(
             &shop.tenant,
@@ -394,7 +417,7 @@ async fn replay_rebuilds_every_row_and_names_each_unexplained_change() {
         (EntityKind::Quote, 1),
         (EntityKind::Agreement, 1),
         (EntityKind::Obligation, 3),
-        (EntityKind::LedgerAccount, 2),
+        (EntityKind::LedgerAccount, 4),
         (EntityKind::Effect, 1),
         (EntityKind::MeterPeriod, 1),
     ] {
@@ -454,7 +477,7 @@ async fn replay_rebuilds_every_row_and_names_each_unexplained_change() {
     let balance = &edited.differences[2];
     assert_eq!(
         (&balance.replayed, &balance.stored),
-        (&json!(-1100), &json!(-1099))
+        (&json!(-700), &json!(-699))
     );
 }
 
@@ -580,46 +603,43 @@ async fn ledger_key_names_one_posting() {
     assert_eq!(balances, [900, -900]);
 }
 
-/// A period closes once with the amount valued outside; the same call answers the same, any other is refused.
+/// A period closes once with the amount its agreement gives; the same call answers the same, another key is refused.
 #[tokio::test]
-async fn metering_close_repeats_and_refuses_other_amounts() {
+async fn metering_close_repeats_and_never_bills_twice() {
     let shop = Shop::open("metering").await;
-    shop.account("receivable").await;
-    shop.account("revenue").await;
     assert_eq!(shop.meter("p1", "e1", 30).await, Ok(true));
     assert_eq!(shop.meter("p1", "e1", 30).await, Ok(false));
     assert_eq!(shop.meter("p1", "e1", 31).await, Err("conflict".into()));
-    // The valuation covers exactly the recorded usage.
-    assert_eq!(
-        shop.close("p1", 29, 250, "c1").await,
-        Err("conflict".into())
-    );
-    let (posting, created) = shop.close("p1", 30, 250, "c1").await.unwrap();
+    // Five calls are included, twenty-five cost ten each.
+    let (posting, amount, created) = shop.close("p1", "c1").await.unwrap();
     assert!(posting.is_some() && created);
+    assert_eq!(amount, 250);
     assert_eq!(
-        shop.close("p1", 30, 250, "c1").await,
-        Ok((posting.clone(), false))
+        shop.close("p1", "c1").await,
+        Ok((posting.clone(), 250, false))
     );
-    assert_eq!(
-        shop.close("p1", 30, 251, "c1").await,
-        Err("conflict".into())
-    );
-    assert_eq!(
-        shop.close("p1", 30, 250, "c2").await,
-        Err("conflict".into())
-    );
+    assert_eq!(shop.close("p1", "c2").await, Err("conflict".into()));
     // A late repeat of a known reading is not an error, a new reading is.
     assert_eq!(shop.meter("p1", "e1", 30).await, Ok(false));
     assert_eq!(shop.meter("p1", "e2", 1).await, Err("conflict".into()));
-    // A free period and one with a base fee but no usage close the same way.
-    assert_eq!(shop.close("p2", 0, 0, "c3").await, Ok((None, true)));
-    assert_eq!(shop.close("p2", 0, 0, "c3").await, Ok((None, false)));
-    assert_eq!(shop.close("p2", 0, 0, "c4").await, Err("conflict".into()));
-    let (fee, _) = shop.close("p3", 0, 990, "c5").await.unwrap();
-    assert_eq!(shop.close("p3", 0, 990, "c5").await, Ok((fee, false)));
+    // A period without usage costs nothing here and closes the same way.
+    assert_eq!(shop.close("p2", "c3").await, Ok((None, 0, true)));
+    assert_eq!(shop.close("p2", "c3").await, Ok((None, 0, false)));
+    assert_eq!(shop.close("p2", "c4").await, Err("conflict".into()));
     let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
     assert!(report.matches, "{:?}", report.differences);
-    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 3);
+    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 2);
+
+    // A base fee is owed without any usage, once.
+    let fee = Shop::open_with(
+        "base-fee",
+        json!({"unit": "call", "baseMinor": 990, "minorPerUnit": 10}),
+    )
+    .await;
+    let (posting, amount, _) = fee.close("p3", "c5").await.unwrap();
+    assert!(posting.is_some());
+    assert_eq!(amount, 990);
+    assert_eq!(fee.close("p3", "c5").await, Ok((posting, 990, false)));
 }
 
 /// Capacity counts the busiest instant: two bookings that never meet leave room for a third one across both.
@@ -664,9 +684,9 @@ async fn windows_share_capacity_only_while_they_overlap() {
     book(100, 200, "f").await.unwrap();
 }
 
-/// The standalone and the commerce migration create the same history; only the policies differ.
+/// The standalone and the commerce migrations create the same tables and guards; only the policies differ.
 #[test]
-fn both_migrations_carry_the_same_history() {
+fn both_migration_sets_carry_the_same_kernel() {
     let body = |script: &str| {
         script
             .lines()
@@ -675,14 +695,24 @@ fn both_migrations_carry_the_same_history() {
             .map(|line| line.trim().to_string())
             .collect::<Vec<_>>()
     };
-    let standalone = body(include_str!(
+    let history = body(include_str!(
         "../../../migrations/kernel/0002-kernel-state-events.sql"
     ));
-    assert!(standalone.len() > 60);
+    assert!(history.len() > 60);
     assert_eq!(
-        standalone,
+        history,
         body(include_str!(
             "../../../components/core/migrations/0025-kernel-state-events.sql"
+        ))
+    );
+    let terms = body(include_str!(
+        "../../../migrations/kernel/0003-kernel-agreement-terms.sql"
+    ));
+    assert!(terms.len() > 30);
+    assert_eq!(
+        terms,
+        body(include_str!(
+            "../../../components/core/migrations/0026-kernel-agreement-terms.sql"
         ))
     );
 }

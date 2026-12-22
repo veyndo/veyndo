@@ -2526,7 +2526,7 @@ let result = client.mcp().call_raw("commerce.eis.approve_mandate_action", json!(
 
 ### `commerce.eis.close_billing_period` {: #tool-commerce-eis-close_billing_period }
 
-Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger.
+Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price.
 
 | Fact | Value |
 | --- | --- |
@@ -2546,13 +2546,7 @@ Mutating EIS verb: close a billing period once via pinned ValuationPort into Led
 | --- | --- | --- |
 | `agreementId` | string (min length 1) | yes |
 | `approvalDigest` | string or null | no |
-| `buyerAccountId` | string or null | no |
-| `currency` | string or null (min length 3, max length 3) | no |
 | `periodKey` | string (min length 1) | yes |
-| `sellerAccountId` | string or null | no |
-| `taxBps` | integer or null (≥ 0) | no |
-| `unitMinorPerUnit` | integer or null (≥ 0) | no |
-| `valuationPortId` | string or null | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

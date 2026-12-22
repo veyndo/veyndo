@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT unit AS \"unit!\", meter_key AS \"meter_key!\", SUM(quantity)::bigint AS \"quantity!\"\n            FROM public.kernel_meter_readings\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3\n            GROUP BY unit, meter_key ORDER BY unit, meter_key\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_meter_readings",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "meter_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_meter_readings",
+            "name": "meter_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "a4e919673a517d504ca7c6c1911160f01dbf8100da24529f5b9d56469e88fb79"
+}
