@@ -4,9 +4,9 @@
   "passed": true,
   "answers": [
     {
-      "prompt": "app-brief-triage@1",
+      "prompt": "app-brief-triage@2",
       "answer": {
-        "analysis": "The merchant wants to apply a discount based on the quantity purchased per product line item (10+ pieces). This is a calculation that modifies the cart total based on product quantities and prices. According to the schema, this fits the definition of a 'rule': 'one calculation at checkout that adds an amount to the goods, takes a discount off... It knows only the cart (products, quantities, prices...)'. The available operations include `automation.save` which allows writing rules/promotions. Therefore, App Studio can build this.",
+        "analysis": "The merchant wants to apply a discount based on the quantity of individual line items in the cart (specifically, if a customer buys 10 or more pieces of an article, they get 1 EUR off per piece). This is a calculation that depends on the cart contents (products, quantities) and affects the final price. According to the schema, this fits the definition of a 'rule': 'one calculation at checkout that adds an amount to the goods, takes a discount off... It knows only the cart (products, quantities, prices...)'. The existing index does not contain any entry that performs this specific custom logic;",
         "answer": "build",
         "entry": "",
         "kind": "rule",
@@ -272,8 +272,8 @@
     {
       "prompt": "app-hook-program@1",
       "answer": {
-        "approach": "The rule applies to 'discount' hooks in EUR currency. It iterates through all cart items, summing the discount amount for each item where quantity is 10 or more (1 EUR = 100 minor units per piece). The total adjustment is capped at the cart subtotal. If the hook kind is not 'discount' or the currency is not EUR, it returns a non-applying outcome.",
-        "program": "const DISCOUNT_PER_PIECE = 100;\nconst MIN_QUANTITY = 10;\n\nfunction calculateDiscount(items: readonly CartItem[]): number {\n  let total = 0;\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    if (item.quantity >= MIN_QUANTITY) {\n      total += item.quantity * DISCOUNT_PER_PIECE;\n    }\n  }\n  return total;\n}\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  const { items, subtotal } = cart();\n\n  if (kind !== \"discount\" || subtotal.currency !== \"EUR\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"bulk_discount_not_met\" };\n  }\n\n  const rawDiscount = calculateDiscount(items);\n  const adjustment = Math.min(rawDiscount, subtotal.minor);\n\n  if (adjustment > 0) {\n    return { adjustment: adjustment, accepted: true, reasonCode: \"bulk_discount_applied\" };\n  }\n\n  return { adjustment: 0, accepted: true, reasonCode: \"bulk_discount_not_met\" };\n}"
+        "approach": "The rule applies to 'discount' hooks in EUR currency. It iterates through all cart items, summing the discount amount for each item where quantity is 10 or more (1 EUR = 100 minor units per piece). The total discount is capped at the cart subtotal. If no items meet the criteria or the hook kind/currency doesn't match, it returns a 'not met' or 'not applicable' status.",
+        "program": "const DISCOUNT_PER_PIECE = 100;\nconst MIN_QUANTITY = 10;\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"discount\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_a_discount_rule\" };\n  }\n\n  const cartData = cart();\n  const items = cartData.items;\n  const subtotal = cartData.subtotal;\n\n  if (subtotal.currency !== \"EUR\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"wrong_currency\" };\n  }\n\n  let totalDiscount = 0;\n  let hasEligibleItem = false;\n\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    if (item.quantity >= MIN_QUANTITY) {\n      hasEligibleItem = true;\n      totalDiscount += item.quantity * DISCOUNT_PER_PIECE;\n    }\n  }\n\n  if (!hasEligibleItem) {\n    return { adjustment: 0, accepted: true, reasonCode: \"bulk_discount_not_met\" };\n  }\n\n  const cappedDiscount = Math.min(totalDiscount, subtotal.minor);\n\n  return {\n    adjustment: cappedDiscount,\n    accepted: true,\n    reasonCode: \"bulk_discount_applied\"\n  };\n}"
       }
     }
   ]

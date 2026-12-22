@@ -2,6 +2,7 @@
 //! meaning, so that the language of the question does not matter. An offer of the asking shop is never among them,
 //! and nothing says how many offers there are, how near they came or whose they are.
 use crate::apps::need_match::Need;
+use crate::commerce;
 use crate::foundation::App;
 use crate::project;
 use serde::Serialize;
@@ -11,6 +12,7 @@ use std::collections::HashMap;
 use veyndo_app_platform::service::shared_capabilities::catalogue;
 use veyndo_app_platform::store::shared_capabilities::{Offer, Owned};
 use veyndo_core::Result;
+use veyndo_core::document_release::serves;
 use veyndo_core::store::environments::live_parent;
 use veyndo_intelligence::knowledge::vectors::{Near, nearest_shared};
 use veyndo_intelligence::service::indexing::query_embedding;
@@ -41,6 +43,8 @@ pub(crate) struct Shared {
     pub(crate) description: Value,
     pub(crate) publisher: String,
     license: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    languages: Option<Vec<String>>,
 }
 impl Shared {
     fn of(offer: Offer) -> Self {
@@ -55,6 +59,7 @@ impl Shared {
             description: offer.description,
             publisher: offer.publisher,
             license: offer.license,
+            languages: offer.languages,
         }
     }
     /// A released text in this language, else in English, else in any.
@@ -74,12 +79,15 @@ impl Shared {
     }
 }
 
-/// The offers this shop could take over, the newest first. An app it already has is no answer any more.
+/// The offers this shop could take over, the newest first: those whose texts have its main language. An app it already
+/// has is no answer any more.
 async fn open_to(a: &App, shop: &str) -> Result<Vec<Owned>> {
+    let main = commerce::config(a, shop).await?.0.main_locale.clone();
     let mut tx = a.core.db.begin().await?;
     let live = live_parent(&mut tx, shop).await?;
     tx.commit().await?;
     let mut offers = catalogue(&a.core, live.as_deref().unwrap_or(shop)).await?;
+    offers.retain(|found| serves(found.offer.languages.as_deref(), &main));
     if offers.iter().any(|found| found.offer.kind == "app") {
         let packages = project::packages(a, shop).await?;
         offers.retain(|found| {
@@ -216,6 +224,7 @@ mod tests {
                 inputs: json!([]),
                 decisions: json!([{"pointer":"/x"}]),
                 sentences: sentences.iter().map(|s| (*s).to_owned()).collect(),
+                languages: Some(vec!["en".into()]),
                 state: "shared".into(),
                 offered_by: "person-1".into(),
                 offered_at: "now".into(),
@@ -271,6 +280,7 @@ mod tests {
                 "digest",
                 "id",
                 "kind",
+                "languages",
                 "license",
                 "name",
                 "publisher",

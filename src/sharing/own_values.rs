@@ -1,13 +1,14 @@
-//! What the shop itself knows about the words of a document before any of them leaves it: the names of its customers,
-//! companies and team, the ids and numbers of its records, and its own name and addresses. Each owner answers for its
-//! own rows; only what the document mentions comes back.
+//! What a shop knows about the values of a document. Before a document leaves: the names of its customers, companies
+//! and team, the ids and numbers of its records, and its own name and addresses; only what the document mentions comes
+//! back. Before one is taken over: whether the values chosen for its named inputs exist. Each owner answers for its own
+//! rows.
 use crate::commerce;
 use crate::foundation::App;
 use serde_json::Value;
-use std::collections::HashMap;
-use veyndo_core::Result;
+use std::collections::{BTreeMap, HashMap};
 use veyndo_core::document_release::{Lookup, Own, name_key};
 use veyndo_core::store::tenants;
+use veyndo_core::{Error, Result};
 use veyndo_shop::domain::customer_groups;
 
 /// Names shorter than this are ordinary words of any text.
@@ -82,4 +83,48 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
     own.shop.retain(|name| name.chars().count() >= NAME);
     own.records = records;
     Ok(own)
+}
+
+/// Refuses a value for a named input that names nothing in this shop. Returns the inputs of kinds nobody can look up;
+/// a person checks those.
+pub(super) async fn chosen(
+    a: &App,
+    t: &str,
+    kinds: &BTreeMap<String, String>,
+    values: &BTreeMap<String, String>,
+) -> Result<Vec<String>> {
+    let settings = commerce::config(a, t).await?.0;
+    let mut unchecked = vec![];
+    let mut tx = a.core.db.begin().await?;
+    for (name, kind) in kinds {
+        let Some(value) = values.get(name) else {
+            continue;
+        };
+        let one = std::slice::from_ref(value);
+        let found = match kind.as_str() {
+            "product" => !veyndo_catalog::store::references::known(&mut tx, t, one)
+                .await?
+                .is_empty(),
+            "category" => veyndo_catalog::store::categories::exists(&mut tx, t, value).await?,
+            "rule" | "salesChannel" => !veyndo_marketing::store::references::known(&mut tx, t, one)
+                .await?
+                .is_empty(),
+            "customerGroup" => settings.customer_groups.iter().any(|g| g.id == *value),
+            "shippingMethod" => settings.shipping.iter().any(|s| s.id == *value),
+            "paymentMethod" => settings.payments.iter().any(|p| p.id == *value),
+            "taxRate" => settings.taxes.iter().any(|t| t.id == *value),
+            _ => {
+                unchecked.push(name.clone());
+                !value.trim().is_empty()
+            }
+        };
+        if !found {
+            return Err(Error::validation(
+                &format!("/inputs/{name}"),
+                format!("This shop has no {kind} {value}; choose another value for {name}"),
+            ));
+        }
+    }
+    tx.commit().await?;
+    Ok(unchecked)
 }

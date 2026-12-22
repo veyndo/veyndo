@@ -311,7 +311,7 @@ fn index() -> Value {
         "name":{"type":"string"},"id":{"type":"string"},"version":{"type":"string"},
         "kind":{"type":"string","enum":["app","flow","model"]},
         "availability":{"type":"string","enum":["shared"]},
-        "title":by_language,"description":by_language,"publisher":{"type":"string"},"license":{"type":"string"},
+        "title":by_language,"description":by_language,"publisher":{"type":"string"},"license":{"type":"string"},"languages":strings(),
         "digest":{"type":"string"}
     },"required":["name","id","version","kind","availability","title","description","publisher","license","digest"],
       "additionalProperties":false});

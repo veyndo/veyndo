@@ -2,6 +2,7 @@
 -- before this one ignore the new tables.
 -- * `shared_capabilities`: one offered version of an app, a flow or a business model. The document stays where it
 --   lives; a row holds only fields the owner released: the card, the named inputs and the texts the search reads.
+--   `languages` are those every text has, NULL for a document without translated texts.
 --   `id` is the only name other shops see. `decisions` names places and reasons, never the values found there.
 --   `index_*` is the work list of the vector index: `index_model` is set before a point is written, so that a point
 --   that may exist is always removed after a withdrawal.
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.shared_capabilities (
     inputs jsonb NOT NULL,
     decisions jsonb NOT NULL,
     sentences text[] NOT NULL,
+    languages text[],
     state text DEFAULT 'shared'::text NOT NULL,
     offered_by text NOT NULL,
     offered_at timestamp with time zone DEFAULT now() NOT NULL,

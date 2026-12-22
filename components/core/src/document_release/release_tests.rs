@@ -1,5 +1,7 @@
 //! Which fields leave per kind of document, what every planted value is stopped by, and what a decision changes.
-use super::{Choice, Decision, Kind, Lookup, Own, Reason, Release, fill, name_key, release};
+use super::{
+    Choice, Decision, Kind, Lookup, Own, Reason, Release, fill, name_key, release, serves,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -274,4 +276,30 @@ fn the_host_is_asked_for_names_and_numbers_but_not_for_programs() {
     assert!(lookup.names.contains("anna muster-klein"));
     assert!(lookup.records.contains("ORD-10023"));
     assert!(!lookup.records.iter().any(|id| id.starts_with("AGF")));
+}
+
+/// A shop shows a missing text in its main language, so every text has to have it.
+#[test]
+fn a_document_serves_the_shops_whose_main_language_all_its_texts_have() {
+    let mut document = app("List limits");
+    let languages =
+        |document: &Value| release(Kind::App, document, &[], &Own::default()).languages();
+    assert_eq!(languages(&document).unwrap(), ["de", "en"]);
+    document["entities"] = json!([{"name":"limits","label":{"de-DE":"Grenzen","en":"Limits","es":"Límites"},"fields":[]}]);
+    let common = languages(&document).unwrap();
+    assert_eq!(common, ["de-DE", "en"]);
+    for (main, served) in [
+        ("de-DE", true),
+        ("en-GB", true),
+        ("de-AT", false),
+        ("es-ES", false),
+    ] {
+        assert_eq!(serves(Some(&common), main), served, "{main}");
+    }
+    document["name"] = json!({"fr":"Longueur"});
+    assert_eq!(languages(&document).unwrap(), Vec::<String>::new());
+    document["name"] = json!({});
+    document["entities"] = json!([]);
+    assert_eq!(languages(&document), None);
+    assert!(serves(None, "it-IT"));
 }

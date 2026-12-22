@@ -7,7 +7,7 @@ use veyndo_app_model::manifest::value_digest;
 use veyndo_app_model::origin::expression;
 use veyndo_core::document_release::{Decision, Finding, Kind, Leaving, Own, Release, release};
 use veyndo_core::localized::valid_locale_key;
-use veyndo_core::{Error, Result};
+use veyndo_core::{Error, Result, conflict};
 
 /// Where the findings of the card stand, next to those of the document itself.
 const CARD: &str = "/card";
@@ -153,6 +153,10 @@ pub struct Preview<'a> {
     pub stays: &'a [String],
     pub findings: Vec<Finding>,
     pub inputs: &'a BTreeMap<String, String>,
+    /// The languages all texts have. Shops with another main language cannot take the document over; without this
+    /// member it holds no translated text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub languages: Option<Vec<String>>,
     /// How many findings are without a decision that lets the field leave.
     pub open: usize,
 }
@@ -195,10 +199,16 @@ impl Prepared {
             open: findings.iter().filter(|f| f.choice.is_none()).count(),
             findings,
             inputs: &self.document.inputs,
+            languages: self.document.languages(),
         }
     }
     /// Refuses a publication while a place is without a decision, and names every one of them.
     pub fn admit(&self) -> Result<()> {
+        if self.document.languages().is_some_and(|l| l.is_empty()) {
+            return Err(conflict(
+                "The texts have no language in common, so no other shop could show all of them; complete one language first",
+            ));
+        }
         let open: Vec<_> = self
             .findings()
             .filter(|finding| finding.choice.is_none())

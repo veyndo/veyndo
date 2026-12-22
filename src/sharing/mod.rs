@@ -26,6 +26,11 @@ pub(crate) fn router() -> Router<App> {
                 .layer(DefaultBodyLimit::max(DECISIONS)),
         )
         .secure_route(
+            "/api/shared-capabilities/sources",
+            &[("GET", "apps.manage")],
+            get(offers::sources),
+        )
+        .secure_route(
             "/api/shared-capabilities/preview",
             &[("POST", "apps.manage")],
             post(offers::preview).layer(DefaultBodyLimit::max(DECISIONS)),

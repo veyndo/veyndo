@@ -182,6 +182,28 @@ impl Release {
             .iter()
             .filter(|finding| finding.choice.is_none())
     }
+    /// The languages every translated text of the document has; `None` when it holds no translated text.
+    pub fn languages(&self) -> Option<Vec<String>> {
+        let texts: Vec<&Map<String, Value>> = self
+            .leaving
+            .iter()
+            .filter(|field| ["label", "text"].contains(&field.class))
+            .filter_map(|field| field.value.as_object())
+            .filter(|texts| !texts.is_empty())
+            .collect();
+        let mut known: Vec<String> = texts.iter().flat_map(|t| t.keys().cloned()).collect();
+        known.sort();
+        known.dedup();
+        known.retain(|locale| {
+            texts.iter().all(|texts| {
+                let of = |key: &str| texts.get(key).and_then(Value::as_str);
+                of(locale)
+                    .or_else(|| of(base(locale)))
+                    .is_some_and(|text| !text.trim().is_empty())
+            })
+        });
+        (!texts.is_empty()).then_some(known)
+    }
     /// The words other shops can search for: names and released texts, never programs or sample values.
     pub fn sentences(&self) -> Vec<String> {
         let mut found = vec![];
@@ -197,6 +219,14 @@ impl Release {
         found.dedup();
         found
     }
+}
+
+fn base(locale: &str) -> &str {
+    locale.split('-').next().unwrap_or(locale)
+}
+/// Whether a shop with this main language reads every text of a document that has these languages.
+pub fn serves(languages: Option<&[String]>, main: &str) -> bool {
+    languages.is_none_or(|known| known.iter().any(|l| l == main || l == base(main)))
 }
 
 fn strings<'a>(value: &'a Value, visit: &mut impl FnMut(&'a str)) {

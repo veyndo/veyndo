@@ -1,7 +1,7 @@
 //! What the shop that wants a capability does: read the offer, and take it over into one of its private environments
 //! with values of its own. The document is read again from the shop that built it and must still be the version that
 //! was offered. Nothing here asks a model; what arrives goes through the tests, reviews and release of this shop.
-use super::sources;
+use super::{own_values, sources};
 use crate::auth;
 use crate::commerce;
 use crate::developer::payment_actions;
@@ -21,7 +21,7 @@ use veyndo_app_platform::service::build_lineage::{self, Author, Lineage};
 use veyndo_app_platform::service::{hook_builds, shared_capabilities as catalogue};
 use veyndo_app_platform::store::shared_capabilities::{self as rows, Offer, Owned, Use};
 use veyndo_app_storage::build_versions::digest as package_digest;
-use veyndo_core::document_release::{Decision, Kind, Own, fill, release};
+use veyndo_core::document_release::{Decision, Kind, Own, fill, release, serves};
 use veyndo_core::localized::Languages;
 use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, RequestContext, Result, conflict, uid};
@@ -75,7 +75,7 @@ async fn document(a: &App, found: &Owned) -> Result<Value> {
 fn shown(offer: &Offer) -> Value {
     json!({"id": offer.id, "kind": offer.kind, "name": offer.name, "version": offer.version, "digest": offer.digest,
         "publisher": offer.publisher, "license": offer.license, "title": offer.title, "description": offer.description,
-        "inputs": offer.inputs, "offeredAt": offer.offered_at})
+        "inputs": offer.inputs, "languages": offer.languages, "offeredAt": offer.offered_at})
 }
 
 /// An app without the text of its compiled component, which nobody can read.
@@ -117,7 +117,7 @@ pub(super) struct Take {
 struct Arrived {
     target: String,
     digest: String,
-    /// Settings and secrets a person still enters.
+    /// Settings and secrets a person still enters, values nobody could look up, and capabilities this shop lacks.
     open: Vec<String>,
 }
 
@@ -154,6 +154,12 @@ pub(super) async fn take(
     if offer.digest != asked.digest {
         return Err(conflict("Read the offer again before you take it over"));
     }
+    let main = commerce::config(&a, &live).await?.0.main_locale.clone();
+    if !serves(offer.languages.as_deref(), &main) {
+        return Err(conflict(
+            "Its texts lack the main language of this shop; the shop that offers it has to add it in a new version",
+        ));
+    }
     let known = catalogue::taken(&a.core, &live).await?;
     let same = |used: &Use| used.capability == id && used.environment == asked.environment;
     if let Some(there) = known.into_iter().find(|taken| same(&taken.used)) {
@@ -163,7 +169,7 @@ pub(super) async fn take(
     let arrived = match kind(offer)? {
         Kind::App => app(&a, &h, &live, &asked, offer, document).await?,
         Kind::Flow => flow(&a, &h, &asked, offer, document).await?,
-        Kind::Model | Kind::Card => model(&a, &h, &asked, document).await?,
+        Kind::Model | Kind::Card => model(&a, &h, &asked, offer, document).await?,
     };
     let used = Use {
         id: uid(),
@@ -273,11 +279,14 @@ fn text(texts: &Value, main: &str) -> String {
         .to_owned()
 }
 
-/// Puts the values of this shop in and refuses while one is missing.
-fn filled(document: &mut Value, asked: &Take) -> Result<()> {
+/// Puts the values of this shop in and refuses while one is missing or names nothing here. Returns the inputs a person
+/// still checks.
+async fn filled(a: &App, document: &mut Value, offer: &Offer, asked: &Take) -> Result<Vec<String>> {
     let missing = fill(document, &asked.inputs);
     if missing.is_empty() {
-        return Ok(());
+        let kinds =
+            serde_json::from_value(offer.inputs.clone()).map_err(|_| catalogue::unavailable())?;
+        return own_values::chosen(a, &asked.environment, &kinds, &asked.inputs).await;
     }
     let named: Vec<_> = missing.into_iter().collect();
     let mut error = Error::validation(
@@ -313,10 +322,10 @@ async fn flow(
     offer: &Offer,
     mut document: Value,
 ) -> Result<Arrived> {
-    filled(&mut document, asked)?;
     let (there, scope) = inside(h, &asked.environment)?;
     let id = offer.name.clone();
     scoped(scope, async {
+        let open = filled(a, &mut document, offer, asked).await?;
         let (settings, _) = commerce::config(a, &asked.environment).await?;
         let languages = settings.languages();
         for pointer in ["/name", "/instruction"] {
@@ -351,23 +360,30 @@ async fn flow(
         Ok(Arrived {
             target: id.clone(),
             digest: value_digest(&document),
-            open: vec![],
+            open,
         })
     })
     .await
 }
 
 /// Publishes the model in the private environment, with the products and resources of this shop.
-async fn model(a: &App, h: &RequestContext, asked: &Take, mut document: Value) -> Result<Arrived> {
+async fn model(
+    a: &App,
+    h: &RequestContext,
+    asked: &Take,
+    offer: &Offer,
+    mut document: Value,
+) -> Result<Arrived> {
     auth::permit(h, "settings.write")?;
-    filled(&mut document, asked)?;
     let (there, scope) = inside(h, &asked.environment)?;
     scoped(scope, async {
+        let mut open = filled(a, &mut document, offer, asked).await?;
         let taken = publish_model(a, &there, &asked.environment, &document).await?;
+        open.extend(taken.missing);
         Ok(Arrived {
             target: taken.name,
             digest: taken.digest,
-            open: taken.missing.into_iter().collect(),
+            open,
         })
     })
     .await

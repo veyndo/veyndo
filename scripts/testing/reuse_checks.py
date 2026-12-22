@@ -1,0 +1,178 @@
+"""What holds an offer back, and the way of a flow and a business model from one shop to another."""
+import copy
+import uuid
+
+from testing.reuse_shops import BASE, CARD, decided, held
+
+GROUP = {'id': 'trade_tier_2', 'priceBasis': 'business', 'translations': {
+    'de-DE': {'name': 'Großhandel'}, 'en-GB': {'name': 'Wholesale'}, 'es-ES': {'name': 'Mayoristas'}, 'fr-FR': {'name': 'Grossistes'}}}
+
+# A product only the offering shop has, by its number and its id.
+NUMBER, METER = 'NW-4711', str(uuid.uuid4())
+
+
+def token():
+    """A made-up credential in the form of a real one, put together here so that no scanner takes it for one."""
+    return 'sk' + '_live_' + 'Zq7' * 8
+
+
+def values(person):
+    """The kinds of values that must not leave unseen, with the reason each is held for."""
+    return {'mailAddress': 'Fragen an anna@werkstatt.example.test', 'secret': 'Schlüssel ' + token(),
+            'person': f'Wie bei {person} besprochen', 'ownRecord': f'Zuerst für {NUMBER} gebaut'}
+
+
+def refused(shop, kind, id, version, pointer, reason, decisions=()):
+    """Neither the look nor the publication lets the field pass, and both name it."""
+    seen = shop.preview(kind, id, version, decisions=decisions)['offer']
+    assert (pointer, reason) in held(seen), (pointer, reason, seen['findings'])
+    said = shop.offer(kind, id, version, seen['offerDigest'], decisions=decisions, expected=409)
+    assert f'{pointer} ({reason})' in said['detail'], said
+    assert {'pointer': pointer, 'reason': reason} in [{k: r[k] for k in ('pointer', 'reason')} for r in said['reasons']], said
+    return seen
+
+
+def app_plants(shop, manifest, person, passed):
+    """Five versions of an app of the shop, each with one value or field that must not leave."""
+    shop.call('/api/merchant/products', {
+        'id': METER, 'revision': 0,
+        'catalog': {'active': True, 'parentId': None, 'productNumber': NUMBER, 'options': {}, 'categoryIds': []},
+        'commerce': {'price': 19, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+                     'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+        'extra': {}, 'translations': {'de': {'name': 'Messplatz', 'description': 'Ablesung'}}})
+    manifest = {**manifest, 'id': 'shelf_care', 'name': {'de-DE': 'Regalpflege', 'en-GB': 'Shelf care'}}
+    number = 0
+
+    def saved(change):
+        nonlocal number
+        number += 1
+        changed = copy.deepcopy(manifest)
+        changed['version'] = f'1.0.{number}'
+        change(changed)
+        return shop.imported(changed)
+
+    clean = saved(lambda m: None)
+    for reason, text in values(person).items():
+        build = saved(lambda m: m['entities'][0]['label'].update({'de-DE': text}))
+        pointer = '/entities/0/label/de-DE'
+        seen = refused(shop, 'app', build['id'], build['version'], pointer, reason)
+        finding = next(f for f in seen['findings'] if (f['pointer'], f['reason']) == (pointer, reason))
+        # A credential is neither repeated nor ever released; the others need the owner's word.
+        assert finding['releasable'] == (reason != 'secret') and ('excerpt' in finding) == (reason != 'secret'), finding
+        decision = [{'pointer': pointer, 'reason': reason, 'choice': {'as': 'release'}}]
+        after = held(shop.preview('app', build['id'], build['version'], decisions=decision)['offer'])
+        assert ((pointer, reason) in after) == (reason == 'secret'), after
+    build = saved(lambda m: m.update({'runtime': 'service', 'events': ['order.placed'], 'eventDelivery': {'batchSize': 5},
+                                      'permissions': sorted({*m['permissions'], 'orders.read', 'events:order.placed'})}))
+    release = [{'pointer': '/eventDelivery', 'reason': 'unknownField', 'choice': {'as': 'release'}}]
+    refused(shop, 'app', build['id'], build['version'], '/eventDelivery', 'unknownField', release)
+    # The card is checked like the document it describes.
+    card = {**CARD, 'description': {'de-DE': f'Für {person} gebaut'}, 'publisher': 'Nord nord@werkstatt.example.test'}
+    seen = shop.preview('app', clean['id'], clean['version'], card)['offer']
+    assert {('/card/description/de-DE', 'person'), ('/card/publisher', 'mailAddress')} <= held(seen), seen['findings']
+    passed('a mail address, a token, a customer name, a record id and an unlisted field each stop the publication of an app by name')
+    return {'id': clean['id'], 'app': 'shelf_care', 'digest': clean['digest']}
+
+
+def grouped(shop):
+    settings = shop.call('/api/merchant/commerce')
+    if not any(g['id'] == GROUP['id'] for g in settings['data']['customerGroups']):
+        settings['data']['customerGroups'].append(GROUP)
+        shop.call('/api/merchant/commerce', settings, method='PUT')
+
+
+def notice(text, **more):
+    """A flow that writes a note for orders of one customer group."""
+    names = {'de-DE': 'Hinweis für den Großhandel', 'en-GB': 'Wholesale note', 'es-ES': 'Aviso a mayoristas'}
+    said = {'de-DE': text, 'en-GB': 'Check the wholesale order', 'es-ES': 'Revisar el pedido mayorista'}
+    return {'name': names, 'active': True, 'event': 'order.placed', 'condition': {'type': 'alwaysValid'}, 'action': 'pipeline',
+            'instruction': {}, 'locale': 'de-DE', 'pipeline': {'entry': 'who', 'nodes': [
+                {'kind': 'condition', 'id': 'who', 'on_true': 'tell', 'on_false': 'end',
+                 'condition': {'type': 'customerGroup', 'values': [GROUP['id']], 'operator': '='}},
+                {'kind': 'action', 'id': 'tell', 'action': 'note', 'config': {'instruction': said, **more}, 'next': 'end'},
+                {'kind': 'stop', 'id': 'end'}]}}
+
+
+def flow_story(north, south, server, person, indexed, passed):
+    """A flow leaves with a named input in the place of the customer group and arrives switched off in the sandbox."""
+    grouped(north)
+    place = '/pipeline/nodes/1/config/instruction/de-DE'
+    for reason, text in values(person).items():
+        refused(north, 'flow', 'wholesale_note', north.flow('wholesale_note', notice(text)), place, reason)
+    revision = north.flow('wholesale_note', notice('Bestellung prüfen', ticket='intern 7'))
+    refused(north, 'flow', 'wholesale_note', revision, '/pipeline/nodes/1/config/ticket', 'unknownField')
+    revision = north.flow('wholesale_note', notice('Bestellung prüfen'))
+    group = '/pipeline/nodes/0/condition/values/0'
+    seen = refused(north, 'flow', 'wholesale_note', revision, group, 'shopValue')
+    finding = next(f for f in seen['findings'] if f['pointer'] == group)
+    assert finding['input'] == 'customerGroup' and not finding['releasable'], finding
+    assert set(seen['stays']) == {'/active', '/actor'}, seen['stays']
+    card = {**CARD, 'title': {'de-DE': 'Hinweis für Bestellungen einer Kundengruppe'}, 'description': {}}
+    decisions = decided(seen, {'customerGroup': 'group'})
+    ready = north.preview('flow', 'wholesale_note', revision, card, decisions)
+    assert ready['offer']['open'] == 0 and not ready['reviews']['releasable'], ready
+    north.offer('flow', 'wholesale_note', revision, ready['offer']['offerDigest'], card, decisions, expected=409)
+    reviews = north.call(BASE + '/reviews', {'kind': 'flow', 'id': 'wholesale_note', 'version': revision})
+    assert reviews['releasable'] and len(reviews['reviews']) == 5, reviews
+    made = north.share('flow', 'wholesale_note', revision, card, {'customerGroup': 'group'})
+    indexed(server, made['id'])
+    entry = south.found('Queremos un aviso para el grupo mayorista')['shared']
+    assert [e['id'] for e in entry] == [made['id']] and entry[0]['kind'] == 'flow', entry
+    released = south.call(f"{BASE}/{made['id']}")
+    assert released['offer']['inputs'] == {'group': 'customerGroup'}, released['offer']
+    text = str(released['document'])
+    assert GROUP['id'] not in text and 'input:customerGroup:group' in text and 'active' not in released['document'], released
+    missing = south.take(made['id'], made['digest'], expected=409)
+    assert 'group' in missing['detail'], missing
+    south.take(made['id'], made['digest'], {'group': 'no_such_group'}, expected=400)
+    taken = south.take(made['id'], made['digest'], {'group': 'business'})['taken']
+    flows = {f['id']: f['data'] for f in south.call('/api/automation', session=south.stage)['flows']}
+    mine = flows[taken['targetId']]
+    assert mine['active'] is False and mine['pipeline']['nodes'][0]['condition']['values'] == ['business'], mine
+    assert taken['targetId'] not in {f['id'] for f in south.call('/api/automation')['flows']}, 'The flow reached the live shop'
+    # What came from another shop is not offered again as work of this one.
+    change = next(c for c in south.call(f'/api/environments/{south.environment}/diff')['changes'] if taken['targetId'] in c['key'])
+    south.call(f'/api/environments/{south.environment}/release',
+               {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]})
+    live = {f['id']: str(f['revision']) for f in south.call('/api/automation')['flows']}
+    again = {'kind': 'flow', 'id': taken['targetId'], 'version': live[taken['targetId']]}
+    south.call(BASE + '/reviews', again)
+    seen = south.preview(**again, card={**card, 'title': {'es-ES': 'Aviso'}})['offer']
+    choices = decided(seen, {'customerGroup': 'group'})
+    ready = south.preview(**again, card={**card, 'title': {'es-ES': 'Aviso'}}, decisions=choices)['offer']
+    said = south.offer(**again, seen=ready['offerDigest'], card={**card, 'title': {'es-ES': 'Aviso'}}, decisions=choices, expected=409)
+    assert 'took this capability over' in said['detail'], said
+    passed('a flow leaves with a named input instead of the customer group, arrives switched off in the sandbox and is released there')
+    return made['digest']
+
+
+def model_story(north, south, server, indexed, passed):
+    """A business model leaves with its price only after a decision, and with inputs for the products it charges."""
+    commerce = '/api/merchant/commerce/models/compile'
+    line = {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': METER},
+            'tariffs': {'usage-meter': {'unit': 'reading', 'baseMinor': 1900, 'includedUnits': 100, 'minorPerUnit': 3}}}
+    body = {'rootId': 'device-care', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [line]}
+    preview = north.call(commerce, {**body, 'previewOnly': True})
+    published = north.call(commerce, {**body, 'reviewedDigest': preview['reviewedDigest']})
+    card = {**CARD, 'title': {'de-DE': 'Abo mit Verbrauch'}, 'description': {'de-DE': 'Monatliches Abo, das nach Nutzung abrechnet'}}
+    seen = north.preview('model', 'device-care', '1.0.0', card)['offer']
+    reasons = {reason for _, reason in held(seen)}
+    assert {'terms', 'shopValue'} <= reasons and 'unknownField' not in reasons, seen['findings']
+    decisions = decided(seen, {'product': 'charged_product'})
+    ready = north.preview('model', 'device-care', '1.0.0', card, decisions)
+    assert ready['offer']['open'] == 0, ready['offer']['findings']
+    north.offer('model', 'device-care', '1.0.0', ready['offer']['offerDigest'], card, decisions, expected=409)
+    reviews = north.call(BASE + '/reviews', {'kind': 'model', 'id': 'device-care', 'version': '1.0.0'})
+    assert reviews['releasable'], reviews
+    made = north.share('model', 'device-care', '1.0.0', card, {'product': 'charged_product'})
+    indexed(server, made['id'])
+    entry = south.found('Una suscripción que cobra según el consumo')['shared']
+    assert [e['id'] for e in entry] == [made['id']] and entry[0]['kind'] == 'model', entry
+    south.take(made['id'], made['digest'], expected=409)
+    taken = south.take(made['id'], made['digest'], {'charged_product': 'coat'})['taken']
+    assert taken['targetId'] == 'device-care@1.0.0', taken
+    known = south.server.sql(f"SELECT tenant FROM business_model_definitions WHERE model_id='device-care' ORDER BY 1").splitlines()
+    assert sorted(known) == sorted([north.id, south.environment]), known
+    assert published['digest'], published
+    passed('a business model leaves after a decision about its price, with an input for the product it charges, and is published in the sandbox')
+    return made['digest']

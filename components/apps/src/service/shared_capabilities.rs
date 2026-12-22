@@ -160,6 +160,7 @@ pub async fn offer(
         inputs: json!(prepared.document.inputs),
         decisions: json!(prepared.decisions),
         sentences: prepared.sentences(),
+        languages: prepared.document.languages(),
         state: "shared".into(),
         offered_by: actor.into(),
         offered_at: String::new(),

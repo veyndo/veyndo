@@ -175,6 +175,14 @@ pub(super) async fn list(State(a): State<App>, h: RequestContext) -> Result<Json
     Ok(Json(json!({"offers": offers, "taken": taken})))
 }
 
+/// What this shop could offer, for the kinds of documents the person may change.
+pub(super) async fn sources(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    auth::permit(&h, "apps.manage")?;
+    let t = staging::live(&a, &h).await?;
+    let own = sources::own(&a, &t, |kind| auth::permit(&h, right(kind)).is_ok()).await?;
+    Ok(Json(json!({"sources": own})))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Approval {

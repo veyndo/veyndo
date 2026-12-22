@@ -29,6 +29,8 @@ pub struct Offer {
     pub decisions: Value,
     #[serde(skip)]
     pub sentences: Vec<String>,
+    /// The languages every text has; none for a document without translated texts.
+    pub languages: Option<Vec<String>>,
     pub state: String,
     pub offered_by: String,
     pub offered_at: String,
@@ -49,9 +51,9 @@ pub async fn insert(conn: &mut PgConnection, t: &str, o: &Offer) -> Result<()> {
         r#"
         INSERT INTO public.shared_capabilities (
             tenant, id, kind, source_id, source_version, source_digest, name, version, digest, publisher,
-            license, title, description, inputs, decisions, sentences, offered_by
+            license, title, description, inputs, decisions, sentences, offered_by, languages
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
         "#,
         t,
         o.id,
@@ -69,7 +71,8 @@ pub async fn insert(conn: &mut PgConnection, t: &str, o: &Offer) -> Result<()> {
         o.inputs,
         o.decisions,
         &o.sentences,
-        o.offered_by
+        o.offered_by,
+        o.languages.as_deref()
     )
     .execute(conn)
     .await?;
@@ -82,7 +85,7 @@ pub async fn of_shop(conn: &mut PgConnection, t: &str) -> Result<Vec<Offer>> {
         Offer,
         r#"
         SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,
-            title, description, inputs, decisions, sentences, state, offered_by, offered_at::text AS "offered_at!",
+            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS "offered_at!",
             withdrawn_at::text AS withdrawn_at
         FROM public.shared_capabilities WHERE tenant=$1 ORDER BY offered_at DESC, id
         "#,
@@ -127,7 +130,8 @@ pub async fn everywhere(conn: &mut PgConnection, limit: i64) -> Result<Vec<Owned
     Ok(sqlx::query!(
         r#"
         SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,
-            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.state, s.offered_by,
+            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.languages, s.state,
+            s.offered_by,
             s.offered_at::text AS "offered_at!",
             CASE WHEN s.index_state='published' THEN s.index_model END AS indexed
         FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'
@@ -157,6 +161,7 @@ pub async fn everywhere(conn: &mut PgConnection, limit: i64) -> Result<Vec<Owned
             inputs: r.inputs,
             decisions: r.decisions,
             sentences: r.sentences,
+            languages: r.languages,
             state: r.state,
             offered_by: r.offered_by,
             offered_at: r.offered_at,
@@ -318,6 +323,32 @@ pub async fn came_from_outside(
         name
     )
     .fetch_one(conn)
+    .await?)
+}
+
+/// A version of an app in the App Studio of this shop, by the id its reviews and offers use.
+pub struct StudioBuild {
+    pub id: String,
+    pub app: String,
+    pub version: String,
+    pub title: Option<Value>,
+}
+/// The latest versions in the App Studio of this shop.
+pub async fn studio_builds(
+    conn: &mut PgConnection,
+    t: &str,
+    limit: i64,
+) -> Result<Vec<StudioBuild>> {
+    Ok(sqlx::query_as!(
+        StudioBuild,
+        r#"
+        SELECT id, app, version, manifest->'name' AS title FROM public.developer_builds
+        WHERE tenant=$1 ORDER BY created_at DESC, id LIMIT $2
+        "#,
+        t,
+        limit
+    )
+    .fetch_all(conn)
     .await?)
 }
 

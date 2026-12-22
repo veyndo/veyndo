@@ -164,7 +164,7 @@ class Provider(BaseHTTPRequestHandler):
             state['reached'].set()
             state['hold'].wait(60)
             return self.respond(text(state['extension']))
-        assert body['instructions'].startswith('[prompt:merchant-planner@7]'), body['instructions'][:80]
+        assert body['instructions'].startswith('[prompt:merchant-planner@8]'), body['instructions'][:80]
         if body.get('tools'):
             return self.respond(native_response(body, {'tool_calls': []}))
         repairs = '[prompt:merchant-repair@1]' in body['instructions']

@@ -97,6 +97,7 @@
     "ui_documents",
     "durable_agents",
     "need_verdicts",
+    "capability_reuse",
     "agent_authorities",
     "proposal_simulation",
     "agent_evaluation",

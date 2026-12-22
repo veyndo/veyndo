@@ -55,6 +55,19 @@ fn closure<'a>(
     found
 }
 
+/// The versions of the models this shop published itself, the newest first, without the built-in ones.
+pub(crate) async fn own_models(
+    conn: &mut sqlx::PgConnection,
+    t: &str,
+) -> Result<Vec<(String, String)>> {
+    let stored = order_store::list_model_definitions(conn, t).await?;
+    Ok(stored
+        .into_iter()
+        .filter(|d| !is_built_in(&d.model_id, &d.version))
+        .map(|d| (d.model_id, d.version))
+        .collect())
+}
+
 /// The document and the digest of a model version a shop published. `None` when it did not.
 pub(crate) async fn shared_document(
     conn: &mut sqlx::PgConnection,
