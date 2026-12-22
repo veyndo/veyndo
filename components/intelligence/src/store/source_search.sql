@@ -1,4 +1,4 @@
--- Current public/private source hydration and RRF; lexical candidates use the RLS-safe word projection.
+-- Current public/private source hydration and RRF inside one knowledge domain ($10); lexical candidates use the RLS-safe word projection.
 WITH terms AS MATERIALIZED (SELECT unnest(tsvector_to_array(to_tsvector('simple',$3))) AS word
 ), matches AS MATERIALIZED (SELECT DISTINCT l.document_id,l.position
  FROM terms q JOIN knowledge_chunk_lexemes l ON l.tenant=$1 AND l.lexeme=q.word
@@ -10,11 +10,11 @@ WITH terms AS MATERIALIZED (SELECT unnest(tsvector_to_array(to_tsvector('simple'
  SELECT document_id,position::text FROM matches
  UNION SELECT document_id,position FROM semantic_keys
 ), scope AS MATERIALIZED (
- SELECT d.id,COALESCE(d.translations->$8->>'title',d.translations->$9->>'title',d.title) AS title,d.product_id,d.source_type,d.content_hash,d.revision,c.position,c.text,c.locale,c.embedding_model
+ SELECT d.id,COALESCE(d.translations->$8->>'title',d.translations->$9->>'title',d.title) AS title,d.product_id,d.source_type,d.content_hash,d.revision,c.position,c.text,c.locale,c.embedding_model,d.origin_kind,d.origin_id
  FROM candidates k
  CROSS JOIN LATERAL (SELECT * FROM knowledge_documents WHERE tenant=$1 AND id=k.document_id OFFSET 0) d
  CROSS JOIN LATERAL (SELECT * FROM knowledge_chunks WHERE tenant=$1 AND document_id=k.document_id AND position::text=k.position OFFSET 0) c
- WHERE NOT d.archived AND c.locale IN (CASE WHEN jsonb_typeof(d.translations->$8->'content')='string' THEN $8 WHEN jsonb_typeof(d.translations->$9->'content')='string' THEN $9 ELSE d.locale END,'') AND (NOT $4 OR d.visibility='public') AND ($2::text IS NULL OR d.product_id IS NULL OR d.product_id=$2 OR d.product_id=(SELECT parent_id FROM products WHERE tenant=$1 AND id=$2))
+ WHERE NOT d.archived AND d.domain=$10 AND c.locale IN (CASE WHEN jsonb_typeof(d.translations->$8->'content')='string' THEN $8 WHEN jsonb_typeof(d.translations->$9->'content')='string' THEN $9 ELSE d.locale END,'') AND (NOT $4 OR d.visibility='public') AND ($2::text IS NULL OR d.product_id IS NULL OR d.product_id=$2 OR d.product_id=(SELECT parent_id FROM products WHERE tenant=$1 AND id=$2))
 ), lexical AS (
  SELECT s.id,s.position,1.0/(60+row_number() OVER(ORDER BY ts_rank_cd(to_tsvector('simple',text),replace(plainto_tsquery('simple',$3)::text,' & ',' | ')::tsquery) DESC)) AS score
  FROM matches m JOIN scope s ON s.id=m.document_id AND s.position=m.position
@@ -26,6 +26,6 @@ WITH terms AS MATERIALIZED (SELECT unnest(tsvector_to_array(to_tsvector('simple'
 ), ranks AS (
  SELECT id,position,sum(score) AS score
  FROM (SELECT * FROM lexical UNION ALL SELECT * FROM semantic) v GROUP BY id,position)
-SELECT s.id,s.title,s.product_id,s.source_type,s.content_hash,s.revision,s.position,s.text,s.locale
+SELECT s.id,s.title,s.product_id,s.source_type,s.content_hash,s.revision,s.position,s.text,s.locale,s.origin_kind,s.origin_id
  FROM scope s JOIN ranks r ON r.id=s.id AND r.position=s.position
  ORDER BY r.score DESC,s.id,s.position LIMIT 8;

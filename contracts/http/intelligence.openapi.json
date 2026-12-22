@@ -651,6 +651,67 @@
         ]
       }
     },
+    "/api/agent/runs/{id}/pause": {
+      "post": {
+        "operationId": "postAgentRunsByIdPause",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_runs/contract.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "assistant.use",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/agent/runs/{id}/resume": {
       "post": {
         "operationId": "postAgentRunsByIdResume",
@@ -1995,6 +2056,59 @@
         ]
       }
     },
+    "/api/knowledge/domains/search": {
+      "post": {
+        "operationId": "postKnowledgeDomainsSearch",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/documents/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "knowledge.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/knowledge/external": {
       "get": {
         "operationId": "getKnowledgeExternal",
@@ -3040,6 +3154,49 @@
         },
         "type": "object"
       },
+      "KnowledgeDomainSearchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "enum": [
+              "enterprise",
+              "business_model",
+              "software_architecture",
+              "experience"
+            ],
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeDomainSearchOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSourceDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -3848,6 +4005,169 @@
         "type": "object"
       },
       "MerchantRunExplainOutput": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantRunPauseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "id": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "inference": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "maxLength": 128,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provider": {
+                "enum": [
+                  "platform",
+                  "ollama",
+                  "openai",
+                  "anthropic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider"
+            ],
+            "type": "object"
+          },
+          "instruction": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "workspaceContext": {
+            "additionalProperties": false,
+            "properties": {
+              "selected": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "product",
+                      "order",
+                      "customer",
+                      "company",
+                      "app",
+                      "page",
+                      "flow"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "type": "object"
+              },
+              "view": {
+                "enum": [
+                  "assistant",
+                  "workspace",
+                  "setup",
+                  "overview",
+                  "knowledge",
+                  "agents",
+                  "commerce",
+                  "design",
+                  "productData",
+                  "products",
+                  "orders",
+                  "customers",
+                  "b2b",
+                  "pos",
+                  "storyfronts",
+                  "channels",
+                  "automation",
+                  "apps",
+                  "developers",
+                  "environments",
+                  "users"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "view"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantRunPauseOutput": {
         "properties": {
           "elements": {
             "items": {
@@ -5703,6 +6023,41 @@
       }
     },
     {
+      "name": "knowledge.domain.search",
+      "description": "Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeDomainSearchInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "knowledge"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeDomainSearchOutput"
+      }
+    },
+    {
       "name": "knowledge.source.detail",
       "description": "Read own source content and translations",
       "readOnly": true,
@@ -6109,6 +6464,49 @@
       }
     },
     {
+      "name": "merchant.run.pause",
+      "description": "Pause a saved run with its expected revision; a running step finishes and is saved first",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantRunPauseInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "run"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "event"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "reversibility": {
+          "by": "merchant.run.resume",
+          "kind": "compensatable"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunPauseOutput"
+      }
+    },
+    {
       "name": "merchant.run.cancel",
       "description": "Cancel a saved run with its expected revision",
       "readOnly": false,
@@ -6152,7 +6550,7 @@
     },
     {
       "name": "merchant.run.resume",
-      "description": "Explicitly resume a failed or ambiguous run from completed checkpoints",
+      "description": "Explicitly resume a paused, failed or ambiguous run from completed checkpoints",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/MerchantRunResumeInput"

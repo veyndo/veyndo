@@ -94,6 +94,16 @@ event! {
     }
 }
 
+event! {
+    /// A version of a business model was compiled and stored; `digest` is its compiled digest.
+    #[event(kinds = ["commerce.model.compiled"], version = 1)]
+    pub struct ModelCompiled<'a> {
+        model_id: &'a str => "modelId",
+        version: &'a str => "version",
+        digest: &'a str => "digest",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -106,6 +116,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         CarrierDocumentCreated::SPEC,
         MasterDataSaved::SPEC,
         MasterDataReleased::SPEC,
+        ModelCompiled::SPEC,
     ]
 };
 
@@ -119,6 +130,15 @@ mod tests {
     fn payloads_equal_the_json_the_producers_stored_before() {
         let order = json!({"id":"o","state":"open"});
         let checks = [
+            (
+                ModelCompiled {
+                    model_id: "rental",
+                    version: "1.0.0",
+                    digest: "d",
+                }
+                .payload(),
+                json!({"modelId":"rental","version":"1.0.0","digest":"d"}),
+            ),
             (
                 OrderUpdated {
                     order_id: "o",

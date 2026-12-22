@@ -1,4 +1,5 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
+use crate::types::events::ModelCompiled;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -46,7 +47,8 @@ pub struct StoredRental {
     pub revision: i64,
 }
 
-/// Persist a compiled versioned business-model definition (N05).
+/// Persist a compiled versioned business-model definition (N05) and announce it, so the knowledge
+/// projection of the model follows in the same shop's outbox order.
 pub async fn save_model_definition(
     tx: &mut PgConnection,
     tenant: &str,
@@ -70,14 +72,19 @@ pub async fn save_model_definition(
         compiled_digest,
         definition
     )
-    .execute(tx)
+    .execute(&mut *tx)
     .await?;
     if saved.rows_affected() == 0 {
         return Err(conflict(
             "published composition changed; choose a new version",
         ));
     }
-    Ok(())
+    let compiled = ModelCompiled {
+        model_id,
+        version,
+        digest: compiled_digest,
+    };
+    veyndo_core::events::emit(tx, tenant, &compiled).await
 }
 
 /// Bind an immutable version-pinned agreement in PostgreSQL (N06).
@@ -552,6 +559,25 @@ pub async fn list_model_definitions(
            WHERE tenant=$1
            ORDER BY created_at DESC, model_id ASC, version ASC"#,
         tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// The stored versions of one model, or of every model of the shop, latest compilation first.
+pub async fn model_versions(
+    tx: &mut PgConnection,
+    tenant: &str,
+    model: Option<&str>,
+) -> Result<Vec<StoredModelDefinition>> {
+    Ok(sqlx::query_as!(
+        StoredModelDefinition,
+        r#"SELECT model_id, version, compiled_digest, definition
+           FROM business_model_definitions
+           WHERE tenant=$1 AND ($2::text IS NULL OR model_id=$2)
+           ORDER BY model_id ASC, created_at DESC, version DESC"#,
+        tenant,
+        model
     )
     .fetch_all(tx)
     .await?)

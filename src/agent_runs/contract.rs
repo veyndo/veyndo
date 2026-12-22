@@ -36,6 +36,11 @@ pub(crate) fn router() -> Router<App> {
             get(agents::explanation),
         )
         .secure_route(
+            "/api/agent/runs/{id}/pause",
+            &[("POST", "assistant.use")],
+            post(agents::pause),
+        )
+        .secure_route(
             "/api/agent/runs/{id}/cancel",
             &[("POST", "assistant.use")],
             post(agents::cancel),

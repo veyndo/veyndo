@@ -199,9 +199,9 @@ pub struct SourceRef {
     pub locale: String,
 }
 
-/// An unarchived knowledge source.
+/// An unarchived merchant source; system projections never back a product claim.
 pub async fn source(e: impl PgExecutor<'_>, tenant: &str, id: &str) -> Result<Option<SourceRef>> {
-    Ok(sqlx::query_as!(SourceRef, "SELECT content_hash,product_id,locale FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived",
+    Ok(sqlx::query_as!(SourceRef, "SELECT content_hash,product_id,locale FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived AND origin_kind IS NULL",
         tenant, id).fetch_optional(e).await?)
 }
 

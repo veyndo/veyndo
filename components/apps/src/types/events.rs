@@ -60,11 +60,35 @@ event! {
 }
 
 event! {
-    /// A hosted frontend activated its inactive app package.
+    /// An installed app package became active; `reason` is `merchant`, `release` or `hosted_frontend`.
     #[event(kinds = ["app.activated"], version = 1)]
     pub struct Activated<'a> {
         app: &'a str => "app",
         reason: &'a str => "reason",
+    }
+}
+
+event! {
+    /// An installed app package was switched off; its data stays. `reason` is `merchant` or `release`.
+    #[event(kinds = ["app.deactivated"], version = 1)]
+    pub struct Deactivated<'a> {
+        app: &'a str => "app",
+        reason: &'a str => "reason",
+    }
+}
+
+/// Announces that an installed package was switched on or off, in the caller's transaction.
+pub async fn activation(
+    c: &mut sqlx::PgConnection,
+    tenant: &str,
+    app: &str,
+    active: bool,
+    reason: &str,
+) -> veyndo_core::Result<()> {
+    if active {
+        veyndo_core::events::emit(c, tenant, &Activated { app, reason }).await
+    } else {
+        veyndo_core::events::emit(c, tenant, &Deactivated { app, reason }).await
     }
 }
 
@@ -132,6 +156,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         ReplayRequested::SPEC,
         CallbackApproved::SPEC,
         Activated::SPEC,
+        Deactivated::SPEC,
         ConfigurationChanged::SPEC,
         ExternalOrderPlaced::SPEC,
         FrontendConfigured::SPEC,
@@ -204,6 +229,14 @@ mod tests {
                 }
                 .payload(),
                 json!({"app":"a","reason":"hosted_frontend"}),
+            ),
+            (
+                Deactivated {
+                    app: "a",
+                    reason: "merchant",
+                }
+                .payload(),
+                json!({"app":"a","reason":"merchant"}),
             ),
             (
                 ConfigurationChanged {

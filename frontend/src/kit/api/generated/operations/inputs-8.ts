@@ -2,6 +2,13 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs8 {
+  "merchant.media.caption": {
+    alt?: string;
+    caption?: string;
+    context: string;
+    imageUrl?: string;
+    locale: string;
+  };
   "merchant.run.create": {
     approve?: boolean;
     id?: string;
@@ -104,6 +111,52 @@ export interface Inputs8 {
     instruction?: string;
     requestId?: string;
     revision?: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
+  "merchant.run.pause": {
+    approve: boolean;
+    id: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId?: string;
+    revision: number;
     workspaceContext?: {
       selected?: {
         id: string;
@@ -264,6 +317,4 @@ export interface Inputs8 {
   "merchant.scenario.list": JsonValue;
   "merchant.scenario.readiness": JsonValue;
   "merchant.scenario.stock": { approve: boolean; quantity: number };
-  "merchant.scenario.attacks": JsonValue;
-  "merchant.scenario.probe": JsonValue;
 }

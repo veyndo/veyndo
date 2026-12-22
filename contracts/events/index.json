@@ -37,9 +37,10 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
-      "description": "A hosted frontend activated its inactive app package.",
+      "description": "An installed app package became active; `reason` is `merchant`, `release` or `hosted_frontend`.",
       "file": "app.activated.v1.json",
       "kind": "app.activated",
       "producers": [
@@ -76,6 +77,24 @@
       "description": "An app configured (or removed) its product configuration in a cart; `products` are the configured product IDs.",
       "file": "app.configuration.changed.v1.json",
       "kind": "app.configuration.changed",
+      "producers": [
+        "apps"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows",
+        "cognition"
+      ],
+      "description": "An installed app package was switched off; its data stays. `reason` is `merchant` or `release`.",
+      "file": "app.deactivated.v1.json",
+      "kind": "app.deactivated",
       "producers": [
         "apps"
       ],
@@ -424,6 +443,23 @@
       "consumers": [
         "audit",
         "apps",
+        "cognition"
+      ],
+      "description": "A version of a business model was compiled and stored; `digest` is its compiled digest.",
+      "file": "commerce.model.compiled.v1.json",
+      "kind": "commerce.model.compiled",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
         "flows"
       ],
       "description": "A merchant reviewed a consumer-rights request.",
@@ -723,7 +759,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "description": "An experiment was saved or moved by an operation (start, stop, finish). | Experiment automation decided a settled experiment: the treatment was `published` or `kept`.",
       "file": "intelligence.experiment.changed.v1.json",
@@ -740,7 +777,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "description": "A mature experiment readout was recorded for its channel.",
       "file": "intelligence.experiment.result.v1.json",
@@ -757,7 +795,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "description": "The state of a durable agent run changed; written by the `emit_agent_run_state` trigger of the intelligence baseline.",
       "file": "intelligence.run.changed.v1.json",
@@ -1387,6 +1426,23 @@
       "consumers": [
         "audit",
         "apps",
+        "cognition"
+      ],
+      "description": "The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge projections in this format version; an unchanged shop stays unchanged.",
+      "file": "projection.knowledge.requested.v1.json",
+      "kind": "projection.knowledge.requested",
+      "producers": [
+        "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
         "flows"
       ],
       "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
@@ -1690,7 +1746,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "fields": [
         "app",

@@ -67,6 +67,30 @@ export const agentRunWords = {
     "En cours · progression enregistrée",
     "En curso · progreso guardado",
   ],
+  pausing: [
+    "Pausing · the current step finishes and is saved first",
+    "Wird pausiert · der laufende Schritt wird erst beendet und gespeichert",
+    "Mise en pause · l’étape en cours se termine et est enregistrée d’abord",
+    "Pausando · el paso actual termina y se guarda primero",
+  ],
+  paused: [
+    "Paused · completed steps are saved",
+    "Pausiert · abgeschlossene Schritte sind gespeichert",
+    "En pause · étapes terminées conservées",
+    "En pausa · pasos completados guardados",
+  ],
+  pausedHint: [
+    "Nothing runs until you continue. Access and sources are checked again first; saved results are reused.",
+    "Bis zur Fortsetzung läuft nichts. Zugriff und Quellen werden dann erneut geprüft; gespeicherte Ergebnisse werden wiederverwendet.",
+    "Rien ne s’exécute avant la reprise. L’accès et les sources sont alors vérifiés de nouveau ; les résultats enregistrés sont réutilisés.",
+    "No se ejecuta nada hasta que continúes. Entonces se comprueban de nuevo el acceso y las fuentes; se reutilizan los resultados guardados.",
+  ],
+  pause: [
+    "Pause run",
+    "Auftrag pausieren",
+    "Mettre en pause",
+    "Pausar ejecución",
+  ],
   ready: [
     "Proposal ready for review",
     "Vorschlag bereit zur Prüfung",

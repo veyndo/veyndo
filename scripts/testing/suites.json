@@ -104,6 +104,7 @@
     "connected_apps",
     "image_jobs",
     "managed_search",
+    "knowledge_domains",
     "lexical_search",
     "app_assistants",
     "read_performance",

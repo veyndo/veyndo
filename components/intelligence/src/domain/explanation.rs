@@ -1,4 +1,5 @@
 //! Explanations of agent actions: each tool call, proposal, twin simulation and applied change records a rationale and the references it relied on. Sources are IDs, revisions and digests, never copied results, credentials or customer data; model text stays marked untrusted.
+use super::knowledge_domain::{DomainContext, KnowledgeDomain};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -83,6 +84,12 @@ pub struct RunEvidence {
     pub catalog_before: Vec<Value>,
     pub tool_trace: Vec<Value>,
     pub document_sources: Value,
+    #[serde(deserialize_with = "lenient")]
+    pub business_model_sources: DomainContext,
+    #[serde(deserialize_with = "lenient")]
+    pub architecture_sources: DomainContext,
+    #[serde(deserialize_with = "lenient")]
+    pub experience_sources: DomainContext,
     pub external_sources: Value,
     pub knowledge: Value,
     pub verified_facts: Value,
@@ -302,16 +309,25 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
             used.push(s);
         }
     }
-    for document in e.document_sources.as_array().into_iter().flatten() {
-        let r = view::<Reference>(document);
-        if let Some(id) = r.source_id {
-            used.extend(sources.add(
-                "document",
-                &id,
-                r.revision,
-                r.content_hash,
-                "knowledge.read",
-            ));
+    for (domain, passages) in [
+        (KnowledgeDomain::Enterprise, &e.document_sources),
+        (
+            KnowledgeDomain::BusinessModel,
+            &e.business_model_sources.sources,
+        ),
+        (
+            KnowledgeDomain::SoftwareArchitecture,
+            &e.architecture_sources.sources,
+        ),
+        (KnowledgeDomain::Experience, &e.experience_sources.sources),
+    ] {
+        // A reader sees the reference only with the right to read what the source describes.
+        let scope = domain.origin_permission().unwrap_or("knowledge.read");
+        for document in passages.as_array().into_iter().flatten() {
+            let r = view::<Reference>(document);
+            if let Some(id) = r.source_id {
+                used.extend(sources.add("document", &id, r.revision, r.content_hash, scope));
+            }
         }
     }
     for external in e.external_sources.as_array().into_iter().flatten() {

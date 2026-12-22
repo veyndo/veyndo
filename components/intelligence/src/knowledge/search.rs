@@ -13,7 +13,9 @@ pub async fn search(
     model: &str,
 ) -> Result<Value, sqlx::Error> {
     let candidates = if let Some(vector) = vector {
-        vectors::query("product", tenant, model, vector).await.ok()
+        vectors::query("product", tenant, model, vector, None)
+            .await
+            .ok()
     } else {
         None
     };

@@ -4175,6 +4175,23 @@ export interface KnowledgePreviewOutput {
   [key: string]: unknown;
 }
 
+/** Input of `knowledge.domain.search`. */
+export interface KnowledgeDomainSearchInput {
+  "domain"?: "enterprise" | "business_model" | "software_architecture" | "experience";
+  "query"?: string;
+}
+
+/** Output of `knowledge.domain.search`. */
+export interface KnowledgeDomainSearchOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.source.detail`. */
 export interface KnowledgeSourceDetailInput {
   "id"?: string;
@@ -4435,6 +4452,49 @@ export interface MerchantRunExplainInput {
 
 /** Output of `merchant.run.explain`. */
 export interface MerchantRunExplainOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.run.pause`. */
+export interface MerchantRunPauseInputInference {
+  "model"?: string | null;
+  "provider": "platform" | "ollama" | "openai" | "anthropic";
+}
+
+/** Input of `merchant.run.pause`. */
+export interface MerchantRunPauseInputWorkspaceContextSelected {
+  "id": string;
+  "kind": "product" | "order" | "customer" | "company" | "app" | "page" | "flow";
+}
+
+/** Input of `merchant.run.pause`. */
+export interface MerchantRunPauseInputWorkspaceContext {
+  "selected"?: MerchantRunPauseInputWorkspaceContextSelected;
+  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+}
+
+/** Input of `merchant.run.pause`. */
+export interface MerchantRunPauseInput {
+  "approve": boolean;
+  "id": string;
+  "inference"?: MerchantRunPauseInputInference;
+  "instruction"?: string;
+  "requestId"?: string;
+  "revision": number;
+  "workspaceContext"?: MerchantRunPauseInputWorkspaceContext;
+}
+
+/** Output of `merchant.run.pause`. */
+export interface MerchantRunPauseOutput {
   "elements"?: Array<JsonValue>;
   "hasMore"?: boolean;
   "id"?: string;
@@ -6264,6 +6324,7 @@ export interface ToolInputs {
   "knowledge.product": KnowledgeProductInput;
   "knowledge.workspace": KnowledgeWorkspaceInput;
   "knowledge.preview": KnowledgePreviewInput;
+  "knowledge.domain.search": KnowledgeDomainSearchInput;
   "knowledge.source.detail": KnowledgeSourceDetailInput;
   "knowledge.source.create": KnowledgeSourceCreateInput;
   "knowledge.source.edit": KnowledgeSourceEditInput;
@@ -6274,6 +6335,7 @@ export interface ToolInputs {
   "merchant.run.create": MerchantRunCreateInput;
   "merchant.run.status": MerchantRunStatusInput;
   "merchant.run.explain": MerchantRunExplainInput;
+  "merchant.run.pause": MerchantRunPauseInput;
   "merchant.run.cancel": MerchantRunCancelInput;
   "merchant.run.resume": MerchantRunResumeInput;
   "merchant.scenario.create": MerchantScenarioCreateInput;
@@ -6529,6 +6591,7 @@ export interface ToolOutputs {
   "knowledge.product": KnowledgeProductOutput;
   "knowledge.workspace": KnowledgeWorkspaceOutput;
   "knowledge.preview": KnowledgePreviewOutput;
+  "knowledge.domain.search": KnowledgeDomainSearchOutput;
   "knowledge.source.detail": KnowledgeSourceDetailOutput;
   "knowledge.source.create": KnowledgeSourceCreateOutput;
   "knowledge.source.edit": KnowledgeSourceEditOutput;
@@ -6539,6 +6602,7 @@ export interface ToolOutputs {
   "merchant.run.create": MerchantRunCreateOutput;
   "merchant.run.status": MerchantRunStatusOutput;
   "merchant.run.explain": MerchantRunExplainOutput;
+  "merchant.run.pause": MerchantRunPauseOutput;
   "merchant.run.cancel": MerchantRunCancelOutput;
   "merchant.run.resume": MerchantRunResumeOutput;
   "merchant.scenario.create": MerchantScenarioCreateOutput;
@@ -6796,6 +6860,7 @@ export const toolCatalog = {
   "knowledge.product": { component: "intelligence", readOnly: true, description: "Read product facts and graph evidence with source scope" },
   "knowledge.workspace": { component: "intelligence", readOnly: true, description: "Read tenant-wide knowledge totals, cursor sources, activity and permissions" },
   "knowledge.preview": { component: "intelligence", readOnly: false, description: "Preview scoped lexical evidence without provider calls or mutations" },
+  "knowledge.domain.search": { component: "intelligence", readOnly: true, description: "Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness" },
   "knowledge.source.detail": { component: "intelligence", readOnly: true, description: "Read own source content and translations" },
   "knowledge.source.create": { component: "intelligence", readOnly: false, description: "Create private enabled-language knowledge source" },
   "knowledge.source.edit": { component: "intelligence", readOnly: false, description: "Revision-bound source edit, invalidating embeddings and public review" },
@@ -6806,8 +6871,9 @@ export const toolCatalog = {
   "merchant.run.create": { component: "intelligence", readOnly: false, description: "Queue a durable native planning task; no automatic business writes" },
   "merchant.run.status": { component: "intelligence", readOnly: true, description: "Read a saved run and completed proposal with current rights" },
   "merchant.run.explain": { component: "intelligence", readOnly: true, description: "Read why a saved run acted: rationale and source references of each tool call, proposal, twin simulation and applied change" },
+  "merchant.run.pause": { component: "intelligence", readOnly: false, description: "Pause a saved run with its expected revision; a running step finishes and is saved first" },
   "merchant.run.cancel": { component: "intelligence", readOnly: false, description: "Cancel a saved run with its expected revision" },
-  "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a failed or ambiguous run from completed checkpoints" },
+  "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a paused, failed or ambiguous run from completed checkpoints" },
   "merchant.scenario.create": { component: "intelligence", readOnly: false, description: "Run a bounded fictional customer cohort in a private sandbox" },
   "merchant.scenario.status": { component: "intelligence", readOnly: true, description: "Read actor-private customer journey observations" },
   "merchant.scenario.list": { component: "intelligence", readOnly: true, description: "List the current actor's sandbox scenarios" },

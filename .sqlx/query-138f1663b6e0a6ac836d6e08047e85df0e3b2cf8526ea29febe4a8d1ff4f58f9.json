@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT origin_id AS \"origin!\" FROM knowledge_documents WHERE tenant=$1 AND origin_kind=$2 AND NOT archived AND origin_id<>ALL($3) ORDER BY origin_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "origin!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "knowledge_documents",
+            "name": "origin_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "138f1663b6e0a6ac836d6e08047e85df0e3b2cf8526ea29febe4a8d1ff4f58f9"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO vector_index_queue(tenant,kind,object_id) SELECT c.tenant,'document',c.document_id||':'||c.position FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id LEFT JOIN knowledge_projections p ON p.tenant=c.tenant WHERE c.tenant=$1 AND d.origin_kind IS NOT NULL AND NOT d.archived AND c.embedding IS NOT NULL AND d.updated_at>coalesce(p.completed_at,'-infinity') ON CONFLICT(tenant,kind,object_id) DO UPDATE SET updated_at=now(),revision=vector_index_queue.revision+1,lease=NULL,lease_until=NULL,attempts=0,error_code=NULL,available_at=now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5277dcdc7f04b1a7466d08f7e2a539a1dfa824bb1ed61d2e67d8499eb9c5ecca"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO knowledge_chunks SELECT (jsonb_populate_record(NULL::knowledge_chunks,to_jsonb(c)||jsonb_build_object('tenant',$2::text))).* FROM knowledge_chunks c WHERE tenant=$1 AND EXISTS(SELECT 1 FROM knowledge_documents d WHERE d.tenant=c.tenant AND d.id=c.document_id AND d.origin_kind IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1ccba17b5eef2f42bf2acd693adce4358d3012671b24da80cb0f6a744b24b098"
+}

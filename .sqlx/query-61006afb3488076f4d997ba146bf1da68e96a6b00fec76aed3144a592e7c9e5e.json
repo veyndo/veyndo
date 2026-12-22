@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT source_id,target_id,data FROM knowledge_relations WHERE tenant=$1 AND kind='EXPERIMENT_RESULT' AND state='evidenced' AND valid_from<=now() AND (valid_until IS NULL OR valid_until>now()) AND ($2::text[] IS NULL OR source_id=ANY($2)) ORDER BY recorded_from DESC,source_id LIMIT 4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "source_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "knowledge_relations",
+            "name": "source_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "target_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "knowledge_relations",
+            "name": "target_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "data",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "knowledge_relations",
+            "name": "data"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "61006afb3488076f4d997ba146bf1da68e96a6b00fec76aed3144a592e7c9e5e"
+}

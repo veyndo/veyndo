@@ -30,22 +30,28 @@ pub async fn packages(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Package
     .await?)
 }
 
-/// Sets whether an installed app package is active.
+/// Sets whether an installed app package is active and announces a change.
 pub async fn set_app_active(
     c: &mut sqlx::PgConnection,
     t: &str,
     app: &str,
     active: Option<bool>,
 ) -> Result<()> {
-    sqlx::query!(
-        "UPDATE app_packages SET active=$1 WHERE tenant=$2 AND id=$3",
+    let changed = sqlx::query!(
+        "UPDATE app_packages SET active=$1 WHERE tenant=$2 AND id=$3 AND active IS DISTINCT FROM $1",
         active,
         t,
         app
     )
     .execute(&mut *c)
-    .await?;
-    Ok(())
+    .await?
+    .rows_affected();
+    match active {
+        Some(active) if changed == 1 => {
+            crate::types::events::activation(c, t, app, active, "release").await
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The manifest of an installed app package.

@@ -90,6 +90,58 @@ The schema baseline maintains per-error-code counters in the source-job transact
 Status reads inspect this small per-tenant projection, not every failed job. Error
 changes, reset/retry and deletion remove old contributions before adding new ones. This does not change retry admission.
 
+## Knowledge domains and projections of the shop's own records
+
+Every source belongs to one stored domain. The domain is a column of
+`knowledge_documents`, a payload field of each Qdrant point and a filter of both
+searches, applied before the candidate limit.
+
+| Domain | Comes from | Right besides `knowledge.read` |
+| --- | --- | --- |
+| `enterprise` | Sources that merchants write and publish | none |
+| `business_model` | Compiled commerce models | `settings.read` |
+| `software_architecture` | Active installed apps | `apps.read` |
+| `experience` | Finished or stopped experiments, customer scenario results, agent runs that failed, stayed uncertain or needed a proposal repair | none |
+
+The last three are **projections**. The cognition lane of the outbox writes them
+from `commerce.model.compiled`, `app.installed`, `app.activated`,
+`app.deactivated`, `intelligence.experiment.*`, `intelligence.run.changed` and
+`projection.knowledge.requested`, in the same transaction as its acknowledgement.
+The origin record stays the owner; a projection is a private text about it.
+
+- **Idempotent.** Each projection keeps the digest of its origin (`origin_digest`). An
+  unchanged digest writes nothing, so a repeated event queues no embedding.
+- **Current.** A new version replaces its projection. A switched-off app archives its
+  projection and removes its relations. An experiment that was stopped or lost units to
+  withdrawn consent says that nothing was proven.
+- **Self-healing.** The indexing worker asks for one shop per tick: at once if a shop
+  was never projected, after ten minutes if the renderer version changed, daily
+  otherwise. That run also retires projections whose origin is gone.
+- **No personal data.** `components/intelligence/src/domain/knowledge_projection.rs`
+  writes only fields from an allow-list: identifiers, versions, value types, numbers,
+  states, digests and short names of models and apps. Instructions, experiment titles,
+  app descriptions and free parameter text never enter a projection. A name that
+  contains an address is dropped.
+- **Relations.** `MODEL_USES_CAPABILITY`, `MODEL_CONTAINS_MODEL`,
+  `APP_PROVIDES_CAPABILITY` and `APP_DEPENDS_ON_APP` are stored in
+  `knowledge_relations` and returned with the passages.
+
+`POST /api/knowledge/domains/search` (`domain`, `query`) and the MCP operation
+`knowledge.domain.search` search one domain. The answer names the state of the
+vector half in `semantic`: `used`, `not_requested`, `not_indexed` or `unavailable`
+with a reason. An unreachable embedding provider or index is therefore never shown
+as an empty domain; a PostgreSQL failure is an error. The planner reads the same
+envelopes with one query embedding, and its saved evidence lists in
+`knowledgeDomains` only the domains whose passages reached the model, in the prompt
+or by its own read.
+`GET /api/knowledge/status` returns sources, passages, searchable and waiting
+passages and the last change per domain; Studio shows them under **Shop knowledge**.
+
+Not projected: rejected App Studio builds, because they are not stored anywhere.
+A shop keeps the 100 most recent such runs.
+`knowledge_domains` runs the whole path with real PostgreSQL and Qdrant and
+synthetic embeddings; it proves the contracts, not the quality of an answer.
+
 ## Lexical candidates under forced row security
 
 The schema baseline has two rebuildable word projections, `knowledge_product_lexemes`
@@ -326,7 +378,7 @@ after validation or an authenticated cross-device memory implementation.
 | `components/intelligence/ui/admin/intelligence/`, storefront account and shared i18n/API | Multilingual editors and native request transport |
 
 Registered verification includes `users`, `providers`, `knowledge_workspace`,
-`cognitive_experiments`, `managed_search` and `tenant_isolation`. Providers use local
+`knowledge_domains`, `cognitive_experiments`, `managed_search` and `tenant_isolation`. Providers use local
 synthetic HTTP fixtures; managed search uses actual PostgreSQL/Qdrant with synthetic
 embeddings, 150 automatic product inserts and model-change restarts. `lexical_search` adds
 actual non-owner indexed plans and transactional lexical-source regression cases. These tests

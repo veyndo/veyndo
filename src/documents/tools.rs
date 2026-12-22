@@ -1,5 +1,5 @@
 //! Knowledge workspace/source MCP tools delegate to the same authorized HTTP operations and schemas.
-use super::{ingest, lifecycle, preview, product_knowledge, publish};
+use super::{domain_search, ingest, lifecycle, preview, product_knowledge, publish};
 use crate::foundation::App;
 use axum::Json;
 use axum::extract::Path;
@@ -18,6 +18,9 @@ pub(crate) fn knowledge_schema(name: &str) -> Option<Value> {
         }
         "knowledge.preview" => {
             json!({"query":{"type":"string","minLength":1,"maxLength":2000},"audience":{"type":"string","enum":["customer","merchant"]},"productId":{"type":"string"}})
+        }
+        "knowledge.domain.search" => {
+            json!({"domain":{"type":"string","enum":["enterprise","business_model","software_architecture","experience"]},"query":{"type":"string","minLength":1,"maxLength":2000}})
         }
         "knowledge.product" | "knowledge.source.detail" => json!({"id":{"type":"string"}}),
         "knowledge.source.create" | "knowledge.source.edit" => {
@@ -69,6 +72,9 @@ pub(crate) async fn knowledge_invoke(
         }
         "knowledge.preview" => {
             preview::preview(State(a.clone()), h.clone(), Json(v.clone())).await?
+        }
+        "knowledge.domain.search" => {
+            domain_search::search(State(a.clone()), h.clone(), Json(v.clone())).await?
         }
         "knowledge.product" => {
             product_knowledge::product_knowledge(State(a.clone()), h.clone(), Path(id()?)).await?

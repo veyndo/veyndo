@@ -759,6 +759,14 @@ export interface OperationOutputs {
     items?: Array<JsonValue>;
     status?: string;
   } & Record<string, JsonValue>;
+  "knowledge.domain.search": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
   "knowledge.source.detail": {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
@@ -957,6 +965,17 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.run.explain": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.pause": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;
     id?: string;

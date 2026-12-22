@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM knowledge_relations WHERE tenant=$1 AND kind=ANY($2) AND data->>'origin'=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be3da5a34d45fb76f72052a4c438ec14af8cbd6717c2cffade4742ccbacc618e"
+}

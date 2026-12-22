@@ -15,7 +15,7 @@ general app-write checkpoints or exactly-once model billing.
 ## What the merchant sees
 
 Send an instruction in Studio. The conversation and message are saved immediately;
-a compact card shows queued, running, ready, stopped or uncertain progress.
+a compact card shows queued, running, paused, ready, stopped or uncertain progress.
 Reloading the conversation restores its saved run. Completed model-step counts
 report stored responses, not invented percentages or internal reasoning.
 
@@ -34,6 +34,14 @@ An interrupted in-flight provider call is **uncertain**: the provider may have
 accepted or charged it. Veyndo does not automatically repeat that call. Continue
 explicitly to permit another attempt, or cancel. Completed earlier responses are
 reused. Changing account, shop, sandbox or conversation fences late UI responses.
+
+**Pause run** stops a run without losing it. A queued run pauses at once. A running
+one first finishes and saves its current step, then pauses before the next one; the
+card says so until then. A paused run holds no worker, is not claimed after a restart
+and keeps its place in the conversation. **Continue saved run** checks access and
+every source again and goes on from the saved steps. It uses no further attempt of
+the daily quota, because the pause interrupted no call. The shop-wide agent stop
+also cancels paused runs.
 
 ```mermaid
 flowchart LR
@@ -57,8 +65,9 @@ flowchart LR
 | `merchant.run.create` | `POST /api/agent/runs` | Save an instruction; optional `requestId` deduplicates retries. |
 | `merchant.run.status` | `GET /api/agent/runs/{id}` | Safe progress and completed preview, with current original scopes. |
 | `merchant.run.explain` | `GET /api/agent/runs/{id}/explanation` | Rationale and source references of each action, plus the [twin simulation](shop-twin.md#simulate-agent-proposals-before-you-approve-them). |
+| `merchant.run.pause` | `POST /api/agent/runs/{id}/pause` | Require `approve: true` and current `revision`; `paused` at once when queued, else `pauseRequested: true` until the current step is saved. |
 | `merchant.run.cancel` | `POST /api/agent/runs/{id}/cancel` | Require `approve: true` and current `revision`; fence the worker. |
-| `merchant.run.resume` | `POST /api/agent/runs/{id}/resume` | Explicitly continue failed/uncertain work using the same credential kind. |
+| `merchant.run.resume` | `POST /api/agent/runs/{id}/resume` | Explicitly continue paused, failed or uncertain work using the same credential kind. |
 
 These operations use the common capability registry. Studio submits native chat
 with `background: true` to the same queue. Legacy planning calls wait for a bounded
@@ -68,7 +77,7 @@ wait; no second planner is introduced.
 `requestId` belongs to tenant, original human actor and authenticated agent identity (or personal identity). An identical accepted retry
 returns its original task, conversation and message, including at the daily quota.
 Changed input with the same ID conflicts. Only new work consumes the shared attempt
-quota; explicit continuation consumes another attempt. This is not token/spend accounting.
+quota; explicit continuation of a failed or uncertain run consumes another attempt, that of a paused run does not. This is not token/spend accounting.
 Native create/resume admission commits the shared live-shop quota and saved work
 in one system transaction after checking the actor and permissions. It never
 holds a tenant transaction while waiting for a second database connection, so
@@ -88,7 +97,9 @@ does not consume an attempt; admitted provider failures still do.
   app context stop continuation before more inference. Model output cannot grant
   its own permissions or expected revisions.
 - Revalidate the exact document chunks actually supplied to the model against their
-  current tenant, revision, hash, product association, locale and text. Search/index
+  current tenant, revision, hash, product association, locale and text. This covers
+  all four [knowledge domains](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records),
+  the app index and the experiment results a plan was given. Search/index
   readiness or changed ranking alone does not invalidate frozen evidence. An archived
   source still stops the run; omitted prompt-budget records disclose no source text.
   If withdrawal prevents checkpointing an already called provider, retain explicit
@@ -96,12 +107,12 @@ does not consume an attempt; admitted provider failures still do.
 - Runs use the intelligence tables `tasks` and `conversations` under forced RLS and signed
   SQL policies. Runs are operational, never configuration releases.
 - `PROCESS_ROLE=agent-worker` starts a separate Rust worker; `all` includes these
-  loops. Two loops per process, one running task per tenant, twenty active/uncertain
-  tasks per tenant and bounded requests/checkpoints limit execution. Existing central
+  loops. Two loops per process, one running task per tenant, twenty active, paused or
+  uncertain tasks per tenant and bounded requests/checkpoints limit execution. Existing central
   inference admission still applies. Worker-only roles expose no HTTP listener.
 - Claim/checkpoint/final writes require the current unexpired lease. No SQL
   transaction stays open during a model call. A dead worker between calls can
-  requeue; a pending call needs explicit review. `intelligence.run.changed` outbox
+  requeue, or pauses if that was requested; a pending call needs explicit review. `intelligence.run.changed` outbox
   progress contains IDs/state, never private context.
 
 The planner supports bounded read-tool rounds and one native proposal. This is
@@ -116,6 +127,10 @@ synthetic local provider. It kills the worker during inference, starts another,
 checks uncertainty, resumes explicitly and proves only native approval changes
 price. The disposable job and killed worker's model lease clocks are advanced to keep the test short; this
 is not a measured 240-second recovery SLA.
+
+It also pauses a run between two model calls, restarts the server and the worker and
+continues it, and withdraws only an architecture source before a continuation, which
+stops the run before another model call.
 
 Cases cover parallel retries, quota-bound retries, HTTP restart, tenant/same-shop
 actor isolation, credential/role withdrawal, cancellation, withdrawal of a separately

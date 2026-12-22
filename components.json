@@ -1348,6 +1348,7 @@
         "knowledge_index_status",
         "knowledge_nodes",
         "knowledge_product_lexemes",
+        "knowledge_projections",
         "knowledge_receipts",
         "knowledge_relation_history",
         "knowledge_relations",

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO knowledge_documents(tenant,id,title,content_hash,content,visibility,source_type,kind,locale,domain,origin_kind,origin_id,origin_digest) VALUES($1,$2,$3,$4,$5,'private','projection',$6,'',$7,$8,$9,$10) ON CONFLICT(tenant,id) DO UPDATE SET title=EXCLUDED.title,content_hash=EXCLUDED.content_hash,content=EXCLUDED.content,kind=EXCLUDED.kind,domain=EXCLUDED.domain,origin_digest=EXCLUDED.origin_digest,archived=false,updated_at=now(),revision=knowledge_documents.revision+1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9b04db82456737e6ecca58e3a91147e1a513074438d4ddac61daea0f5405c65b"
+}

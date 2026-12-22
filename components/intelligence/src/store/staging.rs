@@ -1,4 +1,5 @@
 //! Storefront experience, policies and knowledge documents of a sandbox shop: copying, locked snapshot reads and release writes, inside the caller's transaction.
+use crate::domain::knowledge_domain::classify_source_domain;
 use serde_json::Value;
 use veyndo_catalog::store::exact::Exact;
 use veyndo_catalog::store::products::ProductRow;
@@ -49,10 +50,11 @@ pub async fn replace_experience(c: &mut sqlx::PgConnection, t: &str, data: &Valu
     Ok(())
 }
 
-/// Copies the live knowledge sources and their chunks into a sandbox.
+/// Copies the live merchant sources and their chunks into a sandbox. Projections describe the live
+/// shop's own records; the sandbox gets its own from its first projection pass.
 pub async fn copy_sources(c: &mut sqlx::PgConnection, live: &str, stage: &str) -> Result<()> {
-    sqlx::query!("INSERT INTO knowledge_documents SELECT (jsonb_populate_record(NULL::knowledge_documents,to_jsonb(d)||jsonb_build_object('tenant',$2::text))).* FROM knowledge_documents d WHERE tenant=$1", live, stage).execute(&mut *c).await?;
-    sqlx::query!("INSERT INTO knowledge_chunks SELECT (jsonb_populate_record(NULL::knowledge_chunks,to_jsonb(c)||jsonb_build_object('tenant',$2::text))).* FROM knowledge_chunks c WHERE tenant=$1", live, stage).execute(&mut *c).await?;
+    sqlx::query!("INSERT INTO knowledge_documents SELECT (jsonb_populate_record(NULL::knowledge_documents,to_jsonb(d)||jsonb_build_object('tenant',$2::text))).* FROM knowledge_documents d WHERE tenant=$1 AND origin_kind IS NULL", live, stage).execute(&mut *c).await?;
+    sqlx::query!("INSERT INTO knowledge_chunks SELECT (jsonb_populate_record(NULL::knowledge_chunks,to_jsonb(c)||jsonb_build_object('tenant',$2::text))).* FROM knowledge_chunks c WHERE tenant=$1 AND EXISTS(SELECT 1 FROM knowledge_documents d WHERE d.tenant=c.tenant AND d.id=c.document_id AND d.origin_kind IS NULL)", live, stage).execute(&mut *c).await?;
     Ok(())
 }
 
@@ -78,16 +80,16 @@ pub struct SourceIdentity {
 pub async fn sources(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<SourceIdentity>> {
     Ok(sqlx::query_as!(
         SourceIdentity,
-        "SELECT id,product_id,title,content_hash FROM knowledge_documents WHERE tenant=$1",
+        "SELECT id,product_id,title,content_hash FROM knowledge_documents WHERE tenant=$1 AND origin_kind IS NULL",
         t
     )
     .fetch_all(&mut *c)
     .await?)
 }
 
-/// Every knowledge source as a document without tenant, revision and creation time, locked.
+/// Every merchant source as a document without tenant, revision, times and the derived columns, locked.
 pub async fn source_units(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Value>> {
-    Ok(sqlx::query_scalar!(r#"SELECT to_jsonb(d)-'tenant'-'revision'-'created_at' AS "data!" FROM knowledge_documents d WHERE tenant=$1 ORDER BY id FOR UPDATE"#, t).fetch_all(&mut *c).await?)
+    Ok(sqlx::query_scalar!(r#"SELECT to_jsonb(d)-'tenant'-'revision'-'created_at'-'updated_at'-'domain'-'origin_kind'-'origin_id'-'origin_digest' AS "data!" FROM knowledge_documents d WHERE tenant=$1 AND origin_kind IS NULL ORDER BY id FOR UPDATE"#, t).fetch_all(&mut *c).await?)
 }
 
 /// The columns of a reviewed knowledge source a release writes into the live shop.
@@ -110,7 +112,7 @@ pub async fn publish_source(
     (live, stage, id): (&str, &str, &str),
     s: &PublishedSource<'_>,
 ) -> Result<()> {
-    sqlx::query!("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,visibility,source_type,kind,locale,translations,archived) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(tenant,id) DO UPDATE SET product_id=EXCLUDED.product_id,title=EXCLUDED.title,content_hash=EXCLUDED.content_hash,content=EXCLUDED.content,visibility=EXCLUDED.visibility,source_type=EXCLUDED.source_type,kind=EXCLUDED.kind,locale=EXCLUDED.locale,translations=EXCLUDED.translations,archived=EXCLUDED.archived,revision=knowledge_documents.revision+1", live, id, s.product_id, s.title, s.content_hash, s.content, s.visibility, s.source_type, s.kind, s.locale, s.translations, s.archived).execute(&mut *c).await?;
+    sqlx::query!("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,visibility,source_type,kind,locale,translations,archived,domain) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant,id) DO UPDATE SET product_id=EXCLUDED.product_id,title=EXCLUDED.title,content_hash=EXCLUDED.content_hash,content=EXCLUDED.content,visibility=EXCLUDED.visibility,source_type=EXCLUDED.source_type,kind=EXCLUDED.kind,locale=EXCLUDED.locale,translations=EXCLUDED.translations,archived=EXCLUDED.archived,domain=EXCLUDED.domain,updated_at=now(),revision=knowledge_documents.revision+1", live, id, s.product_id, s.title, s.content_hash, s.content, s.visibility, s.source_type, s.kind, s.locale, s.translations, s.archived, classify_source_domain(s.kind.unwrap_or("document")).as_str()).execute(&mut *c).await?;
     sqlx::query!(
         "DELETE FROM knowledge_chunks WHERE tenant=$1 AND document_id=$2",
         live,

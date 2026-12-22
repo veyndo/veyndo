@@ -175,7 +175,9 @@ an MCP tool) returns the prefilled design, its basis and the warnings.
 
 - **Overview**: whole-shop product/source/active-app counts, publication coverage,
   co-purchase associations, approved suggestions, the collect → connect → review
-  path, useful next actions and the latest 20 source/approval events.
+  path, useful next actions and the latest 20 source/approval events. The four
+  knowledge domains show their sources, the passages searchable by meaning, what
+  still waits for the index and the last change.
 - **Connections**: find any product through the catalogue API. Inspect current SKU,
   price, stock, properties/specifications, variant/review counts, curated needs and
   complements, observed co-purchases, product/parent/shop documents and active
@@ -253,6 +255,7 @@ Every query binds the tenant; callers cannot supply SQL/Cypher or access another
 | `GET /api/knowledge/workspace?after=&query=&kind=&archived=false` | `knowledge.workspace` |
 | `GET /api/knowledge/product/{id}` | `knowledge.product` |
 | `POST /api/knowledge/preview` (`query`, `audience`, optional `productId`) | `knowledge.preview` |
+| `POST /api/knowledge/domains/search` (`domain`, `query`; [domains and their rights](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records)) | `knowledge.domain.search` |
 | `POST /api/knowledge/documents` | `knowledge.source.create` |
 | `GET /api/knowledge/documents/{id}` | `knowledge.source.detail` |
 | `PATCH /api/knowledge/documents/{id}` (complete source, expected `revision`) | `knowledge.source.edit` |

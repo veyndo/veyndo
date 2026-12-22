@@ -129,7 +129,7 @@ pub async fn propose_in(
     if !exists {
         return Err(Error(StatusCode::NOT_FOUND, "Product not found".into()));
     }
-    let row = sqlx::query!("SELECT content_hash,revision FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived AND (product_id IS NULL OR product_id=$3) FOR SHARE",
+    let row = sqlx::query!("SELECT content_hash,revision FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived AND origin_kind IS NULL AND (product_id IS NULL OR product_id=$3) FOR SHARE",
         t, source, product).fetch_optional(&mut **tx).await?.ok_or(Error(StatusCode::NOT_FOUND,"Source not found for product".into()))?;
     if input.content_hash.as_deref() != Some(row.content_hash.as_str()) {
         return Err(conflict("Source changed; retrieve current evidence"));

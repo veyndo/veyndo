@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberScenario } from "./scenario-history";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import type { RunAction } from "../../../../../frontend/src/admin/shell/useChatTurns";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { useScenarioText } from "./scenario-i18n";
 import { canTestCustomers } from "./scenario-access";
@@ -170,7 +171,7 @@ export default function ScenarioStudio({
       if (scope === generation.current) setBusy(false);
     }
   };
-  const control = async (run: Run, action: "cancel" | "resume") => {
+  const control = async (run: Run, action: RunAction) => {
     setError("");
     const scope = generation.current;
     try {

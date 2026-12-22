@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The active sources of a shop per knowledge domain: how many, how much of them can be searched by\n-- meaning, what still waits for the indexing worker and when one last changed. A domain without\n-- sources has its row too. $1 shop, $2 domains, $3 embedding model.\nSELECT k.domain AS \"domain!\",\n count(DISTINCT d.id) AS \"documents!\",\n count(c.position) AS \"chunks!\",\n count(c.position) FILTER (WHERE c.embedding_model=$3 AND q.object_id IS NULL) AS \"indexed!\",\n count(c.position) FILTER (WHERE j.object_id IS NOT NULL OR q.object_id IS NOT NULL) AS \"pending!\",\n to_jsonb(max(coalesce(d.updated_at,d.created_at))) AS \"updated_at?\"\n FROM unnest($2::text[]) WITH ORDINALITY k(domain,n)\n LEFT JOIN knowledge_documents d ON d.tenant=$1 AND d.domain=k.domain AND NOT d.archived\n LEFT JOIN knowledge_chunks c ON c.tenant=d.tenant AND c.document_id=d.id\n LEFT JOIN embedding_jobs j ON j.tenant=c.tenant AND j.kind='document' AND j.object_id=c.document_id||':'||c.position\n LEFT JOIN vector_index_queue q ON q.tenant=c.tenant AND q.kind='document' AND q.object_id=c.document_id||':'||c.position\n GROUP BY k.domain,k.n ORDER BY k.n\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "domain!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "documents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "chunks!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "indexed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at?",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b15c10efa79c2b036494384dc7457cf02359f5a61be4a07bae78f0e7ae428e18"
+}

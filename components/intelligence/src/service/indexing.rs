@@ -8,31 +8,42 @@ use veyndo_core::store::lease::Lease;
 use veyndo_core::{Result, State, bad};
 
 /// Interactive embedding reads share the same process and fleet admission as background indexing.
-pub async fn query_embedding(m: Models<'_>, t: &str, text: &str) -> Option<Vec<f32>> {
+/// Without a vector the caller gets the reason as a code, never a silent absence.
+pub async fn query_embedding(
+    m: Models<'_>,
+    t: &str,
+    text: &str,
+) -> std::result::Result<Vec<f32>, &'static str> {
     if is_budgeted() {
-        return None;
+        return Err("inference_budget");
     }
-    let _slot = m.slot().ok()?;
-    let _lease = Lease::acquire(m.core, t, "embedding", 1).await.ok()?;
+    let _slot = m.slot().map_err(|_| "embedding_busy")?;
+    let _lease = Lease::acquire(m.core, t, "embedding", 1)
+        .await
+        .map_err(|_| "embedding_busy")?;
     let (endpoint, key, _) = m.inference.connection("ollama").await.unwrap_or_default();
     if endpoint.is_empty() && std::env::var("EMBEDDING_BASE_URL").is_err() {
-        return None;
+        return Err("embedding_not_configured");
     }
     let target = std::env::var("EMBEDDING_BASE_URL").unwrap_or(endpoint.clone());
-    m.inference.admit_endpoint(&target).await.ok()?;
+    m.inference
+        .admit_endpoint(&target)
+        .await
+        .map_err(|_| "embedding_not_admitted")?;
     knowledge::embedding(&m.core.http, &endpoint, key.as_deref(), &model(), text)
         .await
-        .ok()
+        .map_err(|_| "embedding_failed")
 }
 /// Queues the shop's products, or one document, for embedding.
 pub async fn enqueue(a: &State, t: &str, document: Option<&str>) -> Result<i64> {
     store::enqueue(a, t, document, &model()).await
 }
-/// One worker step: advance a model change, then embed one claimed batch.
+/// One worker step: ask for a due projection pass, advance a model change, then embed one claimed batch.
 pub async fn index_once(m: Models<'_>) -> Result<bool> {
     let model = model();
     let revision = model_revision();
-    let advanced = advance(m.core, &model, revision).await?;
+    let requested = crate::store::knowledge_projection::request_next(m.core).await?;
+    let advanced = advance(m.core, &model, revision).await? || requested;
     // Status deltas are appended by statement triggers; folding keeps them few.
     store::fold_status(m.core).await?;
     let jobs = store::claim(m.core, &model, revision).await?;

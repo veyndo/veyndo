@@ -269,7 +269,15 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/core/migrations/0025-kernel-state-events.sql"),
     ),
     (
+        "intelligence/0025-knowledge-domains",
+        include_str!("../../components/intelligence/migrations/0025-knowledge-domains.sql"),
+    ),
+    (
         "apps/0025-build-lineage",
         include_str!("../../components/apps/migrations/0025-build-lineage.sql"),
+    ),
+    (
+        "intelligence/0026-paused-agent-runs",
+        include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
     ),
 ];

@@ -30,7 +30,7 @@ pub async fn claim_conversation(
     .await?
     .ok_or(conflict("Conversation unavailable"))?;
     let busy = sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM tasks WHERE tenant=$1 AND conversation_id=$2 AND id<>$3 AND run_state IN ('queued','running','uncertain')) AS "busy!""#,
+        r#"SELECT EXISTS(SELECT 1 FROM tasks WHERE tenant=$1 AND conversation_id=$2 AND id<>$3 AND run_state IN ('queued','running','paused','uncertain')) AS "busy!""#,
         t,
         conversation,
         task
@@ -114,6 +114,8 @@ pub struct TaskRun {
     pub run_personal: bool,
     pub run_checkpoint: Value,
     pub run_revision: i64,
+    /// A pause was asked for and the worker has not reached its next checkpoint yet.
+    pub run_pause: bool,
     pub run_error: Option<Value>,
     pub conversation_id: Option<String>,
     pub updated_text: String,
@@ -137,7 +139,7 @@ pub async fn replay(
 ) -> Result<Option<TaskRun>> {
     Ok(sqlx::query_as!(
         TaskRun,
-        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND run_actor=$2 AND run_key=$3 AND (run_request->>'agentId') IS NOT DISTINCT FROM $4"#,
+        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_pause,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND run_actor=$2 AND run_key=$3 AND (run_request->>'agentId') IS NOT DISTINCT FROM $4"#,
         t,
         actor,
         key,
@@ -151,7 +153,7 @@ pub async fn replay(
 pub async fn get(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<TaskRun>> {
     Ok(sqlx::query_as!(
         TaskRun,
-        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL"#,
+        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_pause,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL"#,
         t,
         id
     )
@@ -163,7 +165,7 @@ pub async fn get(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<Tas
 pub async fn locked(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<TaskRun>> {
     Ok(sqlx::query_as!(
         TaskRun,
-        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL FOR UPDATE"#,
+        r#"SELECT id,proposal,applied,run_state AS "run_state!",run_request AS "run_request!",run_actor AS "run_actor!",run_fingerprint,run_scopes AS "run_scopes!",run_personal,run_checkpoint,run_revision,run_pause,run_error,conversation_id,run_updated::text AS "updated_text!" FROM tasks WHERE tenant=$1 AND id=$2 AND run_state IS NOT NULL FOR UPDATE"#,
         t,
         id
     )
@@ -174,7 +176,7 @@ pub async fn locked(e: impl PgExecutor<'_>, t: &str, id: &str) -> Result<Option<
 /// Runs of the shop that still occupy the backlog.
 pub async fn backlog(e: impl PgExecutor<'_>, t: &str) -> Result<i64> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM tasks WHERE tenant=$1 AND run_state IN ('queued','running','uncertain')"#,
+        r#"SELECT count(*) AS "count!" FROM tasks WHERE tenant=$1 AND run_state IN ('queued','running','paused','uncertain')"#,
         t
     )
     .fetch_one(e)
@@ -208,7 +210,7 @@ pub async fn conversation_free(
     conversation: &str,
 ) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM conversations WHERE tenant=$1 AND id=$2 AND (turn_until IS NULL OR turn_until<now()) AND NOT EXISTS(SELECT 1 FROM tasks WHERE tenant=$1 AND conversation_id=$2 AND run_state IN ('queued','running','uncertain'))) AS "free!" FOR UPDATE"#,
+        r#"SELECT EXISTS(SELECT 1 FROM conversations WHERE tenant=$1 AND id=$2 AND (turn_until IS NULL OR turn_until<now()) AND NOT EXISTS(SELECT 1 FROM tasks WHERE tenant=$1 AND conversation_id=$2 AND run_state IN ('queued','running','paused','uncertain'))) AS "free!" FOR UPDATE"#,
         t,
         conversation
     )
@@ -297,6 +299,33 @@ pub async fn transition(
     Ok(())
 }
 
+/// Asks a queued or running run to pause: a queued run stops at once, a running one at its next
+/// checkpoint. Returns the state after the request, or `None` when the run is already stopped.
+pub async fn request_pause(tx: &mut PgConnection, t: &str, id: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE tasks SET run_state=CASE run_state WHEN 'queued' THEN 'paused' ELSE run_state END,run_pause=(run_state='running'),run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state IN ('queued','running') RETURNING run_state AS "state!""#,
+        t,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?)
+}
+
+/// Parks a running task whose pause was requested. A step whose outcome is still pending keeps the
+/// task running until its result is saved, so nothing already paid for is lost or repeated.
+pub async fn pause(a: &State, r: Lease<'_>) -> Result<bool> {
+    Ok(sqlx::query!(
+        "UPDATE tasks SET run_state='paused',run_pause=false,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_lease=$3 AND run_state='running' AND run_until>now() AND run_pause AND run_pending IS NULL",
+        r.tenant,
+        r.id,
+        r.lease
+    )
+    .execute(&a.db)
+    .await?
+    .rows_affected()
+        == 1)
+}
+
 /// The caller's latest run in a conversation; personal sessions see runs of every agent identity.
 pub async fn latest_in_conversation(
     e: impl PgExecutor<'_>,
@@ -370,7 +399,7 @@ pub fn project(row: &TaskRun) -> Value {
         .ok()?;
         Some(result)
     });
-    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
+    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
 }
 
 /// The published evidence of an agent run.
@@ -471,9 +500,9 @@ pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
     Ok(())
 }
 
-/// Requeues expired runs; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
+/// Requeues expired runs, or parks them when a pause was requested; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
 pub async fn recover(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NULL THEN 'queued' ELSE 'uncertain' END,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
 /// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
@@ -507,7 +536,7 @@ pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     if busy {
         return Ok(None);
     };
-    sqlx::query!("UPDATE tasks SET run_state='running',run_checkpoint=run_checkpoint-'app-views',run_lease=$3,run_until=now()+interval '240 seconds',run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2",
+    sqlx::query!("UPDATE tasks SET run_state='running',run_pause=false,run_checkpoint=run_checkpoint-'app-views',run_lease=$3,run_until=now()+interval '240 seconds',run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2",
         t, id, lease).execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(Some(row))

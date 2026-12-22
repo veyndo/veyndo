@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO knowledge_projections(tenant,version,completed_at) VALUES($1,$2,now()) ON CONFLICT(tenant) DO UPDATE SET version=EXCLUDED.version,completed_at=EXCLUDED.completed_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "980c698a17fa5abb6ea8053314419b368c1f8020e3f03c3c24740b7e1f3ef8cc"
+}

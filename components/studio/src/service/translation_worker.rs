@@ -1,6 +1,6 @@
 //! The catalogue translation worker: one leased product per step, keyset traversal, bounded inference and resumable provider errors.
 use crate::domain::views::Usage;
-use crate::service::work_execution::{task_context, task_headers};
+use crate::service::work_execution::{admit_result, task_context};
 use crate::store::translation_runs as db;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -138,7 +138,7 @@ async fn step(m: Models<'_>, job: &db::Job, lease: &str) -> Result<()> {
         (translated(&src, &output.value)?, Some(evidence))
     };
     if let Some(task) = &job.run_task {
-        task_headers(a, &t, task).await?;
+        admit_result(a, &t, task).await?;
     }
     let mut tx = a.db.begin().await?;
     let current = db::current_lease(&mut tx, &t, &id).await?;

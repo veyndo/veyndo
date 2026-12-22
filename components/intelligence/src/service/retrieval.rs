@@ -1,11 +1,17 @@
 //! Bounded retrieval before inference: product search with optional reranking, source search and the index status.
 use super::indexing::query_embedding;
 use super::models::{Models, embedding_model};
+use crate::domain::knowledge_domain::{
+    DomainContext, KnowledgeDomain, Retrieval, SemanticState, passages,
+};
+use crate::domain::knowledge_projection::origin_label;
 use crate::knowledge;
 use crate::store::context_products::localized_products;
 use crate::store::documents as sources;
+pub use crate::store::documents::SourceQuery;
+use crate::store::knowledge_projection::{domain_status, projected_at, relations};
 use crate::store::vectors as store;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_cognition::inference::budget::is_budgeted;
 use veyndo_core::document::{lenient, merge, view};
@@ -14,92 +20,39 @@ use veyndo_core::{Result, State, bad};
 use veyndo_pricing::domain::catalog::Product;
 use veyndo_shop::service::read_cache::config;
 
-/// The four V5 Knowledge Graph domains, strictly separated from authoritative kernel ledgers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum KnowledgeDomain {
-    Enterprise,
-    BusinessModel,
-    SoftwareArchitecture,
-    Experience,
-}
-
-impl KnowledgeDomain {
-    pub const ALL: [Self; 4] = [
-        Self::Enterprise,
-        Self::BusinessModel,
-        Self::SoftwareArchitecture,
-        Self::Experience,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Enterprise => "enterprise",
-            Self::BusinessModel => "business_model",
-            Self::SoftwareArchitecture => "software_architecture",
-            Self::Experience => "experience",
-        }
-    }
-
-    pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim() {
-            "enterprise" => Some(Self::Enterprise),
-            "business_model" => Some(Self::BusinessModel),
-            "software_architecture" => Some(Self::SoftwareArchitecture),
-            "experience" => Some(Self::Experience),
-            _ => None,
-        }
-    }
-
-    /// Knowledge Graph retrieval never mutates authoritative stock, payment, booking, or agreement ledgers.
-    pub fn allows_authoritative_ledger_write(self) -> bool {
-        false
-    }
-}
-
-/// Maps a knowledge source tag onto its V5 domain without creating a second storage layer.
-pub fn classify_source_domain(source_kind: &str) -> KnowledgeDomain {
-    match source_kind.trim().to_ascii_lowercase().as_str() {
-        "model" | "profile" | "offer_plan" | "pricing" | "policy" => KnowledgeDomain::BusinessModel,
-        "manifest" | "app" | "contract" | "route" | "api" | "operation" => {
-            KnowledgeDomain::SoftwareArchitecture
-        }
-        "experiment" | "scenario" | "feedback" | "repair" | "ui_qa" => KnowledgeDomain::Experience,
-        _ => KnowledgeDomain::Enterprise,
-    }
-}
-
-/// Wraps a `sources::search` result array inside a domain-tagged envelope without mutating authoritative ledgers.
-pub fn wrap_domain_result(domain: KnowledgeDomain, sources: Value) -> Value {
-    json!({
-        "domain": domain.as_str(),
-        "authoritativeLedger": domain.allows_authoritative_ledger_write(),
-        "storageOwner": "intelligence_pg_qdrant",
-        "sources": sources,
-    })
-}
-
-/// Domain-tagged persistent PG+Qdrant retrieval over the existing `sources` store.
+/// Passages of one knowledge domain with the relations of their origins. The query is embedded by the
+/// caller once per turn, so several domains can be searched without paying for it again.
 pub async fn retrieve_domain(
     m: Models<'_>,
     t: &str,
     domain: KnowledgeDomain,
     query: &str,
     locale: &str,
-) -> Result<Value> {
-    let rows = search_in(
+    vector: &QueryVector,
+) -> Result<DomainContext> {
+    let found = search_vector(
         m,
         t,
-        SourceQuery {
+        &SourceQuery {
+            domain,
             product: None,
-            query: &format!("[domain:{}] {query}", domain.as_str()),
+            query,
             public: false,
             locale,
-            semantic: true,
         },
+        vector,
     )
     .await?;
-    Ok(wrap_domain_result(domain, rows))
+    let origins = passages(&found.sources)
+        .filter_map(|p| p.origin)
+        .map(|o| origin_label(&o.kind, &o.id))
+        .collect::<Vec<_>>();
+    let relations = if origins.is_empty() {
+        vec![]
+    } else {
+        relations(m.core, t, &origins).await?
+    };
+    Ok(DomainContext::found(domain, found, relations))
 }
 
 /// Hybrid product search; the vector half needs indexed products and the reranker a free slot.
@@ -116,6 +69,7 @@ pub async fn retrieve(m: Models<'_>, t: &str, q: &str) -> Result<Value> {
             &format!("Instruct: Retrieve suitable commerce products.\nQuery: {q}"),
         )
         .await
+        .ok()
     } else {
         None
     };
@@ -153,51 +107,74 @@ pub async fn context_retrieval(
         search,
     ))
 }
-/// Where a source search looks.
-pub struct SourceQuery<'a> {
-    /// Only sources of this product, if set.
-    pub product: Option<&'a str>,
-    /// The searched text.
-    pub query: &'a str,
-    /// Only published sources.
-    pub public: bool,
-    /// The requested content language.
-    pub locale: &'a str,
-    /// Whether the vector half may run.
-    pub semantic: bool,
+/// The embedded form of a query: its vector, or why there is none.
+pub enum QueryVector {
+    Ready(Vec<f32>),
+    Absent(SemanticState),
 }
-/// Lexical and, when indexed, vector search over knowledge sources.
-pub async fn search_in(m: Models<'_>, t: &str, q: SourceQuery<'_>) -> Result<Value> {
+impl QueryVector {
+    /// A search that deliberately uses words only.
+    pub const LEXICAL: Self = Self::Absent(SemanticState::NotRequested);
+    /// Embeds a query for several domains; the provider is only asked when a source is indexed.
+    pub async fn embed(m: Models<'_>, t: &str, query: &str) -> Result<Self> {
+        if !sources::any_indexed(m.core, t, &embedding_model()).await? {
+            return Ok(Self::Absent(SemanticState::NotIndexed));
+        }
+        Ok(Self::embedded(m, t, query).await)
+    }
+    async fn embedded(m: Models<'_>, t: &str, query: &str) -> Self {
+        match query_embedding(m, t, query).await {
+            Ok(vector) => Self::Ready(vector),
+            Err(reason) => Self::Absent(SemanticState::Unavailable(reason)),
+        }
+    }
+}
+/// Lexical and, when a vector is given and the scope is indexed, vector search over knowledge
+/// sources. A PostgreSQL failure is an error; a vector failure is named in the result.
+pub async fn search_vector(
+    m: Models<'_>,
+    t: &str,
+    q: &SourceQuery<'_>,
+    vector: &QueryVector,
+) -> Result<Retrieval> {
     let (settings, _) = config(m.core, t).await?;
     let model = embedding_model();
-    let indexed = sources::indexed(m.core, t, &model, q.public, q.product).await?;
-    let vector = if indexed && q.semantic {
-        query_embedding(m, t, q.query).await
-    } else {
-        None
+    let search = sources::Search::of(q, &settings.main_locale, &model);
+    let vector = match vector {
+        QueryVector::Absent(state) => Err(*state),
+        QueryVector::Ready(vector) if sources::indexed(m.core, t, &search).await? => Ok(vector),
+        QueryVector::Ready(_) => Err(SemanticState::NotIndexed),
     };
-    sources::search(
-        m.core,
-        t,
-        sources::Search {
-            product: q.product,
-            query: q.query,
-            public: q.public,
-            locale: q.locale,
-            main_locale: &settings.main_locale,
-            model: &model,
-        },
-        vector,
-    )
-    .await
+    sources::search(m.core, t, &search, vector).await
 }
-/// The shop's index progress, its error counts and the first indexed products.
+/// A source search that embeds its own query, only when the searched scope is indexed.
+pub async fn search_in(m: Models<'_>, t: &str, q: &SourceQuery<'_>) -> Result<Retrieval> {
+    let (settings, _) = config(m.core, t).await?;
+    let model = embedding_model();
+    let search = sources::Search::of(q, &settings.main_locale, &model);
+    let vector = if sources::indexed(m.core, t, &search).await? {
+        QueryVector::embedded(m, t, q.query).await
+    } else {
+        QueryVector::Absent(SemanticState::NotIndexed)
+    };
+    let vector = match &vector {
+        QueryVector::Ready(vector) => Ok(vector),
+        QueryVector::Absent(state) => Err(*state),
+    };
+    sources::search(m.core, t, &search, vector).await
+}
+/// The shop's index progress, its error counts, the first indexed products and what each knowledge
+/// domain really holds.
 pub async fn knowledge_status(a: &State, t: &str) -> Result<Value> {
     let rows = store::indexed_products(&a.db, t).await?;
     let status = store::index_status(&a.db, t).await?;
     let errors = store::index_errors(&a.db, t).await?;
+    let names = KnowledgeDomain::ALL.map(|d| d.as_str().to_owned());
+    let domains = domain_status(a, t, &names, &embedding_model()).await?;
+    let domains = domains.iter().map(|d|json!({"domain":d.domain,"documents":d.documents,"chunks":d.chunks,"indexedChunks":d.indexed,"pendingChunks":d.pending,"updatedAt":d.updated_at})).collect::<Vec<_>>();
+    let projected_at = projected_at(a, t).await?;
     Ok(
-        json!({"indexedProducts":status.as_ref().map(|r|r.indexed_products).unwrap_or(0),"pending":status.as_ref().map(|r|r.pending_jobs).unwrap_or(0),"errors":errors,"documentsLimit":200,"domains":KnowledgeDomain::ALL.iter().map(|d|d.as_str()).collect::<Vec<_>>(),"authoritativeLedger":false,"documents":rows.iter().map(|r|json!({"productId":r.product_id,"model":r.embedding_model,"contentHash":r.content_hash,"vectorDigest":r.vector_digest})).collect::<Vec<_>>()}),
+        json!({"indexedProducts":status.as_ref().map(|r|r.indexed_products).unwrap_or(0),"pending":status.as_ref().map(|r|r.pending_jobs).unwrap_or(0),"errors":errors,"documentsLimit":200,"domains":names,"domainStatus":domains,"projectedAt":projected_at,"authoritativeLedger":false,"documents":rows.iter().map(|r|json!({"productId":r.product_id,"model":r.embedding_model,"contentHash":r.content_hash,"vectorDigest":r.vector_digest})).collect::<Vec<_>>()}),
     )
 }
 
@@ -215,45 +192,4 @@ struct Search {
 struct Hit {
     #[serde(deserialize_with = "lenient")]
     id: Option<String>,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{KnowledgeDomain, classify_source_domain};
-
-    #[test]
-    fn four_knowledge_domains_stay_separated_from_authoritative_ledgers() {
-        use super::wrap_domain_result;
-        use serde_json::json;
-        assert_eq!(KnowledgeDomain::ALL.len(), 4);
-        for d in KnowledgeDomain::ALL {
-            assert_eq!(KnowledgeDomain::parse(d.as_str()), Some(d));
-            assert!(!d.allows_authoritative_ledger_write());
-        }
-        assert_eq!(KnowledgeDomain::parse("ledger"), None);
-        let wrapped = wrap_domain_result(
-            KnowledgeDomain::SoftwareArchitecture,
-            json!([{"sourceId": "s1:0"}]),
-        );
-        assert_eq!(wrapped["domain"], "software_architecture");
-        assert_eq!(wrapped["authoritativeLedger"], false);
-        assert_eq!(wrapped["storageOwner"], "intelligence_pg_qdrant");
-        assert_eq!(wrapped["sources"][0]["sourceId"], "s1:0");
-        assert_eq!(
-            classify_source_domain("manifest"),
-            KnowledgeDomain::SoftwareArchitecture
-        );
-        assert_eq!(
-            classify_source_domain("offer_plan"),
-            KnowledgeDomain::BusinessModel
-        );
-        assert_eq!(
-            classify_source_domain("experiment"),
-            KnowledgeDomain::Experience
-        );
-        assert_eq!(
-            classify_source_domain("document"),
-            KnowledgeDomain::Enterprise
-        );
-    }
 }

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT origin_id AS \"origin!\" FROM knowledge_documents WHERE tenant=$1 AND origin_kind='run' AND NOT archived ORDER BY updated_at DESC,id OFFSET $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "origin!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "knowledge_documents",
+            "name": "origin_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "147e67394d786cc1ac53b3de53ff4d75d35dc245c27c01c00c04882a1f7eed80"
+}

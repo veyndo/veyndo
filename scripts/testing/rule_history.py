@@ -12,7 +12,8 @@ def verify(call, sql, mcp, mh, foreign, tenant, suffix, check):
         return sql("SELECT jsonb_build_array("
                    "(SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM orders o WHERE tenant='" + tenant + "'),"
                    "(SELECT jsonb_agg(to_jsonb(j) ORDER BY id) FROM flow_jobs j WHERE tenant='" + tenant + "'),"
-                   "(SELECT count(*) FROM outbox WHERE tenant='" + tenant + "'),"
+                   # The indexing worker asks for the shop's knowledge projections at its own time.
+                   "(SELECT count(*) FROM outbox WHERE tenant='" + tenant + "' AND kind<>'projection.knowledge.requested'),"
                    "(SELECT count(*) FROM order_receipts WHERE tenant='" + tenant + "'));" )
 
     original = state()

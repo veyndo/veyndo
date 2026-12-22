@@ -671,6 +671,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),
     (
+        "knowledge.domain.search",
+        F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
+    ),
+    (
         "knowledge.source.detail",
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),
@@ -896,6 +900,25 @@ pub(super) const FACTS: &[(&str, F)] = &[
             ],
         )
         .on(&[E::Run])
+        .requires(&["merchant.run.create"]),
+    ),
+    (
+        "merchant.run.pause",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "catalog.read",
+                "orders.read",
+                "knowledge.read",
+            ],
+            Reversibility::Compensatable {
+                by: "merchant.run.resume",
+            },
+            Risk::Low,
+        )
+        .on(&[E::Run])
+        .effects(&[S::Event])
         .requires(&["merchant.run.create"]),
     ),
     (

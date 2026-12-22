@@ -119,6 +119,20 @@
         "salesChannelId"
       ]
     },
+    "app.deactivated.v1.json": {
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "reason"
+      ]
+    },
     "app.replay_requested.v1.json": {
       "properties": {
         "actor": {
@@ -534,6 +548,24 @@
       },
       "required": [
         "revision"
+      ]
+    },
+    "commerce.model.compiled.v1.json": {
+      "properties": {
+        "digest": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "digest",
+        "modelId",
+        "version"
       ]
     },
     "consumer.request.reviewed.v1.json": {
@@ -2129,6 +2161,16 @@
       "required": [
         "productId",
         "revision"
+      ]
+    },
+    "projection.knowledge.requested.v1.json": {
+      "properties": {
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version"
       ]
     },
     "risk.approved.v1.json": {

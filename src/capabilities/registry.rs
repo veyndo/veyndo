@@ -114,6 +114,7 @@ fn assemble(
                     | "knowledge.experiment.suggest"
                     | "knowledge.search"
                     | "knowledge.external"
+                    | "knowledge.domain.search"
                     | "knowledge.workspace"
                     | "knowledge.product"
                     | "knowledge.source.detail"

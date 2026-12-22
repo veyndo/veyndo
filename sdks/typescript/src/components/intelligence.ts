@@ -140,6 +140,10 @@ export class IntelligenceApi {
   postAgentRunsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/cancel", params, options);
   }
+  /** `POST /api/agent/runs/{id}/pause` · permission `assistant.use` */
+  postAgentRunsByIdPause(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/runs/{id}/pause", params, options);
+  }
   /** `POST /api/agent/runs/{id}/resume` · permission `assistant.use` */
   postAgentRunsByIdResume(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/resume", params, options);
@@ -195,6 +199,10 @@ export class IntelligenceApi {
   /** `POST /api/knowledge/documents/upload` · permission `knowledge.write` */
   postKnowledgeDocumentsUpload(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/knowledge/documents/upload", {}, options);
+  }
+  /** `POST /api/knowledge/domains/search` · permission `knowledge.read` */
+  postKnowledgeDomainsSearch(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/knowledge/domains/search", {}, options);
   }
   /** `POST /api/knowledge/preview` · permission `knowledge.read` */
   postKnowledgePreview(options?: RequestOptions): Promise<JsonValue> {

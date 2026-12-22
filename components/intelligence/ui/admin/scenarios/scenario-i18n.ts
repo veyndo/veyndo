@@ -193,6 +193,19 @@ const words = {
     "Reprendre explicitement",
     "Continuar explícitamente",
   ],
+  pause: [
+    "Pause customer",
+    "Kundenlauf pausieren",
+    "Mettre le client en pause",
+    "Pausar cliente",
+  ],
+  pausing: [
+    "Pausing after the current step",
+    "Pausiert nach dem laufenden Schritt",
+    "Pause après l’étape en cours",
+    "Se pausa tras el paso actual",
+  ],
+  paused: ["Paused", "Pausiert", "En pause", "En pausa"],
   purchase: [
     "Purchase completed",
     "Kauf abgeschlossen",

@@ -17,6 +17,7 @@ pub mod experiment_release;
 pub mod experiments;
 pub mod flow_proposals;
 pub mod flow_tasks;
+pub mod knowledge_projection;
 pub mod observations;
 pub mod outbox_retention;
 pub mod overview;
