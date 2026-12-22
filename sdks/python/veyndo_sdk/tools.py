@@ -240,6 +240,7 @@ class MerchantLegalReviewInput:
     note: str = field(metadata={"json": "note"})
     revision: int = field(metadata={"json": "revision"})
     state: str = field(metadata={"json": "state"})
+    order_reference: Optional[str] = field(default=None, metadata={"json": "orderReference"})
 
 
 @dataclass

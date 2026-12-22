@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
-| payments | 132 | 3 | 129 |
-| orders | 78 | 4 | 74 |
-| **all** | **373** | **20** | **353** |
+| payments | 137 | 3 | 134 |
+| orders | 83 | 4 | 79 |
+| **all** | **383** | **20** | **363** |
 
 ## Functions that bind proved rules
 
@@ -61,7 +61,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (43)
+### document-shape (47)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -73,6 +73,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/orders/src/domain/import_product.rs`: `projection`
 - `components/orders/src/domain/import_relations.rs`: `identity`, `product`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::line`, `chain`, `order_blueprint`
+- `components/orders/src/domain/open_obligations.rs`: `describe`
 - `components/orders/src/domain/order_fields.rs`: `order_fields`
 - `components/orders/src/domain/order_patches.rs`: `TrackingUrl::of`, `strip_cart_token`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::deliveries`
@@ -81,20 +82,22 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/payments/src/domain/disputes.rs`: `answered`, `reported`
 - `components/payments/src/domain/instructions.rs`: `snapshot`
 - `components/payments/src/domain/mandate.rs`: `compact`, `detached`, `jcs`, `merchant_signing_input`, `terms`, `unsigned`
+- `components/payments/src/domain/money_moves.rs`: `captures`, `receipts`
 - `components/payments/src/domain/receipt_ref.rs`: `reference`
-- `components/payments/src/domain/renewals.rs`: `attempt_context`, `order`, `ordered_products`
+- `components/payments/src/domain/renewals.rs`: `attempt_context`, `order`, `ordered_products`, `renewed`
 - `components/payments/src/domain/risk.rs`: `facts`, `receipt_signals`
 - `components/payments/src/domain/settlements.rs`: `summary`
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`
 
-### text-and-locale (12)
+### text-and-locale (14)
 
 Text, labels, locale or formatting; no commerce invariant to prove.
 
 - `components/checkout/src/domain/cart_quote.rs`: `line_label`
 - `components/orders/src/domain/company_model.rs`: `address`, `default_order_prefix`, `order_number`
 - `components/orders/src/domain/import_product.rs`: `text`
+- `components/orders/src/domain/open_obligations.rs`: `is_unfinished`, `refusal`
 - `components/orders/src/domain/order_machine.rs`: `labels`
 - `components/payments/src/domain/diagnostics.rs`: `code`, `response`
 - `components/payments/src/domain/dispute_evidence.rs`: `clip`, `text`
@@ -132,7 +135,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (88)
+### decision-outside-subset (92)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -142,11 +145,11 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
-- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`, `delivery_lines`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
-- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `terminal`
+- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
@@ -156,6 +159,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/disputes.rs`: `event_kind`, `needs_response`, `rank`, `terminal`, `transition`
 - `components/payments/src/domain/instructions.rs`: `admit`
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
+- `components/payments/src/domain/money_moves.rs`: `added`, `moved`
 - `components/payments/src/domain/payouts.rs`: `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`

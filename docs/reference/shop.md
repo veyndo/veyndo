@@ -2265,6 +2265,7 @@ Review consumer request with revision and audit note.
 | --- | --- | --- |
 | `id` | string | yes |
 | `note` | string | yes |
+| `orderReference` | string | no |
 | `revision` | integer | yes |
 | `state` | string | yes |
 

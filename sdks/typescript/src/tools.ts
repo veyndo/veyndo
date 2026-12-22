@@ -199,6 +199,8 @@ export interface MerchantLegalRequestsOutput {
 export interface MerchantLegalReviewInput {
   "id": string;
   "note": string;
+  /** Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid. */
+  "orderReference"?: string;
   "revision": number;
   "state": string;
 }
