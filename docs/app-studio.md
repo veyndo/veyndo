@@ -175,10 +175,11 @@ Describe a rule such as "10 euros off from 10 pieces". Two separate model runs w
    cannot change the examples. When the compiler or an example refuses the program,
    it gets the message and may correct it twice. After the third failure nothing is stored.
 
-The examples stay frozen for the author of the code. A model or coding agent that
-revises the program keeps the examples of the version it started from; an attempt to
-change them is refused, over HTTP and over MCP. A person can change them in the test
-bench, and the review of behaviour then shows that the examples changed.
+The examples stay frozen for the author of the code. Every version that no person saves
+keeps all examples of the newest version of the app, whether or not it changes the code
+and whatever version it names as its start; otherwise it is refused, over HTTP, over MCP
+and when a proposal is merged. An integration key always counts as software. A person can
+change the examples in the test bench, and the review of behaviour then shows it.
 
 ### The language and the locked build
 
@@ -224,8 +225,12 @@ digest, the findings, the evidence and the build digest.
 
 - **Who decides.** Fixed rules decide four of the reviews, the browser runner measures the
   interface. A model may judge in addition once the rules have passed. It is stored as
-  `model:<provider>/<model>` and can only add findings. A model that wrote a version of the
-  app cannot review it, and the database refuses an author as reviewer.
+  `model:<provider>/<model>` and can only add findings. Its objection stands until a model
+  judges the same version again; repeating the fixed rules does not lift it. A model that
+  wrote a version of the app cannot review it, and the database refuses an author as reviewer.
+- **Public writes.** Two public actions write within limits of the host: `configure` changes the
+  visitor's own cart and `submit` adds one private form entry. Security lists them as a remark;
+  every other public write stops the release. A price configuration needs at least one example.
 - **What stops a release.** One missing, running or failed review answers the release with
   `409` and names all open roles. A changed version has a new digest and starts with none.
   A role without anything to check, such as the interface of an app without views, is

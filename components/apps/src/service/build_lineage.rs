@@ -2,6 +2,7 @@
 //! model's answer with the work of a person before the build is saved.
 use crate::domain::app_generation::default_actions;
 use crate::domain::generation_bindings;
+use crate::domain::generation_hook::loses_examples;
 use crate::domain::generation_merge::{Merged, Proposal, person_changes};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -11,7 +12,7 @@ use std::collections::BTreeSet;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_storage::{Scope, build_versions as shared};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Result, State, bad, conflict};
+use veyndo_core::{Error, Result, State, bad, conflict};
 
 /// Most member names a model reads about a person's work; the definition itself carries all of it.
 const NAMED_CHANGES: usize = 48;
@@ -162,12 +163,21 @@ pub async fn ancestor(
     Ok(found)
 }
 
-/// The newest version of an app, whatever the next one says it started from.
-pub async fn newest(a: &State, t: &str, app: &str) -> Result<Option<Value>> {
-    let mut tx = a.db.begin().await?;
-    let row = shared::ancestor(&mut tx, Scope { tenant: t, app }, None).await?;
-    tx.commit().await?;
-    Ok(row.map(|row| row.get("manifest")))
+/// Requires every example of the newest version of an app, whatever version the author says it started from. Only a
+/// version a person saves may leave an example out, so the examples of a person last until a person changes them.
+pub async fn keeps_examples(
+    conn: &mut PgConnection,
+    scope: Scope<'_>,
+    manifest: &Value,
+) -> Result<()> {
+    let newest = shared::ancestor(conn, scope, None).await?;
+    if newest.is_some_and(|row| loses_examples(&row.get("manifest"), manifest)) {
+        return Err(Error::conflict_at(
+            "/capability/examples",
+            "The examples are frozen for the author of the code. Keep every example of the newest version and add new ones, or let a person change them in App Studio".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// Joins what the model read and answered with the base of the draft. The answer has to be a complete app.

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -28,6 +29,7 @@ LOCALES = ['de-DE', 'en-GB', 'es-ES', 'fr-FR']
 WIDTHS = [390, 820, 1440]
 RETURNS = json.loads((ROOT / 'extensions/apps/returns-workspace/manifest.json').read_text())
 PRICING = json.loads((ROOT / 'extensions/apps/snapshot-pricing/manifest.json').read_text())
+FURNITURE = json.loads((ROOT / 'extensions/apps/furniture-configurator/manifest.json').read_text())
 RECORDED = json.loads((ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())
 OTHER_MODEL = 'recorded-reviewer'
 
@@ -268,7 +270,97 @@ def judges(desk, model):
     model.says({'verdict': 'failed', 'findings': []})
     desk.reviews(build, 'economics', {'provider': 'ollama', 'model': OTHER_MODEL})
     assert blocking(desk.standing(build)[1]['economics']) == ['model_refused']
-    print('PASS a second model judges with the instruction of one role and is stored as that model; its objection stops the release, and the model that wrote the app is refused before it is asked')
+    # The fixed rules pass as before. That is no answer to the objection; another judgement by a model is.
+    for again in ('economics', None):
+        desk.reviews(build, again)
+        found, by = desk.standing(build)
+        assert by['economics']['state'] == 'failed' and by['economics']['review']['judgedBy'] == 'model' and found['releasable'] is False, by['economics']
+    assert 'economics' in said(desk.release(build, 409)) and desk.live(build['app']) is None
+    model.says({'verdict': 'passed', 'findings': []})
+    desk.reviews(build, 'economics', {'provider': 'ollama', 'model': OTHER_MODEL})
+    assert desk.standing(build)[0]['releasable'] is True
+    print('PASS a second model judges with the instruction of one role and is stored as that model; its objection stops the release until a model judges again, and the model that wrote the app is refused before it is asked')
+
+
+def configurator(desk):
+    """A copy of the bundled configurator can go live; one whose price code has no example cannot."""
+    m = named(FURNITURE, 'furniture')
+    build = desk.saved(m)
+    desk.reviews(build)
+    found, by = desk.standing(build)
+    bounded = [f for f in by['security']['review']['findings'] if f['rule'] == 'public_write']
+    assert [(f['subject'], f['blocking']) for f in bounded] == [('configure', False)], bounded
+    assert found['releasable'] is True, {role: blocking(by[role]) for role in ROLES}
+    desk.release(build)
+    assert desk.live(m['id'])['version'] == '1.0.0'
+    silent = named(FURNITURE, 'silent')
+    silent['configuration']['inputs'].pop('examples')
+    build = desk.saved(silent)
+    desk.reviews(build, 'behaviour')
+    assert blocking(desk.standing(build)[1]['behaviour']) == ['configuration_without_example']
+    assert 'behaviour' in said(desk.release(build, 409)) and desk.live(silent['id']) is None
+    print('PASS a copy of the bundled product configurator passes all five and goes live; price code without an example does not')
+
+
+def price_rules(desk, other, url):
+    """A price rule changes in the transaction of its app, and it stays with its shop in a handover."""
+    m = price_package('tenth_' + uuid.uuid4().hex[:8])
+    rule = f"app.{m['id']}.tenth_free"
+    desk.call('/api/apps', consent({'manifest': m}))
+    name = url.rsplit('/', 1)[1].split('?')[0]
+    command = psql(os.environ['TEST_DB_CONTAINER'], urlsplit(url).username, name, '-v', 'ON_ERROR_STOP=1', '-qtA')
+
+    def stands():
+        state = subprocess.run(command, input=f"SELECT (SELECT active FROM app_packages WHERE id='{m['id']}'), (SELECT status FROM kernel_evaluator_registry WHERE port_id='{rule}');",
+                               text=True, capture_output=True, check=True).stdout.strip()
+        return state
+
+    assert stands() == 't|active', stands()
+    # Somebody else holds the row of the rule. What others see of the app may not run ahead of its rule meanwhile.
+    holder = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    holder.stdin.write(f"BEGIN; SELECT 'held' FROM kernel_evaluator_registry WHERE port_id='{rule}' FOR UPDATE;\n")
+    holder.stdin.flush()
+    assert holder.stdout.readline().strip() == 'held'
+    with ThreadPoolExecutor(1) as pool:
+        app = desk.live(m['id'])
+        change = pool.submit(desk.call, f"/api/apps/{m['id']}", {'active': False, 'revision': app['revision']}, 200, 'PUT')
+        try:
+            time.sleep(2)
+            assert not change.done() and stands() == 't|active', stands()
+        finally:
+            holder.communicate('COMMIT;\n', timeout=30)
+        change.result(timeout=60)
+    assert stands() == 'f|retired', stands()
+    desk.call(f"/api/apps/{m['id']}", {'active': True, 'revision': desk.live(m['id'])['revision']}, method='PUT')
+    assert stands() == 't|active', stands()
+
+    bundle = desk.call('/api/merchant/commerce/glass/handover/export', {})
+    assert [e['portId'] for e in bundle['evaluators']] == [rule], bundle['evaluators']
+    taken = other.call('/api/merchant/commerce/glass/handover/import', bundle)
+    assert taken['counts']['evaluators'] == 0 and taken['priceRulesOfApps'] == [f'{rule}@1.0.0'], taken
+    assert not any(e['portId'] == rule for e in other.call('/api/merchant/commerce/eis/evaluators')['evaluators'])
+    print('PASS an app and its price rule change in one transaction, and a handover names the rule of an app instead of bringing it without the app')
+
+
+def deliveries(desk, url):
+    """An update waits for a transaction that locked the shop and reads the package next, as an event delivery does."""
+    m = named(RETURNS, 'orderly')
+    desk.call('/api/apps', consent({'manifest': m}))
+    m['version'] = '1.1.0'
+    name = url.rsplit('/', 1)[1].split('?')[0]
+    command = psql(os.environ['TEST_DB_CONTAINER'], urlsplit(url).username, name, '-v', 'ON_ERROR_STOP=1', '-qtA')
+    delivery = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    delivery.stdin.write(f"BEGIN; SELECT 'held' FROM tenants WHERE id='{desk.tenant}' FOR UPDATE;\n")
+    delivery.stdin.flush()
+    assert delivery.stdout.readline().strip() == 'held'
+    with ThreadPoolExecutor(1) as pool:
+        update = pool.submit(desk.call, '/api/apps', consent({'manifest': m}))
+        time.sleep(3)
+        waited = not update.done()
+        read, problem = delivery.communicate(f"SELECT version FROM app_packages WHERE tenant='{desk.tenant}' AND id='{m['id']}' FOR SHARE; COMMIT;\n", timeout=30)
+        assert waited and delivery.returncode == 0 and read.strip() == '1.0.0', (waited, read, problem)
+        assert update.result(timeout=60)['version'] == '1.1.0'
+    print('PASS an app update and an event delivery take the shop and the package in the same order, so neither ends the other')
 
 
 def database(desk, build, url):
@@ -298,6 +390,9 @@ def main():
             findings(desk, build)
             missing(desk)
             judges(desk, model)
+            configurator(desk)
+        price_rules(desk, other, url)
+        deliveries(desk, url)
         measured_by_others(api, other)
         database(desk, build, url)
 

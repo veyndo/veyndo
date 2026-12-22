@@ -6,6 +6,7 @@ import {
 import { getLocale } from "./i18n";
 import { configurationErrors } from "./configuration-errors-i18n";
 import { appSwapErrors, appUpgradeErrors } from "./app-upgrade-errors-i18n";
+import { appStudioErrors } from "./app-studio-errors-i18n";
 import { appCapabilityWords } from "./app-capability-i18n";
 import { appCapabilityErrors } from "./app-capability-errors-i18n";
 import { lifecycleValidationErrors } from "./native-lifecycle-i18n";
@@ -370,6 +371,7 @@ export function responseError(
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
           : ((messages[detail] ??
+              appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??
               (problem?.kind === "conflict" &&
                 appSwapErrors[problem.pointer ?? ""])) ||
               (fallback[String(status)] ?? fallback[500]))[i];

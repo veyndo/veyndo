@@ -996,6 +996,20 @@ impl PgKernelStore {
         metadata: serde_json::Value,
     ) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        Self::register_evaluator_in_conn(&mut tx, tenant, port, unit_schema, metadata).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit evaluator tx failed: {e}")))
+    }
+
+    /// Atom 3: Register an evaluator inside the caller's transaction; known content stays as it is.
+    pub async fn register_evaluator_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        port: &VersionedPortId,
+        unit_schema: serde_json::Value,
+        metadata: serde_json::Value,
+    ) -> Result<(), KernelError> {
         let runtime = match port.runtime_kind {
             crate::traits::PortRuntimeKind::NativeRust => "rust",
             crate::traits::PortRuntimeKind::WasmComponent => "wasm",
@@ -1019,12 +1033,12 @@ impl PgKernelStore {
             unit_schema,
             metadata
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert evaluator failed: {e}")))?;
         if registered.rows_affected() == 1 {
             record(
-                &mut tx,
+                conn,
                 tenant,
                 Kind::Evaluator,
                 std::slice::from_ref(&eval_id),
@@ -1042,7 +1056,7 @@ impl PgKernelStore {
                 port.port_id,
                 port.version
             )
-            .fetch_one(&mut *tx)
+            .fetch_one(conn)
             .await
             .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
             if digest != port.digest {
@@ -1051,9 +1065,6 @@ impl PgKernelStore {
                 )));
             }
         }
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit evaluator tx failed: {e}")))?;
         Ok(())
     }
 
@@ -1065,6 +1076,19 @@ impl PgKernelStore {
         version: &str,
     ) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        Self::retire_evaluator_in_conn(&mut tx, tenant, port_id, version).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit retire evaluator tx failed: {e}")))
+    }
+
+    /// Atom 3: Retire an evaluator inside the caller's transaction.
+    pub async fn retire_evaluator_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        port_id: &str,
+        version: &str,
+    ) -> Result<(), KernelError> {
         let retired = sqlx::query_scalar!(
             r#"
             UPDATE public.kernel_evaluator_registry
@@ -1076,31 +1100,20 @@ impl PgKernelStore {
             port_id,
             version
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("retire evaluator failed: {e}")))?;
-        record(
-            &mut tx,
-            tenant,
-            Kind::Evaluator,
-            &retired,
-            "evaluator.retired",
-        )
-        .await?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit retire evaluator tx failed: {e}"))
-        })?;
-        Ok(())
+        record(conn, tenant, Kind::Evaluator, &retired, "evaluator.retired").await
     }
 
-    /// Atom 3: Offer a retired evaluator for new quotes again; its version and digest stay what they were.
-    pub async fn reactivate_evaluator(
-        &self,
+    /// Atom 3: Offer a retired evaluator for new quotes again, inside the caller's transaction; its version and
+    /// digest stay what they were.
+    pub async fn reactivate_evaluator_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         port_id: &str,
         version: &str,
     ) -> Result<(), KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
         let active = sqlx::query_scalar!(
             r#"
             UPDATE public.kernel_evaluator_registry
@@ -1112,21 +1125,17 @@ impl PgKernelStore {
             port_id,
             version
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("reactivate evaluator failed: {e}")))?;
         record(
-            &mut tx,
+            conn,
             tenant,
             Kind::Evaluator,
             &active,
             "evaluator.reactivated",
         )
-        .await?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit reactivate evaluator tx failed: {e}"))
-        })?;
-        Ok(())
+        .await
     }
 
     /// Atom 3: The digest a tenant knows for one version of an evaluator, read on the caller's connection.
@@ -2841,6 +2850,18 @@ impl PgKernelStore {
     /// Atom 3: List all registered evaluators (`active` + `retired`) for a tenant.
     pub async fn list_evaluators(&self, tenant: &str) -> Result<Vec<StoredEvaluator>, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = Self::list_evaluators_in_conn(&mut tx, tenant).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list evaluators failed: {e}")))?;
+        Ok(rows)
+    }
+
+    /// Atom 3: List the evaluators of a tenant as the caller's transaction sees them.
+    pub async fn list_evaluators_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+    ) -> Result<Vec<StoredEvaluator>, KernelError> {
         let rows = sqlx::query!(
             r#"
             SELECT id AS "id!", port_id AS "port_id!", version AS "version!",
@@ -2853,12 +2874,9 @@ impl PgKernelStore {
             "#,
             tenant
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(conn)
         .await
         .map_err(|e| KernelError::internal(format!("list evaluators failed: {e}")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit list evaluators failed: {e}")))?;
         Ok(rows
             .into_iter()
             .map(|r| StoredEvaluator {

@@ -72,7 +72,7 @@ mod ui_documents;
 pub(crate) use ui_documents::SandboxedAppDocument;
 mod observability;
 mod planning;
-mod price_rules;
+pub(crate) mod price_rules;
 pub(crate) use planning::*;
 mod manifest;
 mod manifest_validation;

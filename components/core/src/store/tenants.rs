@@ -22,6 +22,15 @@ pub async fn lock_if_exists<'e>(
     )
 }
 
+/// Keeps the shop row for writers that reach it by a foreign key only after they locked other rows. Taken first, it
+/// makes them wait for a transaction that holds [`lock`] instead of waiting for each other.
+pub async fn keep<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<()> {
+    sqlx::query!("SELECT id FROM tenants WHERE id=$1 FOR KEY SHARE", tenant)
+        .fetch_optional(db)
+        .await?;
+    Ok(())
+}
+
 /// Whether a shop with this ID exists.
 pub async fn exists<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(

@@ -25,7 +25,7 @@ pub struct Standpoint {
     pub role: Role,
     pub state: Standing,
     pub instruction: &'static str,
-    /// The latest run for this digest, whatever instruction it followed.
+    /// The run that counts for this digest, whatever instruction it followed.
     pub review: Option<Review>,
     /// Why the runner gave up, when it did.
     pub error: Option<String>,
@@ -63,17 +63,14 @@ pub async fn build(conn: &mut PgConnection, t: &str, id: &str) -> Result<Reviewe
 }
 
 async fn standpoints(conn: &mut PgConnection, t: &str, digest: &str) -> Result<Vec<Standpoint>> {
-    let mut stored = developer_reviews::latest(conn, t, digest).await?;
+    let stored = developer_reviews::latest(conn, t, digest).await?;
     let finished = developer_reviews::finished(conn, t, digest, Role::Interface.name()).await?;
     let subject = interface_subject(digest, finished);
     let job = developer_jobs::of_subject(conn, t, Kind::InterfaceReview, &subject).await?;
     Ok(Role::ALL
         .into_iter()
         .map(|role| {
-            let review = stored
-                .iter()
-                .position(|r| r.role == role.name())
-                .map(|at| stored.swap_remove(at));
+            let review = developer_reviews::standing(&stored, role.name());
             let job = job.as_ref().filter(|_| role == Role::Interface);
             Standpoint {
                 role,
@@ -263,8 +260,9 @@ pub async fn admit(conn: &mut PgConnection, t: &str, m: &Manifest) -> Result<()>
         return release_review::release(&states);
     }
     if developer_reviews::has_builds(conn, t, &m.id).await? && !published(m) {
-        return Err(conflict(
-            "This app is developed in App Studio; save the changed definition as a version and have it reviewed",
+        return Err(Error::conflict_at(
+            "/manifest",
+            "This app is developed in App Studio; save the changed definition as a version and have it reviewed".into(),
         ));
     }
     Ok(())

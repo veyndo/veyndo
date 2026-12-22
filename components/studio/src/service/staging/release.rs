@@ -224,6 +224,7 @@ async fn publish_unit<H: ReleaseHost>(
         release_reviews::admit(tx, t, &m).await?;
         host.install_app(tx, t, m).await?;
         db::set_app_active(tx, t, app, unit.active).await?;
+        host.settle_app(tx, t, app).await?;
     } else if key.starts_with("appdata:") {
         let parts = key.splitn(4, ':').collect::<Vec<_>>();
         let manifest = db::manifest(tx, t, parts[1])
@@ -443,8 +444,5 @@ pub async fn release<H: ReleaseHost>(
     .await?;
     validate_company_release(&mut tx, &t).await?;
     tx.commit().await?;
-    if keys.iter().any(|key| key.starts_with("app:")) {
-        host.settle_apps(&t).await?;
-    }
     Ok(json!({"id":release,"published":selected}))
 }

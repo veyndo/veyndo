@@ -1,5 +1,6 @@
-//! The stored reviews of App Studio builds. Every run adds a row; for the release only the latest row of each role
-//! for exactly the digest in question counts.
+//! The stored reviews of App Studio builds. Every run adds a row; for the release one row of each role for exactly
+//! the digest in question counts: the latest one, unless a model objected and no model has judged since.
+use crate::domain::release_review::Judge;
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -145,21 +146,97 @@ pub async fn authors(conn: &mut PgConnection, t: &str, app: &str) -> Result<Vec<
     .collect())
 }
 
-/// The latest review of each role for a digest.
+/// The review that counts for a role. Fixed rules cannot answer an objection they were unable to raise, so a model's
+/// objection stands until a model judges the same digest again or the instruction of the role changes.
+pub fn standing(reviews: &[Review], role: &str) -> Option<Review> {
+    let of_role = || reviews.iter().filter(|r| r.role == role);
+    let latest = of_role().next()?;
+    let objection = of_role()
+        .find(|r| r.judged_by == Judge::Model.name())
+        .filter(|r| {
+            r.outcome == "failed"
+                && latest.outcome != "failed"
+                && r.instruction_sha256 == latest.instruction_sha256
+        });
+    Some(objection.unwrap_or(latest).clone())
+}
+
+/// The latest review of each role for a digest, one with a model and one without, newest first.
 pub async fn latest(conn: &mut PgConnection, t: &str, digest: &str) -> Result<Vec<Review>> {
     Ok(sqlx::query_as!(
         Review,
         r#"
-        SELECT DISTINCT ON (role)
-               id, build_digest, role, outcome, judged_by, reviewer, author, instruction,
-               instruction_sha256, findings, evidence, requested_by, created_at::text AS "created_at!"
-        FROM public.developer_reviews
-        WHERE tenant = $1 AND build_digest = $2
-        ORDER BY role, created_at DESC, id DESC
+        SELECT id AS "id!", build_digest AS "build_digest!", role AS "role!", outcome AS "outcome!",
+               judged_by AS "judged_by!", reviewer AS "reviewer!", author AS "author!",
+               instruction AS "instruction!", instruction_sha256 AS "instruction_sha256!",
+               findings AS "findings!", evidence AS "evidence!", requested_by AS "requested_by!",
+               created_at::text AS "created_at!"
+        FROM (
+            SELECT DISTINCT ON (role, judged_by = 'model') *
+            FROM public.developer_reviews
+            WHERE tenant = $1 AND build_digest = $2
+            ORDER BY role, judged_by = 'model', created_at DESC, id DESC
+        ) run
+        ORDER BY created_at DESC, id DESC
         "#,
         t,
         digest
     )
     .fetch_all(conn)
     .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Review, standing};
+    use serde_json::json;
+
+    /// Reviews of one role, newest first.
+    fn runs(rows: &[(&str, &str, &str)]) -> Vec<Review> {
+        rows.iter()
+            .enumerate()
+            .map(|(n, (judge, outcome, instruction))| Review {
+                id: n.to_string(),
+                build_digest: "d".into(),
+                role: "economics".into(),
+                outcome: (*outcome).into(),
+                judged_by: (*judge).into(),
+                reviewer: String::new(),
+                author: String::new(),
+                instruction: String::new(),
+                instruction_sha256: (*instruction).into(),
+                findings: json!([]),
+                evidence: json!({}),
+                requested_by: String::new(),
+                created_at: String::new(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_objection_of_a_model_stands_until_a_model_judges_again() {
+        let stands = |rows: &[(&str, &str, &str)]| standing(&runs(rows), "economics").unwrap().id;
+        assert_eq!(
+            stands(&[("rules", "passed", "a"), ("model", "failed", "a")]),
+            "1"
+        );
+        assert_eq!(
+            stands(&[("rules", "failed", "a"), ("model", "failed", "a")]),
+            "0"
+        );
+        assert_eq!(
+            stands(&[("rules", "passed", "a"), ("model", "passed", "a")]),
+            "0"
+        );
+        assert_eq!(
+            stands(&[("model", "passed", "a"), ("rules", "passed", "a")]),
+            "0"
+        );
+        // A judgement by an earlier instruction proves nothing in either direction.
+        assert_eq!(
+            stands(&[("rules", "passed", "b"), ("model", "failed", "a")]),
+            "0"
+        );
+        assert!(standing(&runs(&[("rules", "passed", "a")]), "security").is_none());
+    }
 }

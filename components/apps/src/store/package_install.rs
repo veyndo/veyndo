@@ -14,7 +14,7 @@ use crate::store::{
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_storage::installation::{HookFuture, InstallError, InstallHooks};
-use veyndo_core::store::environments::live_parent;
+use veyndo_core::store::{environments::live_parent, tenants};
 use veyndo_core::{Error, Result, bad, conflict, process_config};
 
 /// The checks and side effects of one installation, run by the shared installer in its transaction.
@@ -41,6 +41,8 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         Box::pin(async move {
             let (t, m) = (self.tenant, self.manifest);
             crate::store::locks::tenant_scope(tx, t).await?;
+            // An event delivery locks the shop and then reads the package; an installation takes them in the same order.
+            tenants::keep(&mut **tx, t).await?;
             let config = process_config::get();
             validate(m, &config.publishers)?;
             let stage = live_parent(tx, t).await?.is_some();
@@ -159,6 +161,7 @@ impl<'db> InstallHooks<'db> for Host<'_> {
                     .await?;
                 }
             }
+            self.commerce.settle(tx, t, &m.id).await?;
             schedules::sync(tx, t, m).await
         })
     }
@@ -182,7 +185,6 @@ pub async fn install_package(
     let mut tx = a.db.begin_privileged().await?;
     let result = install_tx(a.rules, a.commerce, &mut tx, t, m, contract).await?;
     tx.commit().await?;
-    a.commerce.settle(&a.db, t).await?;
     Ok(result)
 }
 /// Explicitly returns an installed package to an earlier published version of this shop. The exact
@@ -212,7 +214,6 @@ pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result
     )
     .await?;
     tx.commit().await?;
-    a.commerce.settle(&a.db, t).await?;
     Ok(result)
 }
 /// Installs or upgrades a package inside the transaction of the caller and keeps its version history.

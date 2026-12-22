@@ -144,7 +144,7 @@
     {
       "id": "app-review-security@1",
       "path": "prompts/app-review-security.v1.txt",
-      "sha256": "f20f42ef66cfa961d20c93a5a07d02d7fdaedee739be90b4714b954c6daa6bae"
+      "sha256": "29c0ece79d5ff6318ed48105ae931839561b2bc3c6b33feb6673a8d4c711bf6e"
     },
     {
       "id": "native-module-task@1",

@@ -8,7 +8,7 @@ use sqlx::PgConnection;
 use std::time::Duration;
 use tokio::time::{Instant, sleep};
 use veyndo_app_model::commerce_hooks::{Contract, Program};
-use veyndo_core::{Error, Result, State, StatusCode, bad};
+use veyndo_core::{Error, Result, State, bad};
 
 /// How long a caller waits for the container.
 const DEADLINE: Duration = Duration::from_secs(120);
@@ -79,8 +79,8 @@ pub async fn build(a: &State, t: &str, program: &Program, actor: &str) -> Result
     while matches!(current.state.as_str(), "queued" | "running") {
         let waited = started.elapsed();
         if waited > DEADLINE || (current.state == "queued" && waited > UNCLAIMED) {
-            return Err(Error(
-                StatusCode::SERVICE_UNAVAILABLE,
+            return Err(Error::unavailable_at(
+                "/commerceHooks/program",
                 "No build runner took the hook program; start scripts/glass_qa_runner.py for this server and build again".into(),
             ));
         }

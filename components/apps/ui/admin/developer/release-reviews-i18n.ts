@@ -66,6 +66,12 @@ const words = {
     "Aucune remarque",
     "Sin observaciones",
   ],
+  objection: [
+    "A model raised this objection. Repeating the fixed rules does not lift it; a changed version or a new judgement by a model does.",
+    "Diesen Einwand hat ein Modell erhoben. Eine Wiederholung der festen Regeln hebt ihn nicht auf, wohl aber eine geänderte Version oder ein neues Urteil eines Modells.",
+    "Un modèle a soulevé cette objection. Refaire les règles fixes ne la lève pas ; une version modifiée ou un nouveau jugement d’un modèle, si.",
+    "Un modelo planteó esta objeción. Repetir las reglas fijas no la levanta; sí lo hacen una versión modificada o un nuevo juicio de un modelo.",
+  ],
   runnerMissing: [
     "The browser runner has not measured this version yet. An operator starts it with scripts/glass_qa_runner.py.",
     "Der Browser-Runner hat diese Version noch nicht gemessen. Ein Betreiber startet ihn mit scripts/glass_qa_runner.py.",

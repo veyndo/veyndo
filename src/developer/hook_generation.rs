@@ -248,7 +248,7 @@ async fn program(
         }
     }
     Err(Error::validation(
-        "/commerceHooks/program",
+        "/capability/examples",
         format!(
             "No program met the examples after {PROGRAMS} attempts; in the last one {}",
             corrections.pop().unwrap_or_default()
