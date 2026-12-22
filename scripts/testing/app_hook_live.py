@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Real runs of a local model that writes checkout rules. Not a registered suite: it needs Ollama, Docker and time.
 
-    python3 scripts/testing/app_hook_live.py [--set second] [--model qwen3.6:35b] [--record]
+    python3 scripts/testing/app_hook_live.py [--set third] [--model qwen3.6:35b] [--record]
 
-Each brief of a set runs once in a shop of its own. The prompts were corrected after the `first` set, so only a set
-that was written down before its first run and never used for a correction measures anything. A run counts as passed when App Studio stored a build and that build also
-gives the right answer for carts written here by hand, which the model never saw. `--record` keeps the answers of the
+Each brief of a set runs once in a shop of its own. The prompts were corrected after the `first` and the `second`
+set, so only a set that was written down before its first run and never used for a correction measures anything. A run
+counts as passed when App Studio stored a build and that build also gives the right answer for carts written here by
+hand, which the model never saw. `--record` keeps the answers of the
 model in fixtures/app-hooks/recorded, where `testing/app_hook_programs` replays them."""
 import argparse
 import copy
@@ -57,7 +58,18 @@ SECOND = {
         cart('shipping', [(1, 3000)], -490, group='club', delivery=490), cart('shipping', [(1, 2999)], 0, group='club', delivery=490),
         cart('shipping', [(2, 4000)], 0, delivery=490), cart('shipping', [(2, 4000)], -1290, group='club', delivery=1290)]),
 }
-SETS = {'first': FIRST, 'second': SECOND}
+THIRD = {
+    'small_order_fee': ('Cobra un recargo de 3 EUR en los pedidos de menos de 25 EUR.', [
+        cart('price', [(1, 2499)], 300), cart('price', [(1, 2500)], 0),
+        cart('price', [(2, 500)], 300), cart('price', [(3, 1000), (1, 400)], 0)]),
+    'team_discount': ('Die Kundengruppe "team" bekommt 15 Prozent Rabatt auf den ganzen Warenkorb, höchstens aber 30 EUR.', [
+        cart('discount', [(1, 10000)], 1500, group='team'), cart('discount', [(2, 10000)], 3000, group='team'),
+        cart('discount', [(5, 10000)], 3000, group='team'), cart('discount', [(1, 10000)], 0)]),
+    'five_per_article': ('Nobody may order more than 5 pieces of the same article.', [
+        cart('validation', [(5, 1000)], 0), cart('validation', [(6, 1000)], 0, False),
+        cart('validation', [(3, 500), (5, 700)], 0), cart('validation', [(1, 500), (6, 700)], 0, False)]),
+}
+SETS = {'first': FIRST, 'second': SECOND, 'third': THIRD}
 
 
 class Recorder(Model):
@@ -100,7 +112,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--model', default='qwen3.6:35b')
     parser.add_argument('--ollama', default='http://127.0.0.1:11434')
-    parser.add_argument('--set', choices=SETS, default='second')
+    parser.add_argument('--set', choices=SETS, default='third')
     parser.add_argument('--record', action='store_true')
     args = parser.parse_args()
     model, passed, briefs = Recorder(args.ollama), 0, SETS[args.set]
