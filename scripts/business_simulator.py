@@ -555,7 +555,7 @@ with artifact_path('business-simulator.log').open('w') as log:
         print('PASS a run that changes its worker keeps its identities and counts every model call', flush=True)
 
         # The server dies after the shop did a step and before the run wrote it down.
-        sql("""CREATE TABLE synthetic_crash(operation text, checked boolean); GRANT ALL ON synthetic_crash TO public;
+        sql("""CREATE TABLE synthetic_crash(operation text, checked boolean); GRANT SELECT ON synthetic_crash TO public;
             CREATE FUNCTION synthetic_crash() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE step jsonb := NEW.run_checkpoint->'scenario-state'->'steps'->-1;
             BEGIN
