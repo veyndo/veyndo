@@ -5,7 +5,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
-import { recordHeading } from "./RecordDirectory";
+import { recordHeading } from "./record-columns";
 import {
   kindOfCommitment,
   type RecordKind,

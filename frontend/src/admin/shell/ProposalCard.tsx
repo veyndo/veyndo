@@ -28,6 +28,8 @@ import { useMergeText } from "../../shared/i18n/merge-i18n";
 import NeedVerdict, {
   type NeedSteps,
 } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import DescribedViewCard from "../../../../components/studio/ui/admin/views/DescribedViewCard";
+import type { DescribedView } from "../../../../components/studio/ui/admin/views/view-model";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -38,6 +40,7 @@ export default function ProposalCard({
   reviewLabel,
   onOpenView,
   onOpenWorkspace,
+  onOpenDraft,
   onTest,
   request,
   operationFacts,
@@ -66,6 +69,8 @@ export default function ProposalCard({
   reviewLabel?: string;
   onTest?: () => void;
   onOpenWorkspace?: (view: WorkspaceView, document?: unknown) => void;
+  /** Opens a described view in its editor, where the member checks and saves it. */
+  onOpenDraft?: (view: DescribedView) => void;
   onOpenView?: (
     view: NonNullable<
       NonNullable<Message["data"]["preview"]>["proposal"]["view"]
@@ -117,7 +122,19 @@ export default function ProposalCard({
     !preview.proposal.operations?.length &&
     !preview.proposal.view
   )
-    return verdict;
+    return (
+      <>
+        {verdict}
+        {preview.proposal.saved_view && (
+          <DescribedViewCard
+            described={preview.proposal.saved_view}
+            request={request}
+            busy={busy}
+            onOpen={onOpenDraft}
+          />
+        )}
+      </>
+    );
   const review = (
     <section
       className={`proposal-review ${message.applied ? "is-applied" : ""}`}

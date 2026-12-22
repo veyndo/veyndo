@@ -24,6 +24,9 @@ export const recordStates: Record<RecordKind, string[]> = {
   agreements: ["open", "settled", "cancelled"],
 };
 
+/** Why a rental can need attention, as the server names it. */
+export const rentalRisks = ["overdue", "needed", "not_collected"];
+
 /** The records a promise of an offer line leads to; a promise without records of its own is kept in its agreement. */
 export const kindOfCommitment = (commitment: string): RecordKind =>
   (
@@ -69,6 +72,10 @@ export type RentalRow = Listed & {
   currency: string | null;
   startsAt: number | null;
   dueAt: number | null;
+  /** Why the rental needs attention now; nothing while it runs as agreed. */
+  risk: string | null;
+  /** When the next booking needs the thing that is still out. */
+  neededAt: number | null;
 };
 export type EntitlementRow = Listed & {
   id: string;
@@ -94,12 +101,22 @@ export type PoolRow = Listed & {
   totalCapacity: number;
   unit: string;
 };
+export type RatedPosition = {
+  key: string;
+  unit: string | null;
+  units: number;
+  totalMinor: number;
+};
 export type UsageRow = Listed & {
   subscriptionId: string;
   periodKey: string;
   state: string;
   totalUnits: number;
+  /** The unit of the readings; none when the period counts several. */
   meterUnit: string | null;
+  meters: { source: string; unit: string; units: number }[];
+  /** What each tariff line charged; none before the period is billed. */
+  positions: RatedPosition[] | null;
   /** Whether the agreement states a tariff; without one the period cannot be billed. */
   priced: boolean;
   totalMinor: number | null;

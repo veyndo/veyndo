@@ -58,6 +58,7 @@ const formerRights: Record<Tab, string[]> = {
   shopHealth: ["overview.read"],
   users: ["team.manage"],
   commerce: ["settings.read"],
+  savedViews: ["orders.read", "customers.read", "catalog.read"],
 };
 function formerCanOpen(tab: Tab, rights: string[]) {
   if (

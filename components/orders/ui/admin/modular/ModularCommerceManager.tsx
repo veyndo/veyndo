@@ -20,7 +20,7 @@ import {
 } from "./DynamicModelWorkspace";
 import { recordKinds, type OverviewData } from "./business-overview";
 import { useRecordText } from "./record-i18n";
-import { recordHeading } from "./RecordDirectory";
+import { recordHeading } from "./record-columns";
 import type { RecordKind } from "./record-lists";
 import AppBindings from "./AppBindings";
 import {

@@ -28,6 +28,7 @@ const order = [
   "settings",
   "reports",
   "extensibility",
+  "views",
 ];
 function rank(id: string) {
   const index = order.indexOf(id);

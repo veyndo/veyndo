@@ -90,8 +90,16 @@ export function createStudioRegistry<Id extends string>(
       const route = byId.get(id);
       if (!route || !allows(route.rights, granted)) return false;
       if (!view) return true;
+      if (route.memberViews) return true;
       const known = route.views?.find((entry) => entry.id === view);
       return !!known && allows(known.rights, granted);
+    },
+    /** The view an address names, when the route has it. */
+    view: (id: Id, view: string | null | undefined): string | undefined => {
+      const route = byId.get(id);
+      if (route?.memberViews && view && /^[a-z][a-z0-9_-]{0,79}$/.test(view))
+        return view;
+      return route?.views?.find((entry) => entry.id === view)?.id;
     },
     /** The first entry of the active business, otherwise the first route the rights open in registration order. */
     firstEntry: (

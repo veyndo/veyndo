@@ -13,6 +13,7 @@ import { useWorkspaceText } from "../../../../components/studio/ui/admin/workspa
 import { studioRegistry } from "./registry/first-party";
 import { useHealthText } from "../../../../components/studio/ui/admin/health/health-i18n";
 import { useImportText } from "../../../../components/studio/ui/admin/imports/imports-i18n";
+import { useViewText } from "../../../../components/studio/ui/admin/views/views-i18n";
 import { useModularText } from "../../../../components/orders/ui/admin/modular/modular-i18n";
 export type Tab =
   | "setup"
@@ -41,7 +42,8 @@ export type Tab =
   | "agentPayments"
   | "personalAgents"
   | "shopHealth"
-  | "imports";
+  | "imports"
+  | "savedViews";
 
 /** Every registered area with its icon; `studioRegistry.navigation` decides what the sidebar lists. */
 const nav: { id: Tab; icon: IconName }[] = studioRegistry.routes.map(
@@ -61,12 +63,14 @@ export function useStudioNavigation() {
   const { o } = useOperationsText();
   const health = useHealthText(),
     imports = useImportText(),
+    views = useViewText(),
     { m, viewName } = useModularText();
   /** The localized name of an area, or of the business view of it that is open. */
   const tabLabel = (id: Tab, view?: string): string => {
     if (id === "modularCommerce") return view ? viewName(view) : m("title");
     if (id === "shopHealth") return health("title");
     if (id === "imports") return imports("title");
+    if (id === "savedViews") return views("title");
     if (id === "setup") return setup("title");
     if (id === "workspace") return personal("title");
     if (id === "design") return personal("design");

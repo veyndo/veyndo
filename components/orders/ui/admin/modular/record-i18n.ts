@@ -3,6 +3,23 @@ import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 
 type Words = Record<string, readonly [string, string, string, string]>;
 
+/** Why a rental needs attention. */
+const risks = {
+  overdue: ["Overdue", "Überfällig", "En retard", "Atrasado"],
+  needed: [
+    "Needed for the next booking",
+    "Für die nächste Buchung benötigt",
+    "Nécessaire pour la réservation suivante",
+    "Necesario para la próxima reserva",
+  ],
+  not_collected: [
+    "Not collected",
+    "Nicht abgeholt",
+    "Non retiré",
+    "Sin recoger",
+  ],
+} as const satisfies Words;
+
 /** The steps a record offers, named as buttons. */
 const steps = {
   handover: ["Hand over", "Übergeben", "Remettre", "Entregar"],
@@ -614,6 +631,21 @@ const words = {
     "{amount} retenidos",
   ],
   due: ["Due back", "Rückgabe bis", "Retour prévu", "Devolución"],
+  risk: ["At risk because", "Gefährdet, weil", "À risque car", "En riesgo por"],
+  noRisk: ["As agreed", "Wie vereinbart", "Comme convenu", "Según lo acordado"],
+  neededFor: [
+    "Next booking: {date}",
+    "Nächste Buchung: {date}",
+    "Réservation suivante : {date}",
+    "Próxima reserva: {date}",
+  ],
+  position: [
+    "{units}: {amount}",
+    "{units}: {amount}",
+    "{units} : {amount}",
+    "{units}: {amount}",
+  ],
+  filterRisk: ["At risk", "Gefährdet", "À risque", "En riesgo"],
   noDeposit: ["None", "Keine", "Aucune", "Ninguna"],
   noDate: ["No date", "Kein Termin", "Sans date", "Sin fecha"],
   validUntil: ["Valid until", "Gültig bis", "Valable jusqu’au", "Válido hasta"],
@@ -790,5 +822,6 @@ export function useRecordText() {
     dutyState: (state: string) => named(dutyStates, state),
     partyName: (party: string) => named(parties, party),
     roleName: (role: string) => named(roles, role),
+    riskName: (risk: string) => named(risks, risk),
   };
 }

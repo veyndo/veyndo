@@ -123,6 +123,7 @@ impl Views<'_> {
             "elements": elements,
             "mayShare": manages,
             "mainLocale": settings.main_locale,
+            "locales": settings.locales,
             "lost": self.sentence(person)
         }))
     }

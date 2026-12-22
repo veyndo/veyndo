@@ -153,7 +153,7 @@ it("navigates every merchant workspace without duplicating registry requests", a
   // The B2B group is collapsed until opened; its entries are part of the navigation too.
   await user.click(navigation.querySelector("summary")!);
   const buttons = within(navigation).getAllByRole("button");
-  expect(buttons.length).toBe(26);
+  expect(buttons.length).toBe(27);
   for (const button of buttons) {
     await user.click(button);
     await waitFor(() => expect(button).toHaveAttribute("aria-current", "page"));
@@ -322,8 +322,8 @@ it("adapts navigation and data loading to current grants rather than the role la
   });
   await screen.findByRole("button", { name: "Products" });
   const nav = screen.getByRole("navigation", { name: "Veyndo Studio" });
-  // catalog.read also opens the import centre.
-  expect(within(nav).getAllByRole("button")).toHaveLength(3);
+  // catalog.read also opens the import centre and the member's views.
+  expect(within(nav).getAllByRole("button")).toHaveLength(4);
   expect(
     fetcher.mock.calls.some(([p]) =>
       [

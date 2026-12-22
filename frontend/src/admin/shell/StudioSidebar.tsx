@@ -11,6 +11,7 @@ import { canOpenStudio } from "./permissions";
 import { studioRegistry } from "./registry/first-party";
 import { useStudio } from "./StudioContext";
 import { useAppSurfaces } from "../../shared/apps/AppSurfaces";
+import SidebarViews from "../../../../components/studio/ui/admin/views/SidebarViews";
 import { useCommerceNavText } from "./commerce-nav-i18n";
 import type { Tab } from "./navigation";
 import { useStudioText } from "../../shared/i18n/studio-ui-i18n";
@@ -122,6 +123,7 @@ export default function StudioSidebar() {
             })}
           </div>
         ))}
+        <SidebarViews onGo={() => setMenu(false)} />
         {b2bFeatures?.enabled && (
           <details
             className="sidebar-nav-group sidebar-commerce-group"
