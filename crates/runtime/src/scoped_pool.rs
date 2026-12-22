@@ -3,10 +3,12 @@ use crate::read_replica::{Fallback, Replica};
 use crate::tenant_scope::{Scope, current};
 use futures_util::{StreamExt, future::BoxFuture, stream::BoxStream};
 use sqlx::{
-    Describe, Either, Error, Execute, Executor, Postgres, Transaction,
+    Describe, Either, Error, Execute, Executor, Postgres, SqlSafeStr, Transaction,
     postgres::{PgQueryResult, PgRow, PgStatement, PgTypeInfo},
 };
+use std::pin::Pin;
 use std::sync::{Arc, RwLock};
+use std::task::{Context, Poll, ready};
 #[derive(Clone, Debug)]
 pub struct ScopedPool {
     pool: sqlx::PgPool,
@@ -73,10 +75,7 @@ impl ScopedPool {
         };
         let ticket = self.ticket(&scope)?;
         crate::request_cost::note_transaction();
-        let mut tx = replica
-            .pool
-            .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, true)?))
-            .await?;
+        let mut tx = begin_on(&replica.pool, begin_statement(scope, true)?).await?;
         // A replica that has not replayed the current signing key would answer with empty rows
         // under forced RLS; the same statement binds the ticket and proves it is accepted there.
         if !crate::store::bind_replica_ticket(&mut tx, ticket, &tenant).await? {
@@ -182,9 +181,7 @@ impl ScopedPool {
         let mut last_err = None;
         for attempt in 0..3u64 {
             let waiting = crate::pool_metrics::wait(label);
-            let begun = pool
-                .begin_with(sqlx::AssertSqlSafe(statement.clone()))
-                .await;
+            let begun = begin_on(pool, statement.clone()).await;
             waiting.finish(&begun);
             match begun {
                 Ok(mut tx) => match crate::store::bind_ticket(&mut tx, ticket.clone()).await {
@@ -204,6 +201,45 @@ impl ScopedPool {
             }
         }
         Err(last_err.unwrap_or(Error::PoolTimedOut))
+    }
+}
+
+/// Starts a transaction that a cancelled caller cannot leave open on the pooled connection.
+async fn begin_on(
+    pool: &sqlx::PgPool,
+    statement: String,
+) -> Result<Transaction<'static, Postgres>, Error> {
+    // The pool closes the connection of a cancelled acquire.
+    let connection = pool.acquire().await?;
+    let statement = sqlx::AssertSqlSafe(statement).into_sql_str();
+    Begin(Some(Transaction::begin(connection, Some(statement)))).await
+}
+
+/// A `BEGIN` on its way. sqlx rolls a dropped transaction back only once the server has confirmed it:
+/// dropped earlier, the connection would return to the pool with the transaction open, and the next
+/// request would run inside it. So the rest of a dropped `BEGIN` runs in the background; the
+/// transaction it yields is dropped there and rolled back.
+struct Begin(Option<BoxFuture<'static, Result<Transaction<'static, Postgres>, Error>>>);
+
+impl Future for Begin {
+    type Output = Result<Transaction<'static, Postgres>, Error>;
+    fn poll(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Self::Output> {
+        let Some(begin) = &mut self.0 else {
+            return Poll::Pending;
+        };
+        let result = ready!(begin.as_mut().poll(context));
+        self.0 = None;
+        Poll::Ready(result)
+    }
+}
+
+impl Drop for Begin {
+    fn drop(&mut self) {
+        if let Some(begin) = self.0.take()
+            && let Ok(runtime) = tokio::runtime::Handle::try_current()
+        {
+            runtime.spawn(begin);
+        }
     }
 }
 

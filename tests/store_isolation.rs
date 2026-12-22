@@ -3,10 +3,14 @@
 //! Run by the registered `store_isolation` suite (`scripts/store_isolation.py`), which
 //! provisions the restricted login and passes `STORE_ISOLATION_RUNTIME_URL`. Fixture rows the
 //! store functions only read (a customer, a cart, an order) are written with the owner login.
+use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
+use std::future::poll_fn;
 use std::sync::Arc;
+use std::task::Poll;
+use std::time::Duration;
 use veyndo_core::State;
 use veyndo_runtime::scoped_pool::ScopedPool;
 use veyndo_runtime::tenant_scope::{Scope, scoped};
@@ -476,4 +480,75 @@ async fn component_stores_keep_shops_apart() {
     println!(
         "PASS checkout, b2b, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures"
     );
+}
+
+/// A browser that reloads drops its request at any point, also while `BEGIN` is on its way. The next
+/// request must not inherit that transaction: a read-only one refuses its writes, a writable one keeps
+/// its autocommitted statements uncommitted.
+#[tokio::test]
+#[ignore = "needs the store_isolation suite database; run through scripts/store_isolation.py"]
+async fn a_request_cancelled_while_it_begins_leaves_no_open_transaction() {
+    let owner = PgPool::connect(&env("DATABASE_URL"))
+        .await
+        .expect("owner login");
+    let name = format!("cancelled-{}", uuid::Uuid::new_v4().simple());
+    let options: sqlx::postgres::PgConnectOptions = env("STORE_ISOLATION_RUNTIME_URL")
+        .parse()
+        .expect("runtime login");
+    let raw = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(options.application_name(&name))
+        .await
+        .expect("runtime connection");
+    let pool = ScopedPool::new(raw, true);
+    for read_only in [true, false] {
+        let mut cancelled = 0;
+        for polls in 1..=50 {
+            // An idle connection, as in a running server: a new one would take most of the polls.
+            let warm = pool.begin().await.expect("connection");
+            warm.rollback().await.expect("idle connection");
+            let mut begin: BoxFuture<_> = if read_only {
+                Box::pin(pool.begin_read_snapshot())
+            } else {
+                Box::pin(pool.begin())
+            };
+            let mut finished = false;
+            for _ in 0..polls {
+                finished = poll_fn(|cx| Poll::Ready(begin.as_mut().poll(cx).is_ready())).await;
+                if finished {
+                    break;
+                }
+                // Lets the server answer, so that every poll ends at the next suspension point.
+                tokio::time::sleep(Duration::from_millis(3)).await;
+            }
+            drop(begin);
+            cancelled += u32::from(!finished);
+            let mut open = 1;
+            for _ in 0..100 {
+                open = sqlx::query_scalar::<_, i64>(
+                    "SELECT count(*) FROM pg_stat_activity WHERE application_name=$1 AND state LIKE 'idle in transaction%'",
+                )
+                .bind(&name)
+                .fetch_one(&owner)
+                .await
+                .expect("activity");
+                if open == 0 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            assert_eq!(
+                open, 0,
+                "a begin (read only: {read_only}) dropped after {polls} polls left its transaction open"
+            );
+            if finished {
+                break;
+            }
+        }
+        assert!(
+            (2..50).contains(&cancelled),
+            "{cancelled} cancellations do not cover every point of a begin"
+        );
+        println!("PASS {cancelled} cancellation points of a begin (read only: {read_only})");
+    }
 }

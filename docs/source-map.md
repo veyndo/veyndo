@@ -170,6 +170,8 @@ Details: [Rust services](rust-services.md), [connectors](connector-component.md)
 | `fixtures/demo/` | Demo data, applied after the schema |
 | `tools/dataset/`, `deploy/Dockerfile.dataset` | `veyndo-dataset`: R1 benchmark shops (M, L, XL) through the operator API and tenant-scoped bulk inserts; separate image, never in the server ([benchmark datasets](benchmark-datasets.md)) |
 | `fixtures/load/datasets/` | Load-harness manifests of the benchmark datasets, written by `veyndo-dataset manifest` |
+| `crates/load/`, `deploy/Dockerfile.load` | `veyndo-load`: open-model load generator, merge of several clients and SLO comparison; separate image, never in the server ([benchmarks](benchmarks.md#r1-load-harness-open-model-runs-against-slos)) |
+| `scripts/load_network.py`, `deploy/compose.load.yaml` | Load runs from several source addresses on one Docker network: stock, orders, per-client limits ([several source addresses](benchmarks.md#several-source-addresses)) |
 | `fixtures/schema/reference.sql` | Reference schema of a fresh installation for `schema_baseline` |
 | `.sqlx/` | Committed checked-query cache; `scripts/sqlx_cache.py` regenerates it |
 | `scripts/components.py` | Ownership, dependency, schema-order and ratchet check; writes the dependency report |

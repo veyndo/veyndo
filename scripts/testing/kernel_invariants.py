@@ -9,11 +9,14 @@ import subprocess
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402
+from testing.runtime import artifact_path  # noqa: E402
 
 EXPECTED_KERNEL_TABLES = sorted([
     "kernel_migrations",
@@ -107,46 +110,6 @@ def verify_empty_dependency_tree():
     return sorted(crates)
 
 
-def create_temp_db(base_url):
-    parsed = urllib.parse.urlsplit(base_url)
-    db_name = f"veyndo_g1_{uuid.uuid4().hex[:12]}"
-    admin_url = urllib.parse.urlunsplit(parsed._replace(path="/postgres"))
-    scratch_url = urllib.parse.urlunsplit(parsed._replace(path=f"/{db_name}"))
-    psql_bin = os.environ.get("TEST_PSQL", "psql")
-    pg_version = run_cmd(
-        [psql_bin, admin_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", "SELECT version();"],
-        capture=True,
-    ).stdout.strip()
-    assert "PostgreSQL" in pg_version and "PGlite" not in pg_version, pg_version
-    run_cmd(
-        [psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'CREATE DATABASE "{db_name}";'],
-        capture=True,
-    )
-    return db_name, scratch_url, pg_version, admin_url, psql_bin
-
-
-def drop_temp_db(psql_bin, admin_url, db_name):
-    run_cmd(
-        [
-            psql_bin,
-            admin_url,
-            "-X",
-            "-q",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{db_name}' AND pid <> pg_backend_pid();",
-        ],
-        check=False,
-        capture=True,
-    )
-    run_cmd(
-        [psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'DROP DATABASE IF EXISTS "{db_name}";'],
-        check=False,
-        capture=True,
-    )
-
-
 def verify_empty_host_http_and_tables(scratch_url):
     binary = ROOT / "target/debug/veyndo-kernel"
     env = {**os.environ, "DATABASE_URL": scratch_url}
@@ -202,12 +165,12 @@ def verify_empty_host_http_and_tables(scratch_url):
     return tables
 
 
-def verify_replay_of_every_tenant(psql_bin, scratch_url):
+def verify_replay_of_every_tenant(scratch_url):
     """The operator command rebuilds every tenant the suites wrote; the one a test edited by hand must fail."""
     binary = ROOT / "target/debug/veyndo-kernel"
     env = {**os.environ, "DATABASE_URL": scratch_url}
     query = "SELECT DISTINCT tenant FROM kernel_principals ORDER BY tenant"
-    tenants = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", query], capture=True).stdout.split()
+    tenants = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", query], capture=True).stdout.split()
     assert len(tenants) >= 8, tenants
     differing = []
     for tenant in tenants:
@@ -224,7 +187,7 @@ def verify_replay_of_every_tenant(psql_bin, scratch_url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json-out", help="Write structured Gate G1 check summary to file")
+    parser.add_argument("--json-out", default=artifact_path("kernel-invariants.json"), help="File for the structured Gate G1 check summary")
     args = parser.parse_args()
 
     base_url = os.environ.get(
@@ -245,7 +208,7 @@ def main():
     run_cmd(["cargo", "test", "--offline", "-p", "veyndo-host", "--features", "kernel", "registry::tests"])
     print("PASS wasm_and_rust_port_equivalence: bit-identical math, registry swap, and runaway fuel trap")
 
-    db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url)
+    db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url, "veyndo_g1")
     try:
         tables = verify_empty_host_http_and_tables(scratch_url)
         print(f"PASS empty_host_zero_commerce_tables: {len(tables)} kernel tables only, 0 shop tables/routes")
@@ -271,7 +234,7 @@ def main():
         )
         print("PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, A3 crash recovery")
         print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy")
-        tenants = verify_replay_of_every_tenant(psql_bin, scratch_url)
+        tenants = verify_replay_of_every_tenant(scratch_url)
         print(f"PASS replay: {tenants} tenants rebuilt from their history; only the edited one differs")
     finally:
         drop_temp_db(psql_bin, admin_url, db_name)
@@ -290,10 +253,9 @@ def main():
             "wasm_and_rust_port_equivalence": "passed (WIT bit-identical + fuel abort)",
         },
     }
-    if args.json_out:
-        out_path = Path(args.json_out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    out_path = Path(args.json_out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 

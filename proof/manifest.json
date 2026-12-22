@@ -2902,8 +2902,8 @@
     },
     "components/core/src/store/pool.rs": {
       "status": "unproved",
-      "sha256": "0770c6828486e0fbc4351f67453b3bae51e29dd38b58713d416c9685729ef08b",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "e3312572b301daa07b0170499f2c5354ccd3de1dee463abba103fb1c3a92ebf5",
+      "review": "Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "components/core/src/store/previews.rs": {
       "status": "unproved",
@@ -6937,38 +6937,38 @@
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
-      "sha256": "4a6c14d4d3e45c8a2fc7d42f588d3ddf9c429eea23ec4dbbfe057da6809bca6f",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "2cc2792f081c4da05b28db67564fa6a19e9d55cc6456e637b2d523f44ce722ad",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/config.rs": {
       "status": "unproved",
-      "sha256": "42f72b3a47a888b25f394e27a4866cbefffa5c0d4f7c087e3b88b148c214ece1",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "f268b7654549ac63db2efba0b5b519cd118a896d67bd17a130cfa1e2e6d40e25",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/main.rs": {
       "status": "unproved",
-      "sha256": "3aa1c184fd08e7ec2b21c2666b3ba33d35559e00c0217831d4031306d273d0b1",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "9e34accffc1be9b5e974eb1095583b522bc5821d22214e4a03386a9e424f7764",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/ops.rs": {
       "status": "unproved",
-      "sha256": "ae9812bca58ecbf101b5e1448e1fdeaaf0b1337656bb81c57d2089c42cfb7e50",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "a77367f620170f852b39c2128862f003b661eb4b6af8d9f9c56cdefd09c7d34a",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/report.rs": {
       "status": "unproved",
-      "sha256": "25a9c864bb5c74b36431b6b1bf8088d10b3a21cefc60fdc36598a5742cdb2d59",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "bf378be242b998260e77d44fbd5d261ed52393af577e72aa78b0641fc641c54c",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/runner.rs": {
       "status": "unproved",
-      "sha256": "5771a4df9c2ae05c5900f12dce795dbe8617b62fa6fca9d11c0c584ff5425ac8",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "f3b5f2c024a58bc1b0d9c19fbd7ad0554ba66c197c9dd0bc81c904b8f5ad76d8",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/safety.rs": {
       "status": "unproved",
-      "sha256": "226a34b270acc70eddebc056e7b8387c3d32e82f5755afebfb6f684128329813",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "4d1cb1244637e854f18b8dc5e7e9aae7f9625ddd26bb13dae79b1b3903732936",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/schedule.rs": {
       "status": "unproved",
@@ -7067,8 +7067,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "3c36fdd0644224767566123c4f5bf11c435be88cdb4904c20d6efe21f640125a",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b3bf2b4823f43a0538f9a4eb2728c27bd45ba694569093de6d3ffb38d038d31a",
+      "review": "Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -11254,12 +11254,17 @@
       "status": "unproved",
       "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "crates/load/src/clients.rs": {
+      "status": "unproved",
+      "sha256": "e7bc96569adf96d4d3e1a54754946743cfd791b9954da308a907e30ff7cef6be",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     }
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "1e25c7c5e0c428e78271ed6d99552109872abdfbe4eb39f8275de89f63b22718",
-      "review": "Fix core CI suites: outputs.rs schemas, order_list partial index, catalog.json, verify.yml gallery upload"
+      "sha256": "05ca30b09858bb3a48b3b8e4726ada98c91bd64a0e39acdc0eccc0b8f172734b",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "Cargo.lock": {
       "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
@@ -11915,7 +11920,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "d3f0b070bb2081cba2492248ab10102a5f1387f6da9e9bcaf612bf2a80d1d7cc",
-      "review": "The swap check compares the operations and workflows of two packages and the places a package appears in"
+      "review": "The swap check compares the operations and workflows of two packages and the places a package appears in; Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

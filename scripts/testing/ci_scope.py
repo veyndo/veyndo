@@ -20,6 +20,9 @@ SENSITIVE_UI = (
     'frontend/src/storefront/cart/', 'frontend/src/storefront/shell/',
     'components/shop/ui/storefront/legal/',
 )
+# Sources whose change can make a committed contract differ from the compiled registry. Kept narrow:
+# only these paths add a server build to the short push and pull request checks.
+CONTRACT_SOURCES = ('src/capabilities/', 'src/project/', 'crates/host/', 'contracts/')
 IMAGES = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.avif'}
 
 
@@ -103,6 +106,20 @@ def plan(repo, event_name, event, head, images=False):
     return classifier(paths), f'{len(paths)} changed paths; backend/unknown paths always select full'
 
 
+def contract_plan(repo, event_name, event, head):
+    """Whether this run needs the separate compiled contract check, and why."""
+    if event_name not in {'pull_request', 'push'}:
+        return False, 'full verification compares the compiled contracts in every native partition'
+    base = (event.get('pull_request', {}).get('base', {}).get('sha')
+            if event_name == 'pull_request' else event.get('before'))
+    try:
+        paths = changed_paths(repo, base, head)
+    except (ValueError, UnicodeError, subprocess.CalledProcessError, OSError):
+        return True, 'diff unavailable'
+    touched = [path for path in paths if path.startswith(CONTRACT_SOURCES)]
+    return bool(touched), f'{len(touched)} of {len(paths)} changed paths can cause contract drift'
+
+
 def can_promote_preview(repo, source, tip):
     # A docs push can finish while an earlier image is building. It must not
     # strand the preview tag, but newer runtime work or rewritten history wins.
@@ -119,6 +136,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--images', action='store_true',
                         help='Skip image builds only for documentation outside packaged inputs')
+    parser.add_argument('--contracts', action='store_true',
+                        help='Decide only whether the compiled contract check runs')
     parser.add_argument('--promote-preview', nargs=2, metavar=('SOURCE', 'MAIN'),
                         help='Permit the tested source or a main descendant with only unpackaged documentation changes')
     args = parser.parse_args()
@@ -127,6 +146,15 @@ def main():
         print('Preview promotion allowed' if allowed else 'Preview promotion withheld: newer runtime or unverified history')
         sys.exit(0 if allowed else 1)
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+    if args.contracts:
+        needed, reason = contract_plan(Path.cwd(), os.environ.get('GITHUB_EVENT_NAME'), event,
+                                       os.environ.get('GITHUB_SHA'))
+        print(f'Compiled contract check: {"required" if needed else "not required"}. {reason}')
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+            output.write(f'contracts={str(needed).lower()}\n')
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+            summary.write(f'Compiled contract check {"required" if needed else "not required"}: {reason}.\n')
+        return
     lane, reason = plan(Path.cwd(), os.environ.get('GITHUB_EVENT_NAME'), event,
                         os.environ.get('GITHUB_SHA'), images=args.images)
     subject = 'Image build' if args.images else 'Verification'

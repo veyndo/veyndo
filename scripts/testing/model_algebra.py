@@ -12,13 +12,15 @@ import sys
 import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/testing"))
+
+from testing.database import create_temp_db, drop_temp_db  # noqa: E402
+from testing.runtime import artifact_path, serve, stop  # noqa: E402
 
 FORBIDDEN_MODEL_BRANCH_RE = re.compile(r'"(?:dtc|dtc-retail|rental|subscription|marketplace|checkout-mixed-offer|checkout-composite)"')
 COMPONENTS_PATH = ROOT / "components.json"
@@ -79,46 +81,6 @@ def verify_zero_unauthorized_foreign_accesses():
     return len(foreign_reads)
 
 
-def create_temp_db(base_url):
-    parsed = urllib.parse.urlsplit(base_url)
-    db_name = f"veyndo_g2_{uuid.uuid4().hex[:12]}"
-    admin_url = urllib.parse.urlunsplit(parsed._replace(path="/postgres"))
-    scratch_url = urllib.parse.urlunsplit(parsed._replace(path=f"/{db_name}"))
-    psql_bin = os.environ.get("TEST_PSQL", "psql")
-    pg_version = run_cmd(
-        [psql_bin, admin_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", "SELECT version();"],
-        capture=True,
-    ).stdout.strip()
-    assert "PostgreSQL" in pg_version and "PGlite" not in pg_version, pg_version
-    run_cmd(
-        [psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'CREATE DATABASE "{db_name}";'],
-        capture=True,
-    )
-    return db_name, scratch_url, pg_version, admin_url, psql_bin
-
-
-def drop_temp_db(psql_bin, admin_url, db_name):
-    run_cmd(
-        [
-            psql_bin,
-            admin_url,
-            "-X",
-            "-q",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{db_name}' AND pid <> pg_backend_pid();",
-        ],
-        check=False,
-        capture=True,
-    )
-    run_cmd(
-        [psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'DROP DATABASE IF EXISTS "{db_name}";'],
-        check=False,
-        capture=True,
-    )
-
-
 def http_req(base, path, body=None, headers=None, method=None, expected=200):
     data = None if body is None else json.dumps(body).encode("utf-8")
     hdrs = {"Content-Type": "application/json", **(headers or {})}
@@ -142,8 +104,6 @@ def http_req(base, path, body=None, headers=None, method=None, expected=200):
 
 
 def verify_dtc_strangler_over_http(scratch_url):
-    from testing.runtime import serve, stop
-
     veyndo_bin = ROOT / "target/debug/veyndo"
     assert veyndo_bin.exists(), f"Missing compiled full binary: {veyndo_bin}"
 
@@ -300,7 +260,7 @@ def verify_dtc_strangler_over_http(scratch_url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json-out", help="Write structured Gate G2 summary JSON")
+    parser.add_argument("--json-out", default=artifact_path("model-algebra.json"), help="File for the structured Gate G2 summary")
     parser.add_argument("--skip-http-dtc", action="store_true", help="Skip live HTTP binary DTC regression")
     args = parser.parse_args()
 
@@ -320,7 +280,7 @@ def main():
     run_cmd(["cargo", "test", "--offline", "-p", "veyndo-host", "--features", "kernel", "profile"])
     print("PASS compile_time_unit_tests: algebra + composition + declarative profile suites")
 
-    db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url)
+    db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url, "veyndo_g2")
     http_dtc_info = None
     model_lock_digests = {}
     project_lock_digest = None
@@ -353,7 +313,7 @@ def main():
         print("PASS pg_model_algebra: digest sensitivity, A1 double-submodel+Wasm, A2 upgrade+restart, 4 orthogonal compositions")
 
         if not args.skip_http_dtc:
-            http_db_name, http_url, _, http_admin, _ = create_temp_db(base_url)
+            http_db_name, http_url, _, http_admin, _ = create_temp_db(base_url, "veyndo_g2")
             try:
                 order_id, agr_digest = verify_dtc_strangler_over_http(http_url)
                 http_dtc_info = {"orderId": order_id, "agreementDigest": agr_digest, "p03Regression": "passed"}
@@ -383,10 +343,9 @@ def main():
         },
         "httpDtcSample": http_dtc_info,
     }
-    if args.json_out:
-        out = Path(args.json_out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    out = Path(args.json_out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 

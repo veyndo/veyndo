@@ -2,16 +2,59 @@
 use crate::config::{Dataset, Endpoint, Mode, Scenario};
 use crate::schedule::Rng;
 use reqwest::{Method, RequestBuilder, StatusCode};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
+/// Error class of a request the server's token buckets refused (`429` with its `RateLimit-Policy`).
+pub const RATE_LIMITED: &str = "rate-limited";
+/// Error class of a request the server's concurrency admission refused (`429` without a policy).
+pub const OVERLOADED: &str = "overloaded";
+
+/// The limit a response names in `RateLimit-Policy`, for example `80;w=4;name="client-store"`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Policy {
+    /// `client-…` counts one buyer, key or app; `shop-…` counts the whole shop.
+    pub name: String,
+    pub limit: u64,
+    pub window_seconds: u64,
+}
+
+impl Policy {
+    pub fn parse(header: &str) -> Option<Self> {
+        let mut parts = header.split(';').map(str::trim);
+        let limit = parts.next()?.parse().ok()?;
+        let (mut name, mut window_seconds) = (None, None);
+        for part in parts {
+            match part.split_once('=')? {
+                ("w", value) => window_seconds = value.parse().ok(),
+                ("name", value) => name = Some(value.trim_matches('"').to_owned()),
+                _ => {}
+            }
+        }
+        Some(Policy {
+            name: name?,
+            limit,
+            window_seconds: window_seconds?,
+        })
+    }
+
+    pub fn per_client(&self) -> bool {
+        self.name.starts_with("client-")
+    }
+}
+
 /// Latencies (µs) and outcomes of one endpoint.
 #[derive(Default, Debug)]
 pub struct Samples {
+    /// Requests the server worked on, successful or not.
     pub latencies_us: Vec<u32>,
+    /// Requests a token bucket refused before any work: fast answers that say nothing about capacity.
+    pub limited_us: Vec<u32>,
     pub ok: u64,
     pub errors: BTreeMap<String, u64>,
 }
@@ -22,6 +65,12 @@ pub struct Recorder {
     pub endpoints: BTreeMap<Endpoint, Samples>,
     /// (endpoint label, order id) for every order the server confirmed.
     pub orders: Vec<(Endpoint, String)>,
+    /// Refusals per rate-limit policy name.
+    pub limited: BTreeMap<String, u64>,
+    /// The per-client limit the server announced to this client.
+    pub client_policy: Option<Policy>,
+    /// What the server said the first time, per endpoint and error class: `http-400` explains nothing.
+    pub reasons: BTreeMap<String, String>,
 }
 
 /// The target shop and the shared HTTP client.
@@ -57,10 +106,19 @@ impl Journey {
 /// Error class of a non-2xx status: grouped so results stay comparable across runs.
 pub fn status_class(status: StatusCode) -> String {
     match status.as_u16() {
-        429 => "rate-limited".into(),
+        429 => OVERLOADED.into(),
         408 | 504 => "gateway-timeout".into(),
         code => format!("http-{code}"),
     }
+}
+
+/// The detail of the problem body, or the start of whatever came instead.
+pub fn reason(body: &[u8]) -> String {
+    let detail = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|value| Some(value.pointer("/errors/0/detail")?.as_str()?.to_owned()));
+    let text = detail.unwrap_or_else(|| String::from_utf8_lossy(body).into_owned());
+    text.chars().take(200).collect()
 }
 
 impl Ctx {
@@ -84,16 +142,42 @@ impl Ctx {
         }
     }
 
-    fn record(&self, endpoint: Endpoint, elapsed: Duration, outcome: Result<(), String>) {
+    fn record(
+        &self,
+        endpoint: Endpoint,
+        elapsed: Duration,
+        outcome: Result<(), String>,
+        policy: Option<Policy>,
+    ) {
+        let elapsed_us = elapsed.as_micros().min(u32::MAX as u128) as u32;
         let mut recorder = self.recorder.lock().unwrap_or_else(|e| e.into_inner());
+        let limited = outcome.as_ref().is_err_and(|class| class == RATE_LIMITED);
+        if let Some(policy) = policy {
+            if limited {
+                *recorder.limited.entry(policy.name.clone()).or_default() += 1;
+            }
+            if policy.per_client() {
+                recorder.client_policy = Some(policy);
+            }
+        }
         let samples = recorder.endpoints.entry(endpoint).or_default();
-        samples
-            .latencies_us
-            .push(elapsed.as_micros().min(u32::MAX as u128) as u32);
+        if limited {
+            samples.limited_us.push(elapsed_us);
+        } else {
+            samples.latencies_us.push(elapsed_us);
+        }
         match outcome {
             Ok(()) => samples.ok += 1,
             Err(class) => *samples.errors.entry(class).or_default() += 1,
         }
+    }
+
+    fn explain(&self, endpoint: Endpoint, class: &str, body: &[u8]) {
+        let mut recorder = self.recorder.lock().unwrap_or_else(|e| e.into_inner());
+        recorder
+            .reasons
+            .entry(format!("{} {class}", endpoint.label()))
+            .or_insert_with(|| reason(body));
     }
 
     /// Sends, reads the whole body, validates it and records one latency sample.
@@ -104,13 +188,26 @@ impl Ctx {
         valid: impl Fn(&Value) -> bool,
     ) -> Option<Value> {
         let started = Instant::now();
+        let mut policy = None;
         let outcome = match request.send().await {
             Err(e) => Err(transport_class(&e)),
             Ok(response) => {
                 let status = response.status();
+                policy = response
+                    .headers()
+                    .get("ratelimit-policy")
+                    .and_then(|value| value.to_str().ok())
+                    .and_then(Policy::parse);
                 match response.bytes().await {
                     Err(e) => Err(transport_class(&e)),
-                    Ok(_) if !status.is_success() => Err(status_class(status)),
+                    Ok(_) if status == StatusCode::TOO_MANY_REQUESTS && policy.is_some() => {
+                        Err(RATE_LIMITED.to_owned())
+                    }
+                    Ok(body) if !status.is_success() => {
+                        let class = status_class(status);
+                        self.explain(endpoint, &class, &body);
+                        Err(class)
+                    }
                     Ok(body) => match serde_json::from_slice::<Value>(&body) {
                         Ok(value) if valid(&value) => Ok(value),
                         _ => Err("invalid-response".to_owned()),
@@ -121,11 +218,11 @@ impl Ctx {
         let elapsed = started.elapsed();
         match outcome {
             Ok(value) => {
-                self.record(endpoint, elapsed, Ok(()));
+                self.record(endpoint, elapsed, Ok(()), policy);
                 Some(value)
             }
             Err(class) => {
-                self.record(endpoint, elapsed, Err(class));
+                self.record(endpoint, elapsed, Err(class), policy);
                 None
             }
         }
@@ -374,6 +471,21 @@ impl Ctx {
         true
     }
 
+    /// Sends one prepared purchase confirmation and returns the status and body unjudged.
+    pub async fn confirm(&self, cart_token: &str, key: &str) -> Result<(u16, Value), String> {
+        let response = self
+            .request(Method::POST, "/store-api/checkout/order")
+            .header("sw-context-token", cart_token)
+            .header("Idempotency-Key", key)
+            .json(&json!({}))
+            .send()
+            .await
+            .map_err(|e| format!("order: {e}"))?;
+        let status = response.status().as_u16();
+        let body = response.json().await.unwrap_or(Value::Null);
+        Ok((status, body))
+    }
+
     async fn admin(&self, endpoint: Endpoint) -> bool {
         let object = |v: &Value| v.is_object();
         let request = match endpoint {
@@ -411,8 +523,32 @@ mod tests {
 
     #[test]
     fn status_classes_group_refusals() {
-        assert_eq!(status_class(StatusCode::TOO_MANY_REQUESTS), "rate-limited");
+        assert_eq!(status_class(StatusCode::TOO_MANY_REQUESTS), OVERLOADED);
         assert_eq!(status_class(StatusCode::CONFLICT), "http-409");
+        let problem = br#"{"errors":[{"status":409,"detail":"Insufficient stock"}]}"#;
+        assert_eq!(reason(problem), "Insufficient stock");
+        assert_eq!(reason(b"<html>bad gateway"), "<html>bad gateway");
         assert_eq!(status_class(StatusCode::GATEWAY_TIMEOUT), "gateway-timeout");
+    }
+
+    #[test]
+    fn a_rate_limit_policy_names_its_bucket() {
+        let policy = Policy::parse("80;w=4;name=\"client-store\"").unwrap();
+        assert_eq!((policy.limit, policy.window_seconds), (80, 4));
+        assert!(policy.per_client());
+        assert!(
+            !Policy::parse("400;w=2;name=\"shop-store\"")
+                .unwrap()
+                .per_client()
+        );
+        for broken in [
+            "",
+            "80",
+            "80;w=4",
+            "x;w=4;name=\"client-store\"",
+            "80;w;name=\"a\"",
+        ] {
+            assert_eq!(Policy::parse(broken), None, "{broken}");
+        }
     }
 }

@@ -106,7 +106,7 @@ def main():
     assert lost and all(p.startswith('reference/app-manifests/') for p in lost), lost
     missing_apps = missing_inputs(dockerfile.replace('COPY extensions/ extensions/\n', ''))
     assert missing_apps and any(p.startswith('extensions/apps/') for p in missing_apps), missing_apps
-    images = [ROOT / 'deploy/Dockerfile', *ROOT.glob('extensions/**/Dockerfile')]
+    images = [*sorted(ROOT.glob('deploy/Dockerfile*')), *ROOT.glob('extensions/**/Dockerfile')]
     apps = ROOT / 'extensions/services/app-storage'
     marketplaces = ROOT / 'extensions/apps/marketplaces'
     standalone = {

@@ -22,6 +22,16 @@ class IntegrationPartitions(unittest.TestCase):
                          ['signed_pooler', 'transaction_pooler'])
         self.assertIn('production_foundations', partition(self.registry, 'core')['providers'])
 
+    def test_kernel_and_glass_gates_run_nightly_beside_the_pooler_and_cannot_be_dropped(self):
+        gates = ['testing/eis_contract_suite', 'testing/model_algebra', 'testing/kernel_invariants',
+                 'testing/recovery_and_release', 'testing/glass_browser_suite']
+        self.assertEqual(partition(self.registry, 'pooler')['tooling'], gates)
+        for gate in gates:
+            self.assertTrue((Path(__file__).resolve().parents[1] / f'{gate}.py').is_file(), gate)
+            tooling = [suite for suite in self.registry['tooling'] if suite != gate]
+            with self.subTest(gate=gate), self.assertRaisesRegex(ValueError, gate):
+                partition({**self.registry, 'tooling': tooling}, 'pooler')
+
     def test_new_registered_suites_are_automatically_required_in_core(self):
         self.registry['providers'].append('new_provider')
         self.assertIn('new_provider', partition(self.registry, 'core')['providers'])

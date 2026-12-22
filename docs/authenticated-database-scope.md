@@ -27,6 +27,8 @@ actor, personal-session classification, key ID, expiry and nonce. Changing a GUC
 using an expired ticket or replaying a system ticket through the tenant login
 does not widen access. Scope is transaction-local, including transaction pooling,
 cancelled streams and connection reuse.
+A `BEGIN` whose request is cancelled before PostgreSQL confirmed it is completed and
+rolled back in the background, before its connection can serve another request.
 
 The baselines add a **restrictive** authenticated policy alongside existing row
 policies. Their conditions combine; existing domain and actor policies remain.

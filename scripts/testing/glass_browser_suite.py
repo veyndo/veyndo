@@ -23,13 +23,14 @@ from eis_contract_suite import (  # noqa: E402
     run_cmd,
     start_veyndo,
 )
-from testing.runtime import require_fresh_binary, stop  # noqa: E402
+from testing.database import client  # noqa: E402
+from testing.runtime import artifact_path, browser_environment, require_fresh_binary, stop  # noqa: E402
 
 
-def psql_query(psql_bin: str, db_url: str, sql: str) -> str:
+def psql_query(_tool: str, db_url: str, sql: str) -> str:
     script = f"\\o /dev/null\nSELECT set_config('rac.system', 'on', false);\n\\o\n{sql}\n"
     res = subprocess.run(
-        [psql_bin, db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
+        [*client(db_url), "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
         input=script,
         text=True,
         capture_output=True,
@@ -214,7 +215,7 @@ def main() -> int:
                 ),
                 encoding="utf-8",
             )
-            env = {**os.environ, "GLASS_FIXTURE": str(fixture_path)}
+            env = {**os.environ, **browser_environment(), "GLASS_FIXTURE": str(fixture_path)}
             run_cmd(["node", str(ROOT / "frontend/tests/browser/glass.spec.ts")], env=env, capture=False)
             browser_evidence = json.loads(summary_out.read_text(encoding="utf-8"))
 
@@ -290,6 +291,7 @@ def main() -> int:
             },
             "browserEvidence": browser_evidence,
         }
+        artifact_path("glass-browser.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if args.write_evidence:
             out_dir = ROOT / "docs/evidence/architecture-v3"
             out_dir.mkdir(parents=True, exist_ok=True)

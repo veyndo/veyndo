@@ -3,6 +3,7 @@
 import json
 import tempfile
 import copy
+import importlib.util
 from pathlib import Path
 import subprocess
 import sys
@@ -340,6 +341,74 @@ class BuildProjectServerFlags(unittest.TestCase):
             self.assertIn('commerce', features)
             self.assertIn('pos', features)
             self.assertNotIn('b2b', features)
+
+
+class DatabaseClient(unittest.TestCase):
+    def test_a_url_of_another_server_never_reaches_the_test_container(self):
+        from database import client
+        ours = {'TEST_DB_CONTAINER': 'pg', 'DATABASE_URL': 'postgres://u:p@127.0.0.1:15432/commerce'}
+        with patch.dict('os.environ', ours, clear=True):
+            command = client('postgres://u:p@127.0.0.1:15432/scratch', 'pg_dump')
+            self.assertEqual(command[:4], ['docker', 'exec', '-i', 'pg'])
+            self.assertIn('postgres://u:p@127.0.0.1:5432/scratch', command)
+            for other in ('postgres://u:p@127.0.0.1:15433/scratch', 'postgres://u:p@db.example:15432/scratch'):
+                with self.subTest(url=other), self.assertRaises(ValueError):
+                    client(other)
+
+
+class LoadNetworkVerdicts(unittest.TestCase):
+    """The database side of scripts/load_network.py, without Docker."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('load_network', runtime.ROOT / 'scripts/load_network.py')
+        cls.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.module)
+
+    def test_server_and_clients_get_distinct_fixed_addresses(self):
+        plan = self.module.addresses('203.0.113.0/26', 8)
+        fixed = [plan['server'], *plan['clients']]
+        self.assertEqual((fixed[0], fixed[1], fixed[-1]), ('203.0.113.2', '203.0.113.3', '203.0.113.10'))
+        self.assertEqual((len(set(fixed)), plan['dynamic']), (9, '203.0.113.32/27'))
+        for subnet, clients in (('203.0.113.0/28', 8), ('203.0.113.0/26', 40)):
+            with self.subTest(subnet=subnet), self.assertRaises(SystemExit):
+                self.module.addresses(subnet, clients)
+
+    def test_the_database_must_hold_exactly_the_confirmed_orders_and_their_stock(self):
+        findings = self.module.database_findings
+        before = {'stock': 3, 'orders': ['old']}
+        sold = {'stock': 0, 'orders': ['old', 'a', 'b', 'c']}
+        self.assertEqual(findings(before, sold, ['a', 'b', 'c'], 3), [])
+        for message, after, confirmed, units in (
+                ('stock 3 -> 1', {**sold, 'stock': 1}, ['a', 'b', 'c'], 3),
+                ('stock 3 -> -1', {**sold, 'stock': -1}, ['a', 'b', 'c'], 4),
+                ('already named', sold, ['a', 'b', 'c', 'c'], 3),
+                ('never confirmed', sold, ['a', 'b'], 3),
+                ('not in the database', {**sold, 'orders': ['old', 'a', 'b']}, ['a', 'b', 'c'], 3)):
+            with self.subTest(message):
+                self.assertIn(message, ' '.join(findings(before, after, confirmed, units)))
+
+    def test_the_result_says_how_long_the_docker_host_waited(self):
+        reading = 'io:full avg10=1.00 avg60=2.00 avg300=3.00 total={}\ncpu:some avg10=9.00 avg60=8.00 avg300=7.00 total={}'
+        stalled = self.module.stalled
+        self.assertEqual(stalled(reading.format(1_000_000, 0), reading.format(31_000_000, 600_000), 60),
+                         {'ioStalledPercent': 50.0, 'cpuStalledPercent': 1.0})
+        self.assertEqual(stalled('', '', 60), {})  # a kernel without pressure accounting
+
+    def test_one_cart_confirmed_by_every_client_is_one_order(self):
+        findings = self.module.same_order_findings
+        answers = [{'address': f'203.0.113.{n}', 'status': 200, 'orderId': 'a'} for n in (3, 4)]
+        self.assertEqual(findings(answers, ['a'], True), [])
+        refused = [answers[0], {**answers[1], 'status': 409, 'orderId': None}]
+        self.assertEqual(findings(refused, ['a'], False), [])
+        for message, changed, orders, one_key in (
+                ('same key was refused', refused, ['a'], True),
+                ('2 orders for one cart', [answers[0], {**answers[1], 'orderId': 'b'}], ['a', 'b'], True),
+                ('told about 1 orders', answers, ['a', 'b'], False),
+                ('server errors', [answers[0], {**answers[1], 'status': 500, 'orderId': None}], ['a'], False),
+                ('shared an address', [answers[0], answers[0]], ['a'], True)):
+            with self.subTest(message):
+                self.assertIn(message, ' '.join(findings(changed, orders, one_key)))
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 //! Drives a profile: one scheduler per stream issues arrivals on time and never waits for responses.
-use crate::config::{Check, Dataset, Need, Profile, Scenario};
+use crate::config::{Check, Dataset, Need, Profile, Scenario, Share};
 use crate::ops::{Ctx, Recorder};
 use crate::safety::Environment;
 use crate::schedule::{Plan, Rng};
@@ -22,6 +22,8 @@ pub struct Options {
     pub timeout: Duration,
     pub max_in_flight: usize,
     pub drain: Duration,
+    /// One of several clients of a common run: they start together and share one hot-SKU stock.
+    pub client: Option<Share>,
 }
 
 /// Counters of one stream, shared with the tasks it spawned.
@@ -48,7 +50,9 @@ pub struct Outcome {
     pub streams: Vec<StreamResult>,
     pub skipped: Vec<crate::report::Skipped>,
     pub hooks: Vec<Value>,
-    pub hot_sku: Option<crate::report::Check>,
+    pub hot_sku: Option<crate::report::HotSku>,
+    /// This client's address on the way to the server.
+    pub address: String,
     pub recorder: Recorder,
     pub unfinished: usize,
 }
@@ -161,6 +165,7 @@ pub fn round(value: f64) -> f64 {
 async fn hot_sku_before(
     ctx: &Ctx,
     profile: &Profile,
+    shared: bool,
 ) -> Result<Option<(String, i64, i64, bool)>, String> {
     if !profile.correctness.contains(&Check::HotSku) {
         return Ok(None);
@@ -170,7 +175,8 @@ async fn hot_sku_before(
         .hot_sku
         .clone()
         .ok_or("hot SKU check needs dataset.hotSku")?;
-    let reset = ctx.merchant_token.is_some();
+    // In a common run the stock is prepared once, before the clients start.
+    let reset = ctx.merchant_token.is_some() && !shared;
     if reset {
         ctx.reset_stock(&hot.id, hot.stock).await?;
     }
@@ -178,34 +184,96 @@ async fn hot_sku_before(
     Ok(Some((hot.id, hot.stock, before, reset)))
 }
 
-/// Starts schedulers and hooks, waits for the end plus the drain window, and collects everything.
-pub async fn run(options: Options) -> Result<Outcome, String> {
+/// The local address the system uses towards `base_url`; a connected UDP socket sends nothing.
+async fn own_address(base_url: &str) -> Result<String, String> {
+    let host = crate::safety::host(base_url)?;
+    let socket = tokio::net::UdpSocket::bind("0.0.0.0:0")
+        .await
+        .map_err(|e| e.to_string())?;
+    socket
+        .connect((host.as_str(), 9))
+        .await
+        .map_err(|e| format!("no route to {host}: {e}"))?;
+    let address = socket.local_addr().map_err(|e| e.to_string())?;
+    Ok(address.ip().to_string())
+}
+
+/// The instant of a common start given as Unix seconds.
+fn common_start(start_at: f64) -> Result<Instant, String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_secs_f64();
+    if start_at <= now {
+        return Err(format!(
+            "the common start passed {:.1} s ago: prepare the clients earlier",
+            now - start_at
+        ));
+    }
+    Ok(Instant::now() + Duration::from_secs_f64(start_at - now))
+}
+
+fn context(base_url: &str, dataset: Dataset, timeout: Duration) -> Result<Ctx, String> {
     let client = reqwest::Client::builder()
-        .timeout(options.timeout)
+        .timeout(timeout)
         .pool_max_idle_per_host(4096)
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;
-    let server = health(&client, &options.base_url).await?;
-    let merchant_token = options
-        .dataset
+    let merchant_token = dataset
         .merchant
         .as_ref()
         .and_then(|m| std::env::var(&m.token_env).ok())
         .filter(|t| !t.is_empty());
-    let ctx = Arc::new(Ctx {
+    Ok(Ctx {
         client,
-        base: options.base_url.clone(),
-        dataset: options.dataset.clone(),
+        base: base_url.to_owned(),
+        dataset,
         merchant_token,
-        imports: options.imports.clone(),
+        imports: Vec::new(),
         import_next: AtomicUsize::new(0),
         recorder: Mutex::new(Recorder::default()),
-    });
-    let hot = hot_sku_before(&ctx, &options.profile).await?;
+    })
+}
+
+/// Confirms one prepared cart at the common start. A purchase that several addresses confirm at the
+/// same instant must stay one order; the caller compares the answers of all clients.
+pub async fn confirm(
+    base_url: &str,
+    dataset: Dataset,
+    timeout: Duration,
+    cart_token: &str,
+    key: &str,
+    start_at: Option<f64>,
+) -> Result<Value, String> {
+    let ctx = context(base_url, dataset, timeout)?;
+    let address = own_address(base_url).await?;
+    // Opens the connection, so that the confirmations and not the handshakes meet at the server.
+    health(&ctx.client, base_url).await?;
+    if let Some(start_at) = start_at {
+        tokio::time::sleep_until(common_start(start_at)?.into()).await;
+    }
+    let (status, body) = ctx.confirm(cart_token, key).await?;
+    Ok(json!({
+        "address": address, "status": status, "orderId": body.get("id"),
+        "error": body.pointer("/errors/0/detail"),
+    }))
+}
+
+/// Starts schedulers and hooks, waits for the end plus the drain window, and collects everything.
+pub async fn run(options: Options) -> Result<Outcome, String> {
+    let mut ctx = context(&options.base_url, options.dataset.clone(), options.timeout)?;
+    ctx.imports = options.imports.clone();
+    let ctx = Arc::new(ctx);
+    let address = own_address(&options.base_url).await?;
+    let server = health(&ctx.client, &options.base_url).await?;
+    let hot = hot_sku_before(&ctx, &options.profile, options.client.is_some()).await?;
     let duration = options.duration as f64;
     let in_flight = Arc::new(AtomicUsize::new(0));
-    let t0 = Instant::now() + Duration::from_millis(200);
+    let t0 = match options.client {
+        Some(share) => common_start(share.start_at)?,
+        None => Instant::now() + Duration::from_millis(200),
+    };
     let (mut tasks, mut skipped) = (Vec::new(), Vec::new());
     for (index, stream) in options.profile.streams.iter().enumerate() {
         let scenario = Arc::new(options.scenarios[&stream.scenario].clone());
@@ -253,7 +321,7 @@ pub async fn run(options: Options) -> Result<Outcome, String> {
         None => None,
         Some((id, stock, before, reset)) => {
             let after = ctx.stock(&id).await?;
-            Some(crate::report::hot_sku(
+            Some(crate::report::HotSku::observe(
                 &recorder, &id, stock, before, after, reset,
             ))
         }
@@ -265,6 +333,7 @@ pub async fn run(options: Options) -> Result<Outcome, String> {
         skipped,
         hooks: hook_results,
         hot_sku,
+        address,
         recorder,
         unfinished,
     })

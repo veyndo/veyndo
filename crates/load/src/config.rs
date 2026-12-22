@@ -254,6 +254,14 @@ pub struct Profile {
     pub correctness: Vec<Check>,
 }
 
+/// Client `index` (from 1) of `of` clients that start one run together at `start_at` (Unix seconds).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Share {
+    pub index: u32,
+    pub of: u32,
+    pub start_at: f64,
+}
+
 impl Profile {
     pub fn validate(&self, scenarios: &BTreeMap<String, Scenario>) -> Result<(), String> {
         if self.schema != PROFILE_SCHEMA {
@@ -294,6 +302,22 @@ impl Profile {
     }
 
     /// Highest total arrival rate any moment of the profile asks for (before scaling).
+    /// Reduces the profile to one client's part: an equal share of every rate and of every fixed
+    /// number of arrivals, so that all parts add up to the profile. Disruptions happen once.
+    pub fn share(&mut self, share: Share) {
+        let (index, of) = (u64::from(share.index), u64::from(share.of));
+        if index > 1 {
+            self.hooks.clear();
+        }
+        for stream in &mut self.streams {
+            stream.rate /= of as f64;
+            stream.ramp_from = stream.ramp_from.map(|rate| rate / of as f64);
+            stream.total = stream
+                .total
+                .map(|total| total / of + u64::from(index <= total % of));
+        }
+    }
+
     pub fn peak_rate(&self) -> f64 {
         self.streams
             .iter()
