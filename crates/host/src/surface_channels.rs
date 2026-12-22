@@ -29,7 +29,8 @@ pub struct StorefrontBundle {
     pub preserves_host_chrome: bool,
 }
 
-pub fn build_storefront_bundle(plan: &ResolvedPlan) -> StorefrontBundle {
+/// What a shop's page or another website shows of a model; `tenant` is the shop the embedded element reads.
+pub fn build_storefront_bundle(plan: &ResolvedPlan, tenant: &str) -> StorefrontBundle {
     let plan = plan.surface(SurfaceChannel::Storefront);
     let blocks = plan
         .tasks
@@ -51,8 +52,8 @@ pub fn build_storefront_bundle(plan: &ResolvedPlan) -> StorefrontBundle {
         requires_ai_session: false,
         blocks,
         embed_tag: format!(
-            "<veyndo-commerce-flow profile=\"{}\" version=\"{}\"></veyndo-commerce-flow>",
-            plan.profile_id, plan.profile_version
+            "<veyndo-commerce-flow tenant=\"{tenant}\" profile=\"{}\"></veyndo-commerce-flow>",
+            plan.profile_id
         ),
         preserves_host_chrome: true,
         profile_id: plan.profile_id,
@@ -183,12 +184,17 @@ mod tests {
             "combined-messdienst",
         ] {
             let plan = resolve(&BusinessModelProfile::builtin(id).unwrap());
-            let sf = build_storefront_bundle(&plan);
+            let sf = build_storefront_bundle(&plan, "tenant-1");
             assert_eq!(sf.plan_digest, plan.digest);
             assert!(!sf.requires_ai_session);
             assert!(sf.preserves_host_chrome);
             assert!(!sf.blocks.is_empty());
-            assert!(sf.embed_tag.contains(id));
+            assert_eq!(
+                sf.embed_tag,
+                format!(
+                    "<veyndo-commerce-flow tenant=\"tenant-1\" profile=\"{id}\"></veyndo-commerce-flow>"
+                )
+            );
 
             let admin = build_admin_bundle(&plan, &configured);
             assert!(!admin.navigation.is_empty());

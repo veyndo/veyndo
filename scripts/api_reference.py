@@ -43,12 +43,13 @@ def browser_reads(paths):
     """The browser-read contract must name existing public routes only."""
     policy = json.loads(BROWSER.read_text())
     reads = {}
-    for read in policy['reads']:
-        method, path = read['method'].lower(), read['path']
+    for one in [*policy['reads'], *policy['cart']]:
+        method, path = one['method'].lower(), one['path']
         op = paths.get(path, {}).get(method)
-        assert op, f'browser read {method.upper()} {path} is not a contract route'
-        assert op.get('x-veyndo-permission') in (None, 'public'), f'browser read {path} is not public'
-        reads[(method, path)] = read
+        assert op, f'browser operation {method.upper()} {path} is not a contract route'
+        assert op.get('x-veyndo-permission') in (None, 'public'), f'browser operation {path} is not public'
+        if one in policy['reads']:
+            reads[(method, path)] = one
     assert not {'authorization', 'cookie', 'sw-context-token'} & {h.lower() for h in policy['headers']}
     return reads
 

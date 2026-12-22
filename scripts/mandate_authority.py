@@ -451,6 +451,27 @@ def verify_history(shop, agreement):
     check("M16 sums, reservations and approvals are rebuilt from a history that holds references and no names")
 
 
+def verify_places(shop):
+    """A place an agent reserves in the kernel is taken for shoppers too, until the reservation ends."""
+    public, room = {"x-tenant": shop.tenant}, f"room-{shop.suffix}"
+    req("/api/merchant/commerce/capacity/pools", {"resourceKey": room, "totalCapacity": 3, "unit": "room"}, headers=shop.owner)
+    shop.setup(mandates=[shop.mandate("m-chief", "chief")])
+    window = {"slotStartSecs": 4_000_000_000, "slotEndSecs": 4_000_086_400}
+    seen = lambda: req(f"/store-api/commerce/capacity/{room}", headers=public)["allocations"]
+    assert seen() == []
+    held = shop.run(shop.chief, "reserve_allocation", {"poolId": f"pool:{room}", "quantity": 2, "ttlSeconds": 300, **window})["allocation"]
+    taken = {"startsAt": window["slotStartSecs"], "endsAt": window["slotEndSecs"], "quantity": 2}
+    assert seen() == [taken], seen()
+    booked = {"resourceKey": room, "startsAt": taken["startsAt"], "endsAt": taken["endsAt"], "quantity": 1}
+    own = req("/store-api/commerce/capacity/reserve", booked, headers=public)
+    assert sorted(seen(), key=lambda one: one["quantity"]) == [{**taken, "quantity": 1}, taken], (own, seen())
+    req("/store-api/commerce/capacity/reserve", booked, headers=public, expected=409)
+    assert shop.rows("kernel_allocations", f"id='{held['id']}' AND state='held'") == 1
+    shop.value(f"UPDATE kernel_allocations SET expires_at=now()-interval '1 second' WHERE tenant=:'shop' AND id='{held['id']}';")
+    assert seen() == [{**taken, "quantity": 1}], seen()
+    check("M a place an agent reserves is taken in the shop's own answer to shoppers and free again when the reservation ends")
+
+
 def verify_other_shop(shop):
     other = Shop(uuid.uuid4().hex[:10])
     other.setup(mandates=[other.mandate("m-chief", "chief")])
@@ -471,6 +492,7 @@ def main():
     verify_approving_commands(shop, amended)
     verify_every_route(shop, amended)
     verify_history(shop, amended)
+    verify_places(shop)
     verify_other_shop(shop)
     print(json.dumps({"passed": len(checks), "checks": checks}, indent=2))
 

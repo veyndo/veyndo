@@ -34,6 +34,8 @@ type Text = ReturnType<typeof storefrontText>;
 export type PanelNotice = {
   tone: "neutral" | "danger";
   text: string;
+  /** Where the shopper goes on when this page cannot do the step. */
+  link?: { href: string; label: string };
   /** What the shopper still has to do; the notice is over once it is done. */
   blocked?: OfferBuildResult["blockedReason"];
 };

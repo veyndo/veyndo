@@ -7,5 +7,6 @@ Client-side readers of the server's compiled modular commerce contracts (`offerP
 - [`offer-summary.ts`](offer-summary.ts): An offer reduced to lines, prices, tariffs, times and pools for lists and comparisons, in exact minor units.
 - [`capacity.ts`](capacity.ts): The one count of free units in a period, and the days a calendar shows.
 - [`OfferPanels.tsx`](OfferPanels.tsx): The offer, capacity, entitlement and usage panels shown by the business-model page and by placed page sections.
+- [`offer-flow.tsx`](offer-flow.tsx): `OfferFlow`, one offer with its sections, declared steps and results, and its hook `useOfferFlow`; the business-model page and `<veyndo-commerce-flow>` on other websites render it.
 - [`buyer-actions.ts`](buyer-actions.ts): Runs the actions an offer declares for buyers through the typed operations and reports only what the server confirmed.
 - [`activeOfferPlan.ts`](activeOfferPlan.ts): The published offer lines the designer places as sections.

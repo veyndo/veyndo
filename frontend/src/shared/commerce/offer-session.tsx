@@ -68,6 +68,8 @@ type OfferShop = {
   addToCart?: (items: OfferCartItemPayload[]) => Promise<void>;
   /** Reads what a guest bought with the open cart; the caller proves the cart with its token. */
   guestRights?: { cart: string; read: () => Promise<BuyerEntitlement[]> };
+  /** Where the shopper signs in for steps a page on another origin cannot do; the storefront itself does them. */
+  accountHref?: (profile: string) => string;
   windows: ReadonlyMap<string, ChosenWindow>;
   chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
 };
@@ -84,6 +86,7 @@ export function OfferSession({
   buyer,
   addToCart,
   guestRights,
+  accountHref,
   children,
 }: Omit<OfferShop, "windows" | "chooseWindow"> & { children: ReactNode }) {
   const [chosen, setChosen] = useState<
@@ -108,6 +111,7 @@ export function OfferSession({
       buyer,
       addToCart,
       guestRights,
+      accountHref,
       windows: windows ?? new Map(),
       chooseWindow,
     }),
@@ -118,6 +122,7 @@ export function OfferSession({
       buyer,
       addToCart,
       guestRights,
+      accountHref,
       windows,
       chooseWindow,
     ],

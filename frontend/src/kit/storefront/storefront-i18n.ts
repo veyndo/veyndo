@@ -247,10 +247,100 @@ const words = {
   revokedState: ["Revoked", "Widerrufen", "Révoqué", "Revocado"],
   expiredState: ["Expired", "Abgelaufen", "Expiré", "Caducado"],
   commerceFlowTitle: [
-    "Deterministic commerce flow",
-    "Deterministischer Geschäftsablauf",
-    "Parcours commercial déterministe",
-    "Flujo comercial determinista",
+    "Your steps",
+    "Deine Schritte",
+    "Vos étapes",
+    "Tus pasos",
+  ],
+  stepDiscovery: [
+    "Find the right product",
+    "Das passende Produkt finden",
+    "Trouver le bon produit",
+    "Encontrar el producto adecuado",
+  ],
+  stepAllocation: [
+    "Choose your time",
+    "Zeit wählen",
+    "Choisir votre créneau",
+    "Elegir tu horario",
+  ],
+  stepValuation: [
+    "Know your price",
+    "Preis erfahren",
+    "Connaître votre prix",
+    "Conocer tu precio",
+  ],
+  stepSettlement: ["Order", "Bestellen", "Commander", "Pedir"],
+  stepApproval: ["Approval", "Freigabe", "Approbation", "Aprobación"],
+  stepFulfillment: ["Delivery", "Lieferung", "Livraison", "Entrega"],
+  stepMetering: [
+    "Billing by usage",
+    "Abrechnung nach Verbrauch",
+    "Facturation à l’usage",
+    "Facturación por consumo",
+  ],
+  stepEntitlement: ["Your access", "Dein Zugang", "Votre accès", "Tu acceso"],
+  stepIdentity: ["Your account", "Dein Konto", "Votre compte", "Tu cuenta"],
+  stepProcess: ["Service", "Leistung", "Prestation", "Servicio"],
+  actionSearch: [
+    "Search products",
+    "Produkte suchen",
+    "Rechercher des produits",
+    "Buscar productos",
+  ],
+  actionCart: [
+    "Put this offer in the cart",
+    "Dieses Angebot in den Warenkorb legen",
+    "Mettre cette offre au panier",
+    "Poner esta oferta en el carrito",
+  ],
+  actionReserve: [
+    "Reserve the chosen time",
+    "Gewählte Zeit reservieren",
+    "Réserver le créneau choisi",
+    "Reservar el horario elegido",
+  ],
+  actionQuote: [
+    "Ask for a quote",
+    "Angebot anfordern",
+    "Demander un devis",
+    "Pedir un presupuesto",
+  ],
+  actionCommit: [
+    "Accept the agreement",
+    "Vereinbarung annehmen",
+    "Accepter l’accord",
+    "Aceptar el acuerdo",
+  ],
+  productsFound: [
+    "Products for sale in this shop: {count}",
+    "Produkte in diesem Shop: {count}",
+    "Produits en vente dans cette boutique : {count}",
+    "Productos a la venta en esta tienda: {count}",
+  ],
+  continueInShop: [
+    "“{action}” needs your account with this shop. Continue there:",
+    "„{action}“ braucht dein Konto bei diesem Shop. Dort geht es weiter:",
+    "« {action} » nécessite votre compte dans cette boutique. Continuez là-bas :",
+    "«{action}» necesita tu cuenta en esta tienda. Continúa allí:",
+  ],
+  openShop: [
+    "Open the shop",
+    "Shop öffnen",
+    "Ouvrir la boutique",
+    "Abrir la tienda",
+  ],
+  checkoutFailed: [
+    "The checkout did not open: {reason}",
+    "Die Kasse hat sich nicht geöffnet: {reason}",
+    "Le paiement ne s’est pas ouvert : {reason}",
+    "El pago no se ha abierto: {reason}",
+  ],
+  flowAttribute: [
+    "This offer cannot be shown: “{name}” is missing or not valid.",
+    "Dieses Angebot kann nicht gezeigt werden: „{name}“ fehlt oder ist ungültig.",
+    "Cette offre ne peut pas être affichée : « {name} » est absent ou non valide.",
+    "Esta oferta no se puede mostrar: falta «{name}» o no es válido.",
   ],
   taskActions: [
     "Allowed actions",
@@ -520,6 +610,36 @@ const chargeWords = {
 /** How an offer line is charged, in the reader's language. */
 export const chargeText = (t: StorefrontText, kind: keyof typeof chargeWords) =>
   t(chargeWords[kind]);
+const stepWords = {
+  discovery: "stepDiscovery",
+  allocation: "stepAllocation",
+  valuation: "stepValuation",
+  settlement: "stepSettlement",
+  approval: "stepApproval",
+  fulfillment: "stepFulfillment",
+  metering: "stepMetering",
+  entitlement: "stepEntitlement",
+  identity: "stepIdentity",
+  process: "stepProcess",
+} as const;
+const actionWords = {
+  "catalog.search": "actionSearch",
+  "cart.create": "actionCart",
+  "commerce.capacity.reserve": "actionReserve",
+  "commerce.eis.reserve_allocation": "actionReserve",
+  "commerce.eis.request_quote": "actionQuote",
+  "commerce.eis.commit_agreement": "actionCommit",
+} as const;
+const named = (words: object, key: string): key is keyof typeof words =>
+  Object.hasOwn(words, key);
+/** What a shopper does in a step of this pattern; a pattern without a name keeps its own. */
+export const stepText = (t: StorefrontText, pattern: string) => {
+  const token = pattern.toLowerCase();
+  return named(stepWords, token) ? t(stepWords[token]) : pattern;
+};
+/** The name of an operation for shoppers; an operation without one keeps its own. */
+export const actionText = (t: StorefrontText, operation: string) =>
+  named(actionWords, operation) ? t(actionWords[operation]) : operation;
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);

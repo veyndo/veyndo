@@ -4,7 +4,9 @@ use super::{MERCHANT, ensure_merchant};
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
 use veyndo_core::{Result, bad, conflict};
-use veyndo_inventory::store::allocations::{self as windows, AllocationRow, CapacityPoolRow};
+use veyndo_inventory::store::allocations::{
+    self as windows, AllocationRow, CapacityPoolRow, TakenWindow,
+};
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
 use veyndo_kernel::references::reference;
 use veyndo_kernel::store::PgKernelStore;
@@ -12,6 +14,10 @@ use veyndo_orders::store::commerce_models::list_rentals_for_order;
 
 /// How long a window stays held when nobody commits it to an agreement. Never shorter than the window itself.
 const HOLD_SECS: i64 = 365 * 86_400;
+/// How many allocations of the kernel one answer about a pool reads.
+const LIVE_LIMIT: i64 = 1_000;
+/// The end of a taken place that has no window: it is never free.
+const NO_END: i64 = 253_402_300_799;
 /// How the kernel starts its answer when a pool has no place left. A merchant reads the words of the window table.
 const POOL_FULL: &str = "insufficient pool";
 
@@ -138,6 +144,36 @@ pub(crate) async fn book(
         booking.quantity,
     )
     .await
+}
+
+/// The times at which places of a resource are taken: the windows of the shop, and what only the kernel holds, such as
+/// a reservation an agent made. The kernel counts both when it gives away the last place, so shoppers see both.
+pub(crate) async fn taken(
+    conn: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Vec<TakenWindow>> {
+    let mut taken = windows::taken_windows(&mut *conn, tenant, resource_key).await?;
+    let live = PgKernelStore::live_allocations_in_conn(
+        &mut *conn,
+        tenant,
+        &pool_id(resource_key),
+        LIVE_LIMIT,
+    )
+    .await
+    .map_err(kernel_error)?;
+    let ids: Vec<String> = live.iter().map(|one| one.id.clone()).collect();
+    let kernel_only = windows::without_window(conn, tenant, &ids).await?;
+    taken.extend(
+        live.into_iter()
+            .filter(|one| kernel_only.contains(&one.id))
+            .map(|one| TakenWindow {
+                starts_at: one.starts_at.unwrap_or(0),
+                ends_at: one.ends_at.unwrap_or(NO_END),
+                quantity: i32::try_from(one.quantity).unwrap_or(i32::MAX),
+            }),
+    );
+    Ok(taken)
 }
 
 /// Give a window that was booked before the order to the order.

@@ -34,11 +34,12 @@ integrations** and set it as a bearer credential in your backend.
 | UCP discovery | `/.well-known/ucp` | Explicit shop and eligible sales channel |
 
 From a custom browser frontend, call Veyndo through your own backend or
-same-origin proxy. The exception is a short list of anonymous catalog and
-discovery reads ([`contracts/browser-reads.json`](../contracts/browser-reads.json)),
-which any origin may call without credentials; they power the **Try it**
-panels of the [API reference](reference/README.md). Cart, buyer and merchant
-calls, and `POST /mcp`, stay on your server. Keep integration keys and privileged service credentials on
+same-origin proxy. The exception is a short list
+([`contracts/browser-reads.json`](../contracts/browser-reads.json)): anonymous
+catalog and discovery reads, which any origin may call without credentials and
+which power the **Try it** panels of the [API reference](reference/README.md),
+and the four guest-cart calls of the [embedded offer](#sell-an-offer-on-another-website).
+Buyer and merchant calls, placing an order and `POST /mcp` stay on your server. Keep integration keys and privileged service credentials on
 the server. With SDK 0.4.18, `shop.account.token` handles registration,
 sign-in, password changes and sign-out. Sign-in returns the existing cart
 with a new cart token. Store that token and the buyer token in your own
@@ -57,6 +58,25 @@ before submitting the delivery address. The same cart supports
 [checkout documents and acknowledgement](checkout-component.md#show-checkout-documents-and-record-acknowledgement)
 and
 [coupons and currency changes](checkout-component.md#apply-a-coupon-or-switch-the-cart-currency).
+
+## Sell an offer on another website
+
+A published [business model](modular-business-models.md) sells on any website with one script and one element.
+Use the shop's own address and ID, and the ID of the published offer:
+
+```html
+<script type="module" src="https://<shop address>/assets/elements.js"></script>
+<veyndo-commerce-flow tenant="<shop ID>" profile="<offer ID>"></veyndo-commerce-flow>
+```
+
+`GET /store-api/commerce/tasks/{profile}` returns the finished element as `embedTag`.
+Both attributes are required; `channel` and `locale` are optional. The visitor
+sees the live price and free times, reserves a time and fills a guest cart. The
+button to the checkout opens the shop's own checkout with a link that works
+once, so terms, payment and the order stay with the shop. A page that wants to
+open the checkout itself listens for `veyndo:checkout` and calls
+`preventDefault()`. Quotes and agreements need the visitor's account and lead to
+the shop. [Element reference](../frontend/src/storefront/embed/README.md).
 
 ## Build your storefront navigation
 

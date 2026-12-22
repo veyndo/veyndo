@@ -32,7 +32,7 @@ export default defineConfig({
       // The app, plus the storefront-kit web elements under stable names for embedding hosts.
       input: {
         main: new URL("./index.html", import.meta.url).pathname,
-        elements: new URL("./src/kit/catalog/embed.ts", import.meta.url)
+        elements: new URL("./src/storefront/embed/elements.ts", import.meta.url)
           .pathname,
       },
       output: {

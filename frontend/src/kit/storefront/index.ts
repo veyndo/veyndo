@@ -11,18 +11,20 @@ import { capacitySlot } from "./CapacitySlot";
 import { entitlementList } from "./EntitlementList";
 import { usageMeter } from "./UsageMeter";
 export { CommerceFlow } from "./CommerceFlow";
+export type { StorefrontTaskBundle } from "./CommerceFlow";
 export { definePart } from "./contract";
 export type { AnyPart, Part, PartDefinition, PartEvents } from "./contract";
 export {
   storefrontText,
   commitmentText,
   chargeText,
+  stepText,
+  actionText,
   money,
   day,
 } from "./storefront-i18n";
 export {
   registerPartElements,
-  registerFlowElement,
   addToCartEvent,
   checkoutEvent,
   quantityEvent,

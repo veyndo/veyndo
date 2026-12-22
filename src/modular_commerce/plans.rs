@@ -264,7 +264,7 @@ pub(super) async fn storefront_tasks_http(
     let plan = ShopCapabilities::load(&a, &h, &t)
         .await?
         .plan_for_visitor(&profile)?;
-    Ok(Json(wire(build_storefront_bundle(&plan))?))
+    Ok(Json(wire(build_storefront_bundle(&plan, &t))?))
 }
 
 pub(super) async fn design_plan_http(

@@ -2334,7 +2334,7 @@ async fn storefront_capacity_http(
     // An unknown key has no pool; another resource's availability is never an answer to it.
     let pool = cap_store::pool(&mut tx, &t, &resource_key).await?;
     let allocations = match &pool {
-        Some(_) => cap_store::taken_windows(&mut tx, &t, &resource_key).await?,
+        Some(_) => capacity::taken(&mut tx, &t, &resource_key).await?,
         None => Vec::new(),
     };
     tx.commit().await?;
