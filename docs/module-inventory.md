@@ -568,6 +568,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/tests/ledger_proptest.rs](../crates/kernel/tests/ledger_proptest.rs) | Property-based formal invariant test proving multi-asset ledger conservation across 10,000 random sequences. |
 | [crates/kernel/tests/pg_invariants.rs](../crates/kernel/tests/pg_invariants.rs) | Real PostgreSQL 17.11 Ring-0 kernel invariant suite covering RLS, 32-way concurrency, triggers, Wasm/WIT, and A3 process crash recovery. |
 | [crates/kernel/tests/pg_model_algebra.rs](../crates/kernel/tests/pg_model_algebra.rs) | Real PostgreSQL 17.11 Ring-0 algebraic compiler, A1/A2 adversarial, and 4 orthogonal reference composition suite. |
+| [crates/load/src/clients.rs](../crates/load/src/clients.rs) | Joins the results of clients that drove one run together, each from its own address: the server's |
 | [crates/load/src/compare.rs](../crates/load/src/compare.rs) | Comparison: the SLO table of a run, regressions against a baseline run, and a CI exit status. |
 | [crates/load/src/config.rs](../crates/load/src/config.rs) | Scenario, profile, dataset and SLO files: typed, validated, loaded by name from the fixture directory. |
 | [crates/load/src/main.rs](../crates/load/src/main.rs) | `veyndo-load`: command line for runs, comparisons and fixture checks; a client, never part of the server. |
@@ -3657,6 +3658,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/legal_privacy.py](../scripts/legal_privacy.py) | Real tenant-scoped consent, checkout guards, declarations, MCP and flow consumers; no external providers. |
 | [scripts/lexical_search.py](../scripts/lexical_search.py) | Native lexical candidates: real forced-RLS plans, backfill, source edits and isolation. |
 | [scripts/load.py](../scripts/load.py) | Local HTTP latency sample. Does not claim production or Shopware speedup. |
+| [scripts/load_network.py](../scripts/load_network.py) | Load test from several source addresses: server, PostgreSQL and N load clients on one Docker network. |
 | [scripts/managed_install.py](../scripts/managed_install.py) | Fresh install on a managed-PostgreSQL-shaped database: a non-superuser owner owns the objects, another role owns |
 | [scripts/managed_search.py](../scripts/managed_search.py) | Real PostgreSQL/Qdrant synchronization; synthetic embeddings test transport, not AI quality. |
 | [scripts/marketing_accounts.py](../scripts/marketing_accounts.py) | Real isolated shops: customer authority, limited coupons, event flows, channels and selected releases. No paid models. |
@@ -3779,10 +3781,11 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/connected_contracts/sources.py](../scripts/testing/connected_contracts/sources.py) | Private Gmail/GA4 import, native graph/MCP/model consumption, refresh and disconnect cleanup. |
 | [scripts/testing/connected_contracts/wire.py](../scripts/testing/connected_contracts/wire.py) | Synthetic Google, Gmail, Slack and model HTTP responses, including retry and history failures. |
 | [scripts/testing/consistency_boundaries.py](../scripts/testing/consistency_boundaries.py) | Real transport/permission regressions for knowledge publication and automation discovery. |
+| [scripts/testing/contract_precheck.py](../scripts/testing/contract_precheck.py) | Compiled contract pre-check: build the server, compare every generated contract with its registry and run the project tests. |
 | [scripts/testing/copilot_navigation.py](../scripts/testing/copilot_navigation.py) | Native planner presentation cannot navigate outside the current tenant or bypass domain rights. |
 | [scripts/testing/coverage_env.py](../scripts/testing/coverage_env.py) | Convert trusted cargo-llvm-cov environment output to GitHub's environment-file syntax. |
 | [scripts/testing/coverage_report.py](../scripts/testing/coverage_report.py) | Publish separate all-source coverage totals, untested files and enforce reviewed minimums. |
-| [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
+| [scripts/testing/database.py](../scripts/testing/database.py) | PostgreSQL client commands and scratch databases for the suites, through the selected container or explicitly native tools. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
@@ -3846,6 +3849,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/site_release.py](../scripts/testing/site_release.py) | Actual selective publication resolves page dependencies atomically; no provider calls. |
 | [scripts/testing/sitecustomize.py](../scripts/testing/sitecustomize.py) | Opt-in subprocess instrumentation for synthetic verification; never loaded by production. |
 | [scripts/testing/source_inventory.py](../scripts/testing/source_inventory.py) | Generate/check exact production and verification module inventory; listings are not coverage. |
+| [scripts/testing/streaming_pair.py](../scripts/testing/streaming_pair.py) | A disposable PostgreSQL primary with one streaming standby, in one container of its own or from native server tools. |
 | [scripts/testing/stripe_fixture.py](../scripts/testing/stripe_fixture.py) | Deterministic Stripe API fixture for the Stripe provider suite: recorded response shapes, idempotency replay, connected-account scoping; no network and no real keys. |
 | [scripts/testing/test_ci_gate.py](../scripts/testing/test_ci_gate.py) | Negative controls for required-job admission and transferred coverage evidence. |
 | [scripts/testing/test_ci_scope.py](../scripts/testing/test_ci_scope.py) | CI routing regressions exercise real Git renames, missing history and sensitive mixed changes. |
