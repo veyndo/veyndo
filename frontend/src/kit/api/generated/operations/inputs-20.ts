@@ -2,6 +2,10 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
+    string,
+    JsonValue
+  >;
   "commerce.splits.release": {
     orderId: string;
     partyId: string;
@@ -50,15 +54,5 @@ export interface Inputs20 {
       usageUnits: number;
     } & Record<string, JsonValue>;
     valuationPortId?: string | null;
-  };
-  "commerce.eis.commit_agreement": {
-    allocationIds?: Array<string>;
-    approvalDigest?: string | null;
-    buyerAccountId?: string | null;
-    ledgerTransaction?: JsonValue | null;
-    partyIds?: Array<string>;
-    quoteId: string;
-    sellerAccountId?: string | null;
-    skipInitialLedger?: boolean | null;
   };
 }

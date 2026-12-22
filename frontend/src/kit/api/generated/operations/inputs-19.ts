@@ -2,6 +2,23 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "commerce.models.compile": {
+    composeProfiles?: Array<
+      {
+        id: string;
+        products?: Record<string, string>;
+        resources?: Array<
+          { lineId: string; resourceKey: string } & Record<string, JsonValue>
+        >;
+        version: string;
+      } & Record<string, JsonValue>
+    >;
+    definitions: Array<JsonValue>;
+    previewOnly?: boolean;
+    reviewedDigest?: string;
+    rootId: string;
+    versionReq?: string;
+  } & Record<string, JsonValue>;
   "commerce.agreements.bind": {
     agreementId?: string;
     compiledDigest: string;
@@ -67,8 +84,4 @@ export interface Inputs19 {
     tariff: JsonValue;
     tariffVersion: string;
   } & Record<string, JsonValue>;
-  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
-    string,
-    JsonValue
-  >;
 }

@@ -10181,6 +10181,129 @@
     },
     {
       "cost": "model",
+      "description": "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "run",
+            "app"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall",
+          "backgroundJob",
+          "event"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read",
+          "developer.manage"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "reversibility": {
+          "by": "merchant.run.cancel",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "environment": {
+            "maxLength": 64,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.run.develop",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "model",
       "description": "Run a bounded fictional customer cohort in a private sandbox",
       "facts": {
         "audience": "merchant",
@@ -12930,7 +13053,7 @@
     },
     {
       "cost": "standard",
-      "description": "Restore today's automatic price changes to the day's baseline",
+      "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -12968,6 +13091,10 @@
           },
           "productId": {
             "maxLength": 160,
+            "type": "string"
+          },
+          "taskId": {
+            "maxLength": 64,
             "type": "string"
           }
         },

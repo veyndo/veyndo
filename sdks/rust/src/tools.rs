@@ -11214,7 +11214,7 @@ impl Tool for KnowledgeAutonomyApplyInput {
     type Output = KnowledgeAutonomyApplyOutput;
 }
 
-/// Input of `knowledge.autonomy.revert`: Restore today's automatic price changes to the day's baseline
+/// Input of `knowledge.autonomy.revert`: Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeAutonomyRevertInput {
     #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]

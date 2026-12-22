@@ -2,6 +2,17 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs13 {
+  "merchant.site.plan": {
+    content?: boolean;
+    id: string;
+    images?: Array<string>;
+    instruction: string;
+    revision: number;
+    selected?: string;
+    structure?: boolean;
+    style?: boolean;
+    urls?: Array<string>;
+  };
   "merchant.site.apply": { approve: boolean; taskId: string };
   "merchant.site.edit": {
     breakpoint?: "base" | "tablet" | "mobile";
@@ -118,5 +129,4 @@ export interface Inputs13 {
     requestKey: string;
     shippingAddress?: JsonValue | null;
   };
-  "merchant.order.context": { channelId: string; locale?: string };
 }

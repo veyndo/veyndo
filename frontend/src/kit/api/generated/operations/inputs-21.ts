@@ -2,6 +2,16 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.eis.commit_agreement": {
+    allocationIds?: Array<string>;
+    approvalDigest?: string | null;
+    buyerAccountId?: string | null;
+    ledgerTransaction?: JsonValue | null;
+    partyIds?: Array<string>;
+    quoteId: string;
+    sellerAccountId?: string | null;
+    skipInitialLedger?: boolean | null;
+  };
   "commerce.eis.propose_amendment": {
     agreementId: string;
     amendmentId?: string | null;

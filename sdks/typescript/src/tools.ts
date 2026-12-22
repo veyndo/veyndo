@@ -4593,6 +4593,28 @@ export interface MerchantRunResumeOutput {
   [key: string]: unknown;
 }
 
+/** Input of `merchant.run.develop`. */
+export interface MerchantRunDevelopInput {
+  "approve": boolean;
+  "environment"?: string | null;
+  "id": string;
+  "revision": number;
+}
+
+/** Output of `merchant.run.develop`. */
+export interface MerchantRunDevelopOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateInputInference {
   "model"?: string | null;
@@ -4954,6 +4976,7 @@ export interface KnowledgeAutonomyApplyOutput {
 export interface KnowledgeAutonomyRevertInput {
   "approve"?: boolean;
   "productId"?: string;
+  "taskId"?: string;
 }
 
 /** Output of `knowledge.autonomy.revert`. */
@@ -6338,6 +6361,7 @@ export interface ToolInputs {
   "merchant.run.pause": MerchantRunPauseInput;
   "merchant.run.cancel": MerchantRunCancelInput;
   "merchant.run.resume": MerchantRunResumeInput;
+  "merchant.run.develop": MerchantRunDevelopInput;
   "merchant.scenario.create": MerchantScenarioCreateInput;
   "merchant.scenario.status": MerchantScenarioStatusInput;
   "merchant.scenario.list": MerchantScenarioListInput;
@@ -6605,6 +6629,7 @@ export interface ToolOutputs {
   "merchant.run.pause": MerchantRunPauseOutput;
   "merchant.run.cancel": MerchantRunCancelOutput;
   "merchant.run.resume": MerchantRunResumeOutput;
+  "merchant.run.develop": MerchantRunDevelopOutput;
   "merchant.scenario.create": MerchantScenarioCreateOutput;
   "merchant.scenario.status": MerchantScenarioStatusOutput;
   "merchant.scenario.list": MerchantScenarioListOutput;
@@ -6874,6 +6899,7 @@ export const toolCatalog = {
   "merchant.run.pause": { component: "intelligence", readOnly: false, description: "Pause a saved run with its expected revision; a running step finishes and is saved first" },
   "merchant.run.cancel": { component: "intelligence", readOnly: false, description: "Cancel a saved run with its expected revision" },
   "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a paused, failed or ambiguous run from completed checkpoints" },
+  "merchant.run.develop": { component: "intelligence", readOnly: false, description: "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release" },
   "merchant.scenario.create": { component: "intelligence", readOnly: false, description: "Run a bounded fictional customer cohort in a private sandbox" },
   "merchant.scenario.status": { component: "intelligence", readOnly: true, description: "Read actor-private customer journey observations" },
   "merchant.scenario.list": { component: "intelligence", readOnly: true, description: "List the current actor's sandbox scenarios" },
@@ -6893,7 +6919,7 @@ export const toolCatalog = {
   "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Prefill an experiment preregistration from the shop's live payment figures; saves nothing" },
   "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read delayed live-cash outcomes with conservative final-only inference" },
   "knowledge.autonomy.apply": { component: "intelligence", readOnly: false, description: "Apply a price-only proposal within explicit current merchant policy and daily budget" },
-  "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Restore today's automatic price changes to the day's baseline" },
+  "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built" },
   "knowledge.autonomy.status": { component: "intelligence", readOnly: true, description: "Read the price autopilot level, daily limits and today's use" },
   "knowledge.claims": { component: "intelligence", readOnly: true, description: "Read source-bound product evidence" },
   "knowledge.claim.propose": { component: "intelligence", readOnly: false, description: "Persist an unconfirmed source-quoted claim" },

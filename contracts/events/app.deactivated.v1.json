@@ -2,7 +2,7 @@
   "$id": "app.deactivated.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An installed app package was switched off; its data stays. `reason` is `merchant` or `release`.",
+  "description": "An installed app package was switched off; its data stays. `reason` is `merchant`, `release` or `taken_back` (the run that built it returned it).",
   "properties": {
     "app": {
       "type": "string"

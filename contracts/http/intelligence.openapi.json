@@ -600,6 +600,67 @@
         ]
       }
     },
+    "/api/agent/runs/{id}/develop": {
+      "post": {
+        "operationId": "postAgentRunsByIdDevelop",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_runs/contract.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/agent/runs/{id}/explanation": {
       "get": {
         "operationId": "getAgentRunsByIdExplanation",
@@ -4537,6 +4598,83 @@
         },
         "type": "object"
       },
+      "MerchantRunDevelopInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "environment": {
+            "maxLength": 64,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantRunDevelopOutput": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -5481,6 +5619,10 @@
           },
           "productId": {
             "maxLength": 160,
+            "type": "string"
+          },
+          "taskId": {
+            "maxLength": 64,
             "type": "string"
           }
         },
@@ -6592,6 +6734,53 @@
       }
     },
     {
+      "name": "merchant.run.develop",
+      "description": "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantRunDevelopInput"
+      },
+      "cost": "model",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "run",
+            "app"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall",
+          "backgroundJob",
+          "event"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read",
+          "developer.manage"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "reversibility": {
+          "by": "merchant.run.cancel",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunDevelopOutput"
+      }
+    },
+    {
       "name": "merchant.scenario.create",
       "description": "Run a bounded fictional customer cohort in a private sandbox",
       "readOnly": false,
@@ -7375,7 +7564,7 @@
     },
     {
       "name": "knowledge.autonomy.revert",
-      "description": "Restore today's automatic price changes to the day's baseline",
+      "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/KnowledgeAutonomyRevertInput"

@@ -2,6 +2,7 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs12 {
+  "merchant.payment.details": { id: string };
   "merchant.payment.providers": JsonValue;
   "merchant.payment.onboarding": {
     approve?: boolean;
@@ -57,16 +58,5 @@ export interface Inputs12 {
     revision: number;
     selected?: string;
     summary?: string;
-  };
-  "merchant.site.plan": {
-    content?: boolean;
-    id: string;
-    images?: Array<string>;
-    instruction: string;
-    revision: number;
-    selected?: string;
-    structure?: boolean;
-    style?: boolean;
-    urls?: Array<string>;
   };
 }

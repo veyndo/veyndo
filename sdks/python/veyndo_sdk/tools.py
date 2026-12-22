@@ -5264,6 +5264,31 @@ class MerchantRunResumeOutput:
 
 
 @dataclass
+class MerchantRunDevelopInput:
+    """Input of the `merchant.run.develop` tool contract."""
+    TOOL: ClassVar[str] = "merchant.run.develop"
+    approve: bool = field(metadata={"json": "approve"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    environment: Optional[Optional[str]] = field(default=None, metadata={"json": "environment"})
+
+
+@dataclass
+class MerchantRunDevelopOutput:
+    """Part of the `MerchantRunDevelopOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantScenarioCreateInputInference:
     """Part of the `MerchantScenarioCreateInputInference` tool contract."""
     provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
@@ -5692,6 +5717,7 @@ class KnowledgeAutonomyRevertInput:
     TOOL: ClassVar[str] = "knowledge.autonomy.revert"
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     product_id: Optional[str] = field(default=None, metadata={"json": "productId"})
+    task_id: Optional[str] = field(default=None, metadata={"json": "taskId"})
 
 
 @dataclass
@@ -7255,6 +7281,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.run.pause": {"component": "intelligence", "read_only": False, "input": MerchantRunPauseInput, "description": "Pause a saved run with its expected revision; a running step finishes and is saved first"},
     "merchant.run.cancel": {"component": "intelligence", "read_only": False, "input": MerchantRunCancelInput, "description": "Cancel a saved run with its expected revision"},
     "merchant.run.resume": {"component": "intelligence", "read_only": False, "input": MerchantRunResumeInput, "description": "Explicitly resume a paused, failed or ambiguous run from completed checkpoints"},
+    "merchant.run.develop": {"component": "intelligence", "read_only": False, "input": MerchantRunDevelopInput, "description": "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release"},
     "merchant.scenario.create": {"component": "intelligence", "read_only": False, "input": MerchantScenarioCreateInput, "description": "Run a bounded fictional customer cohort in a private sandbox"},
     "merchant.scenario.status": {"component": "intelligence", "read_only": True, "input": MerchantScenarioStatusInput, "description": "Read actor-private customer journey observations"},
     "merchant.scenario.list": {"component": "intelligence", "read_only": True, "input": MerchantScenarioListInput, "description": "List the current actor's sandbox scenarios"},
@@ -7274,7 +7301,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "knowledge.experiment.suggest": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentSuggestInput, "description": "Prefill an experiment preregistration from the shop's live payment figures; saves nothing"},
     "knowledge.experiment.report": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentReportInput, "description": "Read delayed live-cash outcomes with conservative final-only inference"},
     "knowledge.autonomy.apply": {"component": "intelligence", "read_only": False, "input": KnowledgeAutonomyApplyInput, "description": "Apply a price-only proposal within explicit current merchant policy and daily budget"},
-    "knowledge.autonomy.revert": {"component": "intelligence", "read_only": False, "input": KnowledgeAutonomyRevertInput, "description": "Restore today's automatic price changes to the day's baseline"},
+    "knowledge.autonomy.revert": {"component": "intelligence", "read_only": False, "input": KnowledgeAutonomyRevertInput, "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built"},
     "knowledge.autonomy.status": {"component": "intelligence", "read_only": True, "input": KnowledgeAutonomyStatusInput, "description": "Read the price autopilot level, daily limits and today's use"},
     "knowledge.claims": {"component": "intelligence", "read_only": True, "input": KnowledgeClaimsInput, "description": "Read source-bound product evidence"},
     "knowledge.claim.propose": {"component": "intelligence", "read_only": False, "input": KnowledgeClaimProposeInput, "description": "Persist an unconfirmed source-quoted claim"},

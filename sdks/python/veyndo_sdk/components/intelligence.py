@@ -178,6 +178,11 @@ class IntelligenceApi:
         """`POST /api/agent/runs/{id}/cancel`. Permission `assistant.use`."""
         return self._transport.request("POST", "/api/agent/runs/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_agent_runs_by_id_develop(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/runs/{id}/develop`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/agent/runs/{id}/develop", {"id": id}, body=body, query=query, headers=headers)
+
     def post_agent_runs_by_id_pause(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/runs/{id}/pause`. Permission `assistant.use`."""
