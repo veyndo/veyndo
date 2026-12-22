@@ -19,6 +19,7 @@ locale and data, and receive buyer intents as callbacks (`onAddToCart`,
 - [`ProductSummary.tsx`](ProductSummary.tsx): Purchase area of a product page.
 - [`CartSummary.tsx`](CartSummary.tsx): Priced cart lines with quantity controls, discounts, taxes, totals and delivery window from the server cart.
 - [`CheckoutSteps.tsx`](CheckoutSteps.tsx): Checkout progress; never implies a confirmed payment.
+- [`OfferBundle.tsx`](OfferBundle.tsx), [`CapacitySlot.tsx`](CapacitySlot.tsx), [`EntitlementList.tsx`](EntitlementList.tsx), [`UsageMeter.tsx`](UsageMeter.tsx): The four parts of a published offer; hosts pass live data from [`shared/commerce`](../../shared/commerce/README.md).
 - [`AccountOverview.tsx`](AccountOverview.tsx): The account home (greeting, counts, recent orders) and the order list part.
 - [`elements.tsx`](elements.tsx): `registerPartElements` defines `<veyndo-<id>>` web elements that validate their `props` attribute, upgrade server-rendered fallback markup (islands) and emit `veyndo:add-to-cart`, `veyndo:checkout`, `veyndo:quantity` and `veyndo:open` events.
 - [`PartForm.tsx`](PartForm.tsx): The Visual Builder form of a part's configuration, generated from its configuration JSON Schema; hosts supply localized labels and pickers for special formats such as `product-id`.
@@ -38,8 +39,8 @@ Prices, stock and totals always come from the server; parts only show them.
   translate shop data and keep navigation, app slots and cart rules; the storefront
   theme styles the kit classes. The chat purchase review (`ConversationPurchase`)
   stays its own explicit confirm flow, and B2B quote lines belong to the B2B owner.
-- **Site builder.** Pages place the product card and the buy box as `kind: "part"`
-  blocks (see `extensions/apps/site-builder/README.md`); the inspector is
+- **Site builder.** Pages place the product card, the buy box and the four offer parts as
+  `kind: "part"` blocks (see `extensions/apps/site-builder/README.md`); the inspector is
   `PartForm`, and Rust validates the stored configuration against the schema
   generated from these contracts.
 - **Islands.** For deep-linked product pages Rust (`src/storefront_islands.rs`)

@@ -35,6 +35,13 @@ impl RecordRules for BundledRules {
             Value::Null
         }
     }
+    fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String> {
+        if m.id == "site_builder" {
+            site_builder::keep_protected(saved, next)
+        } else {
+            vec![]
+        }
+    }
     fn validate<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

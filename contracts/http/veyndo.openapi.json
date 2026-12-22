@@ -23964,6 +23964,40 @@
         }
       }
     },
+    "/store-api/account/commerce": {
+      "get": {
+        "operationId": "getStoreAccountCommerce",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs"
+      }
+    },
     "/store-api/account/downloads": {
       "get": {
         "operationId": "getStoreAccountDownloads",
@@ -39174,6 +39208,27 @@
                     "op",
                     "target",
                     "fields"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "setProtected"
+                    },
+                    "protected": {
+                      "type": "boolean"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "protected"
                   ],
                   "type": "object"
                 },

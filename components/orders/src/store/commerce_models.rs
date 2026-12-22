@@ -331,6 +331,60 @@ pub async fn list_entitlements_for_holder(
     .await?)
 }
 
+/// One entitlement as the customer who owns it reads it: without the holder key, expired once its time is over.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnedEntitlement {
+    pub id: String,
+    pub order_id: String,
+    pub subject_id: String,
+    pub state: String,
+    pub valid_from: Option<i64>,
+    pub valid_until: Option<i64>,
+    pub max_uses: Option<i64>,
+    pub used_count: i64,
+}
+
+/// The entitlements of one customer account, newest first: those of its own orders, and those a merchant
+/// granted to its ID without an order. An existing order alone decides the owner, because the holder key of
+/// a guest order is the client's session name.
+pub async fn list_entitlements_for_customer(
+    tx: &mut PgConnection,
+    tenant: &str,
+    customer: &str,
+) -> Result<Vec<OwnedEntitlement>> {
+    Ok(sqlx::query_as!(
+        OwnedEntitlement,
+        r#"SELECT e.id, e.order_id, e.subject_id,
+                  CASE WHEN e.state='active' AND e.valid_until <= extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS "state!",
+                  e.valid_from, e.valid_until, e.max_uses, e.used_count
+           FROM order_entitlements e
+           WHERE e.tenant=$1 AND (
+             e.order_id IN (SELECT o.id FROM orders o WHERE o.tenant=$1 AND (o.data->'orderCustomer'->>'customerId')=$2)
+             OR (e.holder_id=$2 AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.tenant=$1 AND o.id=e.order_id)))
+           ORDER BY e.created_at DESC, e.id LIMIT 200"#,
+        tenant,
+        customer
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// The newest orders of one customer account, for reads that other records are keyed by.
+pub async fn order_ids_for_customer(
+    tx: &mut PgConnection,
+    tenant: &str,
+    customer: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM orders WHERE tenant=$1 AND (data->'orderCustomer'->>'customerId')=$2 ORDER BY created_at DESC, id DESC LIMIT 200",
+        tenant,
+        customer
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List all entitlements bound to `order_id` for order-level reconciliation.
 pub async fn list_entitlements_for_order(
     tx: &mut PgConnection,

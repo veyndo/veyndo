@@ -12,6 +12,7 @@ import {
   effectiveStyle,
   hasOverride,
   inverseOf,
+  protection,
   safeHref,
   CommandError,
   type Command,
@@ -86,7 +87,7 @@ const layout: EditablePage = {
 const limits = { languages: ["en-GB", "de-DE"] };
 type Case = {
   name: string;
-  page: "home" | "layout" | "about" | "columns";
+  page: "home" | "layout" | "about" | "columns" | "guarded";
   command: Command;
   error?: string;
 };
@@ -112,7 +113,11 @@ const columns: EditablePage = {
     ],
   },
 };
-const pages = { home: page, layout, about, columns };
+// Sections a merchant protected: one on the page, one inside a column.
+const guarded: EditablePage = structuredClone(columns);
+guarded.content.blocks[0].protected = true;
+guarded.content.blocks[1].cells![0].blocks[0].protected = true;
+const pages = { home: page, layout, about, columns, guarded };
 const ok = (
   name: string,
   command: Command,
@@ -408,6 +413,47 @@ const cases: Case[] = [
     "form fields on image",
     { op: "setFields", target: "photo", fields: [] },
     "wrongKind",
+  ),
+  ok("protect a section", {
+    op: "setProtected",
+    target: "hero",
+    protected: true,
+  }),
+  ok(
+    "protect a native section",
+    { op: "setProtected", target: "reviews", protected: true },
+    "layout",
+  ),
+  ok(
+    "lift the protection of a section in a column",
+    { op: "setProtected", target: "inside_a", protected: false },
+    "guarded",
+  ),
+  no(
+    "protect without a clear choice",
+    { op: "setProtected", target: "hero", protected: "yes" } as never,
+    "invalidValue",
+  ),
+  no(
+    "protect unknown",
+    { op: "setProtected", target: "ghost", protected: true },
+    "unknownTarget",
+  ),
+  // A person edits, copies and removes protected sections like any other; the copy is a new section.
+  ok(
+    "edit a protected section by hand",
+    { op: "setText", target: "hero", language: "en-GB", value: "By hand" },
+    "guarded",
+  ),
+  ok(
+    "duplicate a protected section",
+    { op: "duplicateSection", target: "hero", id: "hero_copy" },
+    "guarded",
+  ),
+  ok(
+    "remove a protected section",
+    { op: "removeSection", target: "hero" },
+    "guarded",
   ),
   ok("announcement", {
     op: "setChrome",
@@ -922,6 +968,40 @@ it("turns any form edit into commands that reproduce it", () => {
     canonicalPage(edited),
   );
   expect(diffPages(page, page)).toEqual([]);
+});
+
+it("protects a section through the form diff and never copies the protection", () => {
+  const edited: EditablePage = structuredClone(columns);
+  edited.content.blocks[0].protected = true;
+  edited.content.blocks[1].cells![0].blocks[0].protected = true;
+  const commands = diffPages(columns, edited);
+  expect(commands).toEqual([
+    { op: "setProtected", target: "hero", protected: true },
+    { op: "setProtected", target: "inside_a", protected: true },
+  ]);
+  expect(canonicalPage(applyCommands(columns, commands).page)).toEqual(
+    canonicalPage(guarded),
+  );
+  const copied = applyCommand(guarded, {
+    op: "duplicateSection",
+    target: "hero",
+    id: "hero_copy",
+  });
+  expect(copied.content.blocks.map((b) => b.protected)).toEqual([
+    true,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(protection(guarded, "hero")).toBe("own");
+  expect(protection(guarded, "inside_a")).toBe("own");
+  expect(protection(guarded, "inside_b")).toBeUndefined();
+  const wrapped = applyCommand(guarded, {
+    op: "setProtected",
+    target: "split",
+    protected: true,
+  });
+  expect(protection(wrapped, "inside_b")).toBe("columns");
 });
 
 it("resolves breakpoint overrides and safe link targets", () => {

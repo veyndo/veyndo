@@ -17,10 +17,13 @@ import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import {
   offerPlanBlocks,
+  onlyOfferConfig,
   presetBlocks,
   presetCommands,
   presets,
+  unsupportedCommitments,
 } from "./section-library";
+import { Notice } from "../../../../frontend/src/kit/ui";
 import { cinematicElements } from "../cinematic/elements";
 import {
   useCinematicText,
@@ -58,7 +61,9 @@ export default function BlockPalette({
     canvas = useCanvas(),
     x = useWysiwygText(),
     c = useCinematicText(),
-    { language, mainLocale } = useContentLanguage();
+    { language, mainLocale } = useContentLanguage(),
+    offerLines = canvas?.offerPlanLines ?? [],
+    unsupported = unsupportedCommitments(offerLines);
   const shop: Shop = {
     products: canvas?.products ?? [],
     locales: canvas?.d.context?.locales ?? [mainLocale],
@@ -217,18 +222,14 @@ export default function BlockPalette({
           </div>
         </>
       )}
-      {canvas?.offerPlanLines && canvas.offerPlanLines.length > 0 && (
+      {offerLines.length > 0 && (
         <>
           <h3 className="designer-palette-section">{t("offerSections")}</h3>
           <div className="designer-palette-grid">
             <button
               className="designer-element-card is-experience"
               disabled={disabled}
-              onClick={() =>
-                addPreset(
-                  offerPlanBlocks(canvas.offerPlanLines ?? [], mainLocale),
-                )
-              }
+              onClick={() => addPreset(offerPlanBlocks(offerLines, mainLocale))}
             >
               <BlockPreview kind="products" />
               <span>
@@ -238,6 +239,14 @@ export default function BlockPalette({
               <Icon name="spark" size={15} />
             </button>
           </div>
+          {unsupported.length > 0 && (
+            <Notice>
+              {t("offerSectionsUnsupported").replace(
+                "{commitments}",
+                unsupported.join(", "),
+              )}
+            </Notice>
+          )}
         </>
       )}
       <h3 className="designer-palette-section">{x("library")}</h3>
@@ -268,7 +277,10 @@ export default function BlockPalette({
             const [name, hint] = partWords[part.id as keyof typeof partWords];
             const make = () => {
               const block = create("part", t(name));
-              block.part = newPartRef(part);
+              block.part = newPartRef(
+                part,
+                onlyOfferConfig(part.id, offerLines, mainLocale),
+              );
               return block;
             };
             return { part, name, hint, make };

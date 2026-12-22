@@ -13,6 +13,7 @@ import {
   locate,
   maxBlocks,
   newSectionId,
+  unprotected,
   type Command,
   type Parent,
 } from "../commands";
@@ -238,14 +239,17 @@ export function useBlockEditing({
     const copies = blocks
       .filter((b) => !parent || !["columns", "form", "native"].includes(b.kind))
       .map((b) => ({
-        ...structuredClone(b),
+        ...unprotected(structuredClone(b)),
         id: newSectionId(),
         // Pasted columns get fresh ids for the sections they hold.
         ...(b.cells
           ? {
               cells: b.cells.map((c) => ({
                 ...c,
-                blocks: c.blocks.map((x) => ({ ...x, id: newSectionId() })),
+                blocks: c.blocks.map((x) => ({
+                  ...unprotected(x),
+                  id: newSectionId(),
+                })),
               })),
             }
           : {}),

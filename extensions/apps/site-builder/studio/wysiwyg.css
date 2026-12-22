@@ -360,6 +360,9 @@
 .designer-layer-mark.is-override {
   color: #b26a00;
 }
+.designer-layer-mark.is-protected {
+  color: #0b7a4b;
+}
 .designer-layer-mark.is-agent {
   color: #7c3aed;
 }
@@ -1210,4 +1213,26 @@
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--line, #e3e8ef);
+}
+.designer-protection {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.designer-proposal {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--studio-line, #d8e0e8);
+  border-radius: 10px;
+}
+.designer-proposal p {
+  margin: 0;
+}
+.designer-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

@@ -11,6 +11,7 @@ describe("activeOfferPlan", () => {
     const payload = {
       models: [
         {
+          id: "goods",
           source: "builtin",
           offerPlan: {
             authority: "declared_model",
@@ -18,6 +19,7 @@ describe("activeOfferPlan", () => {
           },
         },
         {
+          id: "draft",
           source: "custom",
           offerPlan: {
             authority: "undeclared",
@@ -25,6 +27,7 @@ describe("activeOfferPlan", () => {
           },
         },
         {
+          id: "cranes",
           source: "custom",
           offerPlan: {
             authority: "declared_model",
@@ -42,14 +45,27 @@ describe("activeOfferPlan", () => {
       ],
     };
     const lines = extractActiveOfferPlanLines(payload);
+    const model = { modelId: "cranes" };
     expect(lines).toEqual([
       {
         lineId: "lease",
         commitment: "loan_and_return",
         resourceKey: "crane-1",
+        modelLineId: "lease",
+        ...model,
       },
-      { lineId: "meter", commitment: "meter_usage" },
-      { lineId: "lease-2", commitment: "loan_and_return" },
+      {
+        lineId: "meter",
+        commitment: "meter_usage",
+        modelLineId: "meter",
+        ...model,
+      },
+      {
+        lineId: "lease-2",
+        commitment: "loan_and_return",
+        modelLineId: "lease-2",
+        ...model,
+      },
     ]);
     expect(extractActiveCommitments(lines)).toEqual([
       "loan_and_return",
@@ -75,12 +91,27 @@ describe("activeOfferPlan", () => {
         ],
       }),
     ).toEqual([
-      { lineId: "rental@1.0.0:std", commitment: "loan_and_return" },
-      { lineId: "usage-billing@1.0.0:std", commitment: "meter_usage" },
+      {
+        lineId: "rental@1.0.0:std",
+        commitment: "loan_and_return",
+        modelId: "rental",
+        modelLineId: "std",
+      },
+      {
+        lineId: "usage-billing@1.0.0:std",
+        commitment: "meter_usage",
+        modelId: "usage-billing",
+        modelLineId: "std",
+      },
     ]);
     const single = { models: [builtin("rental", "loan_and_return")] };
     expect(activeBusinessLines(single)).toEqual([
-      { lineId: "std", commitment: "loan_and_return" },
+      {
+        lineId: "std",
+        commitment: "loan_and_return",
+        modelId: "rental",
+        modelLineId: "std",
+      },
     ]);
     expect(extractActiveOfferPlanLines(single)).toEqual(
       activeBusinessLines(single),
@@ -107,6 +138,16 @@ it("keeps portfolio identity across reloads and never substitutes another focuse
   expect(extractActiveOfferPlanLines({ models }).map((l) => l.lineId)).toEqual([
     "a@2.0.0:slot",
     "b@2.0.0:slot",
+  ]);
+  // The list ID is prefixed; the reference keeps the line as its model declares it.
+  expect(
+    extractActiveOfferPlanLines({ models }).map((l) => [
+      l.modelId,
+      l.modelLineId,
+    ]),
+  ).toEqual([
+    ["a", "slot"],
+    ["b", "slot"],
   ]);
   expect(
     extractActiveOfferPlanLines({ models }, { modelId: "b" }).map(

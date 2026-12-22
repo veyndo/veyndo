@@ -126,6 +126,12 @@ export const productId = z
   .min(1)
   .max(200)
   .meta({ format: "product-id" });
+/** A published offer of this shop, by the ID of its business model; hosts render an offer picker for it. */
+export const modelId = z
+  .string()
+  .min(1)
+  .max(200)
+  .meta({ format: "offer-model" });
 /** A relative or https URL; the pattern also travels in the JSON Schema. */
 export const url = z
   .string()

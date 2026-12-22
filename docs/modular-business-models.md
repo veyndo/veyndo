@@ -73,7 +73,7 @@ The browser compares parameters locally. The Rust [lifecycle suite](evidence/arc
 
 1. The [rental profile](../crates/host/profiles/rental.json) declares `allocationMode: time_window` and `fulfilmentMode: loan_and_return`.
 2. The [server](../src/modular_commerce.rs) returns capabilities and parameters through `GET /store-api/commerce/models`.
-3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) reads the selected model. For a loan it includes the start and end of the selected slot. Otherwise the physical commitment is delivery.
+3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) and the offer sections of the site builder read the selected model through the same [shared readers](../frontend/src/shared/commerce/README.md). For a loan they include the start and end of the selected slot. Otherwise the physical commitment is delivery. A line whose declared product or pool is missing is shown as unavailable; no other product or pool takes its place.
 4. The cart builder translates the declared offer lines. A composed offer uses a version-specific offer ID and requires a reservation for each distinct time-bound resource.
 
 For the accepted scope see [P0 implementation and tests](evidence/architecture-v4/p0-foundation.md). The [V5 checklist](plans/agent-commerce/CHECKLIST.md) separates planned capability discovery, generated UX and autonomous development from implemented work.
@@ -174,7 +174,7 @@ When a merchant links a new sub-model or upgrades a provider, open obligations s
 
 | Surface | What the prototype does | What still requires design |
 | --- | --- | --- |
-| Storefront | Renders offers, time slots, entitlements and usage with reusable React parts. | The page still decides how to combine controls and which lines to submit. |
+| Storefront | Renders offers, time slots, entitlements and usage with reusable React parts, on the business-model page and as sections of a designed page. `GET /store-api/account/commerce` returns a signed-in customer only their own entitlements and usage. | The page still decides how to combine controls and which lines to submit. |
 | Studio | Selects a profile and channel, compiles a task plan and inspects actions. | A generated task plan is only one part of an operator workspace. |
 | Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
 | Glass | Generates direction-differentiated standalone HTML/TSX (`editorial`, `utilitarian`, `expressive`), KPI summary cards, schema-driven forms, and a docked `veyndo.studio.propose` handoff (`TrustedHostShell`). New or upgraded bundles start as `unverified_static`. | Live headless Playwright/Axe + independent vision QA runs and full container sandbox authoring remain open runtime proofs. |

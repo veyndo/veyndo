@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { applyCommands, type Command } from "../commands";
+import { applyCommands, protection, type Command } from "../commands";
 import { newPage, type Breakpoint, type Page, type Theme } from "../model";
 import SiteRenderer, { type SiteProduct } from "../Renderer";
 import type { Designer } from "./useDesigner";
@@ -26,7 +26,14 @@ type Plan = {
 type Reply = Plan & { revision: number; alternatives?: Plan[] };
 type Message =
   | { role: "user"; text: string; context: string }
-  | { role: "agent"; text: string; count: number; refused: number };
+  | {
+      role: "agent";
+      text: string;
+      count: number;
+      refused: number;
+      /** Names of protected sections the agent tried to change. */
+      kept: string;
+    };
 type StoredTask = {
   id: string;
   applied: boolean;
@@ -83,6 +90,10 @@ export default function DesignChat({
       ? label(sections[0])
       : w("sectionsCount", { count: sections.length })
     : w("wholePage");
+  const guarded =
+    mode === "edit" &&
+    sections.length > 0 &&
+    sections.every((id) => protection(d.draft!, id));
   useEffect(() => {
     if (!disabled) input.current?.focus();
   }, [disabled]);
@@ -152,7 +163,15 @@ export default function DesignChat({
         role: "agent",
         text: plan.summary || (plan.changes.length ? "" : w("noChanges")),
         count: shown ? plan.changes.length : 0,
-        refused: plan.refused.length,
+        refused: plan.refused.filter((r) => r.code !== "protectedSection")
+          .length,
+        kept: [
+          ...new Set(
+            plan.refused
+              .filter((r) => r.code === "protectedSection")
+              .map((r) => label(r.field)),
+          ),
+        ].join(", "),
       },
     ]);
   };
@@ -168,7 +187,7 @@ export default function DesignChat({
   };
   const send = async (text = instruction) => {
     const value = text.trim();
-    if (!value || busy || disabled) return;
+    if (!value || busy || disabled || guarded) return;
     setBusy(true);
     setError("");
     setOptions([]);
@@ -251,6 +270,11 @@ export default function DesignChat({
                 {message.text && <p title={w("modelText")}>{message.text}</p>}
                 {message.count > 0 && (
                   <p>{w("changesAdded", { count: message.count })}</p>
+                )}
+                {message.kept && (
+                  <p role="status">
+                    {w("protectedKept", { sections: message.kept })}
+                  </p>
                 )}
                 {message.refused > 0 && (
                   <p role="status" className="designer-chat-refused">
@@ -366,6 +390,9 @@ export default function DesignChat({
             {w("newPage")}
           </label>
         </div>
+        {guarded && (
+          <p role="status">{w("protectedSelection", { section: context })}</p>
+        )}
         {mode === "create" && (
           <label className="designer-chat-title">
             {w("createTitle")}
@@ -416,7 +443,7 @@ export default function DesignChat({
               <button
                 key={key}
                 type="button"
-                disabled={disabled || busy}
+                disabled={disabled || guarded || busy}
                 onClick={() => void send(w(key))}
               >
                 {w(key)}
@@ -427,7 +454,7 @@ export default function DesignChat({
         <button
           type="submit"
           className="is-primary"
-          disabled={disabled || busy || !instruction.trim()}
+          disabled={disabled || guarded || busy || !instruction.trim()}
         >
           <Icon name="send" size={14} />
           {w("send")}

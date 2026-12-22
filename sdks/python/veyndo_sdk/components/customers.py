@@ -73,6 +73,11 @@ class CustomersApi:
         """`GET /store-api/account/agent-links/requests/{id}`."""
         return self._transport.request("GET", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_store_account_commerce(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/account/commerce`."""
+        return self._transport.request("GET", "/store-api/account/commerce", {}, body=body, query=query, headers=headers)
+
     def get_store_account_profile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/account/profile`."""

@@ -266,6 +266,45 @@ pub struct PeriodRatingRow {
     pub total_minor: i64,
 }
 
+/// The metered consumption of one subscription in one period; the charge exists once the period is rated.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsagePeriod {
+    pub subscription_id: String,
+    pub period_key: String,
+    pub meter_unit: Option<String>,
+    pub total_units: i64,
+    pub included_units: Option<i64>,
+    pub total_minor: Option<i64>,
+    pub currency: Option<String>,
+}
+
+/// Recorded and rated usage of exactly the given subscriptions, newest period first.
+pub async fn list_usage(
+    tx: &mut PgConnection,
+    tenant: &str,
+    subscriptions: &[String],
+) -> Result<Vec<UsagePeriod>> {
+    Ok(sqlx::query_as!(
+        UsagePeriod,
+        r#"SELECT coalesce(m.subscription_id, r.subscription_id) AS "subscription_id!",
+                  coalesce(m.period_key, r.period_key) AS "period_key!",
+                  coalesce(m.meter_unit, r.pricing_terms->>'unit') AS "meter_unit?",
+                  coalesce(m.total, r.total_units) AS "total_units!",
+                  r.included_units AS "included_units?", r.total_minor AS "total_minor?", r.currency AS "currency?"
+           FROM (SELECT subscription_id, period_key, max(meter_unit) AS meter_unit, sum(quantity)::bigint AS total
+                 FROM usage_measurements WHERE tenant=$1 AND subscription_id=ANY($2) GROUP BY subscription_id, period_key) m
+           FULL JOIN (SELECT subscription_id, period_key, pricing_terms, total_units, included_units, total_minor, currency
+                      FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=ANY($2)) r
+             ON r.subscription_id=m.subscription_id AND r.period_key=m.period_key
+           ORDER BY 2 DESC, 1 LIMIT 100"#,
+        tenant,
+        subscriptions
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List recent metered period ratings for `tenant`.
 pub async fn list_period_ratings(
     tx: &mut PgConnection,

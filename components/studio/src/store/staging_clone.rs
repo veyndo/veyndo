@@ -46,7 +46,7 @@ pub async fn copy_catalog(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_catalog::store::staging::copy_catalog(tx, t, id).await
 }
 
-/// Copies settings, experience, receipts and the order workflow; app payment methods are dropped.
+/// Copies settings, capacity pools, experience, receipts and the order workflow; app payment methods are dropped. The host copies the business models with their kernel records.
 pub async fn copy_settings(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_shop::store::staging::copy_settings(tx, t, id).await?;
     veyndo_intelligence::store::staging::copy_experience(tx, t, id).await?;

@@ -51,6 +51,9 @@ export default function ModularCommerceRoute() {
           workspace,
           environment: environment || undefined,
           region: proposal.region,
+          page: proposal.page,
+          block: proposal.block,
+          surface: proposal.surface,
           instruction: proposal.instruction,
           activeDigest: proposal.activeDigest ?? null,
         });

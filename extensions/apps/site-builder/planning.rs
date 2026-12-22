@@ -25,7 +25,8 @@ pub fn contract() -> Value {
                     "link":"optional button {kind:product/page/category/url,target,label?}; product and category IDs observed only",
                     "cells":"only kind=columns: 1–6 columns {id, span?:{base,tablet,mobile}:1..6 of 6, blocks:[ordinary sections, no native/columns/form]}; prefer nestSections/unnestSection commands",
                     "global":"only kind=global: the slug global-… of an existing reusable section page; omit otherwise",
-                    "part":"only kind=part requires {id,version,config}; id and version from partSchemas, config valid against its JSON Schema with observed product IDs; preserve existing part blocks unless asked; omit for all other kinds"
+                    "part":"only kind=part requires {id,version,config}; id and version from partSchemas, config valid against its JSON Schema with observed product IDs; preserve existing part blocks unless asked; omit for all other kinds",
+                    "protected":"set by people only: a section with protected=true is returned unchanged and in place; never add or remove the mark"
                 }
             }
         },

@@ -29,6 +29,11 @@ fn bundled_record_rules_meet_the_contract() {
             manifest: &site,
             entity: pages,
             refused: serde_json::json!({"title": 5, "blocks": "not a list"}),
+            saved: serde_json::json!({"content": {"blocks": [
+                {"id": "hero", "kind": "text", "text": {"en-GB": "Kept"}, "protected": true},
+                {"id": "body", "kind": "text", "text": {"en-GB": "Old"}}]}}),
+            rewritten: serde_json::json!({"content": {"blocks": [
+                {"id": "body", "kind": "text", "text": {"en-GB": "New"}}]}}),
         }),
     );
 }

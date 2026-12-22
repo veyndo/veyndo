@@ -47,7 +47,15 @@ export function PartForm({
     <div className="vy-sf-form">
       {Object.entries(schema.properties ?? {}).map(([field, spec]) => {
         const current = value[field] ?? spec.default;
-        const set = (next: unknown) => onChange({ ...value, [field]: next });
+        // An emptied optional field leaves the configuration; an empty text would fail its contract.
+        const set = (next: unknown) => {
+          const { [field]: _, ...rest } = value;
+          onChange(
+            next === undefined || (next === "" && !required.has(field))
+              ? rest
+              : { ...value, [field]: next },
+          );
+        };
         const type = Array.isArray(spec.type) ? spec.type[0] : spec.type;
         if (spec.format && renderFormat)
           return (

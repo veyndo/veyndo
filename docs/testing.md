@@ -297,6 +297,7 @@ back through the API:
 | `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
 | `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
+| `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
 It starts its own server on a free loopback port, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue (no

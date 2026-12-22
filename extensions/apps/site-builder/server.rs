@@ -19,6 +19,7 @@ mod elements;
 mod part_schemas;
 mod planning;
 pub mod ports;
+mod protection;
 pub use ports::SiteHost;
 /// What the site builder routes extract from the server state: the host port of this process.
 #[derive(Clone)]
@@ -76,6 +77,9 @@ pub(crate) struct Block {
     /// For `kind: "columns"`: one to six columns holding sections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cells: Option<Vec<Cell>>,
+    /// Set by a person only: a model or an external agent may not change, move or remove this section.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub protected: bool,
 }
 /// One column of a `columns` section: its span of the six-column grid per viewport and its sections.
 #[derive(Deserialize, Serialize)]
@@ -381,6 +385,7 @@ pub async fn validate_owned(
     Ok(())
 }
 pub use planning::contract as planning_contract;
+pub use protection::keep as keep_protected;
 
 #[cfg(test)]
 mod tests {

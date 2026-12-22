@@ -1,0 +1,357 @@
+/** Live offers of one shop: models, products, capacity and the signed-in buyer's own records, shared by the business-model page, site sections and the designer preview. */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { useQuery, useQueryCache } from "../../kit/query";
+import type { RequestFn } from "../api/types";
+import {
+  bookableResources,
+  buildOfferCartItems,
+  offerLines,
+  priceProduct,
+  productIsChoice,
+  readMetering,
+  readSlots,
+  resolveLineProduct,
+  type CatalogProductOption,
+  type CommitmentSpec,
+  type DeclaredSlot,
+  type ModelSummary,
+  type OfferBuildResult,
+  type OfferCartItemPayload,
+} from "./offer-model";
+
+export type OfferProduct = CatalogProductOption & { currency?: string };
+
+/** A chosen window; it carries an allocation once the shop reserved it. */
+export type ChosenWindow = { slot: DeclaredSlot; id?: string };
+
+/** One access right as `/store-api/account/commerce` shows it to its owner. */
+export type BuyerEntitlement = {
+  id: string;
+  orderId: string;
+  subjectId: string;
+  state: "pending" | "active" | "suspended" | "revoked" | "expired";
+  validUntil: number | null;
+  maxUses: number | null;
+  usedCount: number;
+};
+/** The consumption of one order or subscription in one period; the charge exists once the period is rated. */
+export type BuyerUsage = {
+  reference: string;
+  periodKey: string;
+  unit: string | null;
+  consumed: number;
+  included: number | null;
+  totalMinor: number | null;
+  currency: string | null;
+  currencyScale: number | null;
+};
+export type BuyerCommerce = {
+  entitlements: BuyerEntitlement[];
+  usage: BuyerUsage[];
+};
+
+type OfferShop = {
+  /** Separates cached answers of shops, channels, currencies and customers. */
+  scope: string;
+  tenant: string;
+  request: RequestFn;
+  /** `preview` only reads: a designer neither reserves nor buys, and has no records of its own. */
+  buyer: "customer" | "guest" | "preview";
+  addToCart?: (items: OfferCartItemPayload[]) => Promise<void>;
+  /** Reads what a guest bought with the open cart; the caller proves the cart with its token. */
+  guestRights?: { cart: string; read: () => Promise<BuyerEntitlement[]> };
+  windows: ReadonlyMap<string, ChosenWindow>;
+  chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
+};
+const Shop = createContext<OfferShop | null>(null);
+
+/** Whether a surrounding page already provides live offers. */
+export const useHasOfferSession = () => useContext(Shop) !== null;
+
+/** Everything below shares one set of loaded offers and reserved windows. */
+export function OfferSession({
+  scope,
+  tenant,
+  request,
+  buyer,
+  addToCart,
+  guestRights,
+  children,
+}: Omit<OfferShop, "windows" | "chooseWindow"> & { children: ReactNode }) {
+  const [chosen, setChosen] = useState<
+    ReadonlyMap<string, ReadonlyMap<string, ChosenWindow>>
+  >(new Map());
+  const chooseWindow = useCallback(
+    (resource: string, window: ChosenWindow | undefined) =>
+      setChosen((before) => {
+        const windows = new Map(before.get(tenant));
+        if (window) windows.set(resource, window);
+        else windows.delete(resource);
+        return new Map(before).set(tenant, windows);
+      }),
+    [tenant],
+  );
+  const windows = chosen.get(tenant);
+  const value = useMemo(
+    () => ({
+      scope,
+      tenant,
+      request,
+      buyer,
+      addToCart,
+      guestRights,
+      windows: windows ?? new Map(),
+      chooseWindow,
+    }),
+    [
+      scope,
+      tenant,
+      request,
+      buyer,
+      addToCart,
+      guestRights,
+      windows,
+      chooseWindow,
+    ],
+  );
+  return <Shop.Provider value={value}>{children}</Shop.Provider>;
+}
+
+export function useOfferShop(): OfferShop {
+  const shop = useContext(Shop);
+  if (!shop) throw Error("Live offers require an OfferSession");
+  return shop;
+}
+
+/** The published offers of the shop. */
+export function useOfferModels() {
+  const { scope, request } = useOfferShop();
+  const query = useQuery<ModelSummary[]>(
+    ["offers", scope, "models"],
+    async () => {
+      const answer = (await request("/store-api/commerce/models")) as {
+        models?: ModelSummary[];
+      } | null;
+      return Array.isArray(answer?.models) ? answer.models : [];
+    },
+    { staleMs: 15_000 },
+  );
+  return { models: query.data, error: query.status === "error" };
+}
+
+/** Products the lines name but the page has not loaded: by ID first, then by exact product number. */
+function useLineProducts(
+  model: ModelSummary | undefined,
+  known: OfferProduct[],
+) {
+  const { scope, request } = useOfferShop();
+  const has = (list: OfferProduct[], key: string) =>
+    list.some((p) => p.id === key || p.product_number === key);
+  const wanted = [
+    ...new Set(
+      offerLines(model).flatMap((line) => {
+        const key =
+          priceProduct(model, line) ??
+          (line.resourceType === "catalog_product" ? line.resourceKey : "");
+        return key && !has(known, key) ? [key] : [];
+      }),
+    ),
+  ];
+  const query = useQuery<OfferProduct[]>(
+    ["offers", scope, "products", ...wanted],
+    async () => {
+      const read = async (criteria: object) => {
+        const answer = (await request("/store-api/product", criteria)) as {
+          elements?: OfferProduct[];
+        };
+        return answer.elements ?? [];
+      };
+      const found = await read({ ids: wanted, limit: 100 });
+      for (const key of wanted)
+        if (!has(found, key))
+          found.push(
+            ...(await read({ search: key, limit: 25 })).filter(
+              (p) => p.product_number === key,
+            ),
+          );
+      return found;
+    },
+    { enabled: wanted.length > 0, staleMs: 15_000 },
+  );
+  return {
+    products: wanted.length ? [...known, ...(query.data ?? [])] : known,
+    loading: wanted.length > 0 && !query.data && query.status !== "error",
+  };
+}
+
+/** One published offer with its products, windows and cart payload. */
+export function useOffer(
+  modelId: string,
+  pageProducts: OfferProduct[],
+  /** A product the merchant or shopper chose; it counts only where the model names none. */
+  productId = "",
+) {
+  const shop = useOfferShop();
+  const { models, error } = useOfferModels();
+  const model = models?.find((m) => m.id === modelId);
+  const { products, loading } = useLineProducts(model, pageProducts);
+  const lines = offerLines(model);
+  const resources = bookableResources(model);
+  const slots = readSlots(model);
+  const productOf = (line: CommitmentSpec) =>
+    resolveLineProduct(model, line, products, productId);
+  const windowOf = (resource: string): ChosenWindow | undefined =>
+    shop.windows.get(resource) ?? (slots[0] && { slot: slots[0] });
+  const composed = !!model?.parameters?.composedOf;
+  const missingProduct = lines.some(
+    (line) =>
+      (composed ||
+        line.resourceType === "catalog_product" ||
+        !!priceProduct(model, line)) &&
+      !productOf(line),
+  );
+  const build = (): OfferBuildResult => {
+    if (missingProduct)
+      return { items: [], blockedReason: "catalogProductRequired" };
+    const first = resources.length ? windowOf(resources[0]) : undefined;
+    return buildOfferCartItems(
+      model,
+      shop.tenant,
+      (line) => productOf(line)?.id,
+      first?.slot,
+      first?.id ?? "",
+      readMetering(model),
+      // Several pools, or a reviewed composition, need their own reservation each.
+      resources.length > 1 || composed
+        ? new Map(
+            resources.flatMap((resource) => {
+              const window = shop.windows.get(resource);
+              return window?.id
+                ? [[resource, { slot: window.slot, id: window.id }] as const]
+                : [];
+            }),
+          )
+        : undefined,
+    );
+  };
+  return {
+    /** `missing`: the shop no longer publishes this offer. */
+    status: error
+      ? ("error" as const)
+      : !models || loading
+        ? ("loading" as const)
+        : model
+          ? ("ready" as const)
+          : ("missing" as const),
+    model,
+    lines,
+    products,
+    productOf,
+    choosesProduct: lines.some((line) => productIsChoice(model, line)),
+    missingProduct,
+    resources,
+    slots,
+    windowOf,
+    build,
+    /** Puts the whole offer in the cart; reserved windows then belong to that cart. */
+    add: shop.addToCart
+      ? async (): Promise<OfferBuildResult> => {
+          const built = build();
+          if (!built.items.length) return built;
+          await shop.addToCart!(built.items);
+          resources.forEach((resource) =>
+            shop.chooseWindow(resource, undefined),
+          );
+          return built;
+        }
+      : undefined,
+  };
+}
+export type Offer = ReturnType<typeof useOffer>;
+
+type Capacity = {
+  pool: { totalCapacity: number; unit: string } | null;
+  allocations: { startsAt: number; endsAt: number; quantity: number }[];
+};
+/** Live capacity of exactly one pool; `pool` is null when the shop has none under this key. */
+export function useCapacity(resource: string) {
+  const { scope, request, buyer, chooseWindow } = useOfferShop();
+  const cache = useQueryCache();
+  const key = ["offers", scope, "capacity", resource];
+  const query = useQuery<Capacity>(
+    key,
+    async () => {
+      const answer = (await request(
+        `/store-api/commerce/capacity/${encodeURIComponent(resource)}`,
+      )) as Partial<Capacity> | null;
+      return {
+        pool: answer?.pool ?? null,
+        allocations: answer?.allocations ?? [],
+      };
+    },
+    { enabled: !!resource },
+  );
+  const total = query.data?.pool?.totalCapacity ?? 0;
+  return {
+    error: query.status === "error",
+    loading: !!resource && !query.data && query.status !== "error",
+    pool: query.data?.pool ?? null,
+    remaining: (slot: DeclaredSlot) =>
+      Math.max(
+        0,
+        total -
+          (query.data?.allocations ?? [])
+            .filter((a) => a.startsAt < slot.endsAt && a.endsAt > slot.startsAt)
+            .reduce((sum, a) => sum + a.quantity, 0),
+      ),
+    /** Reserves one unit; the server decides and refuses a full window. */
+    reserve:
+      buyer === "preview"
+        ? undefined
+        : async (slot: DeclaredSlot) => {
+            const held = (await request(
+              "/store-api/commerce/capacity/reserve",
+              {
+                resourceKey: resource,
+                startsAt: slot.startsAt,
+                endsAt: slot.endsAt,
+                quantity: 1,
+              },
+            ).finally(() => cache.invalidate(key))) as { id: string };
+            chooseWindow(resource, { slot, id: held.id });
+          },
+  };
+}
+
+/** The signed-in customer's own access rights and usage. A guest has the rights bought with the open cart and no usage; a preview has nothing to read. */
+export function useBuyerCommerce() {
+  const { scope, request, buyer, guestRights } = useOfferShop();
+  const guest = buyer === "guest" ? guestRights : undefined;
+  const enabled = buyer === "customer" || guest !== undefined;
+  const query = useQuery<BuyerCommerce>(
+    ["offers", scope, "buyer", guest?.cart ?? ""],
+    async () => {
+      if (guest) return { entitlements: await guest.read(), usage: [] };
+      const answer = (await request(
+        "/store-api/account/commerce",
+      )) as Partial<BuyerCommerce> | null;
+      return {
+        entitlements: answer?.entitlements ?? [],
+        usage: answer?.usage ?? [],
+      };
+    },
+    { enabled },
+  );
+  return {
+    buyer,
+    data: enabled ? query.data : undefined,
+    error: buyer === "customer" && query.status === "error",
+  };
+}

@@ -1,7 +1,7 @@
 /** Shop design uses the shared agent workspace and existing native proposal/approval owners. */
 import { Button } from "../../../../frontend/src/kit/ui";
 import DesignReview from "./DesignReview";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import AgentComposer, {
   type AgentEngine,
@@ -13,10 +13,20 @@ import { useWorkspaceText } from "./workspace-i18n";
 import DesignReferences from "./DesignReferences";
 import { designUrls } from "./design-images";
 import { useInteractionText } from "./interaction-i18n";
+import type { GlassProposal } from "./useGlassProposal";
+import { protection } from "../commands";
+import { useTargetLabel } from "./TrackedChanges";
+import { useWysiwygText } from "./wysiwyg-i18n";
 type Plan = {
   interpretation: string;
   sources: { url?: string; status: string; digest?: string; note?: string }[];
-  variants: { taskId: string; fields: PageFields; summary: string }[];
+  variants: {
+    taskId: string;
+    fields: PageFields;
+    summary: string;
+    /** Protected sections the model had changed; the server put them back. */
+    protected?: string[];
+  }[];
 };
 export default function DesignAgent({
   request,
@@ -28,17 +38,14 @@ export default function DesignAgent({
   onPrepare,
   onViewport,
   initialReference,
-  initialProposal,
-  onProposalConsumed,
+  proposal,
+  proposalNotice,
 }: {
   request: RequestFn;
   initialReference?: string;
-  initialProposal?: {
-    region: string;
-    instruction: string;
-    activeDigest?: string | null;
-  };
-  onProposalConsumed?: () => void;
+  /** A request from the generated page; it is sent only after the merchant starts it, and never while its section is undecided. */
+  proposal?: GlassProposal;
+  proposalNotice?: ReactNode;
   onViewport?: (device: "desktop" | "mobile") => void;
   page?: Page;
   selected: string;
@@ -50,14 +57,7 @@ export default function DesignAgent({
   const t = useEditorText(),
     w = useWorkspaceText(),
     i = useInteractionText();
-  const [instruction, setInstruction] = useState(() =>
-      initialProposal
-        ? `[${initialProposal.region}] ${initialProposal.instruction}`.slice(
-            0,
-            2000,
-          )
-        : "",
-    ),
+  const [instruction, setInstruction] = useState(proposal?.instruction ?? ""),
     [engine, setEngine] = useState<AgentEngine>("platform"),
     [task, setTask] = useState<unknown>(),
     [urls, setUrls] = useState(initialReference ?? ""),
@@ -77,22 +77,30 @@ export default function DesignAgent({
   const latest = useRef(fingerprint),
     currentRequest = useRef(request),
     generation = useRef(0);
+  // Set while rendering, not in an effect: an effect that runs just after a click would drop that click's request.
+  const target = `${scope}:${selected}`,
+    currentTarget = useRef(target);
   latest.current = fingerprint;
   currentRequest.current = request;
+  currentTarget.current = target;
   const prepared = useRef<string | undefined>(undefined);
-  const consumedProposal = useRef(false);
+  const undecided = proposal?.target === "choose";
+  const x = useWysiwygText(),
+    label = useTargetLabel(page);
+  const guarded =
+    scope === "selected" && !!page && !!protection(page, selected);
   useEffect(() => {
-    if (!initialProposal || consumedProposal.current) return;
-    consumedProposal.current = true;
-    onProposalConsumed?.();
-  }, [initialProposal, onProposalConsumed]);
+    if (proposal) setInstruction(proposal.instruction);
+  }, [proposal?.instruction]);
+  /** The scope and what may change in it move together, so a request never mixes both. */
+  const changeScope = (next: "page" | "selected") => {
+    setScope(next);
+    setStyle(next === "page");
+    setContent(next === "selected");
+  };
   useEffect(() => {
-    setScope(selected ? "selected" : "page");
+    changeScope(selected ? "selected" : "page");
   }, [selected]);
-  useEffect(() => {
-    setStyle(scope === "page");
-    setContent(scope === "selected");
-  }, [scope]);
   useEffect(() => {
     if (prepared.current && prepared.current !== fingerprint) {
       setPlan(undefined);
@@ -101,14 +109,21 @@ export default function DesignAgent({
     }
   }, [fingerprint]);
   useEffect(() => {
-    generation.current++;
     setPlan(undefined);
     setTask(undefined);
     onPreview(null);
   }, [selected, scope, request]);
-  const generate = async () => {
-    if (disabled || busy || preparingImages) return;
+  /** Starts a request for the shown target; the returned check says whether another one, target or shop took over. */
+  const begin = () => {
     const ticket = ++generation.current;
+    return () =>
+      ticket !== generation.current ||
+      request !== currentRequest.current ||
+      target !== currentTarget.current;
+  };
+  const generate = async () => {
+    if (disabled || undecided || guarded || busy || preparingImages) return;
+    const stale = begin();
     setBusy(true);
     setError("");
     setPlan(undefined);
@@ -130,12 +145,7 @@ export default function DesignAgent({
         }
       }
       const current = await onPrepare();
-      if (
-        !current ||
-        ticket !== generation.current ||
-        request !== currentRequest.current
-      )
-        return;
+      if (!current || stale()) return;
       const expected = JSON.stringify(current);
       prepared.current = expected;
       const selectedId = scope === "selected" ? selected : "";
@@ -160,19 +170,13 @@ export default function DesignAgent({
             }
           : { ...input, agent: engine },
       );
-      if (
-        ticket !== generation.current ||
-        latest.current !== expected ||
-        request !== currentRequest.current
-      )
-        return;
+      if (stale() || latest.current !== expected) return;
       if (engine === "platform") {
         setPlan(result);
         setIndex(-1);
       } else setTask(result);
     } catch (e) {
-      if (ticket === generation.current && request === currentRequest.current)
-        setError((e as Error).message);
+      if (!stale()) setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -185,6 +189,7 @@ export default function DesignAgent({
           <p>{w("saveFirst")}</p>
         </div>
       </div>
+      {proposalNotice}
       {engine === "platform" && (
         <DesignReferences
           urls={urls}
@@ -203,7 +208,7 @@ export default function DesignAgent({
         engine={engine}
         onEngine={setEngine}
         busy={busy || preparingImages}
-        disabled={disabled}
+        disabled={disabled || undecided || guarded}
         placeholder={t("instructionHint")}
         maxLength={2000}
         onSubmit={() => void generate()}
@@ -214,7 +219,7 @@ export default function DesignAgent({
             <select
               value={scope}
               onChange={(event) =>
-                setScope(event.target.value as "page" | "selected")
+                changeScope(event.target.value as "page" | "selected")
               }
             >
               <option value="page">{w("wholePage")}</option>
@@ -247,6 +252,11 @@ export default function DesignAgent({
           </div>
         )}
       </AgentComposer>
+      {guarded && (
+        <p role="status">
+          {x("protectedSelection", { section: label(selected) })}
+        </p>
+      )}
       {busy && <p role="status">{t("generating")}</p>}
       {error && (
         <p role="alert" className="designer-error">
@@ -260,7 +270,7 @@ export default function DesignAgent({
         disabled={disabled}
         onImport={async (value) => {
           if (disabled || busy) return;
-          const ticket = ++generation.current,
+          const stale = begin(),
             expected = fingerprint;
           setBusy(true);
           setError("");
@@ -273,12 +283,7 @@ export default function DesignAgent({
             )
               throw new Error(w("unavailable"));
             const result = await request("/api/merchant/site/propose", value);
-            if (
-              ticket !== generation.current ||
-              latest.current !== expected ||
-              request !== currentRequest.current
-            )
-              return;
+            if (stale() || latest.current !== expected) return;
             prepared.current = expected;
             setPlan(result);
             setIndex(-1);
@@ -331,6 +336,13 @@ export default function DesignAgent({
           {plan.variants.map((variant, i) => (
             <article key={variant.taskId}>
               <p>{variant.summary}</p>
+              {!!variant.protected?.length && (
+                <p className="designer-context-hint">
+                  {x("protectedKept", {
+                    sections: variant.protected.map(label).join(", "),
+                  })}
+                </p>
+              )}
               <DesignReview
                 before={page}
                 after={variant.fields}

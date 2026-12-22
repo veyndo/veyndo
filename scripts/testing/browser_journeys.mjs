@@ -1509,6 +1509,114 @@ await businessNavigation(
   },
   meters,
 );
+// 26. Offer sections: placed in the designer from the published model, live in its preview, released
+//     and used by a shopper, whose reservation is in the shop's records.
+await journey("offer-sections", "de-DE", async (page) => {
+  const shop = shops.offers;
+  await signIn(page, shop);
+  await page.evaluate(
+    ([key, value]) => sessionStorage.setItem(key, value),
+    [`veyndo-studio-environment:${shop.id}`, shop.stage],
+  );
+  await openArea(page, shop, "design");
+  await page.getByRole("button", { name: "Seiten & Bereiche" }).click();
+  await page.getByRole("button", { name: /^Studiotag/ }).click();
+  await page.getByRole("button", { name: "Einführung überspringen" }).click();
+  await page.getByRole("button", { name: "Eigenschaften" }).click();
+  await page.getByRole("tab", { name: "Bausteine" }).click();
+  await page
+    .getByRole("button", { name: /^Angebotsbereiche einfügen/ })
+    .click();
+  const canvas = page.locator(".designer-layout iframe").contentFrame();
+  await canvas.getByText("Everyday Ledertasche").waitFor();
+  await canvas.getByText("418,00 €").waitFor();
+  await canvas
+    .getByText("Veröffentlichte Angebote gewähren: member_tier")
+    .waitFor();
+  assert.equal(
+    await canvas.getByRole("button", { name: "In den Warenkorb" }).count(),
+    0,
+    "A preview never sells",
+  );
+  const stored = await eventually(
+    page,
+    () =>
+      api(
+        page,
+        shop,
+        "/api/apps/site_builder/actions/editor_pages",
+        { method: "POST", data: {} },
+        shop.stage,
+      ),
+    ({ elements }) => elements[0].content.blocks.length === 4,
+    "The placed sections were never saved",
+  );
+  assert.deepEqual(
+    stored.elements[0].content.blocks.slice(1).map((block) => block.part),
+    [
+      {
+        id: "capacity-slot",
+        version: 1,
+        config: {
+          modelId: "studio-day",
+          lineId: "booking-capacity:capacity-slot",
+        },
+      },
+      { id: "offer-bundle", version: 1, config: { modelId: "studio-day" } },
+      { id: "entitlement-list", version: 1, config: {} },
+    ],
+  );
+
+  const { changes } = await api(
+    page,
+    shop,
+    `/api/environments/${shop.stage}/diff`,
+  );
+  const selections = changes
+    .filter(({ key }) => key.includes("site_builder"))
+    .map(({ key, digest }) => ({ key, digest }));
+  await api(page, shop, `/api/environments/${shop.stage}/release`, {
+    method: "POST",
+    data: { approve: true, selections },
+  });
+
+  await page.goto(`${base}/?shop=${shop.id}#page/studio-day`);
+  await declineOptionalTracking(page);
+  const offer = page.locator("main article");
+  const add = offer.getByRole("button", { name: "In den Warenkorb" });
+  await add.click();
+  // Nothing is sold without the reservation the offer needs.
+  await offer.getByRole("status").filter({ hasText: "Zeitfenster" }).waitFor();
+  await offer.getByLabel("Start").fill("2027-03-01T09:00");
+  await offer.getByLabel("Ende").fill("2027-03-01T17:00");
+  await offer.getByText("3 von 3 frei").waitFor();
+  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByText(/ist für dich reserviert/).waitFor();
+  await offer.getByText("2 von 3 frei").waitFor();
+  const { allocations } = await api(
+    page,
+    shop,
+    "/api/merchant/commerce/capacity/studio-room",
+  );
+  assert.equal(allocations.length, 1, JSON.stringify(allocations));
+  assert.equal(allocations[0].endsAt - allocations[0].startsAt, 8 * 3600);
+  await add.click();
+  const bag = page.getByRole("dialog", { name: "Zur Kasse" });
+  await bag.getByRole("heading", { name: "Deine Bestellung 2" }).waitFor();
+  await bag.getByText("418,00 €").first().waitFor();
+
+  // An action the server refuses is reported as refused, never as carried out.
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}#commerce-flow/studio-day`);
+  await page
+    .getByRole("button", { name: "commerce.eis.request_quote" })
+    .first()
+    .click();
+  await page
+    .getByText(/„commerce\.eis\.request_quote“ wurde nicht ausgeführt: .+/)
+    .waitFor();
+  assert.equal(await page.getByText(/“ wurde ausgeführt/).count(), 0);
+});
 
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.
 await journey(

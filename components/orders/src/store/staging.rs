@@ -38,7 +38,8 @@ pub async fn copy_receipts_and_workflow(
     Ok(())
 }
 
-/// Copies the published business-model definitions, so the models the copied settings activate resolve in the sandbox.
+/// Copies the published business models into the sandbox, so that the models its copied settings activate resolve
+/// and its designer shows the shop's own offers; agreements, entitlements and rentals stay with the live shop.
 pub async fn copy_business_models(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!("INSERT INTO business_model_definitions(tenant,model_id,version,compiled_digest,definition,created_at) SELECT $2,model_id,version,compiled_digest,definition,created_at FROM business_model_definitions WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())

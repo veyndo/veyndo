@@ -351,10 +351,10 @@ export type OfferBundleDocumentProps = {
       | "split_settlement"
       | "quote_agreement";
     charge?: "once" | "recurring" | "metered" | "usage" | "milestone";
-    price: number;
+    price?: number;
     currency: string;
   }[];
-  totalPrice: number;
+  totalPrice?: number;
   currency: string;
 };
 
@@ -390,8 +390,8 @@ export type UsageMeterDocumentProps = {
   unit: string;
   consumed: number;
   included?: number;
-  ratedCharge: number;
-  currency: string;
+  ratedCharge?: number;
+  currency?: string;
 };
 
 /** An action a document binds to an interactive component; the host admits its name. */

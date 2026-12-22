@@ -21,7 +21,8 @@ export const entitlementList = definePart({
     entitlements: z.array(entitlementSchema).max(50),
   }),
   config: z.object({
-    holderLabel: z.string().min(1).max(200).default("account"),
+    /** A heading above the list; without one the buyer reads "Your account". */
+    holderLabel: z.string().min(1).max(200).optional(),
   }),
   Component: function EntitlementList({
     locale: language,
@@ -33,7 +34,8 @@ export const entitlementList = definePart({
     const stateLabel = (s: z.infer<typeof entitlementSchema>["state"]) => {
       if (s === "active") return t("activeState");
       if (s === "suspended") return t("suspendedState");
-      if (s === "revoked" || s === "expired") return t("revokedState");
+      if (s === "revoked") return t("revokedState");
+      if (s === "expired") return t("expiredState");
       return t("pendingState");
     };
     return (

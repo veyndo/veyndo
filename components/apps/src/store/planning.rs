@@ -18,10 +18,11 @@ struct PlannedRecords {
     elements: Vec<Value>,
 }
 
-/// The record revision a proposed save is bound to.
+/// The record revision a proposed save is bound to and the fields it may write over it.
 #[derive(serde::Serialize)]
-struct ExpectedRevision {
+struct ExpectedRecord {
     revision: i64,
+    fields: Value,
 }
 
 /// The installed apps a planner may use for a request: their selected tools and a bounded sample of records.
@@ -183,14 +184,16 @@ pub async fn bind_change(
         serde_json::from_str(&c.arguments_json).map_err(|_| bad("Invalid app arguments JSON"))?;
     let meta = crate::store::records::RecordMeta::of(&args);
     field_values::validate(e, &meta.fields)?;
-    a.rules.check(&m, e, &meta.fields)?;
     let id = meta
         .id
         .as_str()
         .filter(|s| !s.is_empty() && s.len() <= 100)
         .ok_or(bad("App record ID required"))?;
-    let revision = managed_data::record_revision(a, t, &m, e, id).await?;
-    veyndo_core::document::merge(&mut args, ExpectedRevision { revision })?;
+    let mut fields = meta.fields.clone();
+    // The reviewed proposal already shows protected parts as the person saved them.
+    let (revision, _) = managed_data::keep_protected(a, t, &m, e, id, &mut fields).await?;
+    a.rules.check(&m, e, &fields)?;
+    veyndo_core::document::merge(&mut args, ExpectedRecord { revision, fields })?;
     c.arguments_json = args.to_string();
     c.expected_app_revision = row.revision;
     Ok(())

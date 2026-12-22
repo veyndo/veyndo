@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   PartForm,
+  usageMeter,
   accountOverview,
   addToCartEvent,
   cartSummary,
@@ -476,5 +477,25 @@ describe("builder form", () => {
       target: { value: "7" },
     });
     expect(onChange).toHaveBeenLastCalledWith({ recent: 7 });
+  });
+
+  it("drops an emptied optional field and keeps the text of a filled one", () => {
+    const onChange = vi.fn();
+    render(
+      <PartForm
+        part={usageMeter}
+        value={{ modelId: "energy", periodKey: "2026-12" }}
+        onChange={onChange}
+        label={(field) => field}
+      />,
+    );
+    const period = screen.getByRole("textbox", { name: "periodKey" });
+    fireEvent.change(period, { target: { value: "2027-01" } });
+    expect(onChange).toHaveBeenLastCalledWith({
+      modelId: "energy",
+      periodKey: "2027-01",
+    });
+    fireEvent.change(period, { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ modelId: "energy" });
   });
 });

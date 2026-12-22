@@ -163,6 +163,10 @@ edited where it is.
 5. **Section library.** **Elements** adds ready-made sections (testimonial, image and
    text side by side, banner, featured products) next to the single elements and your
    installed apps' elements. An empty page offers a first section or the agent.
+   **Insert offer sections** places your published business offers: the whole offer with
+   its prices, a time picker for each bookable resource, and the customer's own access
+   rights or usage. The sandbox contains your published offers and their capacity, but no
+   bookings. The preview shows live values and sells nothing.
 6. **Keyboard and command palette.** Press **⌘K** (Ctrl+K) for every action: insert
    any element, undo, redo, duplicate, copy and paste sections, move them, switch the
    viewport, open layers, the agent, the theme, header and footer, review or the private
@@ -215,6 +219,30 @@ headline, testimonial) with none refused.
 
 **Design alternatives** (whole-page proposals from references and screenshots) remain
 available below the chat; see [References and reviewed alternatives](#references-and-reviewed-alternatives).
+
+### Protect a section from AI changes
+
+Select a section and choose **Protect from AI changes** in the Layers or Properties panel.
+The layers list then shows a lock. From now on no model, coding agent or integration may
+change, move or remove that section; you still edit it as before, and you can lift the
+protection at any time.
+
+What each writer meets, enforced on the server and not only in the designer:
+
+| Writer | Protected section |
+| --- | --- |
+| New page design or variants, coding agent result | Put back word for word at its place; the proposal lists it under *Protected and left unchanged*. |
+| Agent edits as tracked changes | Every change to it is refused by name; the other changes stay. |
+| MCP clients and integration keys | The write is refused as a whole and names the section; nothing is saved. |
+| General Studio assistant | The proposed page save already contains the section as you saved it. |
+
+Its place is counted from the top. Protected sections that open or close the page keep
+opening or closing it when the page grows. A protected section inside a column also keeps
+that column and its width. A copy of a protected section is a new, unprotected section.
+
+Limits: page-wide colours and typography still change how a protected section looks, and
+page title, address and status are not covered. An agent that uses your personal session
+on the HTTP API acts as you; give agents their own integration key.
 
 ### Create pages and compare options with the agent
 

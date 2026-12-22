@@ -1,8 +1,12 @@
 /** Shared canonical reader for the backend-compiled `offerPlan.lines` of the shop's published and active business models. */
 export type OfferPlanLineRef = {
+  /** Unique in the list: prefixed with its model where several offers are shown. */
   lineId: string;
   commitment: string;
   resourceKey?: string;
+  /** The offer and the line as the model declares them, for references that must resolve again later. */
+  modelId: string;
+  modelLineId: string;
 };
 
 type RawModelSummary = {
@@ -22,6 +26,7 @@ type RawModelSummary = {
 function readLines(model: RawModelSummary | undefined): OfferPlanLineRef[] {
   const plan = model?.offerPlan;
   if (
+    !model?.id ||
     !plan ||
     plan.authority !== "declared_model" ||
     !Array.isArray(plan.lines)
@@ -39,6 +44,8 @@ function readLines(model: RawModelSummary | undefined): OfferPlanLineRef[] {
         ...(typeof line.resourceKey === "string"
           ? { resourceKey: line.resourceKey }
           : {}),
+        modelId: model.id,
+        modelLineId: line.lineId,
       });
     }
   }

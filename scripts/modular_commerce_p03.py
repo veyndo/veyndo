@@ -1201,6 +1201,78 @@ def main():
     assert rec_mixed["openObligations"] == 2 and rec_mixed["settled"] is False, rec_mixed
     check("Mixed-model /store-api/checkout/order persists entitlement + rental + capacity allocation + agreement in one ACID transaction")
 
+    # Shoppers read exactly the pool they name: no other pool's numbers, no order and no reservation IDs
+    seen = req(f"/store-api/commerce/capacity/{cap_room_id}", headers=public)
+    assert seen["pool"] == {"resourceKey": cap_room_id, "totalCapacity": 1, "unit": "slot"}, seen
+    assert len(seen["allocations"]) == 1 and set(seen["allocations"][0]) == {"startsAt", "endsAt", "quantity"}, seen
+    booked = next(a for a in req(f"/api/merchant/commerce/capacity/{cap_room_id}", headers=auth)["allocations"] if a["orderId"] == order["id"])
+    assert (booked["startsAt"], booked["endsAt"]) == (seen["allocations"][0]["startsAt"], seen["allocations"][0]["endsAt"])
+    assert req("/store-api/commerce/capacity/no-such-pool", headers=public) == {"resourceKey": "no-such-pool", "pool": None, "allocations": []}
+    foreign_public = {"x-tenant": other_ws["workspace"]}
+    assert req(f"/store-api/commerce/capacity/{cap_room_id}", headers=foreign_public)["pool"] is None
+    check("Storefront capacity answers only for the named pool and never substitutes another or exposes orders")
+
+    # A signed-in customer reads its own entitlements and usage; another customer, a guest and another shop see none of it
+    def register(email, headers):
+        reg = req("/store-api/account/register", {"name": "Own Reader", "email": email, "password": "Synthetic-p03-password-2026!"}, headers=headers)
+        return {**headers, "x-customer-token": reg["customerToken"]}
+
+    def buy_access(headers, session, email, key, subject):
+        made = req("/store-api/checkout/cart", {"session": session}, headers=headers)
+        own = {**headers, "sw-context-token": made["token"]}
+        req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=own, method="PUT")
+        offer = {**mixed_items[1]["offer"], "subject": {**mixed_items[1]["offer"]["subject"], "id": subject}}
+        made = req("/store-api/checkout/cart/line-item", {"items": [{**mixed_items[1], "offer": offer}]}, headers=own)
+        made = req("/store-api/checkout/context", {"revision": made["revision"], "checkout": {**made["checkout"], "customerEmail": email, "address": addr, "billingAddress": addr}}, headers=own, method="PUT")
+        return req(
+            "/store-api/checkout/order",
+            {},
+            headers={
+                **own,
+                "Idempotency-Key": f"{key}-{suffix}",
+                "x-commerce-cart-revision": str(made["revision"]),
+                "x-commerce-total-minor": str(int(Decimal(str(made["price"]["totalPrice"])) * 100)),
+                "x-commerce-currency": "EUR",
+            },
+        )
+
+    first, second = (register(f"{who}-{suffix}@example.test", public) for who in ("first", "second"))
+    first_order = buy_access(first, "first", f"first-{suffix}@example.test", "first", "first-course")
+    second_order = buy_access(second, "second", f"second-{suffix}@example.test", "second", "second-course")
+    first_id = first_order["orderCustomer"]["customerId"]
+    assert first_id and first_id != second_order["orderCustomer"]["customerId"]
+    # A guest names its own cart session and contact address; neither makes it another customer.
+    guest_order = buy_access(public, first_id, f"first-{suffix}@example.test", "spoof", "guest-course")
+    assert not guest_order["orderCustomer"].get("customerId"), guest_order["orderCustomer"]
+    req("/api/merchant/commerce/entitlements", {"id": f"gift-{suffix}", "orderId": f"gift-{suffix}", "subjectId": "gift-course", "holderId": first_id, "paid": True, "maxUses": 3}, headers=auth)
+    for meter, quantity, headers in [
+        (first_order["id"], 120, auth),
+        (f"checkout:order:{first_order['id']}", 7, auth),
+        (second_order["id"], 999, auth),
+        (first_order["id"], 555, other_auth),
+    ]:
+        req("/api/merchant/commerce/metering/record", {"subscriptionId": meter, "externalEventId": "own-1", "source": "meter", "meterUnit": "kWh", "quantity": quantity, "periodKey": "2026-12"}, headers=headers)
+    req("/api/merchant/commerce/metering/rate", {"subscriptionId": first_order["id"], "periodKey": "2026-12", "tariffVersion": "v1", "currency": "EUR", "meterUnit": "kWh", "tariff": {"baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3}}, headers=auth)
+    mine = req("/store-api/account/commerce", headers=first)
+    assert {e["subjectId"] for e in mine["entitlements"]} == {"app:course:access:first-course", "gift-course"}, mine
+    assert all("holderId" not in e for e in mine["entitlements"]), mine
+    gift = next(e for e in mine["entitlements"] if e["subjectId"] == "gift-course")
+    assert (gift["state"], gift["maxUses"], gift["usedCount"]) == ("active", 3, 0), gift
+    assert {(u["reference"], u["periodKey"], u["unit"], u["consumed"], u["totalMinor"], u["currency"]) for u in mine["usage"]} == {
+        (first_order["id"], "2026-12", "kWh", 7, None, None),
+        (first_order["id"], "2026-12", "kWh", 120, 560, "EUR"),
+    }, mine
+    assert next(u for u in mine["usage"] if u["consumed"] == 120)["included"] == 100, mine
+    theirs = req("/store-api/account/commerce", headers=second)
+    assert [e["subjectId"] for e in theirs["entitlements"]] == ["app:course:access:second-course"], theirs
+    assert [(u["reference"], u["consumed"]) for u in theirs["usage"]] == [(second_order["id"], 999)], theirs
+    req("/store-api/account/commerce", headers=public, expected=401)
+    req("/store-api/account/commerce", headers=auth, expected=401)
+    req("/store-api/account/commerce", headers={**first, "x-tenant": other_ws["workspace"]}, expected=401)
+    abroad = register(f"first-{suffix}@example.test", foreign_public)
+    assert req("/store-api/account/commerce", headers=abroad) == {"entitlements": [], "usage": []}
+    check("Signed-in customers read only their own entitlements and usage across customers, guests and shops")
+
     # 10. Live /mcp tools/list and tools/call for native modular commerce capabilities
     mcp_list = req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers=auth)["result"]["tools"]
     names = {t["name"] for t in mcp_list}

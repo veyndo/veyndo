@@ -99,6 +99,8 @@ export function aspect(page: Page, c: Command): string {
       return of(block?.part?.config);
     case "setFields":
       return of(block?.fields);
+    case "setProtected":
+      return of(!!block?.protected);
     case "setChrome":
       return of(page.theme.chrome?.[c.part]?.[c.language]);
     case "setNavigation":

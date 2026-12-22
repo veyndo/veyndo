@@ -18,11 +18,13 @@ import { useDesignText } from "./design-i18n";
 import { useWorkspaceText } from "./workspace-i18n";
 import { useBlocks } from "./useBlockEditing";
 import LayersPanel from "./LayersPanel";
+import ProtectionToggle from "./ProtectionToggle";
 import DesignChat from "./DesignChat";
 import ChromeInspector from "./ChromeInspector";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Breakpoint } from "../model";
 import QualityPanel from "./QualityPanel";
+import type { GlassProposal } from "./useGlassProposal";
 export type DesignerMode =
   "edit" | "layers" | "blocks" | "agent" | "quality" | "history";
 export default function DesignerInspector({
@@ -43,8 +45,9 @@ export default function DesignerInspector({
   scopeKey,
   onViewport,
   initialReference,
-  initialProposal,
-  onProposalConsumed,
+  proposal,
+  proposalNotice,
+  onProposalDone,
   breakpoint = "base",
   onOpenPage,
   onShoppers,
@@ -56,12 +59,9 @@ export default function DesignerInspector({
   onWidth: (value: number) => void;
   scopeKey: string;
   initialReference?: string;
-  initialProposal?: {
-    region: string;
-    instruction: string;
-    activeDigest?: string | null;
-  };
-  onProposalConsumed?: () => void;
+  proposal?: GlassProposal;
+  proposalNotice?: ReactNode;
+  onProposalDone?: () => void;
   onViewport: (device: "desktop" | "mobile") => void;
   setup?: ReactNode;
   d: Designer;
@@ -168,13 +168,13 @@ export default function DesignerInspector({
           <details
             className="designer-alternatives"
             hidden={mode !== "agent"}
-            open={!d.draft || !!initialReference || !!initialProposal}
+            open={!d.draft || !!initialReference || !!proposal}
           >
             <summary>{x("alternatives")}</summary>
             <DesignAgent
               initialReference={initialReference}
-              initialProposal={initialProposal}
-              onProposalConsumed={onProposalConsumed}
+              proposal={proposal}
+              proposalNotice={proposalNotice}
               key={scopeKey}
               request={request}
               page={d.draft}
@@ -185,6 +185,7 @@ export default function DesignerInspector({
               onPrepare={onPrepare}
               onApplied={async () => {
                 onPreview(null);
+                onProposalDone?.();
                 await d.load();
                 const response = await request(
                   "/api/apps/site_builder/actions/editor_pages",
@@ -234,6 +235,7 @@ export default function DesignerInspector({
           !d.selected.startsWith("chrome.") && (
             <>
               <ContentLanguagePicker />
+              <ProtectionToggle d={d} disabled={!writable} />
               <PageInspector
                 canGenerate={rights.includes("assistant.use")}
                 page={d.draft}

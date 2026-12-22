@@ -1,0 +1,466 @@
+/** The four offer sections with live data and their loading, empty and unavailable states; the business-model page and placed site parts render exactly these. */
+import { useId, useState, type ReactNode } from "react";
+import {
+  capacitySlot,
+  entitlementList,
+  offerBundle,
+  storefrontText,
+  usageMeter,
+} from "../../kit/storefront";
+import { Notice } from "../../kit/ui";
+import {
+  lineResource,
+  offerLines,
+  parseCustomTimeWindow,
+  productIsChoice,
+  readMetering,
+  type CommitmentSpec,
+  type DeclaredSlot,
+  type OfferBuildResult,
+} from "./offer-model";
+import {
+  useBuyerCommerce,
+  useCapacity,
+  useOfferModels,
+  useOfferShop,
+  type Offer,
+} from "./offer-session";
+
+type Text = ReturnType<typeof storefrontText>;
+export type PanelNotice = {
+  tone: "neutral" | "danger";
+  text: string;
+  /** What the shopper still has to do; the notice is over once it is done. */
+  blocked?: OfferBuildResult["blockedReason"];
+};
+
+const Loading = ({ t }: { t: Text }) => <p role="status">{t("loading")}</p>;
+const reason = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+/** The readable end of a stored subject reference such as `orders:entitlement:member_tier`. */
+const subjectName = (subject: string) => subject.split(":").at(-1) || subject;
+
+function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
+  const product = offer.productOf(line)?.name;
+  switch (line.resourceType) {
+    case "capacity_window": {
+      const slot =
+        offer.model && offer.windowOf(lineResource(offer.model, line))?.slot;
+      const name = product ?? t("reserveSlot");
+      return slot ? `${name} (${slot.label})` : name;
+    }
+    case "catalog_product":
+      return product ?? t("physicalKind");
+    case "entitlement":
+      return product ?? t("digitalKind");
+    case "meter":
+      return product ?? t("usageMeter");
+    case "service_milestone":
+      return product ?? t("serviceKind");
+    case "agreement":
+      return product ?? t("quoteKind");
+    default:
+      return product ?? line.resourceKey ?? line.lineId;
+  }
+}
+
+/** Adds an offer and reports the outcome in the buyer's language. */
+export async function addOffer(
+  offer: Offer,
+  t: Text,
+): Promise<PanelNotice | undefined> {
+  if (!offer.add) return undefined;
+  try {
+    const built = await offer.add();
+    if (built.items.length)
+      return {
+        tone: "neutral",
+        text: t("offerAddedStatus", {
+          title: offer.model?.title || offer.model?.id || "",
+        }),
+      };
+    const blocked = built.blockedReason ?? "undeclaredOffer";
+    return { tone: "neutral", text: t(blocked), blocked };
+  } catch (error) {
+    return {
+      tone: "danger",
+      text: t("offerAddFailed", { reason: reason(error) }),
+    };
+  }
+}
+
+/** One published offer: its product choice, lines, known prices and the purchase of the whole offer. */
+export function OfferPanel({
+  offer,
+  locale,
+  onProduct,
+}: {
+  offer: Offer;
+  locale: string;
+  onProduct: (id: string) => void;
+}) {
+  const t = storefrontText(locale);
+  const [notice, setNotice] = useState<PanelNotice>();
+  const [busy, setBusy] = useState(false);
+  if (offer.status === "loading") return <Loading t={t} />;
+  if (offer.status === "error") return <Notice>{t("liveDataFailed")}</Notice>;
+  const { model, lines } = offer;
+  if (!model) return <Notice>{t("offerUnavailable")}</Notice>;
+  if (!lines.length) return <Notice>{t("undeclaredOffer")}</Notice>;
+  const priced = lines.map((line) => offer.productOf(line));
+  const chosen = lines.find((line) => productIsChoice(model, line));
+  const product = chosen && offer.productOf(chosen);
+  const currency = priced.find((p) => p?.currency)?.currency ?? "EUR";
+  const known = priced.filter((p) => p !== undefined);
+  const props = offerBundle.parse({
+    locale,
+    bundleId: product?.id ?? model.id,
+    title: product?.name ?? (model.title || model.id),
+    currency,
+    totalPrice: known.length
+      ? known.reduce((sum, p) => sum + p.price, 0)
+      : undefined,
+    lines: lines.map((line, i) => ({
+      id: line.lineId,
+      label: lineLabel(offer, line, t),
+      commitment: line.commitment,
+      charge: line.charge,
+      price: priced[i]?.price,
+      currency: priced[i]?.currency ?? currency,
+    })),
+  });
+  const Part = offerBundle.Component;
+  return (
+    <>
+      {offer.choosesProduct && offer.products.length > 1 && (
+        <label className="vy-sf-flow-picker">
+          <span>{t("catalogProductSelect")}</span>
+          <select
+            value={product?.id ?? ""}
+            onChange={(e) => onProduct(e.target.value)}
+          >
+            {!product && <option value="">{t("chooseProduct")}</option>}
+            {offer.products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.product_number ? `${p.name} (${p.product_number})` : p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {offer.missingProduct ? (
+        <Notice>{t("catalogProductRequired")}</Notice>
+      ) : !props.ok ? (
+        <Notice>{t("offerUnavailable")}</Notice>
+      ) : (
+        <Part
+          {...props.props}
+          onAddToCart={
+            offer.add
+              ? () => {
+                  if (busy) return;
+                  setBusy(true);
+                  void addOffer(offer, t)
+                    .then(setNotice)
+                    .finally(() => setBusy(false));
+                }
+              : undefined
+          }
+        />
+      )}
+      {notice &&
+        (!notice.blocked || offer.build().blockedReason === notice.blocked) && (
+          <Notice tone={notice.tone}>{notice.text}</Notice>
+        )}
+    </>
+  );
+}
+
+/** The bookable times of one pool: the offer's declared windows, or a free choice of start and end. */
+export function CapacityPanel({
+  resource,
+  slots,
+  locale,
+  title,
+}: {
+  resource: string;
+  slots: DeclaredSlot[];
+  locale: string;
+  title?: string;
+}) {
+  const t = storefrontText(locale);
+  const { windows, chooseWindow } = useOfferShop();
+  const capacity = useCapacity(resource);
+  const [notice, setNotice] = useState<PanelNotice>();
+  const [busy, setBusy] = useState(false);
+  const [custom, setCustom] = useState({ start: "", end: "" });
+  if (capacity.loading) return <Loading t={t} />;
+  if (capacity.error) return <Notice>{t("liveDataFailed")}</Notice>;
+  if (!capacity.pool) return <Notice>{t("capacityUnavailable")}</Notice>;
+  const chosen = windows.get(resource);
+  const heading = title || t("reserveSlot");
+  const reserve = capacity.reserve;
+  const hold = reserve
+    ? async (slot: DeclaredSlot) => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          await reserve(slot);
+          setNotice({
+            tone: "neutral",
+            text: t("slotReservedStatus", { slot: slot.label }),
+          });
+        } catch {
+          setNotice({
+            tone: "danger",
+            text: t("slotReserveFailed", { slot: slot.label }),
+          });
+        } finally {
+          setBusy(false);
+        }
+      }
+    : undefined;
+  const status = notice && <Notice tone={notice.tone}>{notice.text}</Notice>;
+  if (slots.length) {
+    const SlotPart = capacitySlot.Component;
+    const total = capacity.pool.totalCapacity;
+    return (
+      <>
+        <SlotPart
+          locale={locale}
+          resourceKey={resource}
+          title={heading}
+          slots={slots.slice(0, 24).map((slot) => ({
+            id: slot.id,
+            label: slot.label,
+            remaining: capacity.remaining(slot),
+            total,
+            selected: (chosen?.slot.id ?? slots[0].id) === slot.id,
+          }))}
+          onSelect={
+            hold &&
+            (({ value }) => {
+              const slot = slots.find((s) => s.id === value);
+              if (slot) void hold(slot);
+            })
+          }
+        />
+        {status}
+      </>
+    );
+  }
+  const enter = (next: typeof custom) => {
+    setCustom(next);
+    // A window the shopper typed counts for the offer even before it is reserved.
+    const slot = parseCustomTimeWindow(next.start, next.end, locale);
+    chooseWindow(resource, slot ? { slot } : undefined);
+  };
+  const slot = parseCustomTimeWindow(custom.start, custom.end, locale);
+  return (
+    <section aria-label={heading} className="modular-custom-slot">
+      <h3>{heading}</h3>
+      {slot && (
+        <small>
+          {t("slotsRemaining", {
+            remaining: capacity.remaining(slot),
+            total: capacity.pool.totalCapacity,
+          })}
+        </small>
+      )}
+      <div className="modular-custom-slot-fields">
+        <label>
+          <span>{t("customSlotStart")}</span>
+          <input
+            type="datetime-local"
+            value={custom.start}
+            disabled={!hold}
+            onChange={(e) => enter({ ...custom, start: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>{t("customSlotEnd")}</span>
+          <input
+            type="datetime-local"
+            value={custom.end}
+            disabled={!hold}
+            onChange={(e) => enter({ ...custom, end: e.target.value })}
+          />
+        </label>
+        {hold && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (slot) void hold(slot);
+              else setNotice({ tone: "danger", text: t("customSlotInvalid") });
+            }}
+          >
+            {t("customSlotReserve")}
+          </button>
+        )}
+      </div>
+      {status}
+    </section>
+  );
+}
+
+function BuyerSection({
+  label,
+  heading,
+  children,
+}: {
+  label: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className="vy-sf-entitlements" aria-labelledby={id}>
+      <div className="vy-sf-entitlements-head">
+        <span className="vy-sf-kicker">{label}</span>
+        <h3 id={id}>{heading}</h3>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The signed-in customer's own access rights. */
+export function EntitlementPanel({
+  locale,
+  holderLabel,
+}: {
+  locale: string;
+  holderLabel?: string;
+}) {
+  const t = storefrontText(locale);
+  const { buyer, data, error } = useBuyerCommerce();
+  const { models } = useOfferModels();
+  const label = holderLabel || t("yourAccount");
+  if (data?.entitlements.length) {
+    const Part = entitlementList.Component;
+    return (
+      <Part
+        locale={locale}
+        holderLabel={label}
+        entitlements={data.entitlements.slice(0, 50).map((e) => ({
+          id: e.id,
+          subjectLabel: subjectName(e.subjectId),
+          state: e.state,
+          usedCount: e.usedCount,
+          maxUses: e.maxUses ?? undefined,
+        }))}
+      />
+    );
+  }
+  const granted =
+    buyer === "preview"
+      ? [
+          ...new Set(
+            (models ?? []).flatMap((model) =>
+              model.source === "builtin"
+                ? []
+                : offerLines(model)
+                    .filter((line) => line.commitment === "grant_access")
+                    .map((line) => line.resourceKey ?? line.lineId),
+            ),
+          ),
+        ]
+      : [];
+  return (
+    <BuyerSection label={label} heading={t("entitlements")}>
+      {buyer === "customer" && !data && !error ? (
+        <Loading t={t} />
+      ) : (
+        <p role="status">
+          {t(
+            buyer === "preview"
+              ? "entitlementsPreview"
+              : buyer === "guest"
+                ? "entitlementsSignIn"
+                : error
+                  ? "liveDataFailed"
+                  : "entitlementsEmpty",
+          )}
+        </p>
+      )}
+      {granted.length > 0 && (
+        <p>{t("entitlementsGranted", { subjects: granted.join(", ") })}</p>
+      )}
+    </BuyerSection>
+  );
+}
+
+/** The signed-in customer's own consumption: a fixed period, else this month, else the latest recorded one. */
+export function UsagePanel({
+  locale,
+  modelId = "",
+  periodKey = "",
+}: {
+  locale: string;
+  modelId?: string;
+  periodKey?: string;
+}) {
+  const t = storefrontText(locale);
+  const { buyer, data, error } = useBuyerCommerce();
+  const { models } = useOfferModels();
+  const model = models?.find((m) => m.id === modelId);
+  const terms = readMetering(model);
+  const title = model?.title || t("usageMeter");
+  const own = (data?.usage ?? []).filter(
+    (u) => !terms || !u.unit || u.unit === terms.unit,
+  );
+  const month = new Date().toISOString().slice(0, 7);
+  const period =
+    periodKey ||
+    (own.some((u) => u.periodKey === month) ? month : own[0]?.periodKey);
+  const shown = own.filter((u) => u.periodKey === period).slice(0, 12);
+  if (shown.length) {
+    const Part = usageMeter.Component;
+    return (
+      <>
+        {shown.map((u) => (
+          <Part
+            key={`${u.reference}:${u.unit}:${u.consumed}`}
+            locale={locale}
+            title={title}
+            periodKey={u.periodKey}
+            unit={u.unit ?? terms?.unit ?? ""}
+            consumed={u.consumed}
+            included={u.included ?? terms?.included}
+            ratedCharge={
+              u.totalMinor === null
+                ? undefined
+                : u.totalMinor / 10 ** (u.currencyScale ?? 2)
+            }
+            currency={u.currency ?? undefined}
+          />
+        ))}
+      </>
+    );
+  }
+  return (
+    <BuyerSection label={t("usageMeter")} heading={title}>
+      {buyer === "customer" && !data && !error ? (
+        <Loading t={t} />
+      ) : (
+        <p role="status">
+          {t(
+            buyer === "preview"
+              ? "usagePreview"
+              : buyer === "guest"
+                ? "usageSignIn"
+                : error
+                  ? "liveDataFailed"
+                  : "usageEmpty",
+          )}
+        </p>
+      )}
+      {terms && (
+        <p>
+          {t("includedQuota", { included: terms.included, unit: terms.unit })}
+        </p>
+      )}
+    </BuyerSection>
+  );
+}
