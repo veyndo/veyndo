@@ -47,7 +47,7 @@ impl veyndo_core::store::outbox::Projector for Components {
                 "flows" => {
                     if kind == "customer.erased" {
                         let erased: ErasedCustomer = view(data);
-                        retention::forget(&mut **tx, tenant, &erased.customer_id, None).await?;
+                        retention::forget(tx, tenant, &erased.customer_id, None).await?;
                     }
                     marketing::project_flows(tx, tenant, event, kind, data).await
                 }
