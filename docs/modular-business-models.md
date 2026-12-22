@@ -10,6 +10,27 @@ Open **Business Models → Combine business models**. Select rental, usage billi
 
 For storefront checkout, enter the catalog product ID that supplies the price for each service, access or rental line. A physical line can instead use the shopper’s product selection. The example uses placeholder product IDs. Replace them with active products in the same workspace and configure the capacity pool before placing an order.
 
+## Choose the models your shop runs
+
+Publishing makes a model available. Activating it says that your shop works with it. Open **Business Models → Active business models**, select one or more models and save. The choice is part of the shop's revisioned commerce settings (`activeBusinessModels` in `GET` and `PUT /api/merchant/commerce`, each entry an `id` with an exact `version`). It applies to every member and to the whole shop, so a sales channel cannot override it. The server refuses a model that the shop has not published in that version.
+
+The Studio sidebar then starts with the entries of your business and names the objects you work with:
+
+| Commitment in an active model | Entries at the top of Studio |
+| --- | --- |
+| Goods are delivered | Products, orders, customers, import centre, sales channels |
+| A device is lent or a time slot is reserved | Machines and reservations, orders, customers |
+| Usage is metered | Meters and usage, customers, payments |
+| Access is granted | Access and memberships, customers, payments |
+| A service or an individual contract | Contracts and services, orders, customers |
+| Several parties share a payment | Traders and payouts, orders, payments |
+
+Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
+
+`GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`.
+
+## Read and publish models over the API
+
 For API and MCP clients, read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
 
 ```json

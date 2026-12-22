@@ -109,6 +109,14 @@ impl SettingsGuards for AdmitObjects {
     ) -> PortFuture<'a, ()> {
         Box::pin(async { Ok(()) })
     }
+    fn business_models<'a>(
+        &'a self,
+        _: &'a mut PgConnection,
+        _: &'a str,
+        _: &'a [veyndo_shop::types::settings::BusinessModelRef],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async { Ok(()) })
+    }
     fn locale<'a, 'c: 'a>(
         &'a self,
         _: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

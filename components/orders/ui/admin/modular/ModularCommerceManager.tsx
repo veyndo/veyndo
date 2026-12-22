@@ -1,5 +1,5 @@
 /** Modular commerce operator console: TaskSpec surface generation, model composition, live PostgreSQL operations, design preview and release checks. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import {
@@ -17,6 +17,7 @@ import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
+import { overviewCounts, type OverviewData } from "./business-overview";
 
 const PROFILES: ProfileOptionId[] = [
   "physical-goods",
@@ -61,47 +62,6 @@ type DesignView = {
     tokens: { displayFont: string; contrastRatioBody: number };
   }>;
   audits: Array<{ passed: boolean; openDecisions: string[] }>;
-};
-
-type OverviewData = {
-  models: Array<{ modelId: string; version: string; compiledDigest: string }>;
-  agreements: Array<{
-    agreementId: string;
-    modelId: string;
-    modelVersion: string;
-    status: string;
-    openObligations: number;
-  }>;
-  pools: Array<{ resourceKey: string; totalCapacity: number; unit: string }>;
-  entitlements: Array<{
-    id: string;
-    orderId: string;
-    subjectId: string;
-    holderId: string;
-    state: string;
-    usedCount: number;
-    maxUses?: number | null;
-  }>;
-  rentals: Array<{
-    id: string;
-    orderId: string;
-    resourceKey: string;
-    state: string;
-    depositMinor: number;
-  }>;
-  splits: Array<{
-    orderId: string;
-    currency: string;
-    grossMinor: number;
-    releasedParties: unknown[];
-  }>;
-  periodRatings: Array<{
-    subscriptionId: string;
-    periodKey: string;
-    totalUnits: number;
-    totalMinor: number;
-    currency: string;
-  }>;
 };
 
 const DEFAULT_CUSTOM_MODEL = JSON.stringify(
@@ -156,8 +116,11 @@ export default function ModularCommerceManager({
   onStudioProposal,
   focusedModelId,
   selectBusinessModel,
+  activeModels,
 }: {
   request: RequestFn;
+  /** The saved choice of business models, rendered from the published ones. */
+  activeModels?: (published: DynamicModelSummary[]) => ReactNode;
   headers?: Record<string, string>;
   focusedModelId?: string;
   selectBusinessModel?: (id: string, reload?: boolean) => void;
@@ -194,18 +157,23 @@ export default function ModularCommerceManager({
   const [tools, setTools] = useState<DiscoverView | null>(null);
   const [design, setDesign] = useState<DesignView | null>(null);
   const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [modelsList, setModelsList] = useState<DynamicModelSummary[]>([]);
   const [customJson, setCustomJson] = useState(DEFAULT_CUSTOM_MODEL);
 
   const loadOverview = useCallback(async () => {
+    const failures: string[] = [];
+    const failed = (e: unknown) =>
+      failures.push(e instanceof Error ? e.message : String(e));
     try {
       const ov = (await request("/api/merchant/commerce/overview")) as
         OverviewData | undefined;
       if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
         setOverview(ov);
       }
-    } catch {
-      /* optional initial hydration; manual button surfaces any errors */
+    } catch (e) {
+      setOverview(null);
+      failed(e);
     }
     try {
       const payload = (await request("/store-api/commerce/models")) as
@@ -213,9 +181,10 @@ export default function ModularCommerceManager({
       if (Array.isArray(payload?.models)) {
         setModelsList(payload.models);
       }
-    } catch {
-      /* optional model hydration when endpoint is absent in isolated mocks */
+    } catch (e) {
+      failed(e);
     }
+    setLoadError([...new Set(failures)].join(" "));
   }, [request]);
 
   useEffect(() => {
@@ -348,6 +317,20 @@ export default function ModularCommerceManager({
 
       {error && <Notice tone="danger">{error}</Notice>}
       {summary && <Notice tone="neutral">{summary}</Notice>}
+      {loadError && (
+        <Notice
+          tone="danger"
+          title={m("overviewFailed")}
+          action={
+            <Button type="button" onClick={() => void loadOverview()}>
+              {m("retry")}
+            </Button>
+          }
+        >
+          {loadError}
+        </Notice>
+      )}
+      {activeModels?.(modelsList)}
 
       <section className="panel" aria-label={m("profileLabel")}>
         <div className="field-row">
@@ -1040,14 +1023,7 @@ export default function ModularCommerceManager({
 
       <DynamicModelWorkspace
         model={modelsList.find((item) => item.id === profile)}
-        counts={{
-          agreements: overview?.agreements.length ?? 0,
-          pools: overview?.pools.length ?? 0,
-          rentals: overview?.rentals.length ?? 0,
-          entitlements: overview?.entitlements.length ?? 0,
-          periodRatings: overview?.periodRatings.length ?? 0,
-          splits: overview?.splits.length ?? 0,
-        }}
+        counts={overviewCounts(overview)}
         onFocusCommitment={(commitment, key) => {
           if (key) setResourceKey(key);
           if (commitment === "meter_usage") {
@@ -1064,6 +1040,7 @@ export default function ModularCommerceManager({
       {overview && (
         <section className="panel" aria-label={m("overviewHeading")}>
           <h2>{m("overviewHeading")}</h2>
+          {!!overview.withheld?.length && <p>{m("overviewWithheld")}</p>}
           {overview.models.length > 0 && (
             <>
               <h3>{m("modelsHeading")}</h3>
@@ -1075,7 +1052,7 @@ export default function ModularCommerceManager({
                     <Button
                       type="button"
                       tone="secondary"
-                      onClick={() => setProfile(mod.modelId)}
+                      onClick={() => focusModel(mod.modelId)}
                     >
                       {m("selectRowBtn")}
                     </Button>

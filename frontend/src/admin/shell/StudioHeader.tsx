@@ -26,6 +26,7 @@ export default function StudioHeader() {
     locale,
     tabLabel,
     tab,
+    view,
     connected,
     connectionPending,
     retryConnection,
@@ -60,7 +61,9 @@ export default function StudioHeader() {
         <span className="breadcrumb">
           {workspaceName} <span>/</span>{" "}
           <strong>
-            {appSurface ? surfaceLabel(appSurface, locale) : tabLabel(tab)}
+            {appSurface
+              ? surfaceLabel(appSurface, locale)
+              : tabLabel(tab, view)}
           </strong>
         </span>
       </div>

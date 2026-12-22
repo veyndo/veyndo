@@ -412,7 +412,7 @@
           }
         },
         "x-veyndo-source": "src/modular_commerce.rs",
-        "x-veyndo-permission": "orders.read",
+        "x-veyndo-permission": "read",
         "security": [
           {
             "personalSession": []

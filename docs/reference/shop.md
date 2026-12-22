@@ -83,7 +83,7 @@ The `shop` API object, method names and argument order are those of the generate
 | [`PUT /api/merchant/commerce/channels/{channel}`](#putMerchantCommerceChannelsByChannel) | settings.write | request |
 | [`GET /api/merchant/commerce/methods/{area}/{id}/dependencies`](#getMerchantCommerceMethodsByAreaByIdDependencies) | settings.read | request |
 | [`POST /api/merchant/commerce/optimization/evaluate`](#postMerchantCommerceOptimizationEvaluate) | orders.read | request |
-| [`GET /api/merchant/commerce/overview`](#getMerchantCommerceOverview) | orders.read | request |
+| [`GET /api/merchant/commerce/overview`](#getMerchantCommerceOverview) | read | request |
 | [`POST /api/merchant/commerce/specs/compile`](#postMerchantCommerceSpecsCompile) | settings.read | request |
 | [`GET /api/merchant/legal/requests`](#getMerchantLegalRequests) | customers.read | request |
 | [`PUT /api/merchant/legal/requests/{id}`](#putMerchantLegalRequestsById) | customers.write | request |
@@ -648,7 +648,7 @@ let result = client.shop().post_merchant_commerce_optimization_evaluate(RequestO
 
 ### `GET /api/merchant/commerce/overview` {: #getMerchantCommerceOverview }
 
-Permission: `orders.read`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `getMerchantCommerceOverview`.
+Permission: `read`, personal session or integration key. Source: `src/modular_commerce.rs`. SDK method: `getMerchantCommerceOverview`.
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

@@ -1,6 +1,7 @@
 /** Unit checks for shared active `offerPlan.lines` extraction driving Admin navigation and Experience Designer. */
 import { describe, expect, it } from "vitest";
 import {
+  activeBusinessLines,
   extractActiveCommitments,
   extractActiveOfferPlanLines,
 } from "../../src/shared/commerce/activeOfferPlan";
@@ -56,25 +57,38 @@ describe("activeOfferPlan", () => {
     ]);
   });
 
-  it("supports customOnly mode without reordering Admin tabs from builtin defaults", () => {
-    const builtinsOnly = {
-      models: [
-        {
-          source: "builtin",
-          offerPlan: {
-            authority: "declared_model",
-            lines: [{ lineId: "std", commitment: "deliver" }],
-          },
-        },
-      ],
-    };
+  it("reads every activated model, built-in ones included, and falls back to the only published one", () => {
+    const builtin = (id: string, commitment: string) => ({
+      id,
+      version: "1.0.0",
+      source: "builtin",
+      offerPlan: {
+        authority: "declared_model",
+        lines: [{ lineId: "std", commitment }],
+      },
+    });
     expect(
-      extractActiveOfferPlanLines(builtinsOnly, { customOnly: true }),
-    ).toEqual([]);
-    expect(extractActiveOfferPlanLines(builtinsOnly)).toEqual([
-      { lineId: "std", commitment: "deliver" },
+      activeBusinessLines({
+        models: [
+          builtin("usage-billing", "meter_usage"),
+          builtin("rental", "loan_and_return"),
+        ],
+      }),
+    ).toEqual([
+      { lineId: "rental@1.0.0:std", commitment: "loan_and_return" },
+      { lineId: "usage-billing@1.0.0:std", commitment: "meter_usage" },
     ]);
-    expect(extractActiveOfferPlanLines(null)).toEqual([]);
+    const single = { models: [builtin("rental", "loan_and_return")] };
+    expect(activeBusinessLines(single)).toEqual([
+      { lineId: "std", commitment: "loan_and_return" },
+    ]);
+    expect(extractActiveOfferPlanLines(single)).toEqual(
+      activeBusinessLines(single),
+    );
+    for (const nothing of [null, undefined, {}, { models: [] }]) {
+      expect(activeBusinessLines(nothing)).toEqual([]);
+      expect(extractActiveOfferPlanLines(nothing)).toEqual([]);
+    }
   });
 });
 

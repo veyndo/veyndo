@@ -70,6 +70,33 @@ assert r['result']['isError']
 tools=request('/mcp',{'jsonrpc':'2.0','id':2,'method':'tools/list'},ah)['result']['tools']
 assert any(t['name']=='team.role.save' for t in tools)
 assert not any(t['name']=='team.role.save' for t in request('/mcp',{'jsonrpc':'2.0','id':3,'method':'tools/list'},ch)['result']['tools'])
+# The business overview follows the caller's rights and names what it leaves out instead of answering an empty business.
+role('business_records',['orders.read'])
+role('business_settings',['settings.read'])
+role('business_finance',['orders.read','payments.read'])
+business='/api/merchant/commerce/'
+request(business+'capacity/pools',{'resourceKey':'crane-1','totalCapacity':2,'unit':'device'},ah)
+request(business+'capacity/reserve',{'resourceKey':'crane-1','startsAt':1797000000,'endsAt':1797086400,'quantity':1},ah)
+request(business+'metering/record',{'subscriptionId':'meter-7','externalEventId':'read-1','source':'fixture','meterUnit':'kWh','quantity':150,'periodKey':'2026-12'},ah)
+request(business+'metering/rate',{'subscriptionId':'meter-7','periodKey':'2026-12','tariffVersion':'v1','currency':'EUR','meterUnit':'kWh','tariff':{'baseMinor':500,'includedUnits':100,'minorPerUnit':5}},ah)
+request(business+'splits',{'orderId':'split-1','split':{'currency':'EUR','currencyScale':2,'grossMinor':10000,'shares':[{'partyId':'trader-a','role':'executor','obligationId':'goods','shareMinor':10000,'providerVerified':True}]}},ah)
+records=['agreements','pools','reservations','entitlements','rentals','usagePeriods']; amounts=['splits','periodRatings']
+def business_view(id): return request(business+'overview',h=headers(invite(id,id.replace('_','-'))))
+full=business_view('business_finance'); own=request(business+'overview',h=ah)
+assert full==own and full['withheld']==[],(full,own)
+assert full['splits'][0]['orderId']=='split-1' and full['periodRatings'][0]['totalMinor']==750,full
+assert full['reservations'][0]['resourceKey']=='crane-1',full
+view=business_view('business_records')
+assert view['withheld']==amounts and all(view[k]==[] for k in amounts),view
+assert all(view[k]==full[k] for k in records),view
+assert view['usagePeriods']==[{'subscriptionId':'meter-7','periodKey':'2026-12','totalUnits':150}],view
+assert 'totalMinor' not in json.dumps(view) and 'grossMinor' not in json.dumps(view),view
+view=business_view('business_settings')
+assert view['withheld']==records+amounts and all(view[k]==[] for k in records+amounts),view
+request(business+'overview',h=ch,expected=200)
+role('business_foreign',['catalog.read'])
+request(business+'overview',h=headers(invite('business_foreign','business-foreign')),expected=403)
+print('PASS business overview withholds amounts without payments.read and records without orders.read')
 # Role history is the shared audit owner and restoring uses current grant checks.
 assert request('/api/history/role/stock_reader',h=ah)['elements']
 request('/api/history/role/stock_reader',h=uh,expected=403)

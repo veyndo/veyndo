@@ -123,7 +123,10 @@ export type Payment = {
   businessOnly: boolean;
   mode: string;
 };
+/** A business model the shop runs, pinned to the version the merchant activated. */
+export type BusinessModelRef = { id: string; version: string };
 export type Config = {
+  activeBusinessModels?: BusinessModelRef[];
   currencies?: CurrencyConfig;
   legal?: import("../legal/legal-types").LegalConfig;
   customerGroups?: import("../customer/customer-types").CustomerGroup[];

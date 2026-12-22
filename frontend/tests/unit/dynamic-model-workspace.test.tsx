@@ -12,7 +12,7 @@ describe("DynamicModelWorkspace", () => {
       pools: 4,
       rentals: 7,
       entitlements: 5,
-      periodRatings: 11,
+      usagePeriods: 11,
       splits: 3,
     };
     const { rerender } = render(
@@ -83,6 +83,44 @@ describe("DynamicModelWorkspace", () => {
     expect(screen.queryByText("fleet-unit")).toBeNull();
   });
 
+  it("names records the rights leave out or that did not load instead of counting zero", () => {
+    render(
+      <LocaleProvider>
+        <DynamicModelWorkspace
+          model={{
+            id: "market",
+            offerPlan: {
+              authority: "declared_model",
+              lines: [
+                {
+                  lineId: "goods",
+                  commitment: "deliver",
+                  charge: "once",
+                },
+                {
+                  lineId: "shares",
+                  commitment: "split_settlement",
+                  charge: "once",
+                },
+              ],
+            },
+          }}
+          counts={{
+            agreements: "unavailable",
+            pools: 0,
+            rentals: 0,
+            entitlements: 0,
+            usagePeriods: 0,
+            splits: "withheld",
+          }}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Not loaded")).toBeTruthy();
+    expect(screen.getByText("Not visible to your role")).toBeTruthy();
+    expect(screen.queryByText("0")).toBeNull();
+  });
+
   it("shows honest empty state when offerPlan authority is missing", () => {
     render(
       <LocaleProvider>
@@ -96,7 +134,7 @@ describe("DynamicModelWorkspace", () => {
             pools: 0,
             rentals: 0,
             entitlements: 0,
-            periodRatings: 0,
+            usagePeriods: 0,
             splits: 0,
           }}
         />

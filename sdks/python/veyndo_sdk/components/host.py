@@ -58,6 +58,11 @@ class HostApi:
         """`GET /api/merchant/commerce/glass/runs/{id}`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_models_active(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/models/active`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/models/active", {}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_models_matrix_summary(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/models/matrix-summary`. Permission `orders.read`."""

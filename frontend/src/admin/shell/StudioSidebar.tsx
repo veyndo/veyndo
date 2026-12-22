@@ -24,11 +24,13 @@ export default function StudioSidebar() {
     workspaceName,
     busy,
     newChat,
-    nav,
     id,
     access,
+    activeCommitments,
+    navigationReady,
     appSurface,
     tab,
+    view,
     setMenu,
     tabLabel,
     data,
@@ -48,8 +50,8 @@ export default function StudioSidebar() {
       surface.surface.id === "connections" &&
       surface.surface.location === "admin.navigation",
   );
-  const go = (id: Tab) => {
-    selectTab(id);
+  const go = (id: Tab, view?: string) => {
+    selectTab(id, view);
     setMenu(false);
   };
   const selectSurface: Parameters<typeof AdminAppNavigation>[0]["onSelect"] = (
@@ -58,10 +60,13 @@ export default function StudioSidebar() {
     setAppSurface(surface);
     setMenu(false);
   };
-  const groups = studioRegistry.navigation(access).map((entry) => ({
-    label: u(entry.group),
-    tabs: entry.routes.map((route) => route.id),
-  }));
+  const groups = navigationReady
+    ? studioRegistry.navigation(access, activeCommitments)
+    : [];
+  // A business view opened by link while no active model lists it belongs to its area's own entry.
+  const listed = groups.some((group) =>
+    group.routes.some((entry) => entry.id === tab && entry.view === view),
+  );
   return (
     <aside className={`studio-sidebar ${menu ? "open" : ""}`}>
       <a className="studio-brand" href="#merchant" aria-label={t("studio")}>
@@ -93,29 +98,28 @@ export default function StudioSidebar() {
       </Button>
       <nav aria-label={t("studio")}>
         {groups.map((group) => (
-          <div className="sidebar-nav-group" key={group.label}>
-            <span className="sidebar-group-label">{group.label}</span>
-            {group.tabs
-              .map((id) => nav.find((n) => n.id === id)!)
-              .map((n) => (
+          <div className="sidebar-nav-group" key={group.group}>
+            <span className="sidebar-group-label">{u(group.group)}</span>
+            {group.routes.map((n) => {
+              const current =
+                !appSurface &&
+                tab === n.id &&
+                (n.view === view || (!listed && !n.view));
+              return (
                 <button
-                  key={n.id}
-                  aria-current={
-                    !appSurface && tab === n.id ? "page" : undefined
-                  }
-                  className={!appSurface && tab === n.id ? "active" : ""}
-                  onClick={() => {
-                    selectTab(n.id);
-                    setMenu(false);
-                  }}
+                  key={`${n.id}:${n.view ?? ""}`}
+                  aria-current={current ? "page" : undefined}
+                  className={current ? "active" : ""}
+                  onClick={() => go(n.id, n.view)}
                 >
                   <Icon name={n.icon} />
-                  <span>{tabLabel(n.id)}</span>
+                  <span>{tabLabel(n.id, n.view)}</span>
                   {n.id === "overview" && data?.summary.ordersToday ? (
                     <b>{data.summary.ordersToday}</b>
                   ) : null}
                 </button>
-              ))}
+              );
+            })}
           </div>
         ))}
         {b2bFeatures?.enabled && (

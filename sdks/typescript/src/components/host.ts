@@ -44,6 +44,10 @@ export class HostApi {
   getMerchantCommerceGlassRunsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/models/active` · permission `read` */
+  getMerchantCommerceModelsActive(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/models/active", {}, options);
+  }
   /** `GET /api/merchant/commerce/models/matrix-summary` · permission `orders.read` */
   getMerchantCommerceModelsMatrixSummary(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/models/matrix-summary", {}, options);

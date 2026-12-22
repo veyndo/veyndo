@@ -33,7 +33,7 @@ pub enum MethodArea {
     Payments,
 }
 
-/// What settings writes need from components that depend on the shop: rule conditions, payment capture configuration, the marketing configuration lock, app lifecycle locales and the documents that refer to a removed currency or method.
+/// What settings writes need from components that depend on the shop: rule conditions, payment capture configuration, the marketing configuration lock, app lifecycle locales, published business models and the documents that refer to a removed currency or method.
 pub trait SettingsGuards: veyndo_pricing::ports::References {
     /// Check references to the removed method under the settings write lock.
     fn can_remove_method<'a>(
@@ -58,6 +58,13 @@ pub trait SettingsGuards: veyndo_pricing::ports::References {
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         settings: &'a crate::Settings,
+    ) -> PortFuture<'a, ()>;
+    /// Refuses business models that neither the shop's published definitions nor this release declare in that version.
+    fn business_models<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        t: &'a str,
+        models: &'a [crate::types::settings::BusinessModelRef],
     ) -> PortFuture<'a, ()>;
     /// Refuses a main language that an active app lifecycle does not support.
     fn locale<'a, 'c: 'a>(

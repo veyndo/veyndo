@@ -10,6 +10,18 @@ export default defineStudioExtension({
       icon: "people",
       group: "commerce",
       rights: { all: ["customers.pii"], any: ["customers.read"] },
+      business: {
+        commitments: [
+          "deliver",
+          "loan_and_return",
+          "reserve_window",
+          "grant_access",
+          "provide_service",
+          "meter_usage",
+          "quote_agreement",
+        ],
+        position: 80,
+      },
       component: lazy(() => import("./CustomersRoute")),
     },
     {

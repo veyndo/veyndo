@@ -24,7 +24,7 @@ export class ShopApi {
   getMerchantCommerceMethodsByAreaByIdDependencies(params: { "area": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/methods/{area}/{id}/dependencies", params, options);
   }
-  /** `GET /api/merchant/commerce/overview` · permission `orders.read` */
+  /** `GET /api/merchant/commerce/overview` · permission `read` */
   getMerchantCommerceOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/overview", {}, options);
   }

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_offers (\n                tenant, id, model_lock_id, offer_version, digest, parameters, active\n            )\n            SELECT $2, id, model_lock_id, offer_version, digest, parameters, active\n            FROM public.kernel_offers WHERE tenant = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0276c328f9289b4503388489ee30998c9e1bfa7e62a0462a30bedbd322dd70ea"
+}

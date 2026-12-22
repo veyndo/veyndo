@@ -4048,7 +4048,7 @@
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
       "sha256": "d7316c8ed0656a90f204e74695c07e80fedee49865a137b0215070314c272f93",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4772,8 +4772,8 @@
     },
     "components/orders/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "531b3256e801391e9df06de3a9f812b8a730b0c0bb1f20895489ccb659b2dfe7",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "50b8351f471871d1a2ddb5e8a5b184c28d9c1d7d92dbde80ff6cce553f8af70b",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/orders/src/store/unit_orders.rs": {
       "status": "unproved",
@@ -5677,8 +5677,8 @@
     },
     "components/shop/src/domain/patch.rs": {
       "status": "unproved",
-      "sha256": "a40280fd4e412836c2ce86807c2d6c47c83bc0376270d6516af1bd03197a5fd5",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "42bb3cff78cd5ea978fadfed23711c202d81d7829dfbb44c51de8c41e08f1aaa",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/shop/src/domain/shop_health.rs": {
       "status": "unproved",
@@ -5692,8 +5692,8 @@
     },
     "components/shop/src/domain/validation.rs": {
       "status": "unproved",
-      "sha256": "073f64a7277af006615901cfe90ca9215b07b707f086a78403736d196837c161",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "5684b64fd0ae7a49e4e3c4c6ee78ea99905a696523f8dae348d61f3aee861d5d",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/shop/src/domain.rs": {
       "status": "unproved",
@@ -5757,8 +5757,8 @@
     },
     "components/shop/src/ports.rs": {
       "status": "unproved",
-      "sha256": "4880d6d1a9ae4bfbfaa8a8a7667870d550d7701f296df9baa5f21b819d857c0f",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "8e131bc30ff68c183547c7bc94200d09228616410251c8d2321f8cb4457f05e4",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
@@ -5787,8 +5787,8 @@
     },
     "components/shop/src/service/settings_writes.rs": {
       "status": "unproved",
-      "sha256": "1a9a168bb1ead9492936c063c51b163f6b7c4a324f44489e7e676611fa80db80",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "79dccce0bbc68e19145ca0feffe2ce9c6544acd0e063cd804390faf948d4aff0",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/shop/src/service.rs": {
       "status": "unproved",
@@ -5927,8 +5927,8 @@
     },
     "components/shop/src/types/settings.rs": {
       "status": "unproved",
-      "sha256": "055ac63917c09478825c7e9c91b666b55e81fa59d79bf10236adde044de9f241",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "6a99d34e36b83e2d070c9049d53452ec9aef9f8d9ce34975e3b24a2fb2d15e06",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/shop/src/types.rs": {
       "status": "unproved",
@@ -5937,8 +5937,8 @@
     },
     "components/shop/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "8d4ade33b628f4e0ebbaf8c1b7ef93e7412b8ebf4e0f0670cf97fee79ef45644",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ec060f17f786e888f9cd10c35e9d75b7034973ba60b1412e0f38f0b340278733",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
@@ -6828,7 +6828,7 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "a0650c46fa217c480abae986130cf96883dfee103d689bfe2e6de7d635c01b44",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6992,8 +6992,8 @@
     },
     "crates/port-contracts/src/settings_guards.rs": {
       "status": "unproved",
-      "sha256": "424c6c70eadb1fbcdaf4fd9fb4401a607add740d86892fe24b519701467cc133",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "cf792e6a94fa802561bd70214ae49a9c87999e3dcad6e86d945e9bd920fc36a4",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "crates/runtime/src/database_scope/provision.rs": {
       "status": "unproved",
@@ -9867,8 +9867,8 @@
     },
     "src/commerce/settings_guards.rs": {
       "status": "unproved",
-      "sha256": "61acd2aff76dc118422e43394741adc3080ebf126cbbaa0527ca5af50a5cf3a7",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "23ecee67d48142fd69a771fa2dcc037d81b3c4ba4715c90c91c02d4e7b6c1ce6",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "src/commerce/settings_patch.rs": {
       "status": "unproved",
@@ -10343,7 +10343,7 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "e8653fa7224959b765524ba1dd28bf70a9e8fdd0ff3adc84cb6145d6bdaf0316",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11012,8 +11012,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "151ca8cde4dee066b473c447926c8280386aa9aebc6b5f563ecc61a48cba532e",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "cf51a980c32a5c24c674d688cb3cda84b66d8755050123f011f85f0cff609012",
+      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -11609,7 +11609,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "2b44502b7f65eb96cb39c5f7d3be72242abfa4f1910adf284b622fc6950c3a55",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11829,7 +11829,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "feb32586ec5b63c047a0f1b1b3c848cbdaeb0f80d16c7c8d898808d0d4fde125",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

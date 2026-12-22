@@ -63,7 +63,7 @@ impl ShopApi<'_> {
             )
             .await
     }
-    /// `GET /api/merchant/commerce/overview` · permission `orders.read`
+    /// `GET /api/merchant/commerce/overview` · permission `read`
     pub async fn get_merchant_commerce_overview(
         &self,
         options: RequestOptions,

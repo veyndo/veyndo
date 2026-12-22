@@ -1123,6 +1123,393 @@ await journey("category-tree-drag", "de-DE", async (page) => {
   assert.equal(category.parentId, into);
 });
 
+// 21-25. Studio navigation by business model and role, read from the page before and after a reload.
+/** The sidebar of a member while the shop runs no business model, by area. */
+const defaultNavigation = {
+  owner: [
+    [
+      "Intelligenz",
+      [
+        "Mein Arbeitsplatz",
+        "Shop einrichten",
+        "Assistent",
+        "Shop heute",
+        "Shopwissen",
+        "Agentischer Vertrieb",
+      ],
+    ],
+    [
+      "Commerce",
+      [
+        "Produkte",
+        "Importcenter",
+        "Bestellungen",
+        "Agenten-Zahlungen",
+        "Geschäftsmodelle",
+        "Kunden",
+        "Persönliche Agenten",
+        "Kasse",
+        "Zahlungen",
+      ],
+    ],
+    [
+      "Erlebnisse",
+      [
+        "Shop gestalten",
+        "Storyfronts",
+        "Verkaufskanäle",
+        "Regeln & Flows",
+        "Apps",
+      ],
+    ],
+    [
+      "Arbeitsbereich",
+      [
+        "Entwickler",
+        "Staging & Veröffentlichungen",
+        "Shop-Zustand",
+        "Team & Zugang",
+        "Einstellungen",
+      ],
+    ],
+  ],
+  viewer: [
+    [
+      "Intelligenz",
+      [
+        "Mein Arbeitsplatz",
+        "Assistent",
+        "Shop heute",
+        "Shopwissen",
+        "Agentischer Vertrieb",
+      ],
+    ],
+    [
+      "Commerce",
+      [
+        "Produkte",
+        "Importcenter",
+        "Agenten-Zahlungen",
+        "Geschäftsmodelle",
+        "Zahlungen",
+      ],
+    ],
+    [
+      "Erlebnisse",
+      [
+        "Shop gestalten",
+        "Storyfronts",
+        "Verkaufskanäle",
+        "Regeln & Flows",
+        "Apps",
+      ],
+    ],
+    [
+      "Arbeitsbereich",
+      ["Staging & Veröffentlichungen", "Shop-Zustand", "Einstellungen"],
+    ],
+  ],
+  clerk: [
+    ["Intelligenz", ["Mein Arbeitsplatz", "Shop heute"]],
+    [
+      "Commerce",
+      [
+        "Produkte",
+        "Importcenter",
+        "Bestellungen",
+        "Geschäftsmodelle",
+        "Kunden",
+        "Persönliche Agenten",
+      ],
+    ],
+    ["Erlebnisse", ["Shop gestalten", "Verkaufskanäle"]],
+    // `orders.read` includes `overview.read` (components/identity/src/domain/permissions.rs).
+    ["Arbeitsbereich", ["Shop-Zustand"]],
+  ],
+};
+/** The visible areas and their entries in page order; app and B2B sections are not areas. */
+const readNavigation = (page) =>
+  page
+    .getByRole("navigation", { name: "Veyndo Studio" })
+    .evaluate((nav) =>
+      [...nav.querySelectorAll(":scope > div.sidebar-nav-group")].map(
+        (group) => [
+          group.querySelector(".sidebar-group-label").innerText,
+          [...group.querySelectorAll("button > span")].map(
+            (entry) => entry.innerText,
+          ),
+        ],
+      ),
+    );
+/** The business entries first; every other entry stays where the member finds it without a model. */
+const withBusiness = (role, business) => [
+  ["Dein Geschäft", business],
+  ...defaultNavigation[role]
+    .map(([area, entries]) => [
+      area,
+      entries.filter((entry) => !business.includes(entry)),
+    ])
+    .filter(([, entries]) => entries.length),
+];
+async function expectNavigation(page, expected, message) {
+  const label = (text) => text.toLocaleLowerCase("de");
+  const plain = (areas) =>
+    areas.map(([area, entries]) => [label(area), entries]);
+  const shown = await eventually(
+    page,
+    () => readNavigation(page),
+    (areas) => areas.length > 0,
+    `${message}: no navigation`,
+  );
+  assert.deepEqual(plain(shown), plain(expected), message);
+}
+/** A member signed in within a browser context of their own; a failure keeps a screenshot of their page. */
+async function asMember(name, role, steps) {
+  const context = await browser.newContext({ locale: "de-DE" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  try {
+    await signIn(page, shops[name].members[role]);
+    await steps(page);
+  } catch (error) {
+    await page
+      .screenshot({
+        path: path.join(screens, `${name}-${role}.png`),
+        fullPage: true,
+      })
+      .catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+const objectRows = (page, heading) =>
+  page.getByRole("region", { name: heading }).getByRole("row");
+/** Checks one business for every role: the same order before and after a reload, then the object view. */
+async function businessNavigation(name, business, object) {
+  await journey(name, "de-DE", async () => {
+    for (const role of ["owner", "viewer", "clerk"])
+      await asMember(name, role, async (page) => {
+        const expected = withBusiness(role, business[role]);
+        await expectNavigation(page, expected, `${name} as ${role}`);
+        await page.reload();
+        await page.getByRole("button", { name: "Abmelden" }).waitFor();
+        await expectNavigation(
+          page,
+          expected,
+          `${name} as ${role} after a reload`,
+        );
+        if (!business[role].includes(object.entry)) {
+          // The address alone does not open what the navigation withholds.
+          await page.goto(
+            `${base}/?shop=${shops[name].id}&studio=modularCommerce&view=${object.view}#merchant`,
+          );
+          await page.waitForURL(
+            (url) =>
+              !url.searchParams.has("view") ||
+              url.searchParams.get("view") !== object.view,
+          );
+          assert.equal(
+            await page
+              .getByRole("heading", { name: object.entry, level: 1 })
+              .count(),
+            0,
+          );
+          return;
+        }
+        await studioNavigation(page, object.entry).click();
+        await page.reload();
+        await page
+          .getByRole("heading", { name: object.entry, level: 1 })
+          .waitFor();
+        assert.equal(
+          await studioNavigation(page, object.entry).getAttribute(
+            "aria-current",
+          ),
+          "page",
+        );
+        const row = objectRows(page, object.list).filter({
+          hasText: object.record,
+        });
+        await row.waitFor();
+        await object.check?.(row, role);
+        await capture(page, `${name}-${role}`);
+      });
+  });
+}
+
+const retail = {
+  owner: [
+    "Produkte",
+    "Bestellungen",
+    "Kunden",
+    "Importcenter",
+    "Verkaufskanäle",
+  ],
+  viewer: ["Produkte", "Importcenter", "Verkaufskanäle"],
+  clerk: [
+    "Produkte",
+    "Bestellungen",
+    "Kunden",
+    "Importcenter",
+    "Verkaufskanäle",
+  ],
+};
+await journey("nav-retail", "de-DE", async () => {
+  // Without an active model every member sees the navigation as it always was.
+  for (const role of ["owner", "viewer", "clerk"])
+    await asMember("nav-retail", role, (page) =>
+      expectNavigation(page, defaultNavigation[role], `no model as ${role}`),
+    );
+  await asMember("nav-retail", "owner", async (page) => {
+    await studioNavigation(page, "Geschäftsmodelle").click();
+    const panel = page.getByRole("region", { name: "Aktive Geschäftsmodelle" });
+    await panel.getByRole("checkbox", { name: /^Warenverkauf / }).check();
+    await panel
+      .getByRole("button", { name: "Aktive Modelle speichern" })
+      .click();
+    await panel.getByText("Aktive Geschäftsmodelle gespeichert.").waitFor();
+    // The saved choice reorders the open Studio, without a reload.
+    await studioNavigation(page, "Produkte").waitFor();
+    await eventually(
+      page,
+      () => readNavigation(page),
+      (areas) => areas[0]?.[1][0] === "Produkte",
+      "The navigation follows the saved model",
+    );
+    await capture(page, "business-models-active");
+  });
+  const settings = await (async () => {
+    const context = await browser.newContext();
+    try {
+      return await api(
+        await context.newPage(),
+        shops["nav-retail"],
+        "/api/merchant/commerce",
+      );
+    } finally {
+      await context.close();
+    }
+  })();
+  assert.deepEqual(settings.data.activeBusinessModels, [
+    { id: "physical-goods", version: "1.0.0" },
+  ]);
+  for (const role of ["owner", "viewer", "clerk"])
+    await asMember("nav-retail", role, async (page) => {
+      const expected = withBusiness(role, retail[role]);
+      await expectNavigation(page, expected, `nav-retail as ${role}`);
+      await page.reload();
+      await page.getByRole("button", { name: "Abmelden" }).waitFor();
+      await expectNavigation(
+        page,
+        expected,
+        `nav-retail as ${role} after a reload`,
+      );
+    });
+});
+const machines = {
+  entry: "Maschinen & Reservierungen",
+  view: "reservations",
+  list: "Reservierungen",
+  record: "Bagger 7",
+};
+await businessNavigation(
+  "nav-rental",
+  {
+    owner: [machines.entry, "Bestellungen", "Kunden"],
+    viewer: [machines.entry],
+    clerk: [machines.entry, "Bestellungen", "Kunden"],
+  },
+  machines,
+);
+const meters = {
+  entry: "Zähler & Verbrauch",
+  view: "metering",
+  list: "Abgerechnete Messperioden",
+  record: "Zähler 4711",
+  // Amounts need the payments right, the usage itself does not.
+  check: async (row, role) => {
+    await row.getByText("150", { exact: true }).waitFor();
+    await row
+      .getByText(
+        role === "clerk" ? "Für deine Rolle nicht sichtbar" : /^7,50\s€$/,
+      )
+      .waitFor();
+  },
+};
+await businessNavigation(
+  "nav-energy",
+  {
+    owner: [meters.entry, "Kunden", "Zahlungen"],
+    viewer: [meters.entry, "Zahlungen"],
+    clerk: [meters.entry, "Kunden"],
+  },
+  meters,
+);
+const traders = {
+  entry: "Händler & Auszahlungen",
+  view: "settlements",
+  list: "Händler und Auszahlungen",
+  record: "Hofladen Nord",
+  check: (row) => row.getByText(/^90,00\s€$/).waitFor(),
+};
+await businessNavigation(
+  "nav-marketplace",
+  {
+    owner: [
+      "Produkte",
+      traders.entry,
+      "Bestellungen",
+      "Kunden",
+      "Zahlungen",
+      "Importcenter",
+      "Verkaufskanäle",
+    ],
+    viewer: [
+      "Produkte",
+      traders.entry,
+      "Zahlungen",
+      "Importcenter",
+      "Verkaufskanäle",
+    ],
+    clerk: retail.clerk,
+  },
+  traders,
+);
+await businessNavigation(
+  "nav-hybrid",
+  {
+    owner: [
+      "Produkte",
+      machines.entry,
+      meters.entry,
+      "Bestellungen",
+      "Kunden",
+      "Zahlungen",
+      "Importcenter",
+      "Verkaufskanäle",
+    ],
+    viewer: [
+      "Produkte",
+      machines.entry,
+      meters.entry,
+      "Zahlungen",
+      "Importcenter",
+      "Verkaufskanäle",
+    ],
+    clerk: [
+      "Produkte",
+      machines.entry,
+      meters.entry,
+      "Bestellungen",
+      "Kunden",
+      "Importcenter",
+      "Verkaufskanäle",
+    ],
+  },
+  meters,
+);
+
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.
 await journey(
   "deployed-storefront-cart",
