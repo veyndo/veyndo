@@ -295,6 +295,7 @@ back through the API:
 | `merchant-shop-health` | The merchant opens Studio's shop health | The AI quota line matches `/api/merchant/health` |
 | `import-centre` | An NDJSON file with one valid and one duplicate row is uploaded, validated and published after confirmation | Product created; job with one published and one rejected row |
 | `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
+| `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
 It starts its own server on a free loopback port, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue (no

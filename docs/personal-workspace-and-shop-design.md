@@ -163,6 +163,10 @@ edited where it is.
 5. **Section library.** **Elements** adds ready-made sections (testimonial, image and
    text side by side, banner, featured products) next to the single elements and your
    installed apps' elements. An empty page offers a first section or the agent.
+   **Insert offer sections** places your published business offers: the whole offer with
+   its prices, a time picker for each bookable resource, and the customer's own access
+   rights or usage. The sandbox contains your published offers and their capacity, but no
+   bookings. The preview shows live values and sells nothing.
 6. **Keyboard and command palette.** Press **⌘K** (Ctrl+K) for every action: insert
    any element, undo, redo, duplicate, copy and paste sections, move them, switch the
    viewport, open layers, the agent, the theme, header and footer, review or the private

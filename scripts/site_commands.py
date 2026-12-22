@@ -566,6 +566,40 @@ try:
     assert block('opening')['text']['en-GB'] == 'Model headline', 'control: only the protection held the headline'
     assert order(blocks()) == ['fresh', 'usp', 'opening', 'closing', 'story'] and block('story')['text']['en-GB'] == 'Our workshop in Leipzig'
     print('PASS people edit, move and release protected sections; a released section follows the next regeneration')
+
+    # 18. Offer sections: the shop's own published models and pools reach the private sandbox, its reservations do not;
+    # what the palette writes for each commitment is a page the server accepts, and an empty reference is not.
+    composed = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+        {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'mug'}}]}
+    reviewed = call('/api/merchant/commerce/models/compile', {**composed, 'previewOnly': True}, live)['reviewedDigest']
+    call('/api/merchant/commerce/models/compile', {**composed, 'reviewedDigest': reviewed}, live)
+    call('/api/merchant/commerce/capacity/pools', {'resourceKey': 'studio-room', 'totalCapacity': 3, 'unit': 'room'}, live)
+    call('/api/merchant/commerce/capacity/reserve', {'id': 'live-booking', 'resourceKey': 'studio-room', 'startsAt': 100, 'endsAt': 200, 'quantity': 1}, live)
+    offers = headers(owner, call('/api/environments', {'name': 'Offer pages'}, live)['id'])
+    published = {m['id']: m for m in call('/store-api/commerce/models', h=offers)['models']}
+    assert published['studio-day']['source'] == 'custom', published.get('studio-day')
+    assert [(line['lineId'], line['resourceKey']) for line in published['studio-day']['offerPlan']['lines']] == [('booking-capacity:capacity-slot', 'studio-room')]
+    seen_pool = call('/store-api/commerce/capacity/studio-room', h=offers)
+    assert seen_pool['pool']['totalCapacity'] == 3 and seen_pool['allocations'] == [], seen_pool
+    assert len(call('/store-api/commerce/capacity/studio-room', h=live)['allocations']) == 1
+    call('/api/apps', consent({'builtIn': 'site_builder'}), offers)
+    cases = json.loads((ROOT / 'extensions/apps/site-builder/tests/offer-sections.json').read_text())
+    declared = {(m['id'], line['lineId'], line['commitment']) for m in published.values() for line in m['offerPlan']['lines']}
+    assert {(c['modelId'], c['lineId'], c['commitment']) for c in cases} <= declared, (cases, declared)
+    assert {c['commitment'] for c in cases} == {commitment for _, _, commitment in declared}, 'every commitment of the server has a saved page'
+
+    def offer_page(id, parts, status=200):
+        content = {'blocks': [{'id': f's{i}', 'kind': 'part', 'text': {'en-GB': 'Offer'}, 'part': part} for i, part in enumerate(parts)]}
+        return call('/api/apps/site_builder/actions/save_page', {'id': id, 'revision': 0, 'fields': {
+            **fields, 'slug': id, 'kind': 'page', 'status': 'draft', 'content': content}}, offers, status)
+    for case in cases:
+        id = case['commitment'].replace('_', '-')
+        assert offer_page(id, case['sections'])['revision'] == 1
+        saved = [b['part'] for b in page(offers, id)['content']['blocks']]
+        assert [(p['id'], p['config']) for p in saved] == [(p['id'], p['config']) for p in case['sections']], (saved, case)
+    for part in ('offer-bundle', 'capacity-slot'):
+        assert 'part.config' in json.dumps(offer_page('empty', [{'id': part, 'version': 1, 'config': {}}], 400)), part
+    print('PASS offer sections: one saved page per commitment type from the real models, empty references refused, sandbox shows the published offers without live reservations')
 finally:
     stop(process)
     log.close()

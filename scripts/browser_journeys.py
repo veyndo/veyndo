@@ -19,7 +19,7 @@ released, AI sample catalogue during onboarding (model fixture, never a real mod
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication) and moving a category by drag
-and drop.
+and drop, and offer sections: placed from the published model in the designer, released and used by a shopper.
 
 `JOURNEY_ONLY=name,name` runs a subset; `JOURNEY_CAPTURE=<dir>` saves handbook screenshots at
 named checkpoints. Durations are in docs/testing.md#browser-journeys.
@@ -69,7 +69,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
-            'tree', 'deployed')
+            'tree', 'offers', 'deployed')
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -266,6 +266,24 @@ def pos_register(shop):
     call('/api/settings/master-data', {'revision': 0, 'data': seller}, merchant(shop), 'PUT')
 
 
+def published_offer(shop):
+    """A published offer (a bookable room and a membership, both with price products), its pool and a page in a sandbox."""
+    offer = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+        {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'bag'}},
+        {'id': 'membership-access', 'version': '1.0.0', 'products': {'member-tier-access': 'coat'}}]}
+    reviewed = call('/api/merchant/commerce/models/compile', {**offer, 'previewOnly': True}, merchant(shop))['reviewedDigest']
+    call('/api/merchant/commerce/models/compile', {**offer, 'reviewedDigest': reviewed}, merchant(shop))
+    call('/api/merchant/commerce/capacity/pools', {'resourceKey': 'studio-room', 'totalCapacity': 3, 'unit': 'room'}, merchant(shop))
+    stage = call('/api/environments', {'name': 'Offer page'}, merchant(shop))['id']
+    private = {**merchant(shop), 'x-tenant': stage}
+    call('/api/apps', consent({'builtIn': 'site_builder'}), private)
+    call('/api/apps/site_builder/actions/save_page', {'id': 'studio-page', 'revision': 0, 'fields': {
+        'channel': 'default', 'slug': 'studio-day', 'title': {'en-GB': 'Studio day', 'de-DE': 'Studiotag'}, 'kind': 'page', 'status': 'published',
+        'starts_at': None, 'content': {'blocks': [{'id': 'intro', 'kind': 'text', 'text': {'en-GB': 'Book our studio', 'de-DE': 'Buche unser Studio'}}]},
+        'theme': {}, 'seo': None, 'author': None, 'category': None}}, private)
+    return stage
+
+
 def platform_operator(shop):
     """Makes the journey owner the operator of this isolated test database's platform."""
     subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1'),
@@ -335,6 +353,7 @@ try:
     shops['b2b']['quote'] = b2b_quote_request(shops['b2b'])
     pos_register(shops['pos'])
     platform_operator(shops['operator'])
+    shops['offers']['stage'] = published_offer(shops['offers'])
     started = time.monotonic()
     run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
@@ -345,7 +364,7 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)
