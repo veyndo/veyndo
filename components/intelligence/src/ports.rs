@@ -1,4 +1,5 @@
 //! What agent runs, planning and shopping advice need from the server: native read operations, installed app tools and contracts, private app evidence, order facts, the native work vocabulary, proposal admission and publication.
+use crate::domain::verdict::NeedIndex;
 use crate::service::models::Models;
 use crate::store::preferences::AdviceContext;
 use serde_json::Value;
@@ -13,6 +14,17 @@ pub struct WorkSchemas {
     pub view: Value,
     /// Native configuration work steps.
     pub operations: Value,
+}
+
+/// What an admitted plan contains, for its verdict.
+#[derive(Default)]
+pub struct PlanContent {
+    /// The index entries its changes, steps or views belong to.
+    pub rests_on: Vec<String>,
+    /// Whether it carries changes to review.
+    pub work: bool,
+    /// The Studio view it opens.
+    pub opens: Option<String>,
 }
 
 /// The server side of agent work; read rounds, the run journal and planning stay in this component.
@@ -67,6 +79,10 @@ pub trait AgentHost: Send + Sync {
     ) -> PortFuture<'a, Value> {
         Box::pin(async { Ok(serde_json::json!({})) })
     }
+    /// The entries of the system index a verdict of this caller may rest on.
+    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex>;
+    /// What an admitted plan itself rests on and opens, read from its content.
+    fn content(&self, plan: &Self::Plan) -> PlanContent;
     /// Merchant-private external sources relevant to an instruction.
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value>;
     /// The shop's order facts.

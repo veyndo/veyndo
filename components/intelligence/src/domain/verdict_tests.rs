@@ -1,0 +1,292 @@
+//! What a verdict may rest on: only entries the caller's index holds, the closest ones weighed before anything is built.
+use super::*;
+use veyndo_core::StatusCode;
+
+fn entry(id: &str, availability: Availability) -> Entry {
+    let app = id
+        .strip_prefix("app.")
+        .and_then(|rest| rest.split('.').next())
+        .map(str::to_owned);
+    let names = match id {
+        "app.slack" => vec!["slack".into(), "Slack-Benachrichtigungen".into()],
+        "app.engraving" => vec!["engraving".into(), "Produktpersonalisierung".into()],
+        _ => vec![],
+    };
+    Entry {
+        view: Some(if app.is_some() { "apps" } else { "automation" }.into()),
+        id: id.into(),
+        availability,
+        app,
+        drafted: id == "automation.save",
+        names,
+    }
+}
+fn index(slack: Availability) -> NeedIndex {
+    NeedIndex {
+        readable: true,
+        entries: vec![
+            entry("marketing", Availability::Native),
+            entry("automation.save", Availability::Native),
+            entry("app.slack", slack),
+            entry("app.slack.notify", slack),
+            entry("app.engraving", Availability::Installable),
+        ],
+        withheld: vec![],
+    }
+}
+fn need<'a>(text: &'a str, index: &'a NeedIndex) -> Need<'a> {
+    Need {
+        text,
+        index,
+        rests_on: &[],
+        changes: false,
+        opens: None,
+        private: false,
+        may_develop: true,
+    }
+}
+fn said(value: Value) -> Option<Stated> {
+    Some(serde_json::from_value(value).unwrap())
+}
+fn verdict(kind: &str, entries: &[&str]) -> Option<Stated> {
+    said(json!({"kind":kind,"entries":entries,"reason":"Because.","refusal":null,"work":null}))
+}
+fn build(app: &str, brief: &str, entries: &[&str]) -> Option<Stated> {
+    said(
+        json!({"kind":"build","entries":entries,"reason":"Nothing fits.","refusal":null,"work":{"app":app,"brief":brief}}),
+    )
+}
+fn refused(stated: Option<Stated>, need: &Need<'_>) -> String {
+    let error = settle(stated, "", need).unwrap_err();
+    assert_eq!(error.0, StatusCode::BAD_REQUEST);
+    error.1
+}
+
+const ALERT: &str = "Benachrichtige das Team in Slack bei großen Bestellungen";
+
+#[test]
+fn every_verdict_leads_to_its_own_next_step() {
+    let active = index(Availability::Active);
+    let mut alert = need(ALERT, &active);
+    let v = settle(
+        verdict("combine", &["automation.save", "app.slack.notify"]),
+        "",
+        &alert,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(v.next_step, NextStep::Workspace);
+    alert.private = true;
+    let v = settle(verdict("use", &["marketing"]), "", &alert)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        v.next_step,
+        NextStep::Open {
+            view: "automation".into()
+        }
+    );
+    for (state, step) in [
+        (
+            Availability::Installable,
+            NextStep::Install {
+                app: "slack".into(),
+            },
+        ),
+        (
+            Availability::Inactive,
+            NextStep::Activate {
+                app: "slack".into(),
+            },
+        ),
+    ] {
+        let missing = index(state);
+        let v = settle(
+            verdict("install", &["marketing", "app.slack"]),
+            "",
+            &need(ALERT, &missing),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(v.next_step, step);
+    }
+    let v = settle(
+        build(
+            "warranty_cards",
+            "Print a warranty card per order.",
+            &["marketing"],
+        ),
+        "",
+        &need("Warranty cards for every order", &active),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        v.next_step,
+        NextStep::Develop {
+            app: "warranty_cards".into()
+        }
+    );
+    let v = settle(
+        said(json!({"kind":"refuse","entries":[],"reason":"No.","refusal":"unsafe","work":null})),
+        "",
+        &need("Delete all invoices", &active),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        (v.next_step, v.refusal),
+        (NextStep::None, Some(Refusal::Unsafe))
+    );
+}
+
+#[test]
+fn what_exists_is_not_built_again() {
+    let installable = index(Availability::Installable);
+    let alert = need(ALERT, &installable);
+    // The index was not in front of the model: it names nothing, or invents an entry.
+    assert!(refused(build("team_alerts", "Alert the team.", &[]), &alert).contains("app.slack"));
+    assert!(
+        refused(
+            build("team_alerts", "Alert the team.", &["app.alerts"]),
+            &alert
+        )
+        .contains("does not offer")
+    );
+    // The app the need names is not left out silently.
+    assert!(
+        refused(
+            build("team_alerts", "Alert the team.", &["marketing"]),
+            &alert
+        )
+        .contains("app.slack")
+    );
+    // An existing identifier is never built a second time.
+    assert!(
+        refused(
+            build("engraving", "Engrave.", &["app.engraving"]),
+            &need("Gravur", &installable)
+        )
+        .contains("already exists")
+    );
+    // Weighed and found insufficient is a reason to build.
+    assert!(
+        settle(
+            build("team_alerts", "Alert by pager.", &["app.slack"]),
+            "",
+            &alert
+        )
+        .is_ok()
+    );
+    let mut hidden = index(Availability::Installable);
+    hidden.readable = false;
+    hidden.entries.retain(|e| e.app.is_none());
+    assert!(
+        refused(
+            build("team_alerts", "Alert the team.", &["marketing"]),
+            &need(ALERT, &hidden)
+        )
+        .contains("readable system index")
+    );
+}
+
+#[test]
+fn an_app_without_the_right_is_neither_offered_nor_rebuilt() {
+    let mut limited = index(Availability::Installable);
+    limited
+        .entries
+        .retain(|e| e.app.as_deref() != Some("slack"));
+    limited
+        .withheld
+        .push(vec!["slack".into(), "Slack-Benachrichtigungen".into()]);
+    let alert = need(ALERT, &limited);
+    assert!(refused(verdict("install", &["app.slack"]), &alert).contains("does not offer"));
+    let message = refused(
+        build("team_alerts", "Alert the team.", &["marketing"]),
+        &alert,
+    );
+    assert!(message.contains("missingRight") && !message.contains("slack"));
+    let mut reader = need("Warranty cards", &limited);
+    reader.may_develop = false;
+    assert!(
+        refused(
+            build("warranty_cards", "Print cards.", &["marketing"]),
+            &reader
+        )
+        .contains("missingRight")
+    );
+}
+
+#[test]
+fn changes_decide_between_use_and_combine_and_never_refuse() {
+    let active = index(Availability::Active);
+    let one = ["automation.save".to_owned()];
+    let two = ["automation.save".to_owned(), "app.slack.notify".to_owned()];
+    let mut alert = need(ALERT, &active);
+    alert.changes = true;
+    alert.rests_on = &one;
+    let v = settle(None, "Flow", &alert).unwrap().unwrap();
+    assert_eq!(
+        (v.kind, v.derived, v.next_step, v.reason.as_str()),
+        (VerdictKind::Use, true, NextStep::Review, "Flow")
+    );
+    assert!(refused(verdict("install", &["app.slack"]), &alert).contains("propose no changes"));
+    alert.rests_on = &two;
+    let v = settle(verdict("use", &[]), "", &alert).unwrap().unwrap();
+    assert_eq!(
+        (v.kind, v.derived, v.entries.len()),
+        (VerdictKind::Combine, false, 2)
+    );
+    // A question without a need ends without a verdict.
+    assert_eq!(
+        settle(None, "Three orders today", &need("How many?", &active)).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn incomplete_answers_are_refused() {
+    let active = index(Availability::Active);
+    let any = need("Something", &active);
+    for (stated, reason) in [
+        (
+            json!({"kind":"later","entries":["marketing"],"reason":"x"}),
+            "A verdict is",
+        ),
+        (
+            json!({"kind":"use","entries":["marketing"],"reason":" "}),
+            "needs its reason",
+        ),
+        (
+            json!({"kind":"use","entries":[],"reason":"x"}),
+            "names the entry",
+        ),
+        (
+            json!({"kind":"combine","entries":["marketing","marketing"],"reason":"x"}),
+            "at least two",
+        ),
+        (
+            json!({"kind":"use","entries":["app.engraving"],"reason":"x"}),
+            "install",
+        ),
+        (
+            json!({"kind":"install","entries":["app.slack"],"reason":"x"}),
+            "already runs",
+        ),
+        (
+            json!({"kind":"refuse","entries":[],"reason":"x"}),
+            "states its refusal",
+        ),
+        (
+            json!({"kind":"build","entries":["marketing"],"reason":"x"}),
+            "brief",
+        ),
+        (
+            json!({"kind":"build","entries":["marketing"],"reason":"x","work":{"app":"Not An Id","brief":"x"}}),
+            "identifier",
+        ),
+    ] {
+        let message = refused(said(stated.clone()), &any);
+        assert!(message.contains(reason), "{stated}: {message}");
+    }
+}

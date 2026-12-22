@@ -7,7 +7,7 @@ use crate::ports::AgentHost;
 use crate::store::agent_runs as store;
 use serde_json::{Value, json};
 use sqlx::Row;
-use veyndo_cognition::inference::{Choice, Output, budget};
+use veyndo_cognition::inference::{Choice, Output, budget, meter};
 use veyndo_core::{Error, RequestContext, Result, State, bad, conflict, hash};
 use veyndo_identity::assistant_access;
 use veyndo_identity::store::agent_authority::{headers, headers_on};
@@ -143,7 +143,10 @@ pub async fn model<H: AgentHost>(
         hash(&json!([system, prompt, schema, choice]).to_string())
     );
     if let Some(value) = load(host, &key).await? {
-        return serde_json::from_value(value).map_err(|_| bad("Invalid saved model checkpoint"));
+        let output: Output =
+            serde_json::from_value(value).map_err(|_| bad("Invalid saved model checkpoint"))?;
+        meter::replayed(&output);
+        return Ok(output);
     }
     if let Ok(run) = CURRENT.try_with(Clone::clone) {
         authorize(host).await?;

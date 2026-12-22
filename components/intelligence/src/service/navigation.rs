@@ -20,28 +20,71 @@ pub struct Navigation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
 }
-const VIEWS: &[(&str, &str)] = &[
-    ("productData", "catalog.read"),
-    ("orders", "orders.read"),
-    ("customers", "customers.read"),
-    ("overview", "overview.read"),
-    ("knowledge", "knowledge.read"),
-    ("commerce", "settings.read"),
-    ("channels", "channels.read"),
-    ("design", "channels.read"),
-    ("automation", "automation.read"),
-    ("apps", "apps.read"),
-    ("storyfronts", "apps.read"),
-    ("developers", "developer.read"),
-    ("environments", "environments.read"),
-    ("users", "team.manage"),
-    ("b2b", "b2b.read"),
-    ("pos", "pos.use"),
+/// Each native view, the right it needs and the native modules of the system index a merchant operates there. The first
+/// view that lists a module is where the module is opened; the first module of a view is what the view stands for.
+const VIEWS: &[(&str, &str, &[&str])] = &[
+    ("productData", "catalog.read", &["catalog", "inventory"]),
+    ("orders", "orders.read", &["orders", "checkout"]),
+    ("customers", "customers.read", &["customers"]),
+    ("overview", "overview.read", &["studio"]),
+    ("knowledge", "knowledge.read", &["intelligence"]),
+    (
+        "commerce",
+        "settings.read",
+        &["shop", "pricing", "payments", "shipping"],
+    ),
+    ("channels", "channels.read", &["protocols"]),
+    ("design", "channels.read", &["studio"]),
+    (
+        "automation",
+        "automation.read",
+        &["marketing", "automation"],
+    ),
+    ("apps", "apps.read", &["apps", "host", "connectors"]),
+    ("storyfronts", "apps.read", &["apps"]),
+    ("developers", "developer.read", &["apps"]),
+    ("environments", "environments.read", &["studio"]),
+    ("users", "team.manage", &["identity"]),
+    ("b2b", "b2b.read", &["b2b"]),
+    ("pos", "pos.use", &["pos"]),
 ];
+/// The view a native module of the system index is operated in, when the caller may open it.
+pub fn view_of_module(h: &RequestContext, module: &str) -> Option<&'static str> {
+    let view = VIEWS
+        .iter()
+        .find(|(_, _, modules)| modules.contains(&module))?
+        .0;
+    openable(h, view).is_ok().then_some(view)
+}
+/// The native module a view operates, as the system index names it.
+pub fn module_of_view(view: &str) -> Option<&'static str> {
+    VIEWS
+        .iter()
+        .find(|(v, _, _)| *v == view)?
+        .2
+        .first()
+        .copied()
+}
+/// Requires the rights a view needs before a merchant is sent there.
+fn openable(h: &RequestContext, view: &str) -> Result<()> {
+    let right = VIEWS
+        .iter()
+        .find(|(v, _, _)| *v == view)
+        .ok_or(bad("Unknown native view"))?
+        .1;
+    permit(h, right)?;
+    if ["orders", "customers"].contains(&view) {
+        permit(h, "customers.pii")?;
+    }
+    if view == "design" {
+        permit(h, "catalog.read")?;
+    }
+    Ok(())
+}
 /// The schema of a navigation target.
 pub fn schema() -> Value {
     json!({"type":["object","null"],"additionalProperties":false,"properties":{
-        "view":{"type":"string","enum":VIEWS.iter().map(|(v,_)|*v).collect::<Vec<_>>()},
+        "view":{"type":"string","enum":VIEWS.iter().map(|(v,_,_)|*v).collect::<Vec<_>>()},
         "id":{"type":["string","null"],"minLength":1,"maxLength":160}
     },"required":["view","id"]})
 }
@@ -64,18 +107,7 @@ pub fn validate_view(target: Option<&Navigation>, view: Option<&impl Entity>) ->
 }
 /// Admits a navigation target with current rights and an owned record.
 pub async fn admit(a: &State, h: &RequestContext, target: &Navigation) -> Result<()> {
-    let right = VIEWS
-        .iter()
-        .find(|(v, _)| *v == target.view)
-        .ok_or(bad("Unknown native view"))?
-        .1;
-    permit(h, right)?;
-    if ["orders", "customers"].contains(&target.view.as_str()) {
-        permit(h, "customers.pii")?;
-    }
-    if target.view == "design" {
-        permit(h, "catalog.read")?;
-    }
+    openable(h, &target.view)?;
     if let Some(id) = &target.id {
         if id.is_empty() || id.len() > 160 {
             return Err(bad("Invalid navigation reference"));
@@ -114,6 +146,16 @@ mod tests {
         view.entity = "products";
         assert!(validate_view(Some(&target), Some(&view)).is_ok());
         assert!(validate_view(None, Some(&view)).is_ok());
+    }
+    #[test]
+    fn every_view_stands_for_a_module_and_opens_only_with_its_right() {
+        for (view, _, _) in VIEWS {
+            assert!(module_of_view(view).is_some(), "{view}");
+        }
+        assert_eq!(module_of_view("https://example.test"), None);
+        let nobody = RequestContext::default();
+        assert_eq!(view_of_module(&nobody, "orders"), None);
+        assert_eq!(view_of_module(&nobody, "unknown"), None);
     }
     #[test]
     fn navigation_cannot_supply_urls_or_permissions() {

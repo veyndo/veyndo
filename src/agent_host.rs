@@ -8,7 +8,8 @@ use serde_json::json;
 use veyndo_core::PortFuture;
 use veyndo_core::hash;
 use veyndo_core::request_context::RequestContext;
-use veyndo_intelligence::ports::{AgentHost, WorkSchemas};
+use veyndo_intelligence::domain::verdict::NeedIndex;
+use veyndo_intelligence::ports::{AgentHost, PlanContent, WorkSchemas};
 use veyndo_intelligence::service::models::Models;
 use veyndo_intelligence::store::preferences::AdviceContext;
 use veyndo_pricing::catalog::Product;
@@ -72,14 +73,13 @@ impl AgentHost for Host<'_> {
         h: &'a RequestContext,
         query: &'a str,
     ) -> PortFuture<'a, Value> {
-        let app = self.0;
-        let can_read = auth::allowed(h, "apps.read");
-        Box::pin(async move {
-            if !can_read {
-                return Ok(json!({}));
-            }
-            apps::system_index::summary_for_planner(app, t, h, query).await
-        })
+        Box::pin(apps::need_index::for_planner(self.0, t, h, query))
+    }
+    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex> {
+        Box::pin(apps::need_index::for_verdict(self.0, t, h))
+    }
+    fn content(&self, plan: &Proposal) -> PlanContent {
+        plan.content()
     }
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value> {
         Box::pin(apps::private_evidence(self.0, t, instruction))

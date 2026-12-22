@@ -7,12 +7,14 @@ use super::run_journal::{load, model, persist, save};
 use crate::domain::explanation;
 use crate::domain::prompt_context::{SOURCE_POLICY, catalog_snapshot, snapshot};
 use crate::domain::tool_trace::attachments;
+use crate::domain::verdict::{self, Need, Stated, Verdict};
 use crate::knowledge;
 use crate::ports::AgentHost;
 use crate::store::observations::observations;
 use crate::store::personalization as signals;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use veyndo_cognition::inference::meter::{metered, spent};
 use veyndo_cognition::inference::{Choice, Output, Provider};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
@@ -20,6 +22,7 @@ use veyndo_core::store::environments::parent;
 use veyndo_core::store::lease::Lease;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, uid};
 use veyndo_identity::{allowed, assistant_access, merchant};
+use veyndo_pricing::catalog::Product;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::config;
 
@@ -34,8 +37,59 @@ pub struct Turn<'a> {
     /// The response locale.
     pub locale: &'a str,
 }
-/// One grounded planning turn: prepared context, read rounds, native admission with one repair, and publication for review.
+/// One grounded planning turn: prepared context, read rounds, native admission with one repair, and publication for
+/// review. What it spent on models is part of the published evidence.
 pub async fn plan_with<H: AgentHost>(
+    host: &H,
+    t: &str,
+    turn: Turn<'_>,
+    authority: &RequestContext,
+) -> Result<Value> {
+    metered(planned(host, t, turn, authority)).await.0
+}
+/// A reviewed model answer: the admitted plan with its products and policy revision, and the verdict on the need.
+struct Reviewed<P> {
+    plan: P,
+    products: Vec<Product>,
+    policy_revision: i64,
+    verdict: Option<Verdict>,
+}
+/// Admits one model answer: the native checks of its proposal and the check of its verdict against the caller's index.
+/// Both refuse the same way, so one repair covers either.
+async fn review<H: AgentHost>(
+    host: &H,
+    t: &str,
+    authority: &RequestContext,
+    prepared: &Value,
+    (instruction, locale): (&str, &str),
+    answer: &Value,
+) -> Result<Reviewed<H::Plan>> {
+    let (plan, products, policy_revision) =
+        host.admit(t, authority, prepared, locale, answer).await?;
+    let answered: Answer = view(answer);
+    let content = host.content(&plan);
+    let index = host.need_index(t, authority).await?;
+    let verdict = verdict::settle(
+        answered.verdict,
+        &answered.summary,
+        &Need {
+            text: instruction,
+            index: &index,
+            rests_on: &content.rests_on,
+            changes: content.work,
+            opens: content.opens.as_deref(),
+            private: parent(host.models().core, t).await?.is_some(),
+            may_develop: allowed(authority, "developer.manage"),
+        },
+    )?;
+    Ok(Reviewed {
+        plan,
+        products,
+        policy_revision,
+        verdict,
+    })
+}
+async fn planned<H: AgentHost>(
     host: &H,
     t: &str,
     turn: Turn<'_>,
@@ -88,12 +142,11 @@ pub async fn plan_with<H: AgentHost>(
         &context.schema,
     )
     .await?;
-    let initial = host
-        .admit(t, authority, &prepared, locale, &output.value)
-        .await;
+    let need = (instruction, locale);
+    let initial = review(host, t, authority, &prepared, need, &output.value).await;
     let mut repair_evidence = Value::Null;
-    let (p, ps, policy_revision) = match initial {
-        Ok(admitted) => admitted,
+    let reviewed = match initial {
+        Ok(reviewed) => reviewed,
         Err(error) if error.0 == StatusCode::BAD_REQUEST => {
             let repaired = repair(
                 host,
@@ -105,20 +158,24 @@ pub async fn plan_with<H: AgentHost>(
                 &error,
             )
             .await?;
-            let admitted = host
-                .admit(t, authority, &prepared, locale, &repaired.value)
-                .await?;
+            let reviewed = review(host, t, authority, &prepared, need, &repaired.value).await?;
             repair_evidence = json!({"promptId":"merchant-repair@1","validationError":error.1,"initialProvider":output.provider,"initialModel":output.model,"initialUsage":output.usage});
             output = repaired;
-            admitted
+            reviewed
         }
         Err(error) => return Err(error),
     };
+    let Reviewed {
+        plan: p,
+        products: ps,
+        policy_revision,
+        verdict,
+    } = reviewed;
     let id = current_id().unwrap_or_else(uid);
     let app_views = attachments(&tool_trace);
     // Simulate before the merchant decides: the twin result and the explanation are stored with the proposal.
     let simulation = host.simulate(t, authority, &p, policy_revision).await?;
-    let mut evidence = json!({"workspaceContext":current_context(),"model":output.model,"inference":output.provider,"usage":output.usage,"evalCount":view::<Usage>(&output.usage).output_tokens,"knowledge":graph,"knowledgeDomains":known.used(&tool_trace),"documentRetrieval":known.document_retrieval,"knowledgeAuthoritativeLedger":false,"knowledgeStorageOwner":"intelligence_pg_qdrant","instruction":instruction,"locale":locale,"proposal":p,"translationInference":choice.cloned().unwrap_or(Choice{provider:Provider::Platform,model:None}),"verifiedFacts":facts,"catalogBefore":ps,"memory":memory,"contextLimit":24,"policyRevision":policy_revision,"actor":header(authority,"x-rac-user"),"toolTrace":tool_trace,"appViews":app_views,"proposalRepair":repair_evidence,"appActions":app_names,"appContext":app_context,"modelAppContext":model_app_context,"documentSources":known.document_sources,"architectureSources":known.architecture_sources.without_text(),"businessModelSources":known.business_model_sources.without_text(),"experienceSources":known.experience_sources.without_text(),"externalSources":private_sources,"experienceBefore":context.experience,"simulation":simulation,"applied":false});
+    let mut evidence = json!({"workspaceContext":current_context(),"model":output.model,"inference":output.provider,"usage":output.usage,"evalCount":view::<Usage>(&output.usage).output_tokens,"knowledge":graph,"knowledgeDomains":known.used(&tool_trace),"documentRetrieval":known.document_retrieval,"knowledgeAuthoritativeLedger":false,"knowledgeStorageOwner":"intelligence_pg_qdrant","instruction":instruction,"locale":locale,"proposal":p,"verdict":verdict,"cost":spent(),"translationInference":choice.cloned().unwrap_or(Choice{provider:Provider::Platform,model:None}),"verifiedFacts":facts,"catalogBefore":ps,"memory":memory,"contextLimit":24,"policyRevision":policy_revision,"actor":header(authority,"x-rac-user"),"toolTrace":tool_trace,"appViews":app_views,"proposalRepair":repair_evidence,"appActions":app_names,"appContext":app_context,"modelAppContext":model_app_context,"documentSources":known.document_sources,"architectureSources":known.architecture_sources.without_text(),"businessModelSources":known.business_model_sources.without_text(),"experienceSources":known.experience_sources.without_text(),"externalSources":private_sources,"experienceBefore":context.experience,"simulation":simulation,"applied":false});
     let event = header(authority, "x-rac-flow-job").map(|job| format!("flow-job:{job}"));
     let explanation = explanation::proposal(&view(&evidence), event.as_deref());
     merge(&mut evidence, json!({ "explanation": explanation }))?;
@@ -174,7 +231,7 @@ async fn prepare<H: AgentHost>(
         .chain(std::iter::once(Value::Null))
         .collect::<Vec<_>>();
     let schema = planning_schema(work, translation_locales);
-    let system = include_str!("../../../../crates/cognition/prompts/merchant-planner.v6.txt");
+    let system = include_str!("../../../../crates/cognition/prompts/merchant-planner.v7.txt");
     let sandbox = parent(a, t).await?.is_some();
     let system = format!(
         "{system} For questions about AI price boundaries, read merchant.commerce.read with area=aiPolicy when authorized before explaining the saved aiPolicy; follow nextAfterProductId with afterProductId to read more pages, and never call a partial page the entire policy; use merchant.product.content for the selected product. Treat an omitted field as unavailable evidence, not as an absent boundary. Explain manual approval versus bounded price-only autonomy; enabling it does not start a recurring agent. Do not claim that price boundaries configure promotions, customer-group prices or checkout rules. Current workspace: tenant={t}, sandbox={sandbox}, mainLocale={}, catalogueWrite={}, assistantUse={}. Never offer an action as available when its right is false. For a proposed change, put in rationale why, naming the reads, facts, documents and rules you relied on; it is shown to the merchant as unverified model text. Every change is simulated in the shop twin before review.",
@@ -270,8 +327,9 @@ fn planning_schema(work: crate::ports::WorkSchemas, translation_locales: Vec<Val
         "app_action":{"type":["object","null"],"properties":{"app":{"type":"string"},"action":{"type":"string"},"arguments_json":{"type":"string","maxLength":32768}},"required":["app","action","arguments_json"],"additionalProperties":false},
         "navigation":work.navigation,"view":work.view,"operations":work.operations,
         "translation":{"type":["string","null"],"enum":translation_locales},
-        "translation_products":{"type":["array","null"],"minItems":1,"maxItems":1000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":160}}},
-        "required":["summary","changes"],"additionalProperties":false})
+        "translation_products":{"type":["array","null"],"minItems":1,"maxItems":1000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":160}},
+        "verdict":verdict::schema()},
+        "required":["summary","changes","verdict"],"additionalProperties":false})
 }
 
 /// The saved planning context a turn runs on.
@@ -289,6 +347,16 @@ struct PreparedContext {
     prompt: Value,
     schema: Value,
     experience: Value,
+}
+
+/// The parts of a model answer its verdict is settled from.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Answer {
+    #[serde(deserialize_with = "lenient")]
+    summary: String,
+    #[serde(deserialize_with = "lenient")]
+    verdict: Option<Stated>,
 }
 
 /// The provider's token counts.
@@ -474,13 +542,14 @@ mod tests {
         };
         let locales = vec![json!("de-DE"), json!("es-ES"), Value::Null];
         let w = work();
-        let mut old = json!({"type":"object","properties":{"summary":{"type":"string","maxLength":1200},"rationale":{"type":["string","null"],"maxLength":1200},"changes":{"type":"array","items":{"type":"object","properties":{"product_id":{"type":"string"},"price":{"type":"number"},"stock":{"type":"integer"}},"required":["product_id"],"additionalProperties":false}},"experience":{"type":"object","properties":{"mode":{"type":"string","enum":["balanced","discovery","comparison"]},"headline":{"type":"string"}},"required":["mode","headline"],"additionalProperties":false},"expected_experience_revision":{"type":"integer"}},"required":["summary","changes"],"additionalProperties":false});
+        let mut old = json!({"type":"object","properties":{"summary":{"type":"string","maxLength":1200},"rationale":{"type":["string","null"],"maxLength":1200},"changes":{"type":"array","items":{"type":"object","properties":{"product_id":{"type":"string"},"price":{"type":"number"},"stock":{"type":"integer"}},"required":["product_id"],"additionalProperties":false}},"experience":{"type":"object","properties":{"mode":{"type":"string","enum":["balanced","discovery","comparison"]},"headline":{"type":"string"}},"required":["mode","headline"],"additionalProperties":false},"expected_experience_revision":{"type":"integer"}},"required":["summary","changes","verdict"],"additionalProperties":false});
         old["properties"]["app_action"] = json!({"type":["object","null"],"properties":{"app":{"type":"string"},"action":{"type":"string"},"arguments_json":{"type":"string","maxLength":32768}},"required":["app","action","arguments_json"],"additionalProperties":false});
         old["properties"]["navigation"] = w.navigation;
         old["properties"]["view"] = w.view;
         old["properties"]["operations"] = w.operations;
         old["properties"]["translation"] = json!({"type":["string","null"],"enum":locales.clone()});
         old["properties"]["translation_products"] = json!({"type":["array","null"],"minItems":1,"maxItems":1000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":160}});
+        old["properties"]["verdict"] = crate::domain::verdict::schema();
         let new = planning_schema(work(), locales);
         assert_eq!(new, old);
         assert_eq!(

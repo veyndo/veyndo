@@ -6,6 +6,7 @@ pub(crate) mod capability_contract_bridge;
 mod capability_projection;
 #[cfg(test)]
 mod capability_tests;
+pub(crate) mod need_index;
 mod record_import;
 pub(crate) mod system_index;
 pub(crate) use record_import::{import_record, inspect_import_record};

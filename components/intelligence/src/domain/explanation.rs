@@ -213,7 +213,7 @@ fn prompt_id(e: &RunEvidence) -> &str {
     if let Some(prompt) = &e.prompt_id {
         prompt
     } else if e.proposal_repair.is_null() {
-        "merchant-planner@6"
+        "merchant-planner@7"
     } else {
         "merchant-repair@1"
     }
@@ -652,7 +652,7 @@ mod tests {
         );
         assert!(
             used.iter()
-                .any(|s| s.kind == "model" && s.reference == "openai/gpt-x@merchant-planner@6")
+                .any(|s| s.kind == "model" && s.reference == "openai/gpt-x@merchant-planner@7")
         );
         let simulation = &e.actions[2];
         assert_eq!(simulation.rationale.code.as_deref(), Some("simulated"));
