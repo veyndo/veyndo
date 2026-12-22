@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,\n            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.languages, s.state,\n            s.offered_by,\n            s.offered_at::text AS \"offered_at!\",\n            CASE WHEN s.index_state='published' THEN s.index_model END AS indexed\n        FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'\n        WHERE s.state='shared' ORDER BY s.offered_at DESC, s.id LIMIT $1\n        ",
+  "query": "\n        SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,\n            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.languages, s.state,\n            s.offered_by,\n            s.offered_at::text AS \"offered_at!\",\n            CASE WHEN s.index_state='published' THEN s.index_model END AS indexed\n        FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'\n        WHERE s.state='shared' AND ($1::text IS NULL OR s.id=$1) ORDER BY s.offered_at DESC, s.id LIMIT $2\n        ",
   "describe": {
     "columns": [
       {
@@ -227,6 +227,7 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Int8"
       ]
     },
@@ -254,5 +255,5 @@
       null
     ]
   },
-  "hash": "5816cf23fa4f9c1b2422149a2baad6fb283e7730e8edaeffb0dfe142c1a27e05"
+  "hash": "03a60e66c6b9ee4c19b373b70ae10cd1edf4a6554a5b290e91ad3d2511a6609d"
 }
