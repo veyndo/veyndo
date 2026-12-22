@@ -267,8 +267,9 @@ and a **direct/session** `DATABASE_LISTENER_URL` under the non-owner login. Set
 Run `python3 scripts/testing/image_context.py` before building an image.
 This CI gate reads literal Rust `include_str!`/`include_bytes!` dependencies and
 checks them against the Rust stage COPY set of every image: all sources for
-`deploy/Dockerfile`, and the workspace packages its binary compiles for each other one. Its negative control removes the
-historical app-manifest COPY and must find the missing inputs. These files are used by app approval and package compatibility checks; tests against a full checkout
-alone cannot detect their absence from a container build. The final image still
-contains no Python interpreter. A green dependency check does not replace an
-actual image build.
+`deploy/Dockerfile`, and the workspace packages its binary compiles for each other
+one. For the interface stage it follows the imports of every file that the build
+type-checks or bundles. Its negative controls remove a COPY line and must find the
+missing inputs. Tests against a full checkout alone cannot detect their absence from
+a container build. The final image still contains no Python interpreter. A green
+dependency check does not replace an actual image build.

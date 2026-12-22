@@ -1,4 +1,4 @@
-"""Check real Rust include! inputs against the explicit build COPY set of every production image."""
+"""Check that every production image copies what its build reads: Rust sources with their embedded files, and the interface with its imports."""
 from pathlib import Path
 import re
 import sys
@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 from distribution.addresses import compiled  # noqa: E402
 
+IMPORTED = re.compile(r'''(?:\bfrom|\bimport|\bimport\s*\(|\bnew URL\()\s*["'](\.{1,2}/[^"'?]+)''')
 EMBEDDED = re.compile(r'include_(?:str|bytes)!\s*\(\s*"([^"\n]+)"')
 #: Rust files a release build of a binary does not compile.
 NOT_COMPILED = re.compile(r'(?:^|/)(?:tests|examples|benches)/|(?:^|/)(?:\w+_)?tests\.rs$')
@@ -138,11 +139,43 @@ def missing_inputs(dockerfile):
     return sorted(set(missing))
 
 
+def resolved(source, specifier):
+    """The repository file behind a relative import, tried in the order of the TypeScript resolver."""
+    target = (source.parent / specifier).resolve()
+    names = [target, *(target.with_name(target.name + end) for end in ('.ts', '.tsx', '.d.ts')), *(target / f'index{end}' for end in ('.ts', '.tsx'))]
+    if target.suffix in ('.js', '.mjs'):
+        names += [target.with_suffix('.ts'), target.with_suffix('.d.ts'), target.with_suffix('.d.mts')]
+    return next((name for name in names if name.is_file()), None)
+
+
+def missing_interface(dockerfile):
+    """Files the interface build type-checks or bundles and its stage does not copy. Starts where frontend/tsconfig.json does."""
+    stage = re.search(r'^FROM [^\n]+ AS frontend\n(.*?)(?=^FROM |\Z)', dockerfile, re.M | re.S)
+    inputs = [ROOT / value for line in stage[1].splitlines() if line.startswith('COPY ') for value in line.split()[1:-1] if '*' not in value]
+    start = [*(ROOT / 'frontend').glob('*.ts'), *(ROOT / 'frontend/src').rglob('*.ts*'), *(ROOT / 'frontend/tests').rglob('*.ts*'), *ROOT.glob('components/*/ui/**/*.ts*')]
+    pending, seen, missing = [path.resolve() for path in start], set(), set()
+    while pending:
+        source = pending.pop()
+        if source in seen:
+            continue
+        seen.add(source)
+        if not copied(source, inputs):
+            missing.add(str(source.relative_to(ROOT)))
+        if source.suffix in ('.ts', '.tsx', '.mjs', '.js'):
+            pending += [target for value in IMPORTED.findall(source.read_text()) if (target := resolved(source, value))]
+    return sorted(missing)
+
+
 def main():
     dockerfile = (ROOT / 'deploy/Dockerfile').read_text()
     missing = missing_inputs(dockerfile)
     if missing:
         raise SystemExit('Production Rust image is missing compile-time inputs:\n' + '\n'.join(missing))
+    missing = missing_interface(dockerfile)
+    if missing:
+        raise SystemExit('The interface build of the production image is missing files:\n' + '\n'.join(missing))
+    lost = missing_interface(dockerfile.replace('COPY sdks/headless/ /build/sdks/headless/\n', ''))
+    assert lost and all(p.startswith('sdks/headless/') for p in lost), lost
     # Reproduce the public build failure: source-checkout tests alone could not find it.
     broken = dockerfile.replace('COPY reference/app-manifests/ reference/app-manifests/\n', '')
     lost = missing_inputs(broken)
