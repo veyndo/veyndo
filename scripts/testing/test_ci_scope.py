@@ -7,7 +7,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
-from ci_scope import classify, classify_images, changed_paths, plan, can_promote_preview
+from ci_scope import (CONTRACT_SOURCES, can_promote_preview, changed_paths, classify, classify_images,
+                      contract_plan, plan)
 
 IMAGE_DOCS = ['README.md', 'AGENTS.md', 'CHANGELOG.md', 'docs/testing.md',
               'docs/evidence/release.json', 'site/style.css', 'site/requirements.txt',
@@ -50,6 +51,57 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(plan('.', 'schedule', {}, None)[0], 'full')
         self.assertEqual(plan('.', 'pull_request', {}, None)[0], 'full')
         self.assertEqual(plan('.', 'push', {'before':'f'*40}, 'e'*40)[0], 'full')
+
+    def test_contract_check_follows_only_the_sources_that_can_cause_drift(self):
+        root = Path(__file__).resolve().parents[2]
+        for source in CONTRACT_SOURCES:
+            self.assertTrue((root / source).is_dir(), source)
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.check_output(['git', '-C', directory, *args],
+                                               stderr=subprocess.DEVNULL, text=True).strip()
+            def commit(name):
+                target = repo / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(name + '\n')
+                git('add', '-A'); git('commit', '-m', name)
+                return git('rev-parse', 'HEAD')
+            git('init'); git('config', 'user.name', 'Synthetic CI test')
+            git('config', 'user.email', 'ci@example.test')
+            base = commit('README.md')
+            for name in ('src/orders.rs', 'src/capabilities.rs', 'crates/kernel/src/lib.rs',
+                         'docs/contracts/orders.md', 'frontend/src/shared/glass/TrustedHostShell.tsx'):
+                head = commit(name)
+                with self.subTest(path=name):
+                    self.assertFalse(contract_plan(repo, 'push', {'before': base}, head)[0])
+                base = head
+            for name in ('src/capabilities/apps.rs', 'src/project/catalog.json',
+                         'crates/host/profiles/rental.json', 'contracts/http/apps.openapi.json'):
+                head = commit(name)
+                with self.subTest(path=name):
+                    self.assertTrue(contract_plan(repo, 'push', {'before': base}, head)[0])
+                    pull = {'pull_request': {'base': {'sha': base}}}
+                    self.assertTrue(contract_plan(repo, 'pull_request', pull, head)[0])
+                base = head
+            # Deleting a contract source is a change of it; a later unrelated change is not.
+            (repo / 'src/project/catalog.json').unlink()
+            deleted = commit('docs/note.md')
+            self.assertTrue(contract_plan(repo, 'push', {'before': base}, deleted)[0])
+            self.assertFalse(contract_plan(repo, 'push', {'before': deleted}, commit('docs/next.md'))[0])
+            # Without a usable diff the check runs; the full lane already contains it.
+            for event in ({}, {'before': '0' * 40}, {'before': 'f' * 40}):
+                self.assertTrue(contract_plan(repo, 'push', event, deleted)[0])
+            for event in ('schedule', 'workflow_dispatch', None):
+                self.assertFalse(contract_plan(repo, event, {}, deleted)[0])
+            event, output, summary = repo / 'event.json', repo / 'output', repo / 'summary'
+            event.write_text(json.dumps({'before': base}))
+            subprocess.run([sys.executable, str(Path(__file__).with_name('ci_scope.py').resolve()), '--contracts'],
+                cwd=repo, check=True, capture_output=True, env={**os.environ,
+                'GITHUB_EVENT_NAME': 'push', 'GITHUB_SHA': deleted, 'GITHUB_EVENT_PATH': str(event),
+                'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': str(summary)})
+            self.assertEqual(output.read_text(), 'contracts=true\n')
+            self.assertIn('Compiled contract check required', summary.read_text())
 
     def test_only_unpackaged_docs_skip_images(self):
         self.assertEqual(classify_images(IMAGE_DOCS), 'docs')

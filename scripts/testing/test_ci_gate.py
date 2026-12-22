@@ -12,12 +12,12 @@ from unittest.mock import patch
 from ci_gate import REPORTS, check_jobs, check_reports, provenance_path, stamp
 
 
-def outcome(scope):
+def outcome(scope, contracts='false'):
     required = {'quick': set(), 'docs': {'documentation'}, 'frontend': {'frontend'},
-                'full': {'frontend', 'native'}}[scope]
+                'full': {'frontend', 'native'}}[scope] | ({'contracts'} if contracts == 'true' else set())
     needs = {job: {'result': 'success' if job in required else 'skipped', 'outputs': {}}
-             for job in ('documentation', 'frontend', 'native')}
-    needs['admission'] = {'result': 'success', 'outputs': {'lane': scope}}
+             for job in ('contracts', 'documentation', 'frontend', 'native')}
+    needs['admission'] = {'result': 'success', 'outputs': {'lane': scope, 'contracts': contracts}}
     for job in required & {'frontend', 'native'}:
         needs[job]['outputs']['artifact-id'] = '123' if job == 'frontend' else '456'
     return needs
@@ -57,6 +57,34 @@ class RequiredJobs(unittest.TestCase):
                 changed[job]['result'] = result
                 with self.subTest(scope=scope, job=job, result=result), self.assertRaises(ValueError):
                     check_jobs(changed)
+
+    def test_contract_check_is_required_exactly_when_admission_selected_it(self):
+        self.assertEqual(check_jobs(outcome('quick', 'true'), 'pull_request'), 'quick')
+        for result in ('failure', 'cancelled', 'skipped', '', None):
+            changed = outcome('quick', 'true')
+            changed['contracts']['result'] = result
+            with self.subTest(selected=True, result=result), self.assertRaisesRegex(ValueError, 'contracts'):
+                check_jobs(changed)
+        for result in ('success', 'failure', 'cancelled', 'in_progress'):
+            changed = outcome('quick')
+            changed['contracts']['result'] = result
+            with self.subTest(selected=False, result=result), self.assertRaisesRegex(ValueError, 'contracts'):
+                check_jobs(changed)
+        for decision in ('', 'yes', None, True):
+            changed = outcome('quick')
+            changed['admission']['outputs']['contracts'] = decision
+            with self.subTest(decision=decision), self.assertRaisesRegex(ValueError, 'decision'):
+                check_jobs(changed)
+        with self.assertRaisesRegex(ValueError, 'no separate contract check'):
+            check_jobs(outcome('full', 'true'))
+
+    def test_workflow_wires_the_contract_decision_into_the_required_check(self):
+        workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/verify.yml').read_text()
+        for line in ("contracts: ${{ steps.contracts.outputs.contracts }}",
+                     "if: needs.admission.outputs.contracts == 'true'",
+                     'run: python3 scripts/testing/contract_precheck.py',
+                     'needs: [admission, contracts, documentation, frontend, native]'):
+            self.assertEqual(workflow.count(line), 1, line)
 
     def test_unknown_scope_jobs_and_missing_artifact_fail_closed(self):
         for scope in ('', 'fast', None):
