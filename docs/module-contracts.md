@@ -18,15 +18,15 @@ Required, optional, projection and host describe the target installation contrac
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 6 | 207 | 49 | 63 | 17 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 1 | 2 | 0 | 3 | 6 | 1 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 2 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 165 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 125 | 22 | 40 | 9 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 22 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 8 | 7 | 125 | 22 | 40 | 9 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
-| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 3 | 4 | 0 | 9 | 9 | 0 |
+| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 4 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 49 | 4 |
 | [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
 
 ## apps
@@ -128,7 +128,7 @@ Shared foundation: errors, request context, database scope, outbox, admission an
 Keep transaction scope and outbox fences shared. Expose read models for retention dependencies.
 
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `identity`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `pricing`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `api_idempotency_keys`, `channel_metrics`, `channel_metrics_hourly`, `custom_types`, `kernel_agreement_terms`, `kernel_agreements`, `kernel_allocations`, `kernel_amendments`, `kernel_attestations`, `kernel_evaluator_registry`, `kernel_ledger_accounts`, `kernel_ledger_entries`, `kernel_ledger_transactions`, `kernel_mandate_approvals`, `kernel_mandate_spend`, `kernel_mandates`, `kernel_meter_readings`, `kernel_model_locks`, `kernel_obligation_edges`, `kernel_obligations`, `kernel_offers`, `kernel_outbox_effects`, `kernel_principals`, `kernel_quotes`, `kernel_resource_pools`, `kernel_state_events`, `outbox`, `outbox_checkpoints`, `outbox_subscriber_failures`, `outbox_tenant_dispatch`, `platform_capacity_samples`, `projections`, `read_context_versions`, `resource_leases`, `shop_environments`, `tenant_ai_usage`, `tenant_rate_limits`, `tenant_resource_limits`, `tenants`, `veyndo_authority`
+- Owned tables · `api_idempotency_keys`, `channel_metrics`, `channel_metrics_hourly`, `custom_types`, `kernel_agreement_names`, `kernel_agreement_terms`, `kernel_agreements`, `kernel_allocations`, `kernel_amendments`, `kernel_attestations`, `kernel_evaluator_registry`, `kernel_ledger_accounts`, `kernel_ledger_entries`, `kernel_ledger_transactions`, `kernel_mandate_approvals`, `kernel_mandate_spend`, `kernel_mandates`, `kernel_meter_readings`, `kernel_model_locks`, `kernel_obligation_edges`, `kernel_obligations`, `kernel_offers`, `kernel_outbox_effects`, `kernel_principals`, `kernel_quotes`, `kernel_resource_pools`, `kernel_state_events`, `outbox`, `outbox_checkpoints`, `outbox_subscriber_failures`, `outbox_tenant_dispatch`, `platform_capacity_samples`, `projections`, `read_context_versions`, `resource_leases`, `shop_environments`, `tenant_ai_usage`, `tenant_rate_limits`, `tenant_resource_limits`, `tenants`, `veyndo_authority`
 - Published events · none
 - UI surfaces · none
 - Checks · `schema_contracts`
@@ -240,6 +240,7 @@ Accept resource quantities from a resolver and own the final capacity lock.
 
 ### Foreign table decisions
 
+- `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)
 
 ## marketing
@@ -283,6 +284,7 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 ### Foreign table decisions
 
 - `inventory.capacity_allocations` · read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)
+- `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)
 - `core.kernel_obligations` · read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)
 - `core.kernel_quotes` · read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)
@@ -309,6 +311,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 
 - `apps.app_packages` · read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
+- `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
@@ -336,13 +339,14 @@ Receive the admitted context from the host. Return exact prices and provenance.
 - Required · core
 - Optional · identity
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `commerce_customer_groups`, `currency_price_jobs`, `usage_measurements`, `usage_period_ratings`
+- Owned tables · `commerce_customer_groups`, `currency_price_jobs`, `usage_measurements`, `usage_period_ratings`, `usage_periods`
 - Published events · none
 - UI surfaces · none
 - Checks · `currencies`
 
 ### Foreign table decisions
 
+- `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)
 - `core.kernel_agreement_terms` · read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)
 - `payments.payment_subscriptions` · read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)
@@ -406,7 +410,7 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 - Projection · catalog, customers, inference, marketing, orders, pricing
 - Optional via `veyndo_studio::ports::ReleaseHost` · b2b
 - Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
-- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
+- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `shop_releases`, `studio_views`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`
 - Checks · `workspace_roles`

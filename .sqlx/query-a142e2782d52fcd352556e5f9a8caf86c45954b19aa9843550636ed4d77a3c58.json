@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(m.subscription_id, r.subscription_id) AS \"subscription_id!\",\n                  coalesce(m.period_key, r.period_key) AS \"period_key!\",\n                  coalesce(m.meter_unit, r.pricing_terms->>'unit') AS \"meter_unit?\",\n                  coalesce(m.total, r.total_units) AS \"total_units!\", coalesce(m.meters, '[]') AS \"meters!\",\n                  r.included_units AS \"included_units?\", r.total_minor AS \"total_minor?\", r.currency AS \"currency?\"\n           FROM (SELECT subscription_id, period_key, CASE WHEN count(*)=1 THEN max(meter_unit) END AS meter_unit, sum(units)::bigint AS total,\n                        jsonb_agg(jsonb_build_object('unit',meter_unit,'units',units) ORDER BY meter_unit) AS meters\n                 FROM (SELECT subscription_id, period_key, meter_unit, sum(quantity)::bigint AS units\n                       FROM usage_measurements WHERE tenant=$1 AND subscription_id=ANY($2) GROUP BY 1, 2, 3) c\n                 GROUP BY subscription_id, period_key) m\n           FULL JOIN (SELECT subscription_id, period_key, pricing_terms, total_units, included_units, total_minor, currency\n                      FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=ANY($2)) r\n             ON r.subscription_id=m.subscription_id AND r.period_key=m.period_key\n           ORDER BY 2 DESC, 1 LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "subscription_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "period_key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "meter_unit?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total_units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "meters!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "included_units?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "included_units"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "total_minor?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "currency?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a142e2782d52fcd352556e5f9a8caf86c45954b19aa9843550636ed4d77a3c58"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- One page of access rights, newest first, with the model of the order each belongs to. An active right whose time is over is expired.\nSELECT e.id, e.order_id, e.subject_id, e.holder_id, e.shown_state AS \"state!\", e.valid_from, e.valid_until, e.max_uses,\n       e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\"\nFROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE state END AS shown_state\n      FROM order_entitlements WHERE tenant=$1) e\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=e.tenant AND k.idempotency_key IN ('checkout:order:'||e.order_id, e.order_id)\n  ORDER BY k.idempotency_key=e.order_id LIMIT 1) o ON true\nWHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR e.shown_state=ANY($3))\n  AND ($4::text IS NULL OR e.order_id=$4)\n  AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0)\n  AND ($6::text IS NULL OR (e.created_at,e.id)<(SELECT c.created_at,c.id FROM order_entitlements c WHERE c.tenant=$1 AND c.id=$6))\nORDER BY e.created_at DESC, e.id DESC LIMIT $7\n",
+  "query": "-- One page of access rights with the model of the order each belongs to. An active right whose time is over is expired.\n-- `$8` reads the newest ones in their order; any other list finds its matches first and orders them.\nWITH matching AS MATERIALIZED (\n  (SELECT e.id, (-1000000*extract(epoch FROM e.created_at))::bigint AS place\n   FROM order_entitlements e\n   WHERE $8::boolean AND e.tenant=$1\n     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint\n       THEN 'expired' ELSE e.state END)=ANY($3))\n     AND ($9::bigint IS NULL OR (e.created_at,e.id)<(to_timestamp(-$9::bigint/1000000.0),$10::text))\n   ORDER BY e.created_at DESC, e.id DESC LIMIT $11)\n  UNION ALL\n  (SELECT e.id, CASE $6::text\n      WHEN 'start' THEN coalesce($7::bigint*e.valid_from,9223372036854775807)\n      WHEN 'end' THEN coalesce($7::bigint*e.valid_until,9223372036854775807)\n      ELSE ($7::bigint*1000000*extract(epoch FROM e.created_at))::bigint END\n   FROM order_entitlements e\n   LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=e.order_id AND m.rank<=1\n   WHERE NOT $8::boolean AND e.tenant=$1\n     AND ($2::text[] IS NULL OR coalesce(m.model_id,'')=ANY($2))\n     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint\n       THEN 'expired' ELSE e.state END)=ANY($3))\n     AND ($4::text IS NULL OR e.order_id=$4)\n     AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0))\n), listed AS (\n  SELECT id, place FROM matching\n  WHERE $9::bigint IS NULL OR place>$9 OR (place=$9 AND id<$10::text)\n  ORDER BY place, id DESC LIMIT $11\n)\nSELECT e.id, e.order_id, e.subject_id, e.holder_id,\n       CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS \"state!\",\n       e.valid_from, e.valid_until, e.max_uses, e.used_count, e.revision,\n       extract(epoch FROM e.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\", l.place AS \"place!\"\nFROM listed l\nJOIN order_entitlements e ON e.tenant=$1 AND e.id=l.id\nLEFT JOIN LATERAL (\n  SELECT a.model_lock_id FROM kernel_agreement_names m JOIN kernel_agreements a ON a.tenant=$1 AND a.id=m.agreement_id\n  WHERE m.tenant=$1 AND m.name=e.order_id AND m.rank<=1) o ON true\nORDER BY l.place, l.id DESC\n",
   "describe": {
     "columns": [
       {
@@ -124,6 +124,12 @@
             "name": "model_lock_id"
           }
         }
+      },
+      {
+        "ordinal": 12,
+        "name": "place!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -133,6 +139,10 @@
         "TextArray",
         "Text",
         "Text",
+        "Text",
+        "Int8",
+        "Bool",
+        "Int8",
         "Text",
         "Int8"
       ]
@@ -149,8 +159,9 @@
       false,
       false,
       null,
-      false
+      true,
+      null
     ]
   },
-  "hash": "9ab5429798667f56a328f062534a14d7f352cdf54c9c9733406464e15fcc38e6"
+  "hash": "f69a3e37e2fcf709c2cd78a183d94d951a10eb12a6e5d75940c4fe4cac10b96b"
 }

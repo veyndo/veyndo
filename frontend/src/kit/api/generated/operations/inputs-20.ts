@@ -31,7 +31,10 @@ export interface Inputs20 {
   } & Record<string, JsonValue>;
   "commerce.records.list": {
     after?: string;
+    direction?: "asc" | "desc";
+    due?: "overdue" | "today" | "tomorrow" | "week";
     endsBefore?: number;
+    endsFrom?: number;
     kind:
       | "rentals"
       | "entitlements"
@@ -44,7 +47,10 @@ export interface Inputs20 {
     model?: string;
     order?: string;
     query?: string;
+    risk?: string;
+    sort?: "created" | "start" | "end";
     state?: string;
+    zone?: string;
   };
   "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
     string,

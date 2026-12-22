@@ -1905,13 +1905,19 @@ interface inputs {
   }
   record commerce-records-list-input {
     %after: option<string>,
+    %direction: option<string>,
+    %due: option<string>,
     %ends-before: option<s64>,
+    %ends-from: option<s64>,
     %kind: string,
     %limit: option<s64>,
     %model: option<string>,
     %order: option<string>,
     %query: option<string>,
+    %risk: option<string>,
+    %sort: option<string>,
     %state: option<string>,
+    %zone: option<string>,
   }
   record commerce-reconcile-input {
     %open-balance-minor: option<s64>,

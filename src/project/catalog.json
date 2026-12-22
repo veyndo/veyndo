@@ -1381,7 +1381,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "da9d9b6f2e75677c1bbc46139d4664f4e1d2f156b3f3244c2ddaece8e9822bb3",
+    "contractHash": "d6efe3e8ca7e8298a70eb91d158ce0134d4b1bd3ca02e2b3c974d96f14e8072b",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1396,12 +1396,13 @@
       "components/core/migrations/0023-conditional-scope-grants.sql",
       "components/core/migrations/0025-kernel-state-events.sql",
       "components/core/migrations/0026-kernel-agreement-terms.sql",
-      "components/core/migrations/0027-mandate-authority.sql"
+      "components/core/migrations/0027-mandate-authority.sql",
+      "components/core/migrations/0036-kernel-agreement-names.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "69d99786a53d8c688a29b8a454a9466775a5b9fec5f5458bf65d63407f8d9c85",
+    "sourceHash": "b0b4bac0ba87f7e6af0b239f0e9eaf2fe856b8fe60c852ae0048262d7bb156d2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1409,6 +1410,7 @@
       "channel_metrics",
       "channel_metrics_hourly",
       "custom_types",
+      "kernel_agreement_names",
       "kernel_agreement_terms",
       "kernel_agreements",
       "kernel_allocations",
@@ -2002,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0342b3b41357ec0e8bf226b8ca5a4fac41cae66df80bfef155ccbf9086cf867d",
+    "sourceHash": "d52c79b6de24bc2792163e9846b4c72259fe3de78516172985bee966188f6c4f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3036,7 +3038,7 @@
         }
       ]
     },
-    "contractHash": "071e8bb41c9b98c6bd3e4f9943686d9aa6f2d1a100683ed526b43ce59188006e",
+    "contractHash": "200f65a0afb77f8e1b7dea3645f9b72bfb8f0142898dbe44c09003309b25702c",
     "events": [
       "product.updated.v1.json"
     ],
@@ -3044,7 +3046,8 @@
     "migrations": [
       "components/inventory/migrations/0001-baseline.sql",
       "components/inventory/migrations/0017-capacity-allocations.sql",
-      "components/inventory/migrations/0026-record-pages.sql"
+      "components/inventory/migrations/0026-record-pages.sql",
+      "components/inventory/migrations/0036-open-windows.sql"
     ],
     "operations": {
       "commerce.capacity.pool.save": {
@@ -3087,7 +3090,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "5b210bccc6093f572761cd55f352e17050ffe24e8b5e628147158e1dfe6a2cbf",
+    "sourceHash": "7bc3813c21f0a2d1663ecc4cb04e344ed5bfaf48d47e6f56ac20c48cf3558d0e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3341,7 +3344,7 @@
         }
       ]
     },
-    "contractHash": "8926b80924bf720559cbfe749d7b27fb3c57ffceed33d942f5de997ebef2024a",
+    "contractHash": "7ff657ec9e6ea64213095449664cd351b0b2127259b431afa3468c92ffe41cad",
     "events": [
       "commerce.model.compiled.v1.json",
       "delivery.split.v1.json",
@@ -3363,7 +3366,8 @@
       "components/orders/migrations/0018-agreements-entitlements-rentals.sql",
       "components/orders/migrations/0024-orders-state-index.sql",
       "components/orders/migrations/0026-record-pages.sql",
-      "components/orders/migrations/0028-published-model-versions.sql"
+      "components/orders/migrations/0028-published-model-versions.sql",
+      "components/orders/migrations/0036-rental-risk.sql"
     ],
     "operations": {
       "commerce.agreements.bind": {
@@ -3427,7 +3431,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ca4a94044f056302480341b113e0e71d000c1189630cc5cfcf863adb0b99086f"
+        "schemaHash": "73d3b59a9077ad3cbc5d027ea3fa9389a01fc44cf8a4c5600fb7ffe5cfefbe05"
       },
       "commerce.rentals.create": {
         "hasOutput": true,
@@ -3641,7 +3645,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "a8cc23352752e3351f593f4fd0ffe6762945aafbd9760dc09009aa50b442cb51",
+    "sourceHash": "a0c399f7058169f0ff69af45d1c6797a0c4723cce9020defc8dfec140ef7fb49",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3926,7 +3930,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "326a486d23b0c611ba6de5917751a630fda594371c39b58826f986f578d02e2e",
+    "sourceHash": "c1cb684d24e22640718c2a5ac26031666092b215f5ebbb03c1eb3acd6f1859a6",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4284,14 +4288,15 @@
         }
       ]
     },
-    "contractHash": "08268e6099dfc789efbdfbfc954e7d6883c77faf738a01eb026e6467376b4592",
+    "contractHash": "48c52e917f8ed01b82b90a77d5ce680d391c17c3d041e77adef366b768d4c1d1",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
       "components/pricing/migrations/0001-baseline.sql",
       "components/pricing/migrations/0016-usage-metering.sql",
       "components/pricing/migrations/0022-immutable-ratings.sql",
-      "components/pricing/migrations/0027-usage-period-pages.sql"
+      "components/pricing/migrations/0027-usage-period-pages.sql",
+      "components/pricing/migrations/0036-usage-periods.sql"
     ],
     "operations": {
       "commerce.metering.rate": {
@@ -4391,14 +4396,15 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "040a164fb7f1acb405e2050e541e7e843bf9028399d5df6f2578017a9df6ae28",
+    "sourceHash": "b28aa2702892548011b79bbc7ca6f2ee974974b16e4d5ee8e4d1fb4bffa9ff0e",
     "studio": [],
     "surfaces": [],
     "tables": [
       "commerce_customer_groups",
       "currency_price_jobs",
       "usage_measurements",
-      "usage_period_ratings"
+      "usage_period_ratings",
+      "usage_periods"
     ],
     "tests": [
       "currencies"
@@ -4626,7 +4632,7 @@
         }
       ]
     },
-    "contractHash": "49e474f3fc47402531d859a6ce715ed00155cfd695c86bc0015f572525f166dc",
+    "contractHash": "bbca3b23aa0e3884c78c068a028fb98bdbf4d364be861572e6532036435a6c44",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -4729,6 +4735,7 @@
       "POST /api/merchant/commerce/optimization/evaluate",
       "GET /api/merchant/commerce/overview",
       "POST /api/merchant/commerce/specs/compile",
+      "GET /api/merchant/commerce/usage/units",
       "GET /api/merchant/legal/requests",
       "PUT /api/merchant/legal/requests/{id}",
       "GET /api/platform/ai",
@@ -4844,7 +4851,7 @@
         }
       ]
     },
-    "contractHash": "450f5207bab43ac0432f5f81614930c1c67d5d0e0352a82189b5dd9496accfd5",
+    "contractHash": "0a61cc23192f3398a6bec4b90c6ff62dcfc49ff7f24cc45f6bf7005a2e9b3b31",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4863,7 +4870,8 @@
       "components/studio/migrations/0008-catalog-imports.sql",
       "components/studio/migrations/0013-bulk-exports.sql",
       "components/studio/migrations/0021-glass-artifacts.sql",
-      "components/studio/migrations/0025-glass-browser-audits.sql"
+      "components/studio/migrations/0025-glass-browser-audits.sql",
+      "components/studio/migrations/0036-saved-views.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -5080,7 +5088,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "c6016a6d16eb2a7586e3fb662c7dedb6a773b026f9e630f7529fe114bb1ca0d3",
+    "sourceHash": "4740bad7e34f7424eadbe6239d6ace5baf52854f421752e81c9be0101008425f",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -5106,6 +5114,7 @@
       "glass_deployments",
       "glass_experience_artifacts",
       "shop_releases",
+      "studio_views",
       "studio_workspace_versions",
       "studio_workspaces"
     ],
