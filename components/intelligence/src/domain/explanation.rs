@@ -410,10 +410,11 @@ fn verdict(sources: &mut Sources, decided: &Decided, instruction: Option<&String
         tool: None,
         at: None,
         actor: None,
+        // A verdict the server read from the changes has no reason of its own; its text would only repeat the summary.
         rationale: Rationale {
             origin: if decided.derived { "planner" } else { "model" }.into(),
-            untrusted: true,
-            text: Some(decided.reason.clone()),
+            untrusted: !decided.derived,
+            text: (!decided.derived).then(|| decided.reason.clone()),
             code: Some(decided.kind.clone()),
         },
         source_ids: used,
@@ -745,6 +746,13 @@ mod tests {
             entries(&visible(&full, |scope| scope == "assistant.use")),
             ["catalog"],
             "apps are named only to readers of apps"
+        );
+        e.verdict.as_mut().unwrap().derived = true;
+        let read = &json!(proposal(&e, None))["actions"][1]["rationale"];
+        assert_eq!(
+            (&read["origin"], &read["untrusted"], read.get("text")),
+            (&json!("planner"), &json!(false), None),
+            "the server read this verdict from the changes and quotes nobody"
         );
     }
 
