@@ -3340,6 +3340,18 @@ CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
  IF TG_OP='UPDATE' AND OLD.capture_confirmed_at IS NOT NULL THEN NEW.capture_confirmed_at=OLD.capture_confirmed_at;END IF;
  RETURN NEW;END$$;
 
+CREATE FUNCTION public.keep_published_model_version() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+    IF NEW.definition = OLD.definition THEN
+        RETURN OLD;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
 CREATE FUNCTION public.kernel_check_ledger_conservation() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -8886,6 +8898,8 @@ CREATE TRIGGER trg_kernel_meter_readings_guard BEFORE DELETE OR UPDATE ON public
 CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON public.kernel_obligation_edges FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
 CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
+CREATE TRIGGER trg_published_model_version_kept BEFORE UPDATE ON public.business_model_definitions FOR EACH ROW EXECUTE FUNCTION public.keep_published_model_version();
 
 CREATE TRIGGER work_ready AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 

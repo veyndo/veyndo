@@ -109,14 +109,16 @@ def publication(*definitions):
 
 
 def keep_as_earlier_release(tenant, *definitions):
-    """Stores a publication as the release before exact versions did: with its ranges and the digest of the last definition on every row."""
+    """Stores a publication as the release before exact versions did: with its ranges and the digest of the last definition on every row. Returns how many rows that release counts as written."""
     root = definitions[-1]
     rows = [{name: value for name, value in d.items() if name != "values" or value} for d in definitions]
     query = ("INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition) "
-             "SELECT :'shop', d->>'id', d->>'version', :'digest', d FROM jsonb_array_elements(:'rows'::jsonb) d;")
+             "SELECT :'shop', d->>'id', d->>'version', :'digest', d FROM jsonb_array_elements(:'rows'::jsonb) d "
+             "ON CONFLICT (tenant, model_id, version) DO UPDATE SET compiled_digest=EXCLUDED.compiled_digest, definition=EXCLUDED.definition "
+             "RETURNING model_id;")
     variables = {"shop": tenant, "rows": json.dumps(rows), "digest": model_digest(definitions, root["id"], root["version"])}
     command = psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", *(part for name, value in variables.items() for part in ("-v", f"{name}={value}")))
-    subprocess.run(command, input=query, text=True, capture_output=True, check=True)
+    return len(subprocess.run(command, input=query, text=True, capture_output=True, check=True).stdout.split())
 
 
 def earlier_releases():
@@ -137,8 +139,12 @@ def earlier_releases():
     changed = publication({**leaf, "entries": model("leaf")["entries"]}, inner, outer)
     assert "is already published" in req(COMPILE, changed, headers=owner, expected=409)["errors"][0]["detail"]
     assert {name: [row for row in stored(tenant, name) if row["version"] == "1.0.0"] for name in kept} == kept
+    # While both releases serve, the earlier one writes the same table: it changes no published version and learns of it.
+    assert keep_as_earlier_release(tenant, {**leaf, "entries": model("leaf")["entries"]}) == 0
+    assert keep_as_earlier_release(tenant, leaf) == 1
+    assert stored(tenant, "leaf")[:1] == kept["leaf"] and plan_digests("outer", owner, public) == before
     # The version of a built-in model that an earlier release gave other content stays in this shop.
-    keep_as_earlier_release(tenant, model("rental"), model("rented", part="rental"))
+    assert keep_as_earlier_release(tenant, model("rental"), model("rented", part="rental")) == 2
     bundle = req(EXPORT, {"profileId": "outer", "operatorApproved": True}, headers=owner)
     assert bundle["omittedDefinitions"] == ["rental@1.0.0", "rented@1.0.0"], bundle
     assert set(bundle["modelDigests"]) == {"leaf@1.0.0", "leaf@1.1.0", "inner@1.0.0", "outer@1.0.0"}, bundle["modelDigests"]

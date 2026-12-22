@@ -44,7 +44,7 @@ The order in which definitions and entries are sent does not matter. A changed p
 
 Before it stores a version, the server binds each nested model to the exact version it was compiled with (`=1.2.0`). A later release of a part therefore cannot change a model that is already sold. A model stored by an earlier release can still hold a range (`^1.0.0`). It is read with the part that was published together with it, otherwise with the latest one that existed at that time.
 
-Publishing the same content again succeeds and changes nothing. Publishing other content under a version that exists is refused with `409`, and the stored row stays as it is. This holds for compiling over HTTP and MCP, for composing and for importing a bundle. The versions of the built-in models count as published, so a shop cannot give `rental@1.0.0` another meaning. Give changed content a new version.
+Publishing the same content again succeeds and changes nothing. Publishing other content under a version that exists is refused with `409`, and the stored row stays as it is. This holds for compiling over HTTP and MCP, for composing and for importing a bundle. The versions of the built-in models count as published, so a shop cannot give `rental@1.0.0` another meaning. Give changed content a new version. The database keeps the stored content as well (`orders/0028-published-model-versions`), so a server of an earlier release that still runs during a deployment cannot replace it.
 
 An import computes the digest of the bundle and of every definition in it. A stated digest that does not match is refused with `409`. The plan of the exporting shop is in the bundle for information only: the importing shop resolves the model against its own modules and apps.
 
