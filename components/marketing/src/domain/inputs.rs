@@ -501,6 +501,7 @@ mod tests {
     use super::{
         Input, InputKind, Inputs, agree, filled, name_literals, named, resolve, without_value,
     };
+    use crate::types::flow::Flow;
     use serde_json::{Value, json};
     use std::collections::BTreeSet;
 
@@ -522,7 +523,7 @@ mod tests {
                 {"type": "contextField", "field": "cart.paymentMethod", "operator": "=", "value": "invoice"},
                 {"type": "contextField", "field": "order.state", "operator": "=", "value": "placed"},
             ]},
-            "action": "pipeline", "pipeline": {"entry": "a", "nodes": [
+            "action": "pipeline", "pipeline": {"entry": "c", "nodes": [
                 {"kind": "condition", "id": "c", "on_true": "a", "on_false": null, "condition": {"type": "shopwareCondition", "name": "allLineItemsContainer", "config": {"children": [
                     {"type": "cartLineItemOfManufacturer", "config": {"operator": "=", "manufacturerIds": ["018f3a5e-3f1c-7b6a-9d55-0a1b2c3d4e5f"]}},
                     {"type": "customerShippingCountry", "config": {"operator": "=", "countryIds": ["AT"]}},
@@ -533,6 +534,22 @@ mod tests {
                 }}, "next": null},
             ]}
         })
+    }
+
+    #[test]
+    fn a_flow_is_checked_with_stand_ins_for_its_names() {
+        let mut saved = flow();
+        saved["active"] = json!(true);
+        saved["instruction"] = json!({"en": "Tell sales"});
+        let checked = |flow: &Value| -> Result<(), String> {
+            let flow: Flow = serde_json::from_value(flow.clone()).map_err(|e| e.to_string())?;
+            flow.validate().map_err(|e| e.1)
+        };
+        assert_eq!(checked(&saved), Ok(()));
+        assert!(!name_literals(&mut saved, &Inputs::new()).is_empty());
+        // The name of a customer group is no customer group; a check needs a value in its place.
+        assert_eq!(checked(&saved), Err("Unknown native customer group".into()));
+        assert_eq!(checked(&filled(&saved, &Inputs::new())), Ok(()));
     }
 
     #[test]
