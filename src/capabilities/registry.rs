@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use veyndo_core::Result;
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::service::development::DEVELOP;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Effect {
     Read,
@@ -281,7 +282,7 @@ impl Operation {
         }
         if h.principal.agent_key.is_some()
             && self.effect != Effect::Read
-            && !self.name.starts_with("merchant.run.")
+            && (!self.name.starts_with("merchant.run.") || self.name == DEVELOP)
         {
             return false;
         }

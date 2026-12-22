@@ -17,6 +17,7 @@ pub(crate) mod agent_connection;
 mod builds;
 mod generation;
 mod routes;
+pub(crate) mod run_builds;
 pub(crate) use routes::router;
 
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {

@@ -69,7 +69,7 @@ event! {
 }
 
 event! {
-    /// An installed app package was switched off; its data stays. `reason` is `merchant` or `release`.
+    /// An installed app package was switched off; its data stays. `reason` is `merchant`, `release` or `taken_back` (the run that built it returned it).
     #[event(kinds = ["app.deactivated"], version = 1)]
     pub struct Deactivated<'a> {
         app: &'a str => "app",

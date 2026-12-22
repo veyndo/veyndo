@@ -10377,6 +10377,58 @@ impl Tool for MerchantRunResumeInput {
     type Output = MerchantRunResumeOutput;
 }
 
+/// Input of `merchant.run.develop`: Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunDevelopInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(
+        rename = "environment",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub environment: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+/// Part of the `merchant.run.develop` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunDevelopOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantRunDevelopInput {
+    const NAME: &'static str = "merchant.run.develop";
+    type Output = MerchantRunDevelopOutput;
+}
+
 /// Part of the `merchant.scenario.create` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioCreateInputInference {
@@ -11169,6 +11221,8 @@ pub struct KnowledgeAutonomyRevertInput {
     pub approve: Option<bool>,
     #[serde(rename = "productId", default, skip_serializing_if = "Option::is_none")]
     pub product_id: Option<String>,
+    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
 }
 
 /// Part of the `knowledge.autonomy.revert` contract.
@@ -13835,6 +13889,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.run.pause", "intelligence", false),
     ("merchant.run.cancel", "intelligence", false),
     ("merchant.run.resume", "intelligence", false),
+    ("merchant.run.develop", "intelligence", false),
     ("merchant.scenario.create", "intelligence", false),
     ("merchant.scenario.status", "intelligence", true),
     ("merchant.scenario.list", "intelligence", true),

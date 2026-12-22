@@ -1338,6 +1338,7 @@
         "embedding_jobs",
         "embedding_turns",
         "experiences",
+        "failed_builds",
         "intelligence_assignments",
         "intelligence_experiments",
         "knowledge_chunk_lexemes",

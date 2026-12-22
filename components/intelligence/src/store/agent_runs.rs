@@ -1,4 +1,6 @@
 //! Durable agent runs in storage: the caller projection, the conversation turn fence, publication under the run lease and the checkpoint journal.
+use crate::domain::development;
+use crate::types::events::RunChanged;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::postgres::PgRow;
@@ -399,7 +401,7 @@ pub fn project(row: &TaskRun) -> Value {
         .ok()?;
         Some(result)
     });
-    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
+    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"development":development::progress(request,cp),"cost":development::spent(&row.proposal,cp),"updatedAt":row.updated_text})
 }
 
 /// The published evidence of an agent run.
@@ -502,7 +504,7 @@ pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
 
 /// Requeues expired runs, or parks them when a pause was requested; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
 pub async fn recover(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
 /// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
@@ -642,4 +644,61 @@ pub async fn step_pending(a: &State, r: Lease<'_>, step: &str) -> Result<bool> {
 pub async fn complete_scenario(a: &State, r: Lease<'_>, report: &Value) -> Result<bool> {
     Ok(sqlx::query!("UPDATE tasks SET proposal=$4,applied=true,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
         r.tenant, r.id, r.lease, report).execute(&a.db).await?.rows_affected() == 1)
+}
+
+/// The database time, as approvals and saved builds are compared by it.
+pub async fn now(e: impl PgExecutor<'_>) -> Result<String> {
+    Ok(sqlx::query_scalar!(r#"SELECT now()::text AS "now!""#)
+        .fetch_one(e)
+        .await?)
+}
+
+/// Keeps the lease of a running task while one long call works; false when it was cancelled, stopped or lost.
+pub async fn extend(a: &State, r: Lease<'_>) -> Result<bool> {
+    Ok(sqlx::query!("UPDATE tasks SET run_until=now()+interval '240 seconds' WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
+        r.tenant, r.id, r.lease).execute(&a.db).await?.rows_affected() == 1)
+}
+
+/// Completes a development run under its lease and releases its conversation turn. Only a build counts as applied work.
+pub async fn complete_development(a: &State, r: Lease<'_>, built: bool) -> Result<()> {
+    let mut tx = a.db.begin().await?;
+    let conversation = sqlx::query_scalar!("UPDATE tasks SET applied=$4,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now() RETURNING conversation_id",
+        r.tenant, r.id, r.lease, built)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(conflict("Agent run cancelled or lease lost"))?;
+    release_turn(&mut *tx, r.tenant, conversation.as_deref(), r.id).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Adds a note to a run that rests in this state and asks for its experience once more: the change of state announced
+/// itself before the note was known. A run that moved on meanwhile keeps its own record.
+pub async fn annotate(
+    a: &State,
+    (t, id, state): (&str, &str, &str),
+    key: &str,
+    value: &Value,
+) -> Result<()> {
+    let mut tx = a.db.begin().await?;
+    let revision = sqlx::query_scalar!(
+        "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_state=$3 AND run_lease IS NULL RETURNING run_revision",
+        t,
+        id,
+        state,
+        key,
+        value
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(revision) = revision {
+        let changed = RunChanged {
+            task_id: id,
+            state,
+            revision,
+        };
+        veyndo_core::events::emit(&mut *tx, t, &changed).await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }

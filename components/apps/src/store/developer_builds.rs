@@ -16,3 +16,44 @@ pub async fn recent(a: &State, t: &str) -> Result<Value> {
             .collect::<Vec<_>>()
     ))
 }
+
+/// A stored build as a run names it.
+pub struct SavedBuild {
+    pub id: String,
+    pub app: String,
+    pub version: String,
+    pub digest: String,
+    pub manifest: Value,
+    /// The retained prompt; it stays inside the host.
+    pub prompt: String,
+}
+/// The versions of an app a model wrote for a workspace since a moment in database time, newest first.
+pub async fn written_since(
+    a: &State,
+    t: &str,
+    app: &str,
+    environment: &str,
+    since: &str,
+) -> Result<Vec<SavedBuild>> {
+    Ok(sqlx::query_as!(
+        SavedBuild,
+        "SELECT id,app,version,digest,manifest,prompt FROM developer_builds WHERE tenant=$1 AND app=$2 AND environment=$3 AND origin='model' AND created_at>=$4::text::timestamptz ORDER BY created_at DESC LIMIT 20",
+        t,
+        app,
+        environment,
+        since
+    )
+    .fetch_all(&a.db)
+    .await?)
+}
+/// One build of a shop, archived or not.
+pub async fn one(conn: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<Option<SavedBuild>> {
+    Ok(sqlx::query_as!(
+        SavedBuild,
+        "SELECT id,app,version,digest,manifest,prompt FROM developer_builds WHERE tenant=$1 AND id=$2",
+        t,
+        id
+    )
+    .fetch_optional(conn)
+    .await?)
+}

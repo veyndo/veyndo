@@ -3,7 +3,7 @@
 use super::models::Models;
 use super::retrieval::{QueryVector, retrieve_domain};
 use crate::domain::knowledge_domain::KnowledgeDomain;
-use crate::store::knowledge_projection::experiment_results;
+use crate::store::knowledge_projection::{experiment_results, recent_attempts};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -46,6 +46,7 @@ pub async fn search(m: Models<'_>, h: &RequestContext, v: &Value) -> Result<Valu
     let mut found = retrieve_domain(m, &t, domain, query, &locale, &vector).await?;
     if domain == KnowledgeDomain::Experience {
         found.experiment_results = json!(experiment_results(m.core, &t, None).await?);
+        found.recent_attempts = json!(recent_attempts(m.core, &t).await?);
     }
     Ok(json!(found))
 }

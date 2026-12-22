@@ -6,12 +6,16 @@ use crate::domain::knowledge_projection::{
     self as projection, EDGE_KINDS, ExperimentFacts, OriginKind, Projection, RunFacts, document_id,
     experiment_result, origin_label,
 };
+use crate::store::failed_builds;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgExecutor, Postgres, Transaction};
+use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Result, State, hash};
 
 /// At most this many run experiences stay active per shop; the oldest are archived.
 const RUNS: i64 = 100;
+/// At most this many failed builds and as many ended runs reach a plan.
+const ATTEMPTS: i64 = 6;
 
 /// Serializes source writes of a shop, as merchant edits do.
 async fn lock(tx: &mut PgConnection, t: &str) -> Result<()> {
@@ -188,26 +192,55 @@ pub async fn experiments(
     remainder(tx, t, OriginKind::Experiment, only, &current).await
 }
 
+/// A run as its experience is read: every checkpoint is reduced to the models, their usage and the development
+/// outcome, so no saved answer or prompt leaves the row.
+struct EndedRun {
+    id: String,
+    state: String,
+    request: Value,
+    proposal: Value,
+    run_error: Option<Value>,
+    checkpoint: Option<Value>,
+}
+impl EndedRun {
+    fn facts(&self) -> RunFacts<'_> {
+        RunFacts {
+            id: &self.id,
+            state: &self.state,
+            request: &self.request,
+            proposal: &self.proposal,
+            error: self.run_error.as_ref(),
+            checkpoint: self.checkpoint.as_ref().unwrap_or(&Value::Null),
+        }
+    }
+}
+/// One run of a shop, or its latest ones that did not simply succeed; `scenarios` adds the customer scenarios and
+/// the repaired proposals.
+async fn ended_runs(
+    c: &mut PgConnection,
+    shops: &[String],
+    only: Option<&str>,
+    scenarios: bool,
+    limit: i64,
+) -> Result<Vec<EndedRun>> {
+    Ok(sqlx::query_file_as!(
+        EndedRun,
+        "src/store/ended_runs.sql",
+        shops,
+        only,
+        scenarios,
+        limit
+    )
+    .fetch_all(c)
+    .await?)
+}
+
 /// Projects one agent run, or the most recent runs of the shop that carry experience.
 pub async fn runs(tx: &mut Transaction<'_, Postgres>, t: &str, only: Option<&str>) -> Result<()> {
-    let rows = sqlx::query!(
-        r#"SELECT id,run_state AS "state!",run_request AS "request!",proposal,run_error,(SELECT count(*) FROM jsonb_object_keys(run_checkpoint) k WHERE k LIKE 'model-%') AS "steps!" FROM tasks WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) AND run_state IS NOT NULL AND run_request IS NOT NULL AND ($2 IS NOT NULL OR run_state IN ('failed','uncertain') OR (run_state='ready' AND (run_request ? 'scenario' OR jsonb_typeof(proposal->'proposalRepair')='object'))) ORDER BY run_updated DESC,id LIMIT $3"#,
-        t,
-        only,
-        RUNS
-    )
-    .fetch_all(&mut **tx)
-    .await?;
+    let rows = ended_runs(tx, &[t.to_owned()], only, true, RUNS).await?;
     let mut current = Vec::new();
     for row in rows {
-        let projected = projection::run(&RunFacts {
-            id: &row.id,
-            state: &row.state,
-            request: &row.request,
-            proposal: &row.proposal,
-            error: row.run_error.as_ref(),
-            model_steps: usize::try_from(row.steps).unwrap_or_default(),
-        });
+        let projected = projection::run(&row.facts());
         if settle(tx, t, OriginKind::Run, &row.id, projected).await? {
             current.push(row.id);
         }
@@ -226,6 +259,51 @@ pub async fn runs(tx: &mut Transaction<'_, Postgres>, t: &str, only: Option<&str
         }
     }
     Ok(())
+}
+
+/// Projects one development attempt that ended without a build, or the shop's kept ones.
+pub async fn builds(tx: &mut Transaction<'_, Postgres>, t: &str, only: Option<&str>) -> Result<()> {
+    let rows = failed_builds::list(tx, t, only, RUNS).await?;
+    let mut current = Vec::new();
+    for row in rows {
+        let projected = projection::failed_build(&row.facts(1));
+        if settle(tx, t, OriginKind::Build, &row.id, projected).await? {
+            current.push(row.id);
+        }
+    }
+    remainder(tx, t, OriginKind::Build, only, &current).await
+}
+
+/// The latest attempts of a shop that ended without a result, for the next plan: failed builds, and runs that
+/// failed, were cancelled, refused or taken back. A private workspace also reads those of its live shop; nothing
+/// in them is private to a person.
+pub async fn recent_attempts(a: &State, t: &str) -> Result<Vec<Value>> {
+    let mut tx = a.db.begin_privileged().await?;
+    let live = live_parent(&mut tx, t)
+        .await?
+        .unwrap_or_else(|| t.to_owned());
+    let builds = failed_builds::list(&mut tx, &live, None, RUNS).await?;
+    let shops = if live == t {
+        vec![live]
+    } else {
+        vec![t.to_owned(), live]
+    };
+    let runs = ended_runs(&mut tx, &shops, None, false, ATTEMPTS).await?;
+    tx.commit().await?;
+    let repeated = |digest: &str| builds.iter().filter(|b| b.brief_digest == digest).count();
+    let mut attempts = builds
+        .iter()
+        .take(ATTEMPTS as usize)
+        .map(|b| projection::build_attempt(&b.facts(repeated(&b.brief_digest))))
+        .collect::<Vec<_>>();
+    // A run whose builds are listed above adds nothing.
+    attempts.extend(
+        runs.iter()
+            .filter(|run| builds.iter().all(|b| b.run_id.as_ref() != Some(&run.id)))
+            .filter_map(|run| projection::run_attempt(&run.facts())),
+    );
+    attempts.truncate(2 * ATTEMPTS as usize);
+    Ok(attempts)
 }
 
 /// Archives what is no longer among the current origins: one named origin, or all of the kind.

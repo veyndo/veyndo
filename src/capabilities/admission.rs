@@ -4,6 +4,7 @@ use crate::{
     studio,
 };
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::service::development::DEVELOP;
 /// Principal admission is checked independently of project installation.
 fn merchant(h: &RequestContext) -> veyndo_core::Result<String> {
     veyndo_identity::merchant(h)
@@ -34,7 +35,8 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if n.starts_with("merchant.run.") {
         return merchant(h).is_ok()
             && agent::assistant_access(h).is_ok()
-            && h.principal.app.is_none();
+            && h.principal.app.is_none()
+            && (*n != DEVELOP || auth::allowed(h, "developer.manage"));
     }
     if n.starts_with("merchant.app.") {
         return merchant(h).is_ok()

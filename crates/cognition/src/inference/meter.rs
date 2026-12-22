@@ -45,28 +45,43 @@ impl Cost {
     }
 }
 
-tokio::task_local! { static METER: Arc<Mutex<Cost>>; }
+/// The count of one piece of work and of the work it is a part of.
+struct Meter {
+    cost: Mutex<Cost>,
+    outer: Option<Arc<Meter>>,
+}
+impl Meter {
+    fn read(&self) -> Cost {
+        self.cost.lock().map(|c| c.clone()).unwrap_or_default()
+    }
+    fn add(&self, model: &str, usage: &Value) {
+        if let Ok(mut cost) = self.cost.lock() {
+            cost.add(model, usage);
+        }
+        if let Some(outer) = &self.outer {
+            outer.add(model, usage);
+        }
+    }
+}
+tokio::task_local! { static METER: Arc<Meter>; }
 
-/// Runs work and returns what it spent on models, whatever its outcome.
+/// Runs work and returns what it spent on models, whatever its outcome. Metered work inside other metered work
+/// counts for both, at once: the outer count also holds when the inner work is dropped halfway.
 pub async fn metered<F: Future>(work: F) -> (F::Output, Cost) {
-    let meter = Arc::new(Mutex::new(Cost::default()));
+    let meter = Arc::new(Meter {
+        cost: Mutex::default(),
+        outer: METER.try_with(Clone::clone).ok(),
+    });
     let result = METER.scope(meter.clone(), Box::pin(work)).await;
-    let cost = meter.lock().map(|c| c.clone()).unwrap_or_default();
-    (result, cost)
+    (result, meter.read())
 }
 /// What the current work has spent so far; nothing outside metered work.
 pub fn spent() -> Cost {
-    METER
-        .try_with(|m| m.lock().map(|c| c.clone()).unwrap_or_default())
-        .unwrap_or_default()
+    METER.try_with(|m| m.read()).unwrap_or_default()
 }
 /// Counts one answered call of the current work.
 pub(super) fn record(model: &str, usage: &Value) {
-    let _ = METER.try_with(|m| {
-        if let Ok(mut cost) = m.lock() {
-            cost.add(model, usage);
-        }
-    });
+    let _ = METER.try_with(|m| m.add(model, usage));
 }
 /// Counts a call an earlier part of the same work already paid for and saved.
 pub fn replayed(output: &Output) {
@@ -99,5 +114,22 @@ mod tests {
         let mut sum = cost.clone();
         sum.join(&cost);
         assert_eq!((sum.model_calls, sum.output_tokens), (6, 10));
+    }
+
+    #[tokio::test]
+    async fn dropped_inner_work_still_counts_for_the_work_around_it() {
+        let ((), outer) = metered(async {
+            let inner = metered(async {
+                record("a", &json!({"output_tokens":4}));
+                std::future::pending::<()>().await;
+            });
+            tokio::select! {
+                _ = inner => unreachable!("the inner work never ends"),
+                () = tokio::time::sleep(std::time::Duration::from_millis(5)) => {}
+            }
+            record("b", &json!({"output_tokens":1}));
+        })
+        .await;
+        assert_eq!((outer.model_calls, outer.output_tokens), (2, 5));
     }
 }

@@ -124,6 +124,16 @@ pub struct Stated {
     #[serde(deserialize_with = "lenient")]
     work: Option<Brief>,
 }
+impl Stated {
+    /// How the need ends, when a known kind was named.
+    pub fn kind(&self) -> Option<VerdictKind> {
+        self.kind
+    }
+    /// The development work named with it.
+    pub fn work(&self) -> Option<&Brief> {
+        self.work.as_ref()
+    }
+}
 /// Development work a verdict proposes.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

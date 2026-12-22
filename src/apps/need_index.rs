@@ -177,18 +177,22 @@ fn directory(index: &NeedIndex) -> Value {
             })
             .collect::<Vec<_>>()
     };
-    let mut listed = json!({
-        "native": list(Availability::Native),
-        "active": list(Availability::Active),
-        "inactive": list(Availability::Inactive),
-        "installable": list(Availability::Installable),
+    let [native, active, inactive, installable] = [
+        Availability::Native,
+        Availability::Active,
+        Availability::Inactive,
+        Availability::Installable,
+    ]
+    .map(&mut list);
+    json!({
+        "native": native,
+        "active": active,
+        "inactive": inactive,
+        "installable": installable,
         "shared": [],
         "restricted": index.withheld.len(),
-    });
-    if truncated > 0 {
-        listed["truncated"] = json!(truncated);
-    }
-    listed
+        "truncated": (truncated > 0).then_some(truncated),
+    })
 }
 /// The index facts of one planning turn: what matches the request, and everything the need may be answered with.
 /// Without the right to read apps nothing is disclosed.

@@ -1,5 +1,5 @@
 //! Developer HTTP transport and coding-agent task export; explicit staging precedes live release.
-use super::{app_generation, builds, design_context, generation};
+use super::{app_generation, builds, design_context, generation, run_builds};
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
 use crate::{assets, auth, commerce, staging};
@@ -11,6 +11,7 @@ use axum::routing::post;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
+use veyndo_app_model::declarations::identifier;
 use veyndo_app_platform::http::app_studio;
 use veyndo_app_platform::service::app_builds;
 use veyndo_core::Result;
@@ -108,7 +109,35 @@ async fn generate(
 ) -> Result<Json<Value>> {
     auth::permit(&h, "developer.manage")?;
     let t = staging::live(&a, &h).await?;
-    Ok(Json(generation::generate(&a, &t, &h, &v).await?))
+    let asked: Asked = view(&v);
+    let app = view::<AskedApp>(&asked.manifest).id;
+    let app = app.as_deref().filter(|id| identifier(id));
+    let work = generation::generate(&a, &t, &h, &v);
+    Ok(Json(
+        run_builds::recorded(
+            &a,
+            &t,
+            None,
+            (app, asked.prompt.as_deref().unwrap_or("")),
+            work,
+        )
+        .await?,
+    ))
+}
+/// What a failed generation is remembered by.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Asked {
+    manifest: Value,
+    #[serde(deserialize_with = "lenient")]
+    prompt: Option<String>,
+}
+/// The app a posted definition is about.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct AskedApp {
+    #[serde(deserialize_with = "lenient")]
+    id: Option<String>,
 }
 
 /// The actions a payment provider package gets when it declares none.

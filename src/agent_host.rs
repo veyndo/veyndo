@@ -1,15 +1,18 @@
 //! The server side of the agent port: native capabilities, installed app tools, consent-bound preferences, studio order facts, the native work vocabulary, proposal admission and the shop twin simulation.
+use crate::developer::run_builds;
 use crate::foundation::App;
 use crate::{
     agent_runs, apps, auth, capabilities, cognition, commerce, operations, staging, studio,
 };
 use serde_json::Value;
 use serde_json::json;
+use veyndo_cognition::inference::Choice;
 use veyndo_core::PortFuture;
 use veyndo_core::hash;
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::domain::development::{Outcome, Work};
 use veyndo_intelligence::domain::verdict::NeedIndex;
-use veyndo_intelligence::ports::{AgentHost, PlanContent, WorkSchemas};
+use veyndo_intelligence::ports::{AgentHost, DevelopmentHost, PlanContent, TakenBack, WorkSchemas};
 use veyndo_intelligence::service::models::Models;
 use veyndo_intelligence::store::preferences::AdviceContext;
 use veyndo_pricing::catalog::Product;
@@ -141,6 +144,28 @@ impl AgentHost for Host<'_> {
     }
     fn fill_test_stock<'a>(&'a self, t: &'a str, quantity: i32) -> PortFuture<'a, Value> {
         Box::pin(commerce::test_stock::fill(self.0, t, quantity))
+    }
+}
+impl DevelopmentHost for Host<'_> {
+    fn develop<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        run: &'a str,
+        work: &'a Work,
+        choice: Option<&'a Choice>,
+    ) -> PortFuture<'a, Outcome> {
+        Box::pin(run_builds::develop(self.0, h, run, work, choice))
+    }
+    fn developed<'a>(&'a self, work: &'a Work) -> PortFuture<'a, Option<Outcome>> {
+        Box::pin(run_builds::developed(self.0, work))
+    }
+    fn take_back<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        live: &'a str,
+        build: &'a str,
+    ) -> PortFuture<'a, TakenBack> {
+        Box::pin(run_builds::take_back(self.0, h, live, build))
     }
 }
 impl veyndo_studio::ports::WorkHost for Host<'_> {

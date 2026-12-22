@@ -44,6 +44,28 @@ pub async fn installed(
     .await?)
 }
 
+/// The package an app currently runs as, with the revision a state change expects.
+pub struct PackageState {
+    pub manifest: Value,
+    pub active: bool,
+    pub revision: i64,
+}
+/// The current package of one app of the shop.
+pub async fn package_state(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+) -> Result<Option<PackageState>> {
+    Ok(sqlx::query_as!(
+        PackageState,
+        "SELECT manifest,active,revision FROM app_packages WHERE tenant=$1 AND id=$2",
+        t,
+        app
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
 /// Opens the submission transaction context: anonymous app source, the per-shop submission lock, and the submissions of the last minute for the shop and for this intake key.
 pub async fn submission_window(
     tx: &mut sqlx::PgConnection,

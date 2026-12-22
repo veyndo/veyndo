@@ -73,6 +73,18 @@ pub async fn resume(
         agent_runs::operate(&a, &h, "merchant.run.resume", &v).await?,
     ))
 }
+/// Approves the development work a run proposed, at the run's current revision.
+pub async fn develop(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(mut v): Json<Value>,
+) -> Result<Json<Value>> {
+    merge(&mut v, json!({ "id": id }))?;
+    Ok(Json(
+        agent_runs::operate(&a, &h, "merchant.run.develop", &v).await?,
+    ))
+}
 /// The live shop's agent stop state.
 pub async fn control_status(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
     Ok(Json(

@@ -1,8 +1,10 @@
 //! What agent runs, planning and shopping advice need from the server: native read operations, installed app tools and contracts, private app evidence, order facts, the native work vocabulary, proposal admission and publication.
+use crate::domain::development::{Outcome, Work};
 use crate::domain::verdict::NeedIndex;
 use crate::service::models::Models;
 use crate::store::preferences::AdviceContext;
 use serde_json::Value;
+use veyndo_cognition::inference::Choice;
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_pricing::catalog::Product;
 
@@ -112,6 +114,38 @@ pub trait AgentHost: Send + Sync {
     fn configuration_digest<'a>(&'a self, t: &'a str) -> PortFuture<'a, String>;
     /// Gives empty products of a private sandbox a test stock quantity.
     fn fill_test_stock<'a>(&'a self, t: &'a str, quantity: i32) -> PortFuture<'a, Value>;
+}
+
+/// App Studio as a run uses it: building from an approved brief, finding a build again and taking a released one back.
+pub trait DevelopmentHost: AgentHost {
+    /// Starts one build for the approved work of this run. An attempt that ends without an outcome is recorded with
+    /// its cost before the error is returned.
+    fn develop<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        run: &'a str,
+        work: &'a Work,
+        choice: Option<&'a Choice>,
+    ) -> PortFuture<'a, Outcome>;
+    /// The build an interrupted attempt of this work already saved.
+    fn developed<'a>(&'a self, work: &'a Work) -> PortFuture<'a, Option<Outcome>>;
+    /// Takes a released build out of the live shop again, unless something later replaced it.
+    fn take_back<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        live: &'a str,
+        build: &'a str,
+    ) -> PortFuture<'a, TakenBack>;
+}
+/// What taking a released build back did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TakenBack {
+    /// The app is switched off; its data stays.
+    Deactivated { app: String },
+    /// The version released before this build runs again.
+    Restored { app: String, version: String },
+    /// Nothing was changed, for this reason.
+    Kept { app: String, reason: &'static str },
 }
 
 /// Public network evidence: a DNS-pinned client that reaches only public HTTPS addresses, without proxies or redirects.

@@ -1,5 +1,9 @@
 //! What a verdict may rest on: only entries the caller's index holds, the closest ones weighed before anything is built.
-use super::*;
+use super::{
+    Availability, Brief, Entry, Need, NeedIndex, NextStep, Refusal, Stated, Verdict, VerdictKind,
+    schema, settle,
+};
+use serde_json::{Value, json};
 use veyndo_core::StatusCode;
 
 fn entry(id: &str, availability: Availability) -> Entry {
