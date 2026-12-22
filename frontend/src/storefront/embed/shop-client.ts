@@ -14,6 +14,7 @@ export type EmbeddedShop = {
   tenant: string;
   /** The sales channel; without one the shop's default answers. */
   channel: string;
+  /** The language of the page around the element, for example `de`. */
   locale: string;
 };
 
@@ -35,6 +36,21 @@ export function shopOrigin(value: string): string | undefined {
   }
 }
 
+type ShopLanguages = { availableLocales?: string[]; mainLocale?: string };
+/** The shop's own language for a page's: the same one, else the same language of another region, else its main language. */
+export function shopLanguage(
+  wanted: string,
+  { availableLocales = [], mainLocale }: ShopLanguages,
+): string | undefined {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const language = (locale: string) => locale.split(/[-_]/)[0];
+  return (
+    availableLocales.find((locale) => same(locale, wanted)) ??
+    availableLocales.find((l) => same(language(l), language(wanted))) ??
+    mainLocale
+  );
+}
+
 export function embeddedShop({
   origin,
   tenant,
@@ -42,8 +58,10 @@ export function embeddedShop({
   locale,
 }: EmbeddedShop) {
   let opened: Promise<string> | undefined;
-  const send = async (
+  let spoken: Promise<string | undefined> | undefined;
+  const call = async (
     path: string,
+    language: string | undefined,
     body?: unknown,
     token?: string,
   ): Promise<unknown> => {
@@ -52,7 +70,7 @@ export function embeddedShop({
       headers: {
         "content-type": "application/json",
         "x-tenant": tenant,
-        "x-commerce-locale": locale,
+        ...(language ? { "x-commerce-locale": language } : {}),
         ...(channel ? { "sw-sales-channel-id": channel } : {}),
         ...(token ? { "sw-context-token": token } : {}),
       },
@@ -64,6 +82,16 @@ export function embeddedShop({
       throw Error(value?.errors?.[0]?.detail ?? `HTTP ${answer.status}`);
     return value;
   };
+  /** The shop refuses a language it does not speak, so it is asked once which ones it does. */
+  const language = () => {
+    spoken ??= call("/store-api/context", undefined).then((context) =>
+      shopLanguage(locale, context as ShopLanguages),
+    );
+    spoken.catch(() => (spoken = undefined));
+    return spoken;
+  };
+  const send = async (path: string, body?: unknown, token?: string) =>
+    call(path, await language(), body, token);
   /** The token of the guest cart; the first reservation or purchase opens it. */
   const cart = () => {
     opened ??= send("/store-api/checkout/cart", { session: "embed" }).then(

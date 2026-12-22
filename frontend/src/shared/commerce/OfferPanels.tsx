@@ -8,7 +8,7 @@ import {
   storefrontText,
   usageMeter,
 } from "../../kit/storefront";
-import { Notice } from "../../kit/ui";
+import { Button, Field, Notice, TextInput } from "../../kit/ui";
 import {
   lineResource,
   offerLines,
@@ -345,38 +345,42 @@ export function CapacityPanel({
   };
   const slot = parseCustomTimeWindow(custom.start, custom.end, locale);
   return (
-    <section aria-label={heading} className="modular-custom-slot">
-      <h3>{heading}</h3>
-      {slot && (
-        <small>
-          {t("slotsRemaining", {
-            remaining: capacity.remaining(slot),
-            total: capacity.pool.totalCapacity,
-          })}
-        </small>
-      )}
-      <div className="modular-custom-slot-fields">
-        <label>
-          <span>{t("customSlotStart")}</span>
-          <input
+    <section
+      aria-label={heading}
+      className="vy-sf-slots vy-sf-slot-form modular-custom-slot"
+    >
+      <div className="vy-sf-slots-head">
+        <h3>{heading}</h3>
+        {slot && (
+          <small>
+            {t("slotsRemaining", {
+              remaining: capacity.remaining(slot),
+              total: capacity.pool.totalCapacity,
+            })}
+          </small>
+        )}
+      </div>
+      <div className="vy-sf-slot-fields">
+        <Field label={t("customSlotStart")}>
+          <TextInput
             type="datetime-local"
             value={custom.start}
             disabled={!hold}
             onChange={(e) => enter({ ...custom, start: e.target.value })}
           />
-        </label>
-        <label>
-          <span>{t("customSlotEnd")}</span>
-          <input
+        </Field>
+        <Field label={t("customSlotEnd")}>
+          <TextInput
             type="datetime-local"
             value={custom.end}
             disabled={!hold}
             onChange={(e) => enter({ ...custom, end: e.target.value })}
           />
-        </label>
+        </Field>
         {hold && (
-          <button
+          <Button
             type="button"
+            tone="secondary"
             disabled={busy}
             onClick={() => {
               if (slot) void hold(slot);
@@ -384,7 +388,7 @@ export function CapacityPanel({
             }}
           >
             {t("customSlotReserve")}
-          </button>
+          </Button>
         )}
       </div>
       {status}

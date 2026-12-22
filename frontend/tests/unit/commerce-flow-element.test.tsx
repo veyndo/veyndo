@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import { registerFlowElement } from "../../src/storefront/embed/flow-element";
-import { shopOrigin } from "../../src/storefront/embed/shop-client";
+import {
+  shopLanguage,
+  shopOrigin,
+} from "../../src/storefront/embed/shop-client";
 
 const SHOP = "https://shop.example.test";
 const slot = {
@@ -62,6 +65,10 @@ beforeEach(() => {
   calls = [];
   open.mockReset();
   answers = {
+    "/store-api/context": {
+      availableLocales: ["en-GB", "de-DE"],
+      mainLocale: "en-GB",
+    },
     "/store-api/commerce/models": { models },
     "/store-api/commerce/tasks/studio-day": {
       blocks: steps.map((operation, slotIndex) => ({
@@ -105,6 +112,13 @@ beforeEach(() => {
         headers: new Headers(init.headers),
         body: init.body && JSON.parse(String(init.body)),
       });
+      // As the shop: it answers only in a language it speaks.
+      const spoken = new Headers(init.headers).get("x-commerce-locale");
+      if (spoken && !["en-GB", "de-DE"].includes(spoken))
+        return Response.json(
+          { errors: [{ detail: "Language unavailable" }] },
+          { status: 400 },
+        );
       const answer = answers[url.replace(SHOP, "")];
       return answer
         ? Response.json(answer)
@@ -165,6 +179,21 @@ describe("<veyndo-commerce-flow>", () => {
     // Looking at an offer opens no cart.
     expect(sent("/store-api/checkout/cart")).toEqual([]);
   });
+
+  it.each([
+    ["de", "de-DE", "2 von 3 frei"],
+    ["fr-CA", "en-GB", "2 sur 3 libres"],
+  ])(
+    "reads the page's language %s from the shop in %s",
+    async (page, shop, words) => {
+      const element = embed({ ...offer, locale: page });
+      await within(element).findByText(words);
+      expect(sent("/store-api/context")).toHaveLength(1);
+      expect(
+        sent("/store-api/product")[0].headers.get("x-commerce-locale"),
+      ).toBe(shop);
+    },
+  );
 
   it("reserves, fills one guest cart and leaves for the shop's own checkout", async () => {
     const element = embed(offer);
@@ -294,4 +323,15 @@ it("accepts only a plain http(s) origin as the address of a shop", () => {
     "https://shop.example.test/?a=1",
   ])
     expect(shopOrigin(refused), refused).toBeUndefined();
+});
+
+it("speaks the shop's own locale, and its main language for one it does not have", () => {
+  const shop = {
+    availableLocales: ["es-ES", "en-GB", "en-US"],
+    mainLocale: "es-ES",
+  };
+  expect(shopLanguage("en-us", shop)).toBe("en-US");
+  expect(shopLanguage("en", shop)).toBe("en-GB");
+  expect(shopLanguage("it-IT", shop)).toBe("es-ES");
+  expect(shopLanguage("de", {})).toBeUndefined();
 });

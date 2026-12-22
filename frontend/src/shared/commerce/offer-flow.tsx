@@ -179,7 +179,7 @@ export function OfferFlow({
   const has = (commitment: string) =>
     offer.lines.some((line) => line.commitment === commitment);
   return (
-    <>
+    <div className="vy-sf-offer-flow">
       <OfferPanel offer={offer} locale={locale} onProduct={flow.setProductId} />
       {offer.resources.length > 1 && (
         <section aria-label={t("reserveSlot")}>
@@ -226,6 +226,6 @@ export function OfferFlow({
           )}
         </Notice>
       )}
-    </>
+    </div>
   );
 }

@@ -26,7 +26,8 @@ the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
-used by a shopper, a rented machine that is returned and a partner's payout that is released from
+used by a shopper, the price, window, right and usage of a signed-in buyer compared with
+PostgreSQL, an offer embedded in a page of another origin and bought there, a rented machine that is returned and a partner's payout that is released from
 their lists, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
@@ -94,7 +95,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -386,22 +387,74 @@ def rented_machine(shop):
     return {'order': order, 'rental': rental['id'], 'members': members(shop)}
 
 
-def published_offer(shop):
-    """A published offer (a bookable room and a membership, both with price products), its pool and a page in a sandbox."""
+def studio_offer(shop, *others):
+    """A published offer (a bookable room and a membership, both with price products) with its pool of three rooms."""
     offer = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
         {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'bag'}},
-        {'id': 'membership-access', 'version': '1.0.0', 'products': {'member-tier-access': 'coat'}}]}
+        {'id': 'membership-access', 'version': '1.0.0', 'products': {'member-tier-access': 'coat'}}, *others]}
     reviewed = call('/api/merchant/commerce/models/compile', {**offer, 'previewOnly': True}, merchant(shop))['reviewedDigest']
     call('/api/merchant/commerce/models/compile', {**offer, 'reviewedDigest': reviewed}, merchant(shop))
     call('/api/merchant/commerce/capacity/pools', {'resourceKey': 'studio-room', 'totalCapacity': 3, 'unit': 'room'}, merchant(shop))
+
+
+def offer_page(shop, blocks=()):
+    """A sandbox with one published page: a text and the given blocks."""
     stage = call('/api/environments', {'name': 'Offer page'}, merchant(shop))['id']
     private = {**merchant(shop), 'x-tenant': stage}
     call('/api/apps', consent({'builtIn': 'site_builder'}), private)
     call('/api/apps/site_builder/actions/save_page', {'id': 'studio-page', 'revision': 0, 'fields': {
         'channel': 'default', 'slug': 'studio-day', 'title': {'en-GB': 'Studio day', 'de-DE': 'Studiotag'}, 'kind': 'page', 'status': 'published',
-        'starts_at': None, 'content': {'blocks': [{'id': 'intro', 'kind': 'text', 'text': {'en-GB': 'Book our studio', 'de-DE': 'Buche unser Studio'}}]},
+        'starts_at': None, 'content': {'blocks': [{'id': 'intro', 'kind': 'text', 'text': {'en-GB': 'Book our studio', 'de-DE': 'Buche unser Studio'}}, *blocks]},
         'theme': {}, 'seo': None, 'author': None, 'category': None}}, private)
     return stage
+
+
+def published_offer(shop):
+    """The offer and a page in a sandbox that shows nothing of it yet."""
+    studio_offer(shop)
+    return offer_page(shop)
+
+
+def metered_offer(shop):
+    """A live page with all four offer parts of a room, a membership and metered power, and a customer who can sign in."""
+    studio_offer(shop, {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': 'shirt'},
+                        'tariffs': {'usage-meter': {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5}}})
+    parts = [('capacity-slot', {'modelId': 'studio-day', 'lineId': 'booking-capacity:capacity-slot'}), ('offer-bundle', {'modelId': 'studio-day'}),
+             ('entitlement-list', {}), ('usage-meter', {'modelId': 'studio-day'})]
+    stage = offer_page(shop, [{'id': part.replace('-', '_'), 'kind': 'part', 'part': {'id': part, 'version': 1, 'config': config}} for part, config in parts])
+    changes = call(f'/api/environments/{stage}/diff', headers=merchant(shop))['changes']
+    call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [
+        {'key': change['key'], 'digest': change['digest']} for change in changes if 'site_builder' in change['key']]}, merchant(shop))
+    address = business_records.ADDRESS
+    customer = {'email': 'member-' + shop['email'], 'password': secrets.token_urlsafe(18)}
+    call('/store-api/account/register', {**customer, **{key: address[key] for key in ('name', 'firstName', 'lastName')},
+                                         'billingAddress': address, 'shippingAddress': address}, {'x-tenant': shop['id']})
+    return customer
+
+
+class Magazine(BaseHTTPRequestHandler):
+    """A website of somebody else that embeds the offer with the tag the shop hands out; `page` is its document."""
+    page = ''
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        body = self.page.encode() if self.path == '/' else b''
+        self.send_response(200 if body else 404)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def embedded_offer(shop):
+    """The offer on a page of another origin; returns the address of that page."""
+    studio_offer(shop)
+    tag = call('/store-api/commerce/tasks/studio-day', headers={'x-tenant': shop['id']})['embedTag']
+    Magazine.page = ('<!doctype html><html lang="de"><meta charset="utf-8"><title>Magazin</title><h1>Ein Tag im Studio</h1>'
+                     f'{tag}<script type="module" src="{base}/assets/elements.js"></script></html>')
+    return f'http://localhost:{magazine.server_address[1]}/'
 
 
 def as_owner(tenant, statement):
@@ -455,6 +508,8 @@ fixture = ThreadingHTTPServer(('127.0.0.1', 0), Provider)
 threading.Thread(target=fixture.serve_forever, daemon=True).start()
 model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
 threading.Thread(target=model.serve_forever, daemon=True).start()
+magazine = ThreadingHTTPServer(('127.0.0.1', 0), Magazine)
+threading.Thread(target=magazine.serve_forever, daemon=True).start()
 port = free_port()
 base = f'http://127.0.0.1:{port}'
 provider = {'url': f'http://127.0.0.1:{fixture.server_address[1]}', 'token': PROVIDER_SECRET,
@@ -494,10 +549,13 @@ try:
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
+    shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
+    shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
     with runner(base):
-        run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
+        database = psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'])
+        run_journeys({'base': base, 'shops': shops, 'mode': 'local', 'database': database}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
         assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
     if not only or 'app-studio-service' in only:
@@ -515,11 +573,12 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)
     fixture.shutdown()
     model.shutdown()
+    magazine.shutdown()
     services.close()

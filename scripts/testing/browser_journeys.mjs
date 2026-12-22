@@ -1,10 +1,11 @@
 /** Real-browser journeys through Studio, storefront and operator console; started by scripts/browser_journeys.py with disposable shops or, read-mostly, against a deployed environment. */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const { chromium } = await import(process.env.BROWSER_MODULE);
-const { base, shops, mode } = JSON.parse(
+const { base, shops, mode, database } = JSON.parse(
   readFileSync(process.env.JOURNEY_FIXTURE, "utf8"),
 );
 const deployed = mode === "deployed";
@@ -114,6 +115,19 @@ async function api(page, shop, route, init = {}, tenant = shop.id) {
   });
   assert.equal(response.status(), 200, `${route}: ${await response.text()}`);
   return response.json();
+}
+
+/** The rows a statement reads from this run's PostgreSQL, each a list of texts; `:'shop'` names the shop. */
+function stored(shop, statement) {
+  const [command, ...options] = database;
+  return execFileSync(
+    command,
+    [...options, "-XqAt", "-F", "\t", "-v", "ON_ERROR_STOP=1", "-v", `shop=${shop.id}`],
+    { input: statement, encoding: "utf8" },
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((row) => row.split("\t"));
 }
 
 /** Polls `read` until `accept` holds; returns the accepted value. */
@@ -2363,7 +2377,7 @@ await journey("offer-sections", "de-DE", async (page) => {
     0,
     "A preview never sells",
   );
-  const stored = await eventually(
+  const placed = await eventually(
     page,
     () =>
       api(
@@ -2377,7 +2391,7 @@ await journey("offer-sections", "de-DE", async (page) => {
     "The placed sections were never saved",
   );
   assert.deepEqual(
-    stored.elements[0].content.blocks.slice(1).map((block) => block.part),
+    placed.elements[0].content.blocks.slice(1).map((block) => block.part),
     [
       {
         id: "capacity-slot",
@@ -2435,13 +2449,161 @@ await journey("offer-sections", "de-DE", async (page) => {
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}#commerce-flow/studio-day`);
   await page
-    .getByRole("button", { name: "commerce.eis.request_quote" })
+    .getByRole("button", { name: "Angebot anfordern" })
     .first()
     .click();
   await page
-    .getByText("„commerce.eis.request_quote“ ist hier nicht verfügbar.")
+    .getByText("„Angebot anfordern“ ist hier nicht verfügbar.")
     .waitFor();
   assert.equal(await page.getByText(/“ wurde ausgeführt/).count(), 0);
+});
+
+const euro = (amount) =>
+  new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(
+    amount,
+  );
+/** What the shop asks for the products of an offer, as PostgreSQL holds it. */
+const priceOf = (shop, products) =>
+  euro(
+    stored(
+      shop,
+      `SELECT sum(price_decimal) FROM products WHERE tenant=:'shop' AND id IN (${products.map((id) => `'${id}'`).join(",")});`,
+    )[0][0],
+  );
+/** The free rooms of a window, as PostgreSQL holds them: the pool without every booking that overlaps it. */
+const freeRooms = (shop, window) => {
+  const [[total, taken]] = stored(
+    shop,
+    `SELECT p.total_capacity,
+        (SELECT coalesce(sum(a.quantity),0) FROM capacity_allocations a WHERE a.tenant=p.tenant AND a.resource_key=p.resource_key
+          AND a.state<>'released' AND a.starts_at<${window.end} AND a.ends_at>${window.start})
+      FROM capacity_pools p WHERE p.tenant=:'shop' AND p.resource_key='studio-room';`,
+  );
+  return `${total - taken} von ${total} frei`;
+};
+/** Fills the window a shopper asks for and returns it in seconds. */
+async function chooseWindow(page, part, start, end) {
+  await part.getByLabel("Start").fill(start);
+  await part.getByLabel("Ende").fill(end);
+  const seconds = (moment) =>
+    page.evaluate((value) => Date.parse(value) / 1000, moment);
+  return { start: await seconds(start), end: await seconds(end) };
+}
+
+// 27. The four offer parts on a live page: price, window, right and usage on the screen are the ones PostgreSQL holds,
+//     before and after the signed-in buyer reserves, orders and uses the offer.
+await journey("offer-values", "de-DE", async (page) => {
+  const shop = shops.metered;
+  const open = async () => {
+    await page.goto("about:blank");
+    await page.goto(`${base}/?shop=${shop.id}#page/studio-day`);
+    return page.locator("main article");
+  };
+  let offer = await open();
+  await declineOptionalTracking(page);
+  const price = priceOf(shop, ["bag", "coat", "shirt"]);
+  await offer.getByText(price).first().waitFor();
+  // A visitor reads that rights and usage need an account, not that there are none.
+  assert.equal(await offer.getByRole("status").filter({ hasText: /[Mm]elde dich an/ }).count(), 2);
+
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(shop.customer.email);
+  await page.getByLabel("Passwort", { exact: true }).fill(shop.customer.password);
+  await page.locator("form").getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("heading", { name: /Record/ }).first().waitFor();
+
+  offer = await open();
+  const window = await chooseWindow(page, offer, "2027-04-05T09:00", "2027-04-05T17:00");
+  await offer.getByText(freeRooms(shop, window)).waitFor();
+  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByText(/ist für dich reserviert/).waitFor();
+  assert.equal(freeRooms(shop, window), "2 von 3 frei");
+  await offer.getByText(freeRooms(shop, window)).waitFor();
+  await offer.getByRole("button", { name: "In den Warenkorb" }).click();
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
+  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
+  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  const [[order]] = stored(shop, "SELECT id FROM orders WHERE tenant=:'shop';");
+  assert.deepEqual(
+    stored(shop, `SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';`),
+    [[order, String(window.start), String(window.end)]],
+    "The order claims the reserved window",
+  );
+
+  // The meter of the ordered power reports twice; the shop counts both readings.
+  const month = new Date().toISOString().slice(0, 7);
+  for (const [reading, quantity] of [["first", 90], ["second", 47]])
+    await api(page, shop, "/api/merchant/commerce/metering/record", {
+      method: "POST",
+      data: { subscriptionId: order, periodKey: month, meterUnit: "kWh", externalEventId: reading, source: "journey", quantity },
+    });
+  offer = await open();
+  const [[units, unit]] = stored(
+    shop,
+    `SELECT sum(quantity), meter_unit FROM usage_measurements WHERE tenant=:'shop' AND subscription_id='${order}' GROUP BY meter_unit;`,
+  );
+  assert.equal(units, "137");
+  await offer.getByText(`${units} ${unit}`, { exact: true }).waitFor();
+  await offer.getByText("Noch nicht abgerechnet").waitFor();
+  // Once the month is billed, the page names the amount of that bill.
+  await api(page, shop, "/api/merchant/commerce/metering/rate", {
+    method: "POST",
+    data: { subscriptionId: order, periodKey: month },
+  });
+  offer = await open();
+  const [[billed]] = stored(
+    shop,
+    `SELECT total_minor FROM usage_period_ratings WHERE tenant=:'shop' AND subscription_id='${order}';`,
+  );
+  assert.equal(billed, String(500 + (Number(units) - 100) * 5));
+  await offer.getByText(euro(billed / 100), { exact: true }).waitFor();
+  const rights = stored(shop, "SELECT subject_id, state FROM order_entitlements WHERE tenant=:'shop';");
+  assert.equal(rights.length, 1, JSON.stringify(rights));
+  // The page names the right by the readable end of its stored subject, for example `member_tier`.
+  const right = offer
+    .getByRole("listitem")
+    .filter({ hasText: rights[0][0].split(":").at(-1) });
+  await right.getByText({ pending: "Ausstehend", active: "Aktiv" }[rights[0][1]]).waitFor();
+});
+
+// 28. An offer embedded in a page of another origin: the visitor reserves and fills the cart there, and buys in the
+//     shop's own checkout.
+await journey("embedded-offer", "de-DE", async (page) => {
+  const shop = shops.embedded;
+  const refused = [];
+  page.on("console", (message) => {
+    if (/CORS|Content Security Policy/.test(message.text()))
+      refused.push(message.text());
+  });
+  await page.goto(shop.page);
+  assert.notEqual(new URL(page.url()).origin, new URL(base).origin);
+  const element = page.locator("veyndo-commerce-flow");
+  await element.getByText(priceOf(shop, ["bag", "coat"])).first().waitFor();
+  const window = await chooseWindow(page, element, "2027-05-03T10:00", "2027-05-03T12:00");
+  await element.getByText(freeRooms(shop, window)).waitFor();
+  await element.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await element.getByText(/ist für dich reserviert/).waitFor();
+  assert.equal(freeRooms(shop, window), "2 von 3 frei");
+  await element
+    .getByRole("button", { name: "In den Warenkorb", exact: true })
+    .click();
+  await element.getByRole("button", { name: /Zur Kasse/ }).click();
+  await page.waitForURL((url) => url.origin === new URL(base).origin);
+  await declineOptionalTracking(page);
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await guestDetails(checkout, "magazine-reader@example.test");
+  await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
+  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
+  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  const [[order, lines]] = stored(shop, "SELECT id, jsonb_array_length(data->'lineItems') FROM orders WHERE tenant=:'shop';");
+  assert.equal(lines, "2");
+  assert.deepEqual(
+    stored(shop, "SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';"),
+    [[order, String(window.start), String(window.end)]],
+    "The order claims the window reserved on the other website",
+  );
+  assert.deepEqual(refused, []);
 });
 
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.

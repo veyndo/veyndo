@@ -345,7 +345,9 @@ back through the API:
 | `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
 | `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
-| `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
+| `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action this shop does not offer is named as not available |
+| `offer-values` | A customer signs in, reserves a room on a published page with all four offer parts, orders the offer and reads the right and the metered power it brought, before and after the month is billed | Price, free rooms, right, usage and bill on the page equal the rows in PostgreSQL; the order holds the reserved window |
+| `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page |
 
 It starts its own server on a free loopback port, the runner that builds hook programs in the
 locked container and measures app views in Chromium, a local payment-provider fixture
@@ -353,7 +355,8 @@ and a local Ollama-wire model fixture that answers only the sample catalogue and
 checkout rule (no real model is ever called), and registers one disposable shop per journey. Fixture
 setup (provider order, B2B quote request, POS channel) goes through
 the API; the platform operator and the connected payout provider are written to the test
-database; every step under test goes through the browser. Journeys are independent:
+database; every step under test goes through the browser. A journey that compares a figure on the
+page with the stored one reads PostgreSQL directly (`stored` in `browser_journeys.mjs`). Journeys are independent:
 a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
 others still run, and the suite fails at the end with the list of failed journeys.
 `JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. The 18 journeys before the four operations
