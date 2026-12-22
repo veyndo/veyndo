@@ -3911,7 +3911,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
-| [scripts/testing/image_context.py](../scripts/testing/image_context.py) | Check real Rust include! inputs against the explicit build COPY set of every production image. |
+| [scripts/testing/image_context.py](../scripts/testing/image_context.py) | Check that every production image copies what its build reads: Rust sources with their embedded files, and the interface with its imports. |
 | [scripts/testing/integration_partitions.py](../scripts/testing/integration_partitions.py) | Disjoint outer integration partitions; nested production-rights repetitions stay intact. |
 | [scripts/testing/intent_navigation.py](../scripts/testing/intent_navigation.py) | Exercise saved fact categories through native catalog/MCP, source review and selective staging; no models. |
 | [scripts/testing/inventory_batch.py](../scripts/testing/inventory_batch.py) | Concurrent two-product allocation/release on the actual HTTP path, reused by strict runtime verification. |
