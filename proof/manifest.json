@@ -10577,8 +10577,8 @@
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "241da9c469e0c499aeb7893ad2c439baa37e9cbb5e002b1064285a31c01cab28",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "f58583a3be1c6975ff413379d789626eb333e5a3ba0f41e1a2cbb5f9e3e09449",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -11911,7 +11911,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "02e5b3b9d4a734c02c704dc9c0b2a4e1d1b63361b67f0218b67767156465c8a5",
+      "sha256": "cb0a5fb7e69751e37694a9e33a1899efe575ae69ce9605fd23e6d11ac2a5bd1e",
       "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ucp/b2b-negotiation.json": {
