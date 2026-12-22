@@ -617,6 +617,10 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "goodsReceived": {
+                                "description": "Whether the goods that had left are back already.",
+                                "type": "boolean"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -624,8 +628,31 @@
                                 "type": "string"
                               },
                               "orderReference": {
-                                "description": "Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.",
+                                "description": "Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.",
                                 "type": "string"
+                              },
+                              "positions": {
+                                "description": "Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "quantity"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 100,
+                                "minItems": 1,
+                                "type": "array"
                               },
                               "revision": {
                                 "type": "integer"
@@ -3351,6 +3378,11 @@
                               "action": {
                                 "type": "string"
                               },
+                              "amountMinor": {
+                                "description": "With kind payment and state refunded: what the shop paid back itself, without a payment provider.",
+                                "minimum": 1,
+                                "type": "integer"
+                              },
                               "deliveryIndex": {
                                 "minimum": 0,
                                 "type": "integer"
@@ -3362,11 +3394,16 @@
                                 "enum": [
                                   "order",
                                   "payment",
-                                  "delivery"
+                                  "delivery",
+                                  "return"
                                 ],
                                 "type": "string"
                               },
                               "requestKey": {
+                                "type": "string"
+                              },
+                              "returnId": {
+                                "description": "With kind return and state received: the withdrawal whose goods are back.",
                                 "type": "string"
                               },
                               "revision": {

@@ -393,20 +393,39 @@ impl Tool for MerchantLegalRequestsInput {
     type Output = MerchantLegalRequestsOutput;
 }
 
+/// Part of the `merchant.legal.review` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantLegalReviewInputPositionsItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+}
+
 /// Input of `merchant.legal.review`: Review consumer request with revision and audit note
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantLegalReviewInput {
+    /// Whether the goods that had left are back already.
+    #[serde(
+        rename = "goodsReceived",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub goods_received: Option<bool>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "note")]
     pub note: String,
-    /// Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.
+    /// Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.
     #[serde(
         rename = "orderReference",
         default,
         skip_serializing_if = "Option::is_none"
     )]
     pub order_reference: Option<String>,
+    /// Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.
+    #[serde(rename = "positions", default, skip_serializing_if = "Option::is_none")]
+    pub positions: Option<Vec<MerchantLegalReviewInputPositionsItem>>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]
@@ -3693,6 +3712,13 @@ impl Tool for MerchantOrderInput {
 pub struct MerchantOrderTransitionInput {
     #[serde(rename = "action", default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
+    /// With kind payment and state refunded: what the shop paid back itself, without a payment provider.
+    #[serde(
+        rename = "amountMinor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub amount_minor: Option<i64>,
     #[serde(
         rename = "deliveryIndex",
         default,
@@ -3709,6 +3735,9 @@ pub struct MerchantOrderTransitionInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub request_key: Option<String>,
+    /// With kind return and state received: the withdrawal whose goods are back.
+    #[serde(rename = "returnId", default, skip_serializing_if = "Option::is_none")]
+    pub return_id: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]

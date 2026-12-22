@@ -275,6 +275,15 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `POST /store-api/account/erasure`
+    pub async fn post_store_account_erasure(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/store-api/account/erasure", &[], options)
+            .await
+    }
     /// `POST /store-api/account/login`
     pub async fn post_store_account_login(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

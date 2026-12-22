@@ -196,11 +196,21 @@ export interface MerchantLegalRequestsOutput {
 }
 
 /** Input of `merchant.legal.review`. */
+export interface MerchantLegalReviewInputPositionsItem {
+  "id": string;
+  "quantity": number;
+}
+
+/** Input of `merchant.legal.review`. */
 export interface MerchantLegalReviewInput {
+  /** Whether the goods that had left are back already. */
+  "goodsReceived"?: boolean;
   "id": string;
   "note": string;
-  /** Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid. */
+  /** Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of. */
   "orderReference"?: string;
+  /** Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order. */
+  "positions"?: Array<MerchantLegalReviewInputPositionsItem>;
   "revision": number;
   "state": string;
 }
@@ -1687,10 +1697,14 @@ export interface MerchantOrderOutput {
 /** Input of `merchant.order.transition`. */
 export interface MerchantOrderTransitionInput {
   "action"?: string;
+  /** With kind payment and state refunded: what the shop paid back itself, without a payment provider. */
+  "amountMinor"?: number;
   "deliveryIndex"?: number;
   "id": string;
-  "kind": "order" | "payment" | "delivery";
+  "kind": "order" | "payment" | "delivery" | "return";
   "requestKey"?: string;
+  /** With kind return and state received: the withdrawal whose goods are back. */
+  "returnId"?: string;
   "revision": number;
   "state": string;
   "trackingCode"?: string;

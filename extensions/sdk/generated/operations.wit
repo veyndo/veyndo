@@ -33,10 +33,16 @@ interface inputs {
     %reference: string,
     %request-key: string,
   }
+  record merchant-legal-review-input-positions-item {
+    %id: string,
+    %quantity: s64,
+  }
   record merchant-legal-review-input {
+    %goods-received: option<bool>,
     %id: string,
     %note: string,
     %order-reference: option<string>,
+    %positions: option<list<merchant-legal-review-input-positions-item>>,
     %revision: s64,
     %state: string,
   }
@@ -261,10 +267,12 @@ interface inputs {
   }
   record merchant-order-transition-input {
     %action: option<string>,
+    %amount-minor: option<s64>,
     %delivery-index: option<s64>,
     %id: string,
     %kind: string,
     %request-key: option<string>,
+    %return-id: option<string>,
     %revision: s64,
     %state: string,
     %tracking-code: option<string>,

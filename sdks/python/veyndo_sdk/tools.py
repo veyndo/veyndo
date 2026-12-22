@@ -233,6 +233,13 @@ class MerchantLegalRequestsOutput:
 
 
 @dataclass
+class MerchantLegalReviewInputPositionsItem:
+    """Part of the `MerchantLegalReviewInputPositionsItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+
+
+@dataclass
 class MerchantLegalReviewInput:
     """Input of the `merchant.legal.review` tool contract."""
     TOOL: ClassVar[str] = "merchant.legal.review"
@@ -240,7 +247,9 @@ class MerchantLegalReviewInput:
     note: str = field(metadata={"json": "note"})
     revision: int = field(metadata={"json": "revision"})
     state: str = field(metadata={"json": "state"})
+    goods_received: Optional[bool] = field(default=None, metadata={"json": "goodsReceived"})
     order_reference: Optional[str] = field(default=None, metadata={"json": "orderReference"})
+    positions: Optional[list[MerchantLegalReviewInputPositionsItem]] = field(default=None, metadata={"json": "positions"})
 
 
 @dataclass
@@ -1948,12 +1957,14 @@ class MerchantOrderTransitionInput:
     """Input of the `merchant.order.transition` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.transition"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["order", "payment", "delivery"] = field(metadata={"json": "kind"})
+    kind: Literal["order", "payment", "delivery", "return"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
     state: str = field(metadata={"json": "state"})
     action: Optional[str] = field(default=None, metadata={"json": "action"})
+    amount_minor: Optional[int] = field(default=None, metadata={"json": "amountMinor"})
     delivery_index: Optional[int] = field(default=None, metadata={"json": "deliveryIndex"})
     request_key: Optional[str] = field(default=None, metadata={"json": "requestKey"})
+    return_id: Optional[str] = field(default=None, metadata={"json": "returnId"})
     tracking_code: Optional[str] = field(default=None, metadata={"json": "trackingCode"})
     tracking_url: Optional[str] = field(default=None, metadata={"json": "trackingUrl"})
 

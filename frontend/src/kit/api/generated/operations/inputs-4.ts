@@ -33,10 +33,12 @@ export interface Inputs4 {
   "merchant.order": { id: string };
   "merchant.order.transition": {
     action?: string;
+    amountMinor?: number;
     deliveryIndex?: number;
     id: string;
-    kind: "order" | "payment" | "delivery";
+    kind: "order" | "payment" | "delivery" | "return";
     requestKey?: string;
+    returnId?: string;
     revision: number;
     state: string;
     trackingCode?: string;
