@@ -15,7 +15,8 @@ reference with `--write`, so the difference shows up in review.
 ## Upgrade from the previous release
 
 The registered `schema_upgrade` suite (`scripts/schema_upgrade.py`) builds the previous
-release (the commit before the newest forward migration file, or `UPGRADE_FROM=<ref>`) in a
+release (the `main` a branch left; on `main` the commit before the newest forward migration
+file; or `UPGRADE_FROM=<ref>`) in a
 temporary worktree under `target/schema-upgrade/` and keeps its binary per commit. It
 installs that release fresh in its own database, writes a shop (registration and settings),
 products, a price edit, a cart, an order and its payment through the previous release's

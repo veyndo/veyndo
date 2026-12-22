@@ -2,7 +2,8 @@
 """Upgrade from the previous release: its database must survive the forward migrations intact, and both
 releases must serve the migrated database at the same time (expand/contract).
 
-The previous release is the commit before the newest forward migration file was added (or `UPGRADE_FROM`).
+The previous release is the main a branch left, on main the commit before the newest forward migration file was
+added (or `UPGRADE_FROM`).
 The suite builds that commit's server in a temporary worktree under `target/schema-upgrade/` (the binary is
 kept per commit), installs it fresh in its own database, writes a shop, products, a product edit, a cart, an
 order and its payment through the previous release's HTTP API, then runs the new binary's
@@ -46,7 +47,8 @@ def git(*args, check_result=True):
 
 
 def previous_release():
-    """The commit before the newest forward migration file; HEAD while that file is not committed yet."""
+    """What a shop runs before this upgrade. A branch with new migrations follows the main it left, whose commits are the
+    released ones; on main it is the commit before the newest forward migration file, or HEAD while that is uncommitted."""
     if os.environ.get('UPGRADE_FROM'):
         return git('rev-parse', '--verify', os.environ['UPGRADE_FROM'] + '^{commit}')
     forward = sorted((path for folder in FOLDERS for path in ROOT.glob(folder + '/*.sql')
@@ -60,7 +62,10 @@ def previous_release():
     if not all(added):
         return git('rev-parse', 'HEAD')
     newest = max(added, key=lambda sha: int(git('show', '-s', '--format=%ct', sha)))
-    return git('rev-parse', newest + '^')
+    before = git('rev-parse', newest + '^')
+    left = git('merge-base', 'HEAD', 'origin/main', check_result=False)
+    released = left and left != git('rev-parse', 'HEAD') and git('merge-base', left, before, check_result=False) == left
+    return left if released else before
 
 
 def build(commit):

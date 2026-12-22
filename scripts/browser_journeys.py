@@ -315,7 +315,7 @@ def business(shop, profiles, activate=True):
     start = int(time.time()) + 86400
     call(path + 'capacity/reserve', {'resourceKey': 'Bagger 7', 'startsAt': start, 'endsAt': start + 86400, 'quantity': 1},
          owner)
-    period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    period = {'subscriptionId': 'Zähler-4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
     call(path + 'metering/record', {**period, 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
     usage_agreement(call, owner, period['subscriptionId'],
                     {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})

@@ -1962,7 +1962,7 @@ const meters = {
   entry: "Zähler & Verbrauch",
   view: "metering",
   list: "Messperioden",
-  record: "Zähler 4711",
+  record: "Zähler-4711",
   // Amounts need the payments right, the usage itself does not.
   check: async (row, role) => {
     await row.getByText("150", { exact: true }).waitFor();

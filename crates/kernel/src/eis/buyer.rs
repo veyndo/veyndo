@@ -622,18 +622,27 @@ pub(super) struct Sale<'a> {
 }
 
 impl Sale<'_> {
-    /// Whether a storefront quote on this offer finds its price and an evaluator that applies it.
+    /// Whether a storefront quote on this offer finds its price and an evaluator that applies it. A model that pins
+    /// several rules sells once one of them prices the offer; a pinned rule need not be among the listed ones.
     fn sells(&self, offer: &OfferVersion) -> bool {
-        // The rule a model pins prices its offers whether or not the shop lists it for others.
-        let named = self.evaluators.iter().map(|rule| Some(rule.id.as_str()));
-        std::iter::once(None).chain(named).any(|requested| {
+        let lock = self
+            .locks
+            .iter()
+            .find(|lock| lock.id == offer.model_lock_id);
+        let Ok(pinned) = rules::pinned_rules(self.registry, lock) else {
+            return false;
+        };
+        let named = pinned
+            .iter()
+            .map(|rule| Some(format!("{}@{}", rule.port_id, rule.version)));
+        std::iter::once(None).chain(named).any(|rule| {
             published_price(
                 self.registry,
                 self.evaluators,
                 offer,
                 self.locks,
                 self.mandates,
-                requested,
+                rule.as_deref(),
             )
             .is_ok()
         })
@@ -915,30 +924,33 @@ mod tests {
     }
 
     #[test]
-    fn the_storefront_sells_an_offer_whose_model_pins_a_rule_the_shop_does_not_list() {
+    fn an_offer_whose_model_pins_a_bundled_rule_is_listed_and_priced_by_it() {
         let (registry, evaluators) = native();
         let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
         let digest = &crate::traits::ValuationPort::port_id(&bundled).digest;
         assert!(
             evaluators
                 .iter()
-                .all(|rule| rule.artifact_digest != *digest)
+                .all(|known| known.artifact_digest != *digest)
         );
-        let sells = |digest: &str| {
-            let locks = [model(json!({"_pinnedPorts": {"valuation": {
+        let pin = |digest: &str| {
+            model(json!({"_pinnedPorts": {"valuation": {
                 "portId": "veyndo.linear.valuation", "version": "1.0.0",
-                "runtimeKind": "nativeRust", "digest": digest,
-            }}}))];
-            Sale {
+                "runtimeKind": "nativeRust", "digest": digest
+            }}}))
+        };
+        let sold = offer(json!({"priceMinor": 1500, "currency": "EUR"}));
+        for (digest, listed) in [(digest.as_str(), 1), ("changed", 0)] {
+            let locks = [pin(digest)];
+            let sale = Sale {
                 registry: &registry,
                 evaluators: &evaluators,
                 locks: &locks,
                 mandates: &[],
-            }
-            .sells(&offer(json!({"priceMinor": 1500, "currency": "EUR"})))
-        };
-        assert!(sells(digest));
-        assert!(!sells("of another host"), "missing code sells nothing");
+            };
+            let offers = listed_offers(&scope(GUEST, GUEST_PRINCIPAL), &sale, vec![sold.clone()]);
+            assert_eq!(offers.len(), listed, "digest {digest}");
+        }
     }
 
     #[test]
