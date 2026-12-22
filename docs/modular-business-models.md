@@ -93,6 +93,41 @@ The [agreed terms suite](../scripts/agreed_terms.py) buys version 1 of a plan, p
 
 The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all 13 catalog profiles individually and as one offer, plus a four-line contract that settles after a new version is published. Settlement in this test records manual attestations. It does not execute external payments, shipments or meter readings. The separate compiler test covers all 8,191 non-empty subsets of the twelve base profiles and the additional DTC profile. The public matrix below uses the twelve base profiles.
 
+## One plan for every channel
+
+Before a model is reviewed, published, imported, designed for or shown as tasks, the server resolves it into one plan. The [resolver](../crates/host/src/resolved_plan.rs) reads the capabilities the model requires and compares them with what this shop has: the capabilities that the native modules declare in [`components.json`](../components.json), and the actions of the installed apps. The plan names the provider of each requirement, the bound apps and every operation a channel may offer.
+
+All of these answers carry the same `planDigest` for one published model:
+
+| Answer | Route or tool |
+| --- | --- |
+| Review and publish | `POST /api/merchant/commerce/models/compile`, `commerce.models.compile` |
+| Tasks in Studio and for agents | `GET /api/merchant/commerce/tasks/{profile}/{channel}`, `commerce.tasks.plan` |
+| Tasks in the storefront | `GET /store-api/commerce/tasks/{profile}` |
+| Design directions | `POST /api/merchant/commerce/design/plan` and `design/publish` |
+| Handover | `POST /api/merchant/commerce/handover/export` and `handover/import` |
+
+### Bind an app to a model
+
+An installed app takes part in a model only after you bind it. Choose it under **Apps that belong to this model** when you combine a model in Studio, or send `"bindApps": [{ "app": "erp_handoff", "version": "^0.2" }]` with the model. Without a version, the server fixes the range that is compatible with the installed one. A similar name binds nothing. A combined model keeps the bound apps of its parts.
+
+Every task names operations this shop can run on that channel: a native operation or an action of a bound app. A shopper is never offered a merchant's operation. `missingBindings` lists what the model describes and this shop cannot call yet, for example an app whose service the operator has not connected. Studio lists these operations as not offered.
+
+### When a plan stops
+
+If something the model needs is missing, no channel gets a plan. Every route above answers `409`, and `errors[0].reasons` names each cause with `code`, `capabilityId` and `message`:
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `missing_capability` | No active module or app provides it. An app that is switched off counts as missing. | Install or activate the app, or remove the requirement |
+| `version_conflict` | It exists in another version. | Update the app or change the version range |
+| `dependency_cycle`, `ring_violation` | Capabilities depend on each other in a way that cannot run. | Correct the contracts of the app |
+| `invalid_version_req`, `invalid_model`, `invalid_task_spec` | The definition itself is wrong. | Correct the model |
+
+A shopper sees only `code` and `capabilityId`. Nothing is stored or published while a plan is stopped. Switching the app on again brings back the same plan with the same digest.
+
+[How digests are computed](model-digests.md) explains the rule and why a published version cannot change. The suites `app_capability_contracts` and `modular_commerce_surfaces_and_release` compare the digest on all of these routes in two shops.
+
 ## What extension verification covers
 
 Packaging a draft leaves both sandbox flags false. With the host's `kernel` feature, `test_wasm_pricing` runs a pricing component through the kernel's fuel- and memory-limited Wasmtime evaluator. Each example compares currency, total and tax in minor units. Five distinct reviewer and context IDs are required for reuse. The execution receipt stays local to the tested artifact and is discarded on deserialization. The simulation benchmark keeps its own template cache and cannot publish QA sign-offs. A production AppService runner, authenticated reviewer identities and an independent external evaluation remain separate requirements.
@@ -273,7 +308,7 @@ When a merchant links a new sub-model or upgrades a provider, open obligations s
 | Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
 | Glass | Builds a complete page per shop and surface in three directions (`editorial`, `utilitarian`, `expressive`). A version goes live only with a measured build and a signed browser audit of its digest, see [Glass experiences](glass-experiences.md). | The checks cover layout, axe rules and keyboard use. Whether a design suits the brand remains a human decision. |
 
-The [task compiler](../crates/host/src/action_space.rs) maps known capabilities to patterns. For an unknown capability its default task asks to inspect the available actions. A dynamically discovered operation can therefore work for an agent before a customer-facing form exists.
+The [task compiler](../crates/host/src/action_space.rs) builds the tasks from the [resolved plan](#one-plan-for-every-channel). The tasks and operations of a native capability are declared by its module, those of a bound app by its actions. A capability that nobody declares stops the plan; it never becomes a guessed task.
 
 ### Browser captures · 21 December 2026
 
@@ -312,8 +347,8 @@ Instead of overwhelming an agent context window with all tool schemas, agents ca
 
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
 
-- `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions.
-- `POST /api/merchant/commerce/handover/import` validates secret absence before importing definitions into any clean target PostgreSQL tenant so a second engineering team can own and evolve the model independently.
+- `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests. Only published content leaves the shop: a profile that differs from the published model answers `409`.
+- `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.
 
 ---
 

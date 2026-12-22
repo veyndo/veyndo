@@ -14,16 +14,13 @@ use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::{header as req_header, tenant};
 use veyndo_core::{Error, Result, StatusCode, bad, conflict, uid};
-use veyndo_host::autonomous::{DeveloperRolePolicy, handover_to_production_with_definitions};
-use veyndo_host::composition::{ModelDefinition, ModelRegistry};
+use veyndo_host::composition::ModelDefinition;
 use veyndo_host::design_system::{
     apply_scoped_region_patch, audit_direction, plan_site_from_tasks, propose_three_directions,
     publish_site,
 };
 use veyndo_host::profile::BusinessModelProfile;
-use veyndo_host::tasks::{
-    SurfaceChannel, SurfacePlan, compile_surface_plan, compile_surface_plan_from_contracts,
-};
+use veyndo_host::tasks::SurfaceChannel;
 use veyndo_host::templates::TemplateCatalog;
 use veyndo_identity::permit;
 use veyndo_inventory::store::allocations as cap_store;
@@ -88,9 +85,21 @@ pub(crate) mod figures;
 mod listing;
 mod metering;
 mod offers;
+mod plans;
+mod published;
+mod publishing;
 mod records;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
+pub(crate) use plans::plan_of_build;
+use plans::{
+    ShopCapabilities, design_plan_http, design_publish_http, parse_channel, plan_of,
+    plan_tasks_http, storefront_tasks_http, unmapped_task_actions, wire,
+};
+use publishing::{
+    BindAppReq, bind_apps, exec_compile_models, handover_export_http, handover_import_http,
+    inherited_apps, publish_stored_model,
+};
 use records::{
     exec_create_rental, exec_drive_entitlement, exec_grant_entitlement,
     exec_transition_entitlement, exec_transition_rental,
@@ -130,6 +139,9 @@ struct CompileModelReq {
     #[serde(default = "star")]
     version_req: String,
     definitions: Vec<ModelDefinition>,
+    /// Installed apps whose actions belong to this model. No other app takes part in it.
+    #[serde(default)]
+    bind_apps: Vec<BindAppReq>,
 }
 fn star() -> String {
     "*".into()
@@ -420,6 +432,7 @@ fn compose_definition(
         version: version.into(),
         compiled_digest: String::new(),
         definition: json!(&definition),
+        published_at: 0,
     };
     build_custom_profile_from_stored(&[row], id)?;
     Ok(definition)
@@ -463,7 +476,12 @@ fn bind_tariffs(
     Ok(())
 }
 
-async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Result<()> {
+async fn expand_composition(
+    a: &App,
+    t: &str,
+    req: &mut CompileModelReq,
+    shop: &ShopCapabilities,
+) -> Result<()> {
     if req.compose_profiles.is_empty() {
         return Ok(());
     }
@@ -522,6 +540,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
         )?;
         profiles.push(profile);
     }
+    let inherited = inherited_apps(&profiles)?;
     let mut def = compose_definition(&req.root_id, version, profiles)?;
     if !products.is_empty() {
         def.parameters.insert(
@@ -535,6 +554,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
         );
         def.values.insert("priceProducts".into(), json!(products));
     }
+    bind_apps(&mut def, inherited, &req.bind_apps, shop)?;
     req.definitions.push(def);
     Ok(())
 }
@@ -561,253 +581,13 @@ fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {
     Ok(nodes)
 }
 
-const UNBOUND_TARIFF: &str = "a tariff is published with composeProfiles";
-
-/// Whether a definition states a tariff on one of its commitments. Only a composition binds commitments one by one.
-fn states_tariff(definition: &ModelDefinition) -> bool {
-    definition
-        .values
-        .get("commitments")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .any(|line| line.get("tariff").is_some_and(|tariff| !tariff.is_null()))
-}
-
-async fn review_composition(
-    a: &App,
-    t: &str,
-    req: &CompileModelReq,
-    compiled: &veyndo_host::composition::CompiledModel,
-) -> Result<Option<Value>> {
-    if !req.compose_profiles.is_empty() || req.preview_only || req.reviewed_digest.is_some() {
-        if req.compose_profiles.is_empty() {
-            return Err(bad("preview requires composeProfiles"));
-        }
-        let row = order_store::StoredModelDefinition {
-            model_id: req.root_id.clone(),
-            version: compiled.root_version.clone(),
-            compiled_digest: compiled.digest.clone(),
-            definition: json!(&req.definitions[0]),
-        };
-        let profile = build_custom_profile_from_stored(&[row], &req.root_id)?
-            .ok_or_else(|| bad("missing composition"))?;
-        let manifests =
-            crate::apps::capability_contract_bridge::load_active_tenant_manifests(a, t).await?;
-        let inventory = crate::apps::capability_contract_bridge::build_inventory(&manifests);
-        let contracts = filter_relevant_app_contracts(
-            &profile,
-            inventory
-                .apps
-                .into_iter()
-                .flat_map(|app| app.contracts)
-                .collect(),
-        );
-        let mut surfaces = Vec::new();
-        for channel in [
-            SurfaceChannel::Storefront,
-            SurfaceChannel::Admin,
-            SurfaceChannel::Agent,
-            SurfaceChannel::Embed,
-        ] {
-            let resolved = resolve_contracts_with_m3(&profile, channel, contracts.clone())?;
-            if !resolved.m3_conflicts.is_empty()
-                || resolved.plan.tasks.is_empty()
-                || !resolved.plan.missing_bindings.is_empty()
-            {
-                return Err(conflict(&format!(
-                    "unresolved channel {channel:?}: {:?}",
-                    resolved.m3_conflicts
-                )));
-            }
-            surfaces.push(resolved.plan);
-        }
-        let review = canonical_sha256(&(&compiled.digest, &surfaces)).map_err(bad)?;
-        if req.preview_only {
-            return Ok(Some(
-                json!({"rootId":req.root_id,"digest":compiled.digest,"reviewedDigest":review,"surfaces":surfaces,"offerPlan":profile.compile_offer_plan().map_err(bad)?}),
-            ));
-        }
-        if req.reviewed_digest.as_deref() != Some(&review) {
-            return Err(conflict("offer or surface changed; preview again"));
-        }
-    }
-    Ok(None)
-}
-
-/// The kernel form of a compiled model. A composition promises its commercial lines, any other model its capabilities.
-fn kernel_model_lock(
-    compiled: &veyndo_host::composition::CompiledModel,
-    composed: bool,
-) -> Result<KernelModelLock> {
-    let mut kernel_nodes: Vec<KernelObligationNode> = compiled
-        .entries
-        .iter()
-        .map(|(full_key, entry)| KernelObligationNode {
-            node_key: full_key.clone(),
-            debtor_party: "merchant".into(),
-            creditor_party: "buyer".into(),
-            type_uri: format!("veyndo:capability:{}", entry.capability),
-            payload: serde_json::to_value(entry).unwrap_or_default(),
-            state: KernelObligationState::Ready,
-            trigger_kind: "manual".into(),
-        })
-        .collect();
-    let mut kernel_params: BTreeMap<String, Value> = BTreeMap::new();
-    for (ns, map) in &compiled.parameter_bindings {
-        for (k, v) in map {
-            let scoped = if ns.is_empty() {
-                k.clone()
-            } else {
-                format!("{ns}::{k}")
-            };
-            kernel_params.insert(scoped, v.clone());
-        }
-    }
-    if composed {
-        // A shared capability can serve several independent promises. Bind each
-        // commercial line once, regardless of provider deduplication.
-        kernel_nodes = composition_obligations(
-            kernel_params
-                .get("commitments")
-                .ok_or_else(|| bad("missing commitments"))?,
-        )?;
-    }
-    let required_capabilities: Vec<String> = compiled
-        .entries
-        .values()
-        .map(|e| e.capability.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let lock_digest = canonical_sha256(&required_capabilities).map_err(bad)?;
-    Ok(KernelModelLock {
-        id: format!("{}@{}", compiled.root_id, compiled.root_version),
-        model_id: compiled.root_id.clone(),
-        version: compiled.root_version.clone(),
-        project_lock_digest: lock_digest,
-        digest: compiled.digest.clone(),
-        definition: KernelModelDef {
-            model_id: compiled.root_id.clone(),
-            version: compiled.root_version.clone(),
-            required_capabilities,
-            parameters: kernel_params,
-            obligations: kernel_nodes,
-            edges: Vec::new(),
-        },
-    })
-}
-
-/// Publish a model for the shop: its immutable lock and the offer that sells it.
-async fn publish_model(
-    tx: &mut sqlx::PgConnection,
-    t: &str,
-    lock: &KernelModelLock,
-    composed: bool,
-) -> Result<()> {
-    veyndo_orders::ports::kernel()?
-        .store_model_lock(&mut *tx, t, lock)
-        .await?;
-    let default_offer = KernelOfferVersion {
-        tenant: t.to_string(),
-        id: format!("offer:{}", if composed { &lock.id } else { &lock.model_id }),
-        model_lock_id: lock.id.clone(),
-        offer_version: 1,
-        digest: lock.digest.clone(),
-        parameters: lock.definition.parameters.clone(),
-        active: true,
-    };
-    PgKernelStore::publish_offer_in_conn(tx, &default_offer)
-        .await
-        .map_err(map_kernel_err)
-}
-
-/// Whether a definition is a composition of profiles, whose lines are promised one by one.
-fn is_composition(definition: &ModelDefinition) -> bool {
-    definition.values.contains_key("composedOf")
-}
-
-/// Publish a definition the shop keeps without a lock, so that an agreement on it takes over the prices it states. A
-/// model that was compiled as part of another one has no digest of its own and stays as it is.
-async fn publish_stored_model(
-    tx: &mut sqlx::PgConnection,
-    t: &str,
-    defs: &[order_store::StoredModelDefinition],
-    row: &order_store::StoredModelDefinition,
-) -> Result<()> {
-    let id = format!("{}@{}", row.model_id, row.version);
-    match PgKernelStore::get_model_lock_in_conn(&mut *tx, t, &id).await {
-        Ok(_) => return Ok(()),
-        Err(missing) if missing.code == "validation_error" => {}
-        Err(failed) => return Err(map_kernel_err(failed)),
-    }
-    let mut registry = ModelRegistry::default();
-    let mut composed = false;
-    for def in defs {
-        let Ok(read) = serde_json::from_value::<ModelDefinition>(def.definition.clone()) else {
-            continue;
-        };
-        composed |= std::ptr::eq(def, row) && is_composition(&read);
-        registry.register(read).map_err(bad)?;
-    }
-    match registry.compile(&row.model_id, &format!("={}", row.version)) {
-        Ok(compiled) if compiled.digest == row.compiled_digest => {
-            publish_model(tx, t, &kernel_model_lock(&compiled, composed)?, composed).await
-        }
-        _ if composed => Err(conflict(
-            "the stored composition does not match its digest; publish it as a new version",
-        )),
-        _ => Ok(()),
-    }
-}
-
-async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
-    if req
-        .definitions
-        .iter()
-        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
-    {
-        return Err(bad("composedOf is reserved; use composeProfiles"));
-    }
-    if req.definitions.iter().any(states_tariff) {
-        return Err(bad(UNBOUND_TARIFF));
-    }
-    expand_composition(a, t, &mut req).await?;
-    let mut reg = ModelRegistry::default();
-    for def in &req.definitions {
-        reg.register(def.clone()).map_err(bad)?;
-    }
-    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
-    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
-        return Ok(preview);
-    }
-    let composed = !req.compose_profiles.is_empty();
-    let kernel_lock = kernel_model_lock(&compiled, composed)?;
-    let mut tx = a.core.db.begin().await?;
-    publish_model(&mut tx, t, &kernel_lock, composed).await?;
-    for def in &req.definitions {
-        let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
-        order_store::save_model_definition(
-            &mut tx,
-            t,
-            &def.id,
-            &def.version,
-            &compiled.digest,
-            &def_val,
-        )
-        .await?;
-    }
-    tx.commit().await?;
-    serde_json::to_value(compiled).map_err(|e| bad(e.to_string()))
-}
-
 async fn compile_models(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<CompileModelReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    Ok(Json(exec_compile_models(&a, &t, req).await?))
+    Ok(Json(exec_compile_models(&a, &h, &t, req).await?))
 }
 
 /// The obligations a merchant declares for an agreement: the named ones, filled up to the number that is open.
@@ -2329,216 +2109,6 @@ fn exec_discover_tools(a: &App, h: &RequestContext, q: Option<&str>) -> Value {
     json!({"query": kw, "tools": matches})
 }
 
-fn merge_contract_and_profile_plans(
-    profile_plan: SurfacePlan,
-    contract_plan: SurfacePlan,
-) -> (SurfacePlan, &'static str, usize) {
-    let contract_count = contract_plan.tasks.len();
-    if contract_count == 0 {
-        return (profile_plan, "profile_heuristic", 0);
-    }
-    let mut merged = contract_plan.tasks;
-    let contract_ids: BTreeSet<String> = merged.iter().map(|t| t.id.clone()).collect();
-    for task in profile_plan.tasks {
-        if !contract_ids.contains(&task.id) {
-            merged.push(task);
-        }
-    }
-    (
-        SurfacePlan {
-            profile_id: profile_plan.profile_id,
-            profile_version: profile_plan.profile_version,
-            channel: profile_plan.channel,
-            tasks: merged,
-            missing_bindings: profile_plan.missing_bindings,
-        },
-        "contracts_plus_profile",
-        contract_count,
-    )
-}
-
-fn filter_relevant_app_contracts(
-    profile: &BusinessModelProfile,
-    contracts: Vec<veyndo_host::capability_contract::CapabilityContract>,
-) -> Vec<veyndo_host::capability_contract::CapabilityContract> {
-    let bound_apps: BTreeSet<&str> = profile
-        .parameters
-        .get("boundApps")
-        .and_then(Value::as_array)
-        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
-    let cap_ids: BTreeSet<&str> = profile.capabilities.iter().map(|c| c.id.as_str()).collect();
-    let cap_prefixes: BTreeSet<&str> = cap_ids
-        .iter()
-        .filter_map(|id| id.split('.').next())
-        .collect();
-    contracts
-        .into_iter()
-        .filter(|c| {
-            bound_apps.contains(c.provider_id.as_str())
-                || cap_ids.contains(c.id.as_str())
-                || cap_prefixes.contains(c.provider_id.as_str())
-        })
-        .collect()
-}
-
-struct ResolvedSurfaceResult {
-    plan: SurfacePlan,
-    resolution_mode: &'static str,
-    app_contract_count: usize,
-    m3_plan_digest: Option<String>,
-    m3_resolved_order: Vec<String>,
-    m3_conflicts: Vec<veyndo_host::capability_contract::ResolutionConflict>,
-}
-
-fn resolve_contracts_with_m3(
-    profile: &BusinessModelProfile,
-    channel: SurfaceChannel,
-    contracts: Vec<veyndo_host::capability_contract::CapabilityContract>,
-) -> Result<ResolvedSurfaceResult> {
-    use veyndo_host::capability_contract::{
-        CapabilityRegistry, ResolutionConflict, resolve_capabilities,
-    };
-    let profile_plan = compile_surface_plan(profile, channel, &[]).map_err(bad)?;
-    if contracts.is_empty() {
-        return Ok(ResolvedSurfaceResult {
-            plan: profile_plan,
-            resolution_mode: "profile_heuristic",
-            app_contract_count: 0,
-            m3_plan_digest: None,
-            m3_resolved_order: Vec::new(),
-            m3_conflicts: Vec::new(),
-        });
-    }
-    let mut registry = CapabilityRegistry::default();
-    let mut reg_conflicts = Vec::new();
-    let mut requested_ids = BTreeSet::new();
-    for c in contracts {
-        requested_ids.insert(c.id.clone());
-        if let Err(err) = registry.register(c) {
-            reg_conflicts.push(ResolutionConflict {
-                code: "duplicate_capability".into(),
-                capability_id: String::new(),
-                message: err,
-            });
-        }
-    }
-    let requested_refs: Vec<(&str, &str)> =
-        requested_ids.iter().map(|id| (id.as_str(), "*")).collect();
-    let resolved = resolve_capabilities(&registry, &requested_refs, &BTreeMap::new());
-    let m3 = match resolved {
-        Ok(plan) if reg_conflicts.is_empty() => plan,
-        Ok(_) => {
-            return Ok(ResolvedSurfaceResult {
-                plan: profile_plan,
-                resolution_mode: "m3_conflict_fallback",
-                app_contract_count: 0,
-                m3_plan_digest: None,
-                m3_resolved_order: Vec::new(),
-                m3_conflicts: reg_conflicts,
-            });
-        }
-        Err(mut conflicts) => {
-            reg_conflicts.append(&mut conflicts);
-            return Ok(ResolvedSurfaceResult {
-                plan: profile_plan,
-                resolution_mode: "m3_conflict_fallback",
-                app_contract_count: 0,
-                m3_plan_digest: None,
-                m3_resolved_order: Vec::new(),
-                m3_conflicts: reg_conflicts,
-            });
-        }
-    };
-    let ordered_contracts: Vec<_> = m3
-        .order
-        .iter()
-        .filter_map(|id| {
-            let sel = m3.selected.get(id)?;
-            registry.get(id, &sel.provider_id).cloned()
-        })
-        .collect();
-    let contract_plan = compile_surface_plan_from_contracts(
-        &profile.id,
-        &profile.version,
-        channel,
-        &ordered_contracts,
-        &[],
-    )
-    .map_err(bad)?;
-    let (plan, base_mode, count) = merge_contract_and_profile_plans(profile_plan, contract_plan);
-    let mode = if base_mode == "contracts_plus_profile" {
-        "m3_contracts_plus_profile"
-    } else {
-        base_mode
-    };
-    Ok(ResolvedSurfaceResult {
-        plan,
-        resolution_mode: mode,
-        app_contract_count: count,
-        m3_plan_digest: Some(m3.plan_digest),
-        m3_resolved_order: m3.order,
-        m3_conflicts: Vec::new(),
-    })
-}
-
-async fn resolve_surface_plan_with_apps(
-    a: &App,
-    t: &str,
-    profile: &BusinessModelProfile,
-    channel: SurfaceChannel,
-) -> Result<ResolvedSurfaceResult> {
-    let manifests =
-        crate::apps::capability_contract_bridge::load_active_tenant_manifests(a, t).await?;
-    let inventory = crate::apps::capability_contract_bridge::build_inventory(&manifests);
-    let contracts = filter_relevant_app_contracts(
-        profile,
-        inventory
-            .apps
-            .into_iter()
-            .flat_map(|report| report.contracts)
-            .collect(),
-    );
-    resolve_contracts_with_m3(profile, channel, contracts)
-}
-
-async fn plan_tasks_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Path((profile_id, channel)): Path<(String, String)>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
-    let ch = parse_channel(&channel)?;
-    let resolved = resolve_surface_plan_with_apps(&a, &t, &profile, ch).await?;
-    let mut val = serde_json::to_value(resolved.plan).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert("resolutionMode".into(), json!(resolved.resolution_mode));
-        obj.insert(
-            "appContractCount".into(),
-            json!(resolved.app_contract_count),
-        );
-        obj.insert("m3PlanDigest".into(), json!(resolved.m3_plan_digest));
-        obj.insert("m3ResolvedOrder".into(), json!(resolved.m3_resolved_order));
-        obj.insert("m3Conflicts".into(), json!(resolved.m3_conflicts));
-    }
-    Ok(Json(val))
-}
-
-async fn storefront_tasks_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Path(profile_id): Path<String>,
-) -> Result<Json<Value>> {
-    let t = tenant(&h)?;
-    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
-    let bundle =
-        veyndo_host::surface_channels::build_storefront_bundle(&profile, &[]).map_err(bad)?;
-    Ok(Json(
-        serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?,
-    ))
-}
-
 fn collect_commitments_from_value(
     val: Option<&Value>,
     out: &mut Vec<veyndo_host::profile::CommitmentSpec>,
@@ -2834,220 +2404,6 @@ async fn discover_tools_http(
     Ok(Json(exec_discover_tools(&a, &h, q.q.as_deref())))
 }
 
-async fn design_plan_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<DesignPlanReq>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
-    let resolved =
-        resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
-    let site_map = plan_site_from_tasks(&resolved.plan).map_err(bad)?;
-    let directions = propose_three_directions(&req.brand_name).map_err(bad)?;
-    let audits: Vec<_> = directions
-        .iter()
-        .map(|d| audit_direction(&site_map, d))
-        .collect();
-    Ok(Json(json!({
-        "siteMap": site_map,
-        "directions": directions,
-        "audits": audits,
-        "resolutionMode": resolved.resolution_mode,
-        "appContractCount": resolved.app_contract_count,
-        "m3PlanDigest": resolved.m3_plan_digest,
-        "m3ResolvedOrder": resolved.m3_resolved_order,
-        "m3Conflicts": resolved.m3_conflicts,
-    })))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct DesignPublishReq {
-    profile_id: String,
-    brand_name: String,
-    direction_id: String,
-    #[serde(default)]
-    region_patches: std::collections::BTreeMap<String, String>,
-}
-
-async fn design_publish_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<DesignPublishReq>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    crate::auth::permit(&h, "channels.manage")?;
-    let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
-    let mut directions = propose_three_directions(&req.brand_name).map_err(bad)?;
-    let mut selected = directions
-        .drain(..)
-        .find(|d| d.id == req.direction_id)
-        .ok_or_else(|| bad("Unknown design direction"))?;
-    for (region, patch) in &req.region_patches {
-        apply_scoped_region_patch(&mut selected, region, patch).map_err(bad)?;
-    }
-    let resolved =
-        resolve_surface_plan_with_apps(&a, &t, &profile, SurfaceChannel::Storefront).await?;
-    let site_map = plan_site_from_tasks(&resolved.plan).map_err(bad)?;
-    let audit = audit_direction(&site_map, &selected);
-    let perms = BTreeSet::from(["storefront.publish".to_string()]);
-    let published = publish_site(&profile, &selected, &perms).map_err(bad)?;
-    Ok(Json(json!({
-        "published": published,
-        "audit": audit,
-        "direction": selected,
-        "resolutionMode": resolved.resolution_mode,
-        "appContractCount": resolved.app_contract_count,
-        "m3PlanDigest": resolved.m3_plan_digest,
-        "m3ResolvedOrder": resolved.m3_resolved_order,
-        "m3Conflicts": resolved.m3_conflicts,
-    })))
-}
-
-async fn handover_export_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<HandoverExportReq>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let profile = match (req.profile, req.profile_id.as_deref()) {
-        (Some(p), _) => p,
-        (None, Some(id)) => resolve_profile_for_tenant(&a.core.db, &t, id).await?,
-        (None, None) => return Err(bad("Either profile or profileId is required")),
-    };
-    let mut tx = a.core.db.begin().await?;
-    let stored_defs = order_store::list_model_definitions(&mut tx, &t).await?;
-    tx.commit().await?;
-    let mut definitions = Vec::with_capacity(stored_defs.len());
-    for row in stored_defs {
-        let def: ModelDefinition =
-            serde_json::from_value(row.definition).map_err(|e| bad(e.to_string()))?;
-        definitions.push(def);
-    }
-    let policy = DeveloperRolePolicy {
-        agent_id: h
-            .principal
-            .user
-            .clone()
-            .unwrap_or_else(|| "operator".into()),
-        project_id: t,
-        allowed_sandbox_permissions: BTreeSet::new(),
-        requires_operator_approval_for_publish: true,
-    };
-    let catalog = crate::project::host_catalog();
-    let bundle = handover_to_production_with_definitions(
-        catalog,
-        &profile,
-        &policy,
-        req.operator_approved,
-        definitions,
-    )
-    .map_err(bad)?;
-    Ok(Json(
-        serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?,
-    ))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct HandoverImportReq {
-    profile: BusinessModelProfile,
-    #[serde(default)]
-    definitions: Vec<ModelDefinition>,
-    #[serde(default)]
-    contains_secrets: bool,
-}
-
-async fn handover_import_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<HandoverImportReq>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    crate::auth::permit(&h, "settings.write")?;
-    if req.contains_secrets {
-        return Err(bad(
-            "Portable handover bundle must strip all tenant secrets",
-        ));
-    }
-    let _frozen = req
-        .profile
-        .freeze(crate::project::host_catalog())
-        .map_err(bad)?;
-    let mut imported_definitions = 0usize;
-    if !req.definitions.is_empty() {
-        let mut reg = ModelRegistry::default();
-        for def in &req.definitions {
-            reg.register(def.clone()).map_err(bad)?;
-        }
-        let mut tx = a.core.db.begin().await?;
-        for def in &req.definitions {
-            let composed = is_composition(def);
-            if states_tariff(def) && !composed {
-                return Err(bad(UNBOUND_TARIFF));
-            }
-            let compiled = reg
-                .compile(&def.id, &format!("={}", def.version))
-                .map_err(bad)?;
-            if composed {
-                let lock = kernel_model_lock(&compiled, composed)?;
-                publish_model(&mut tx, &t, &lock, composed).await?;
-            }
-            let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
-            order_store::save_model_definition(
-                &mut tx,
-                &t,
-                &def.id,
-                &def.version,
-                &compiled.digest,
-                &def_val,
-            )
-            .await?;
-            imported_definitions += 1;
-        }
-        tx.commit().await?;
-    }
-    let resolved = resolve_profile_for_tenant(&a.core.db, &t, &req.profile.id)
-        .await
-        .unwrap_or_else(|_| req.profile.clone());
-    let tasks = compile_surface_plan(&resolved, SurfaceChannel::Storefront, &[]).map_err(bad)?;
-    Ok(Json(json!({
-        "importedTenant": t,
-        "profileId": resolved.id,
-        "importedDefinitions": imported_definitions,
-        "tasksCount": tasks.tasks.len(),
-        "containsSecrets": false,
-    })))
-}
-
-fn collect_unmapped_task_actions() -> Result<Vec<String>> {
-    let registered_ops: BTreeSet<&str> = crate::capabilities::OPERATIONS
-        .iter()
-        .map(|op| op.name)
-        .collect();
-    let mut unmapped = BTreeSet::new();
-    for profile in builtin_catalog()? {
-        for ch in [
-            SurfaceChannel::Agent,
-            SurfaceChannel::Storefront,
-            SurfaceChannel::Admin,
-            SurfaceChannel::Embed,
-        ] {
-            if let Ok(plan) = compile_surface_plan(profile, ch, &[]) {
-                for task in plan.tasks {
-                    for act in task.actions {
-                        if !registered_ops.contains(act.operation.as_str()) {
-                            unmapped.insert(act.operation);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    Ok(unmapped.into_iter().collect())
-}
-
 async fn evaluate_live_release(
     a: &App,
     custom_models_stored: usize,
@@ -3062,7 +2418,7 @@ async fn evaluate_live_release(
     veyndo_host::operations::evaluate_release_status_report(
         veyndo_host::operations::ReleaseInputs {
             registered_operations: crate::capabilities::OPERATIONS.len(),
-            unmapped_task_actions: collect_unmapped_task_actions()?,
+            unmapped_task_actions: unmapped_task_actions()?,
             custom_models_stored,
             open_obligations,
             database_checked: true,
@@ -3242,15 +2598,14 @@ fn build_custom_profile_version(
     if !defs.iter().any(|d| d.model_id == id) {
         return Ok(None);
     }
-    let mut reg = ModelRegistry::default();
+    let registry = published::registry_of(&published::published_definitions(defs)?)?;
+    compiled_profile(registry.compile(id, version_req).map_err(bad)?).map(Some)
+}
 
-    for row in defs {
-        let def: ModelDefinition =
-            serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
-
-        reg.register(def).map_err(bad)?;
-    }
-    let compiled = reg.compile(id, version_req).map_err(bad)?;
+/// The commercial profile a compiled definition describes, with its digest and the values of every instance.
+fn compiled_profile(
+    compiled: veyndo_host::composition::CompiledModel,
+) -> Result<BusinessModelProfile> {
     let root_values = compiled
         .parameter_bindings
         .get("")
@@ -3298,15 +2653,15 @@ fn build_custom_profile_version(
         serde_json::to_value(&compiled.parameter_bindings).unwrap_or(Value::Null),
     );
     let custom = BusinessModelProfile {
+        title: compiled.root_id.clone(),
         id: compiled.root_id,
         version: compiled.root_version,
-        title: id.into(),
         capabilities,
         commitments,
         parameters,
     };
     custom.validate().map_err(bad)?;
-    Ok(Some(custom))
+    Ok(custom)
 }
 
 async fn resolve_profile_for_tenant(
@@ -3346,16 +2701,6 @@ pub(crate) fn load_builtin_profile(id: &str) -> Result<BusinessModelProfile> {
         .find(|p| p.id == id)
         .cloned()
         .ok_or_else(|| bad(format!("Unknown business-model profile {id}")))
-}
-
-fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
-    match ch {
-        "agent" => Ok(SurfaceChannel::Agent),
-        "storefront" => Ok(SurfaceChannel::Storefront),
-        "admin" => Ok(SurfaceChannel::Admin),
-        "embed" => Ok(SurfaceChannel::Embed),
-        _ => Err(bad("Unknown surface channel")),
-    }
 }
 
 pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
@@ -4238,7 +3583,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.tasks.plan",
-        "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+        "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons",
     ),
     (
         "commerce.tools.discover",
@@ -4356,6 +3701,7 @@ fn schema_core(name: &str) -> Option<Value> {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
                 "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "bindApps":{"type":"array","maxItems":64,"description":"Installed apps whose actions this model may use. Apps left out take no part in it.","items":{"type":"object","properties":{"app":{"type":"string","minLength":1},"version":{"type":"string","description":"Accepted versions such as ^1.2; the installed one when left out."}},"required":["app"],"additionalProperties":false}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
                 "definitions": {"type": "array", "items": {"type": "object"}}
@@ -4564,6 +3910,7 @@ pub(crate) async fn invoke_capability(
         "commerce.models.compile" => {
             exec_compile_models(
                 a,
+                h,
                 &t,
                 serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
             )
@@ -4694,10 +4041,9 @@ pub(crate) async fn invoke_capability(
         "commerce.tasks.plan" => {
             let req: TaskPlanReq =
                 serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?;
-            let profile = resolve_profile_for_tenant(&a.core.db, &t, &req.profile_id).await?;
-            let ch = parse_channel(&req.channel)?;
-            let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
-            serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+            let channel = parse_channel(&req.channel)?;
+            let plan = plan_of(a, h, &t, &req.profile_id).await?;
+            wire(plan.surface(channel))
         }
         "commerce.tools.discover" => {
             let q: DiscoverQuery = veyndo_core::document::view(v);
@@ -4963,10 +4309,7 @@ pub(crate) fn router() -> Router<App> {
 
 #[cfg(test)]
 mod strangler_tests {
-    use super::{
-        SurfaceChannel, SurfacePlan, compile_surface_plan, load_builtin_profile,
-        merge_contract_and_profile_plans,
-    };
+    use super::load_builtin_profile;
 
     #[test]
     fn dtc_retail_profile_and_blueprint_compile_via_algebra_compiler() {
@@ -5091,72 +4434,6 @@ mod strangler_tests {
     }
 
     #[test]
-    fn inv3_contract_specs_override_heuristic_tasks_on_matching_id() {
-        let profile = load_builtin_profile("physical-goods").unwrap();
-        let base = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).unwrap();
-        let (unchanged, mode_none, count_none) = merge_contract_and_profile_plans(
-            base.clone(),
-            SurfacePlan {
-                profile_id: base.profile_id.clone(),
-                profile_version: base.profile_version.clone(),
-                channel: base.channel,
-                tasks: vec![],
-                missing_bindings: vec![],
-            },
-        );
-        assert_eq!(mode_none, "profile_heuristic");
-        assert_eq!(count_none, 0);
-        assert_eq!(unchanged.tasks.len(), base.tasks.len());
-
-        let mut override_task = base.tasks[0].clone();
-        override_task.pattern = "comparison_table".into();
-        let (merged, mode_contracts, count_contracts) = merge_contract_and_profile_plans(
-            base.clone(),
-            SurfacePlan {
-                profile_id: base.profile_id.clone(),
-                profile_version: base.profile_version.clone(),
-                channel: base.channel,
-                tasks: vec![override_task.clone()],
-                missing_bindings: vec![],
-            },
-        );
-        assert_eq!(mode_contracts, "contracts_plus_profile");
-        assert_eq!(count_contracts, 1);
-        assert_eq!(merged.tasks[0].pattern, "comparison_table");
-        assert_eq!(merged.tasks.len(), base.tasks.len());
-    }
-
-    #[test]
-    fn filter_relevant_app_contracts_excludes_unrelated_apps_and_honors_bound_apps() {
-        use super::filter_relevant_app_contracts;
-        use crate::apps::capability_contract_bridge::manifest_to_capability_report_with_state;
-        use serde_json::json;
-        use veyndo_app_model::manifest::Manifest;
-
-        let erp: Manifest =
-            serde_json::from_str(include_str!("../extensions/apps/erp-handoff/manifest.json"))
-                .unwrap();
-        let marketing: Manifest = serde_json::from_str(include_str!(
-            "../extensions/apps/order-alerts/manifest.json"
-        ))
-        .unwrap();
-        let mut all = manifest_to_capability_report_with_state(&erp, true).contracts;
-        all.extend(manifest_to_capability_report_with_state(&marketing, true).contracts);
-        assert_eq!(all.len(), 6);
-
-        let rental = load_builtin_profile("rental").unwrap();
-        assert!(filter_relevant_app_contracts(&rental, all.clone()).is_empty());
-
-        let mut bound_rental = rental;
-        bound_rental
-            .parameters
-            .insert("boundApps".into(), json!(["erp_handoff"]));
-        let matched = filter_relevant_app_contracts(&bound_rental, all);
-        assert_eq!(matched.len(), 5);
-        assert!(matched.iter().all(|c| c.provider_id == "erp_handoff"));
-    }
-
-    #[test]
     fn custom_model_summary_exposes_real_capabilities_commitments_and_offer_plan() {
         use super::custom_model_summary_json;
         use serde_json::json;
@@ -5190,6 +4467,7 @@ mod strangler_tests {
                 }],
                 "exports": []
             }),
+            published_at: 0,
         }];
         let summary = custom_model_summary_json(&stored, &stored[0]);
         assert_eq!(summary["capabilities"], json!(["inventory.reservations"]));
@@ -5201,75 +4479,6 @@ mod strangler_tests {
             "loan_and_return"
         );
         assert_eq!(summary["offerPlan"]["lines"][0]["period"], "month");
-    }
-
-    #[test]
-    fn m3_live_resolver_orders_dependencies_and_surfaces_conflicts() {
-        use super::resolve_contracts_with_m3;
-        use crate::apps::capability_contract_bridge::manifest_to_capability_report_with_state;
-        use veyndo_app_model::manifest::Manifest;
-        use veyndo_host::capability_contract::CapabilityDependency;
-
-        let erp: Manifest =
-            serde_json::from_str(include_str!("../extensions/apps/erp-handoff/manifest.json"))
-                .unwrap();
-        let mut contracts = manifest_to_capability_report_with_state(&erp, true).contracts;
-        let dep_id = contracts[0].id.clone();
-        contracts[1].dependencies.push(CapabilityDependency {
-            capability_id: dep_id.clone(),
-            version_req: "^0.2.0".into(),
-            optional: false,
-        });
-        let dependent_id = contracts[1].id.clone();
-        let profile = load_builtin_profile("physical-goods").unwrap();
-        let ok =
-            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, contracts.clone()).unwrap();
-        assert_eq!(
-            ok.resolution_mode, "m3_contracts_plus_profile",
-            "unexpected conflicts: {:?}",
-            ok.m3_conflicts
-        );
-        assert!(ok.m3_plan_digest.is_some());
-        assert!(ok.m3_conflicts.is_empty());
-        let pos_dep = ok
-            .m3_resolved_order
-            .iter()
-            .position(|id| id == &dep_id)
-            .unwrap();
-        let pos_parent = ok
-            .m3_resolved_order
-            .iter()
-            .position(|id| id == &dependent_id)
-            .unwrap();
-        assert!(pos_dep < pos_parent);
-
-        let mut bad_semver = contracts.clone();
-        bad_semver[1].dependencies[0].version_req = "^1.0.0".into();
-        let ver_conflict =
-            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, bad_semver).unwrap();
-        assert_eq!(ver_conflict.resolution_mode, "m3_conflict_fallback");
-        assert!(
-            ver_conflict
-                .m3_conflicts
-                .iter()
-                .any(|c| c.code == "version_conflict")
-        );
-
-        contracts[1].dependencies.push(CapabilityDependency {
-            capability_id: "missing.capability".into(),
-            version_req: "^1.0.0".into(),
-            optional: false,
-        });
-        let conflict =
-            resolve_contracts_with_m3(&profile, SurfaceChannel::Admin, contracts).unwrap();
-        assert_eq!(conflict.resolution_mode, "m3_conflict_fallback");
-        assert!(conflict.m3_plan_digest.is_none());
-        assert!(
-            conflict
-                .m3_conflicts
-                .iter()
-                .any(|c| c.code == "missing_capability")
-        );
     }
 
     #[test]
@@ -5390,6 +4599,7 @@ mod strangler_tests {
                 version: "1.0.0".into(),
                 compiled_digest: String::new(),
                 definition: json!(def),
+                published_at: 0,
             };
             build_custom_profile_from_stored(&[row], "portfolio")
                 .unwrap()

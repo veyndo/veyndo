@@ -135,6 +135,10 @@ export type Manifest = {
   runtime: string;
   name: Text;
   category?: string;
+  /** SPDX expression. */
+  license?: string;
+  /** The published release this package was made from. */
+  origin?: { publisher: string; name: string; version: string; digest: string };
   presentation?: { icon?: string; cover?: string; description?: Text };
   paymentProvider?: {
     apiVersion: "1";

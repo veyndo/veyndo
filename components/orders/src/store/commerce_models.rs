@@ -5,7 +5,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,8 +49,16 @@ pub struct StoredRental {
     pub revision: i64,
 }
 
+/// A published version is never replaced, whoever published it.
+pub fn published_with_other_content(model_id: &str, version: &str) -> Error {
+    conflict(&format!(
+        "{model_id}@{version} is already published with other content; choose a new version"
+    ))
+}
+
 /// Persist a compiled versioned business-model definition (N05) and announce it, so the knowledge
-/// projection of the model follows in the same shop's outbox order.
+/// projection of the model follows in the same shop's outbox order. A version is published once: the
+/// same content again changes nothing, other content under the same version is refused.
 pub async fn save_model_definition(
     tx: &mut PgConnection,
     tenant: &str,
@@ -62,12 +70,7 @@ pub async fn save_model_definition(
     let saved = sqlx::query!(
         r#"INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition)
            VALUES($1, $2, $3, $4, $5)
-           ON CONFLICT (tenant, model_id, version) DO UPDATE
-           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition
-           WHERE (business_model_definitions.definition = EXCLUDED.definition
-                  AND business_model_definitions.compiled_digest = EXCLUDED.compiled_digest)
-              OR (business_model_definitions.definition #> '{values,composedOf}' IS NULL
-                  AND EXCLUDED.definition #> '{values,composedOf}' IS NULL)"#,
+           ON CONFLICT (tenant, model_id, version) DO NOTHING"#,
         tenant,
         model_id,
         version,
@@ -77,9 +80,22 @@ pub async fn save_model_definition(
     .execute(&mut *tx)
     .await?;
     if saved.rows_affected() == 0 {
-        return Err(conflict(
-            "published composition changed; choose a new version",
-        ));
+        let published = sqlx::query!(
+            r#"SELECT compiled_digest, definition FROM business_model_definitions
+               WHERE tenant=$1 AND model_id=$2 AND version=$3"#,
+            tenant,
+            model_id,
+            version
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        return if published.compiled_digest == compiled_digest
+            || published.definition == *definition
+        {
+            Ok(())
+        } else {
+            Err(published_with_other_content(model_id, version))
+        };
     }
     let compiled = ModelCompiled {
         model_id,
@@ -558,6 +574,9 @@ pub struct StoredModelDefinition {
     pub version: String,
     pub compiled_digest: String,
     pub definition: Value,
+    /// When the version was published, in microseconds; all rows of one publication share it.
+    #[serde(skip)]
+    pub published_at: i64,
 }
 
 /// List recent compiled business-model definitions for `tenant`.
@@ -567,7 +586,8 @@ pub async fn list_model_definitions(
 ) -> Result<Vec<StoredModelDefinition>> {
     Ok(sqlx::query_as!(
         StoredModelDefinition,
-        r#"SELECT model_id, version, compiled_digest, definition
+        r#"SELECT model_id, version, compiled_digest, definition,
+                  (extract(epoch FROM created_at) * 1000000)::bigint AS "published_at!"
            FROM business_model_definitions
            WHERE tenant=$1
            ORDER BY created_at DESC, model_id ASC, version ASC"#,
@@ -585,7 +605,8 @@ pub async fn model_versions(
 ) -> Result<Vec<StoredModelDefinition>> {
     Ok(sqlx::query_as!(
         StoredModelDefinition,
-        r#"SELECT model_id, version, compiled_digest, definition
+        r#"SELECT model_id, version, compiled_digest, definition,
+                  (extract(epoch FROM created_at) * 1000000)::bigint AS "published_at!"
            FROM business_model_definitions
            WHERE tenant=$1 AND ($2::text IS NULL OR model_id=$2)
            ORDER BY model_id ASC, created_at DESC, version DESC"#,

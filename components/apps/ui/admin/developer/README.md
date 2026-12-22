@@ -51,7 +51,7 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 ## Capabilities and system index
 
 - [`AppCapabilityContractsPanel.tsx`](AppCapabilityContractsPanel.tsx): capabilities of installed apps; adds or updates one action of the draft through the server's projection.
-- [`SystemIndex.tsx`](SystemIndex.tsx): modules, owned operations, data, service binding states and overlaps of the shop (`GET /api/apps/system-index`, `apps.read`).
+- [`SystemIndex.tsx`](SystemIndex.tsx): modules and apps by availability with licence and origin, the search for an app by need, owned operations, data, service binding states and overlaps of the shop (`GET /api/apps/system-index`, `apps.read`).
 - [`CapabilityOverlaps.tsx`](CapabilityOverlaps.tsx): overlap list with reasons, shared by both.
 - [`system-index-model.ts`](system-index-model.ts), [`system-index-i18n.ts`](system-index-i18n.ts): wire types and vocabulary. Tests read `fixtures/app-capabilities.json`, which the Rust test `the_studio_fixtures_are_the_answers_of_this_code` keeps equal to the server's answers.
 

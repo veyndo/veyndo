@@ -145,28 +145,30 @@ pub fn adapt_for_host(view: &AgentView, mode: HostRenderMode) -> AdaptedAgentSur
 mod tests {
     use super::*;
     use crate::profile::BusinessModelProfile;
-    use crate::tasks::{SurfaceChannel, compile_surface_plan};
+    use crate::resolved_plan::tests::resolve;
+    use crate::tasks::SurfaceChannel;
     use serde_json::json;
 
     #[test]
     fn resumable_run_switches_channels_rechecks_permissions_and_adapts_across_hosts() {
-        let plan = compile_surface_plan(
-            &BusinessModelProfile::combined_messdienst(),
-            SurfaceChannel::Agent,
-            &[],
-        )
-        .unwrap();
+        let plan =
+            resolve(&BusinessModelProfile::combined_messdienst()).surface(SurfaceChannel::Agent);
         let pay_task = plan
             .tasks
             .iter()
-            .find(|t| t.id == "payments.settle_balance")
+            .find(|t| t.id == "contract.payments.settlement")
             .unwrap();
 
         let customer = BTreeSet::new();
         let finance = BTreeSet::from(["payments.manage".into()]);
 
-        let view = AgentView::from_task(pay_task, "open", json!({"amountMinor": 12000}), &customer)
-            .unwrap();
+        let view = AgentView::from_task(
+            pay_task,
+            "approved",
+            json!({"amountMinor": 12000}),
+            &customer,
+        )
+        .unwrap();
         let canvas = adapt_for_host(&view, HostRenderMode::InteractiveCanvas);
         let text = adapt_for_host(&view, HostRenderMode::StructuredTextOnly);
         assert_eq!(canvas.operations, text.operations);
@@ -174,25 +176,25 @@ mod tests {
         let mut run = ResumableRun {
             run_id: "run-99".into(),
             task_id: pay_task.id.clone(),
-            current_state: "open".into(),
+            current_state: "approved".into(),
             inputs: json!({"orderId": "ord-1"}),
             approved_by: None,
             receipt_id: None,
         };
         assert_eq!(
-            run.resume_transition(pay_task, "authorize_payment", &customer, "cust-1")
+            run.resume_transition(pay_task, "authorize", &finance, "fin-1")
                 .unwrap(),
             "authorized"
         );
-        // Channel switch: customer cannot capture; finance operator can resume and capture.
+        // Channel switch: a customer cannot capture; the finance operator resumes and captures.
         assert!(
-            run.resume_transition(pay_task, "capture_payment", &customer, "cust-1")
+            run.resume_transition(pay_task, "capture", &customer, "cust-1")
                 .is_err()
         );
         assert_eq!(
-            run.resume_transition(pay_task, "capture_payment", &finance, "fin-1")
+            run.resume_transition(pay_task, "capture", &finance, "fin-1")
                 .unwrap(),
-            "settled"
+            "captured"
         );
         assert!(run.receipt_id.is_some());
 

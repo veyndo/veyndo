@@ -4,9 +4,9 @@
  "runDigest": "f9b33a98eb5a7b885fed37d80d5c8557e44404f86226089282c50d1f54b5f8b4",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
+  "recordedAt": "2026-12-22T15:51:57+00:00",
+  "reason": "The system index names the availability of every entry and answers a need, the task plan reads one resolved plan, and a model can be published with bound apps",
+  "head": "5121342b670dd90062ee08524eec7ecb4ff6d799"
  },
  "steps": [
   {
@@ -54,7 +54,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "43995e303897ec4fabe22bf44752befd46ceb35a5396079b11927cb665fc2f0b",
     "schemaDigest": null
    },
    "decision": {
@@ -115,7 +115,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "43995e303897ec4fabe22bf44752befd46ceb35a5396079b11927cb665fc2f0b",
     "schemaDigest": null
    },
    "decision": {

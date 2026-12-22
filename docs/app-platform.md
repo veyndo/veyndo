@@ -374,6 +374,16 @@ and deactivation of required dependencies. Channels are signed metadata; there i
 no automatic marketplace update-feed deployment. A local unsigned merchant app is
 still allowed outside registered namespaces and has tenant-specific storage.
 
+A manifest can state its `license` as an SPDX expression such as `Apache-2.0`, and its
+`origin` with `publisher`, `name`, `version` and `digest`. The origin names the release the
+package was made from, for example after a merchant adapted it. Both are part of the package
+digest and appear in the app comparison and the system index.
+
+The name of a registered publisher, and `veyndo` itself, may stand in `origin.publisher`
+only when that publisher signed the package. A signed package may name only its own
+publisher. Any other name is accepted and marked as unproven (`verified: false`), so check
+the source yourself. A bundled package counts as verified while its digest is the shipped one.
+
 ## Examples and evidence
 
 - **care-studio**: native forms, public product care cards, API/MCP and multilingual content.

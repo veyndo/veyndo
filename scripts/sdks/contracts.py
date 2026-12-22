@@ -183,6 +183,10 @@ def problem_schema():
     properties['code'] = {'type': 'string', 'description': 'HTTP status code as a string (compatible legacy field)'}
     properties['status'] = {'type': 'integer'}
     properties['detail'] = {'type': 'string'}
+    text_field = {'type': 'string'}
+    properties['reasons'] = {'type': 'array', 'description': 'Every cause of a conflict that has several, for example why a business model has no plan in this shop.',
+                             'items': {'type': 'object', 'required': ['code', 'capabilityId'], 'properties': {
+                                 'code': text_field, 'capabilityId': text_field, 'message': text_field, 'requiredBy': text_field}}}
     required += ['code', 'status', 'detail']
     problem = {'type': 'object', 'description': 'One safe, actionable failure; never contains SQL or provider payloads.',
                'required': required, 'properties': properties}

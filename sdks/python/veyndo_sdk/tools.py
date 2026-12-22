@@ -2172,6 +2172,13 @@ class MerchantOrderCompleteOutput:
 
 
 @dataclass
+class CommerceModelsCompileInputBindAppsItem:
+    """Part of the `CommerceModelsCompileInputBindAppsItem` tool contract."""
+    app: str = field(metadata={"json": "app"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+
+
+@dataclass
 class CommerceModelsCompileInputComposeProfilesItemResourcesItem:
     """Part of the `CommerceModelsCompileInputComposeProfilesItemResourcesItem` tool contract."""
     line_id: str = field(metadata={"json": "lineId"})
@@ -2208,6 +2215,7 @@ class CommerceModelsCompileInput:
     TOOL: ClassVar[str] = "commerce.models.compile"
     definitions: list[Any] = field(metadata={"json": "definitions"})
     root_id: str = field(metadata={"json": "rootId"})
+    bind_apps: Optional[list[CommerceModelsCompileInputBindAppsItem]] = field(default=None, metadata={"json": "bindApps"})
     compose_profiles: Optional[list[CommerceModelsCompileInputComposeProfilesItem]] = field(default=None, metadata={"json": "composeProfiles"})
     preview_only: Optional[bool] = field(default=None, metadata={"json": "previewOnly"})
     reviewed_digest: Optional[str] = field(default=None, metadata={"json": "reviewedDigest"})
@@ -6455,9 +6463,11 @@ class MerchantOperationsCheckOutput:
 class MerchantOperationsIndexInput:
     """Input of the `merchant.operations.index` tool contract."""
     TOOL: ClassVar[str] = "merchant.operations.index"
+    availability: Optional[Literal["native", "active", "inactive", "installable"]] = field(default=None, metadata={"json": "availability"})
     kind: Optional[Literal["native", "local", "app"]] = field(default=None, metadata={"json": "kind"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
     module: Optional[str] = field(default=None, metadata={"json": "module"})
+    need: Optional[str] = field(default=None, metadata={"json": "need"})
     offset: Optional[int] = field(default=None, metadata={"json": "offset"})
     operation: Optional[str] = field(default=None, metadata={"json": "operation"})
 
@@ -6491,9 +6501,19 @@ class MerchantOperationsIndexOutputModulesItemOperationsItem:
 
 
 @dataclass
+class MerchantOperationsIndexOutputModulesItemOrigin:
+    """Part of the `MerchantOperationsIndexOutputModulesItemOrigin` tool contract."""
+    digest: str = field(metadata={"json": "digest"})
+    name: str = field(metadata={"json": "name"})
+    publisher: str = field(metadata={"json": "publisher"})
+    verified: bool = field(metadata={"json": "verified"})
+    version: str = field(metadata={"json": "version"})
+
+
+@dataclass
 class MerchantOperationsIndexOutputModulesItem:
     """Part of the `MerchantOperationsIndexOutputModulesItem` tool contract."""
-    active: bool = field(metadata={"json": "active"})
+    availability: Literal["native", "active", "inactive", "installable"] = field(metadata={"json": "availability"})
     bindings: dict[str, Literal["required", "optional", "projection", "host"]] = field(metadata={"json": "bindings"})
     contract_hash: str = field(metadata={"json": "contractHash"})
     events: list[str] = field(metadata={"json": "events"})
@@ -6507,7 +6527,11 @@ class MerchantOperationsIndexOutputModulesItem:
     studio: list[str] = field(metadata={"json": "studio"})
     surfaces: list[str] = field(metadata={"json": "surfaces"})
     tables: list[str] = field(metadata={"json": "tables"})
+    title: dict[str, str] = field(metadata={"json": "title"})
     version: str = field(metadata={"json": "version"})
+    license: Optional[str] = field(default=None, metadata={"json": "license"})
+    origin: Optional[MerchantOperationsIndexOutputModulesItemOrigin] = field(default=None, metadata={"json": "origin"})
+    purpose: Optional[dict[str, str]] = field(default=None, metadata={"json": "purpose"})
     unresolved: Optional[str] = field(default=None, metadata={"json": "unresolved"})
 
 
@@ -7400,13 +7424,13 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},
     "merchant.operations.check": {"component": "protocols", "read_only": True, "input": MerchantOperationsCheckInput, "description": "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing"},
-    "merchant.operations.index": {"component": "protocols", "read_only": True, "input": MerchantOperationsIndexInput, "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset"},
+    "merchant.operations.index": {"component": "protocols", "read_only": True, "input": MerchantOperationsIndexInput, "description": "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset"},
     "merchant.custom.types": {"component": "host", "read_only": False, "input": MerchantCustomTypesInput, "description": "Read custom types and app object extensions with their limits"},
     "merchant.custom.type.save": {"component": "host", "read_only": False, "input": MerchantCustomTypeSaveInput, "description": "Create a custom type or replace it compatibly at its revision"},
     "merchant.custom.values": {"component": "host", "read_only": False, "input": MerchantCustomValuesInput, "description": "Read the custom field values of one object"},
     "merchant.custom.values.set": {"component": "host", "read_only": False, "input": MerchantCustomValuesSetInput, "description": "Set or remove validated custom field values of an object or line item at its revision"},
     "merchant.custom.search": {"component": "host", "read_only": False, "input": MerchantCustomSearchInput, "description": "Find objects by exact indexed custom field values with a keyset cursor"},
-    "commerce.tasks.plan": {"component": "host", "read_only": True, "input": CommerceTasksPlanInput, "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel"},
+    "commerce.tasks.plan": {"component": "host", "read_only": True, "input": CommerceTasksPlanInput, "description": "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons"},
     "commerce.tools.discover": {"component": "host", "read_only": True, "input": CommerceToolsDiscoverInput, "description": "Discover goal-relevant permitted native commerce operations without loading all schemas"},
     "commerce.eis.inspect_project_lock": {"component": "host", "read_only": True, "input": CommerceEisInspectProjectLockInput, "description": "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks"},
     "commerce.eis.discover_offers": {"component": "host", "read_only": True, "input": CommerceEisDiscoverOffersInput, "description": "Read-only EIS verb: discover published OfferVersions and typed parameter schemas"},

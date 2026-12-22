@@ -2482,12 +2482,13 @@ export interface OperationOutputs {
       subject: string;
     }>;
     modules: Array<{
-      active: boolean;
+      availability: "native" | "active" | "inactive" | "installable";
       bindings: Record<string, "required" | "optional" | "projection" | "host">;
       contractHash: string;
       events: Array<string>;
       id: string;
       kind: "native" | "local" | "app";
+      license?: string;
       name: string;
       operations: Array<{
         available: boolean;
@@ -2498,12 +2499,21 @@ export interface OperationOutputs {
         requiresApproval: boolean;
         schemaHash: string;
       }>;
+      origin?: {
+        digest: string;
+        name: string;
+        publisher: string;
+        verified: boolean;
+        version: string;
+      };
       ports: Array<string>;
+      purpose?: Record<string, string>;
       routes: Array<string>;
       sourceHash: string;
       studio: Array<string>;
       surfaces: Array<string>;
       tables: Array<string>;
+      title: Record<string, string>;
       unresolved?: string;
       version: string;
     }>;
@@ -2516,6 +2526,6 @@ export interface OperationOutputs {
       state: "configured" | "unapproved" | "missing";
     }>;
     totalModules: number;
-    version: 1;
+    version: 2;
   };
 }

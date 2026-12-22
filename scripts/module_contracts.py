@@ -22,6 +22,8 @@ KINDS = ('required', 'optional', 'projection', 'host')
 # Interface languages a native capability title must carry; other languages may follow.
 TITLES = {'en', 'de', 'es', 'fr'}
 CAPABILITY = {'title', 'pattern', 'states', 'initialState', 'primaryOperation', 'transitions'}
+# The verb of an agreement (`commerce.eis.<verb>`) through which people use the capability, when there is one.
+AGREEMENT_VERB = 'agreementVerb'
 
 
 def read(path):
@@ -32,12 +34,14 @@ def digest(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 
-def validate_capability(name, capability, operations):
+def validate_capability(name, capability, operations, verbs):
     """A module's primary task names only its own operations and only states it declares."""
     def refuse(why):
         raise ValueError(f'{name}: capability {why}')
-    if set(capability) != CAPABILITY:
+    if set(capability) - {AGREEMENT_VERB} != CAPABILITY:
         refuse('needs exactly ' + ', '.join(sorted(CAPABILITY)))
+    if capability.get(AGREEMENT_VERB, next(iter(verbs))) not in verbs:
+        refuse('names an unknown agreement verb')
     title, states, steps = capability['title'], capability['states'], capability['transitions']
     if set(title) != TITLES or any(not text.strip() for text in title.values()):
         refuse('needs a title in ' + ', '.join(sorted(TITLES)))
@@ -61,13 +65,15 @@ def validate_capability(name, capability, operations):
 
 def capabilities(rows, operations):
     """Every module that serves operations says what they are for; the others cannot be a capability."""
+    prefix = 'commerce.eis.'
+    verbs = {op['name'].removeprefix(prefix) for op in operations if op['name'].startswith(prefix)}
     for name, row in rows.items():
         owned = [op['name'] for op in operations if op['component'] == name]
         capability = row['contract'].get('capability')
         if bool(owned) != bool(capability):
             raise ValueError(f'{name}: a capability is required exactly when the module owns operations')
         if capability:
-            validate_capability(name, capability, owned)
+            validate_capability(name, capability, owned, verbs)
 
 
 def capability_controls(rows, operations):
@@ -86,6 +92,7 @@ def capability_controls(rows, operations):
     refused(lambda c: checkout(c).update(primaryOperation='merchant.payment'))
     refused(lambda c: checkout(c)['transitions'][0].update(operation='merchant.payment'))
     refused(lambda c: checkout(c)['states'].append('orphan'))
+    refused(lambda c: checkout(c).update(agreementVerb='haggle'))
     refused(lambda c: c['core']['contract'].update(capability=checkout(c)))
 
 

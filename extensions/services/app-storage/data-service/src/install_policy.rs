@@ -104,6 +104,7 @@ pub fn compile(raw: Value, scopes: &[String]) -> Result<Manifest> {
     if !m.id.starts_with("app_")
         || m.runtime != "declarative"
         || m.distribution.is_some()
+        || m.origin.is_some()
         || m.configuration.is_some()
         || m.capability.is_some()
         || m.commerce_hooks.is_some()

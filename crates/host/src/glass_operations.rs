@@ -1,7 +1,5 @@
 //! Operations a Glass experience must offer. The server derives them from the model; the sources declare them and the browser check finds them on the page.
 use crate::Check;
-use crate::action_space::task_spec_for_capability;
-use crate::tasks::SurfaceChannel;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,42 +19,30 @@ pub struct DeclaredOperation {
     pub operation: String,
 }
 
-/// The mandatory operations of one surface. Buyer surfaces get the purchase part, the admin surface everything the model needs.
+/// The mandatory operations of one surface. `verbs` are the agreement verbs that the modules behind the model's capabilities declare.
+/// Buyer surfaces get the purchase part, the admin surface everything the model needs.
 pub fn required_operations<'a>(
     surface: &str,
-    capabilities: impl IntoIterator<Item = &'a str>,
+    verbs: impl IntoIterator<Item = &'a str>,
     has_obligations: bool,
 ) -> Vec<String> {
     let admin = surface == "admin";
-    let channel = match surface {
-        "admin" => SurfaceChannel::Admin,
-        "embed" => SurfaceChannel::Embed,
-        _ => SurfaceChannel::Storefront,
-    };
-    let mut required: BTreeSet<String> = capabilities
+    let mut required: BTreeSet<&str> = verbs
         .into_iter()
-        .map(task_spec_for_capability)
-        .filter(|task| task.channels.contains(&channel))
-        .flat_map(|task| task.actions)
-        .filter_map(|action| {
-            action
-                .operation
-                .strip_prefix("commerce.eis.")
-                .map(str::to_string)
-        })
-        // Inspecting the action space is what the page itself does, not something a person operates.
-        .filter(|verb| verb != "inspect_action_space")
-        .filter(|verb| admin || PURCHASE_PATH.contains(&verb.as_str()))
+        .filter(|verb| admin || PURCHASE_PATH.contains(verb))
         .collect();
-    if has_obligations {
-        let agreement: &[&str] = if admin {
-            &["submit_attestation"]
-        } else {
-            &["request_quote", "commit_agreement"]
-        };
-        required.extend(agreement.iter().map(|verb| (*verb).to_string()));
+    // An agreement is committed from a quote.
+    if required.contains("commit_agreement") {
+        required.insert("request_quote");
     }
-    required.into_iter().collect()
+    if has_obligations {
+        required.extend(if admin {
+            &["submit_attestation"][..]
+        } else {
+            &["request_quote", "commit_agreement"][..]
+        });
+    }
+    required.into_iter().map(str::to_owned).collect()
 }
 
 /// The declaration a generated page carries.
@@ -101,20 +87,24 @@ mod tests {
 
     #[test]
     fn the_model_decides_what_a_surface_must_offer() {
-        let retail = ["catalog.read", "pricing.quote", "orders.manage"];
+        let retail = ["discover_offers", "request_quote", "submit_attestation"];
         assert_eq!(
             required_operations("storefront", retail, true),
             ["commit_agreement", "discover_offers", "request_quote"]
         );
         assert_eq!(
-            required_operations("embed", ["pricing.allocate"], false),
+            required_operations("embed", ["reserve_allocation"], false),
             ["reserve_allocation"]
         );
         assert_eq!(
-            required_operations("admin", ["orders.manage", "metering.usage"], true),
+            required_operations("admin", ["close_billing_period"], true),
             ["close_billing_period", "submit_attestation"]
         );
-        assert!(required_operations("admin", ["unheard.of"], false).is_empty());
+        assert!(required_operations("storefront", ["submit_attestation"], false).is_empty());
+        assert_eq!(
+            required_operations("admin", ["commit_agreement"], false),
+            ["commit_agreement", "request_quote"]
+        );
     }
 
     #[test]

@@ -58,6 +58,8 @@ const changed: Record<ManifestMember, unknown> = {
   runtime: "service",
   name: { en: "Other" },
   category: "marketing",
+  license: "MIT",
+  origin: { publisher: "own", name: "App", version: "1.0.0", digest: "ab" },
   presentation: { icon: "spark" },
   distribution: { channel: "beta", dependencies: [{ app: "base" }] },
   settings: [{ key: "region", label: {}, kind: "string", required: true }],

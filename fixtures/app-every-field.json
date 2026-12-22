@@ -12,6 +12,13 @@
       "nl-NL": "Voorbeeld met alle velden"
     },
     "category": "payment",
+    "license": "MIT",
+    "origin": {
+      "publisher": "fixture",
+      "name": "Every field",
+      "version": "1.1.0",
+      "digest": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+    },
     "distribution": {
       "publisher": "fixture",
       "keyId": "first",

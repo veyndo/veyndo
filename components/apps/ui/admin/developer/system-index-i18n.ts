@@ -1,6 +1,7 @@
 /** Four-language vocabulary of the system index: modules, owners, operations, service states, overlaps and contract gaps. */
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import type {
+  Availability,
   ModuleKind,
   OverlapReason,
   ServiceState,
@@ -16,10 +17,10 @@ const words = {
     "Índice del sistema",
   ],
   intro: [
-    "Who owns what in this shop: every compiled module and every installed app with its operations, data and services. The list describes the system and grants no rights.",
-    "Wer in diesem Shop was besitzt: jedes kompilierte Modul und jede installierte App mit ihren Operationen, Daten und Diensten. Die Liste beschreibt das System und erteilt keine Rechte.",
-    "Qui possède quoi dans cette boutique : chaque module compilé et chaque app installée avec ses opérations, ses données et ses services. La liste décrit le système et n’accorde aucun droit.",
-    "Quién es responsable de qué en esta tienda: cada módulo compilado y cada app instalada con sus operaciones, datos y servicios. La lista describe el sistema y no concede permisos.",
+    "Who owns what in this shop: every compiled module, every installed app and every app you could install, with its operations, data and services. The list describes the system and grants no rights.",
+    "Wer in diesem Shop was besitzt: jedes kompilierte Modul, jede installierte und jede installierbare App mit ihren Operationen, Daten und Diensten. Die Liste beschreibt das System und erteilt keine Rechte.",
+    "Qui possède quoi dans cette boutique : chaque module compilé, chaque app installée et chaque app installable avec ses opérations, ses données et ses services. La liste décrit le système et n’accorde aucun droit.",
+    "Quién es responsable de qué en esta tienda: cada módulo compilado, cada app instalada y cada app instalable con sus operaciones, datos y servicios. La lista describe el sistema y no concede permisos.",
   ],
   loading: ["Loading…", "Lädt…", "Chargement…", "Cargando…"],
   retry: ["Try again", "Erneut versuchen", "Réessayer", "Reintentar"],
@@ -90,8 +91,68 @@ const words = {
   tables: ["Data", "Daten", "Données", "Datos"],
   events: ["Events", "Ereignisse", "Événements", "Eventos"],
   routes: ["Addresses", "Adressen", "Adresses", "Direcciones"],
-  active: ["Active", "Aktiv", "Actif", "Activo"],
-  inactive: ["Inactive", "Inaktiv", "Inactif", "Inactivo"],
+  need: [
+    "What should the shop be able to do?",
+    "Was soll der Shop können?",
+    "Que doit pouvoir faire la boutique ?",
+    "¿Qué debe poder hacer la tienda?",
+  ],
+  needExample: [
+    "Tell the team about large orders",
+    "Das Team bei großen Bestellungen benachrichtigen",
+    "Prévenir l’équipe des grosses commandes",
+    "Avisar al equipo de los pedidos grandes",
+  ],
+  findNeed: [
+    "Find what exists",
+    "Vorhandenes finden",
+    "Chercher l’existant",
+    "Buscar lo que existe",
+  ],
+  clearNeed: [
+    "Show everything",
+    "Alles anzeigen",
+    "Tout afficher",
+    "Mostrar todo",
+  ],
+  needAnswers: [
+    "Entries that meet this need, best match first ({count})",
+    "Einträge, die das erfüllen, beste zuerst ({count})",
+    "Entrées qui répondent à ce besoin, la meilleure d’abord ({count})",
+    "Entradas que cubren esta necesidad, la mejor primero ({count})",
+  ],
+  needUnmet: [
+    "Neither this shop nor the app catalogue has an entry for this.",
+    "Weder dieser Shop noch der App-Katalog hat dafür einen Eintrag.",
+    "Ni cette boutique ni le catalogue d’apps n’ont d’entrée pour cela.",
+    "Ni esta tienda ni el catálogo de apps tienen una entrada para esto.",
+  ],
+  availability: [
+    "Availability",
+    "Verfügbarkeit",
+    "Disponibilité",
+    "Disponibilidad",
+  ],
+  allAvailabilities: [
+    "Every availability",
+    "Jede Verfügbarkeit",
+    "Toutes les disponibilités",
+    "Cualquier disponibilidad",
+  ],
+  license: ["Licence", "Lizenz", "Licence", "Licencia"],
+  origin: ["Origin", "Herkunft", "Origine", "Origen"],
+  originVerified: [
+    "{publisher} · {name} {version} · proven ({digest})",
+    "{publisher} · {name} {version} · nachgewiesen ({digest})",
+    "{publisher} · {name} {version} · prouvée ({digest})",
+    "{publisher} · {name} {version} · comprobado ({digest})",
+  ],
+  originStated: [
+    "{publisher} · {name} {version} · stated by the package, not proven ({digest})",
+    "{publisher} · {name} {version} · Angabe des Pakets, nicht nachgewiesen ({digest})",
+    "{publisher} · {name} {version} · indiquée par le paquet, non prouvée ({digest})",
+    "{publisher} · {name} {version} · indicado por el paquete, sin comprobar ({digest})",
+  ],
   unresolved: [
     "This app cannot be connected: {reason}",
     "Diese App lässt sich nicht verbinden: {reason}",
@@ -147,6 +208,12 @@ const kinds: Record<ModuleKind, Words> = {
   native: ["Built in", "Eingebaut", "Intégré", "Integrado"],
   local: ["Calculation", "Berechnung", "Calcul", "Cálculo"],
   app: ["App", "App", "App", "App"],
+};
+const availabilities: Record<Availability, Words> = {
+  native: ["Part of the shop", "Teil des Shops", "Inclus", "Incluido"],
+  active: ["Active", "Aktiv", "Actif", "Activo"],
+  inactive: ["Inactive", "Inaktiv", "Inactif", "Inactivo"],
+  installable: ["Installable", "Installierbar", "Installable", "Instalable"],
 };
 const states: Record<ServiceState, Words> = {
   configured: ["Set up", "Eingerichtet", "Configuré", "Configurado"],
@@ -302,7 +369,10 @@ export function useSystemIndexText() {
         (text, [name, value]) => text.replace(`{${name}}`, String(value)),
         words[key][i],
       ),
+    locale,
     kind: (kind: ModuleKind) => kinds[kind][i],
+    availability: (availability: Availability) =>
+      availabilities[availability][i],
     state: (state: ServiceState) => states[state][i],
     /** A shared contract has only a fingerprint, which tells a person nothing. */
     reason: (reason: OverlapReason, subject: string) =>

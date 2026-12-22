@@ -6,74 +6,104 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_core::document::view;
 use veyndo_core::{Error, Result, StatusCode};
 
+/// The first-party packages this server bundles, by app ID.
+const BUNDLED: &[(&str, &str)] = &[
+    (
+        "site_builder",
+        include_str!("../../../../extensions/apps/site-builder/manifest.json"),
+    ),
+    (
+        "site_forms",
+        include_str!("../../../../extensions/apps/site-forms/manifest.json"),
+    ),
+    (
+        "migration",
+        include_str!("../../../../extensions/apps/migration/manifest.json"),
+    ),
+    (
+        "marketplaces",
+        include_str!("../../../../extensions/apps/marketplaces/manifest.json"),
+    ),
+    (
+        "engraving",
+        include_str!("../../../../extensions/apps/engraving/manifest.json"),
+    ),
+    (
+        "storyfront",
+        include_str!("../../../../extensions/apps/storyfront/manifest.json"),
+    ),
+    (
+        "paypal",
+        include_str!("../../../../extensions/apps/paypal/manifest.json"),
+    ),
+    (
+        "shopware_payments",
+        include_str!("../../../../extensions/apps/shopware-payments/manifest.json"),
+    ),
+    (
+        "stripe",
+        include_str!("../../../../extensions/apps/stripe/manifest.json"),
+    ),
+    (
+        "google_analytics",
+        include_str!("../../../../extensions/apps/google-analytics/manifest.json"),
+    ),
+    (
+        "gmail",
+        include_str!("../../../../extensions/apps/gmail/manifest.json"),
+    ),
+    (
+        "email",
+        include_str!("../../../../extensions/apps/email/manifest.json"),
+    ),
+    (
+        "slack",
+        include_str!("../../../../extensions/apps/slack/manifest.json"),
+    ),
+    (
+        "vercel",
+        include_str!("../../../../extensions/apps/vercel/manifest.json"),
+    ),
+    (
+        "klaviyo",
+        include_str!("../../../../extensions/apps/klaviyo/manifest.json"),
+    ),
+    (
+        "hubspot",
+        include_str!("../../../../extensions/apps/hubspot/manifest.json"),
+    ),
+    (
+        "contentful",
+        include_str!("../../../../extensions/apps/contentful/manifest.json"),
+    ),
+    (
+        "algolia",
+        include_str!("../../../../extensions/apps/algolia/manifest.json"),
+    ),
+    (
+        "google_merchant",
+        include_str!("../../../../extensions/apps/google-merchant/manifest.json"),
+    ),
+    (
+        "meta_catalog",
+        include_str!("../../../../extensions/apps/meta-catalog/manifest.json"),
+    ),
+    (
+        "openai_feed",
+        include_str!("../../../../extensions/apps/openai-feed/manifest.json"),
+    ),
+];
 /// The bundled manifest of a first-party app.
 pub fn built_in(id: &str) -> Option<&'static str> {
-    match id {
-        "site_builder" => Some(include_str!(
-            "../../../../extensions/apps/site-builder/manifest.json"
-        )),
-        "site_forms" => Some(include_str!(
-            "../../../../extensions/apps/site-forms/manifest.json"
-        )),
-        "migration" => Some(include_str!(
-            "../../../../extensions/apps/migration/manifest.json"
-        )),
-        "marketplaces" => Some(include_str!(
-            "../../../../extensions/apps/marketplaces/manifest.json"
-        )),
-        "engraving" => Some(include_str!(
-            "../../../../extensions/apps/engraving/manifest.json"
-        )),
-        "storyfront" => Some(include_str!(
-            "../../../../extensions/apps/storyfront/manifest.json"
-        )),
-        "paypal" => Some(include_str!(
-            "../../../../extensions/apps/paypal/manifest.json"
-        )),
-        "shopware_payments" => Some(include_str!(
-            "../../../../extensions/apps/shopware-payments/manifest.json"
-        )),
-        "stripe" => Some(include_str!(
-            "../../../../extensions/apps/stripe/manifest.json"
-        )),
-        "google_analytics" => Some(include_str!(
-            "../../../../extensions/apps/google-analytics/manifest.json"
-        )),
-        "gmail" => Some(include_str!(
-            "../../../../extensions/apps/gmail/manifest.json"
-        )),
-        "email" => Some(include_str!(
-            "../../../../extensions/apps/email/manifest.json"
-        )),
-        "slack" => Some(include_str!(
-            "../../../../extensions/apps/slack/manifest.json"
-        )),
-        "vercel" => Some(include_str!(
-            "../../../../extensions/apps/vercel/manifest.json"
-        )),
-        "klaviyo" => Some(include_str!(
-            "../../../../extensions/apps/klaviyo/manifest.json"
-        )),
-        "hubspot" => Some(include_str!(
-            "../../../../extensions/apps/hubspot/manifest.json"
-        )),
-        "contentful" => Some(include_str!(
-            "../../../../extensions/apps/contentful/manifest.json"
-        )),
-        "algolia" => Some(include_str!(
-            "../../../../extensions/apps/algolia/manifest.json"
-        )),
-        "google_merchant" => Some(include_str!(
-            "../../../../extensions/apps/google-merchant/manifest.json"
-        )),
-        "meta_catalog" => Some(include_str!(
-            "../../../../extensions/apps/meta-catalog/manifest.json"
-        )),
-        "openai_feed" => Some(include_str!(
-            "../../../../extensions/apps/openai-feed/manifest.json"
-        )),
-        _ => None,
-    }
+    BUNDLED.iter().find(|(app, _)| *app == id).map(|(_, m)| *m)
+}
+/// The identifiers of the bundled first-party packages.
+pub fn bundled_ids() -> impl Iterator<Item = &'static str> {
+    BUNDLED.iter().map(|(app, _)| *app)
+}
+/// Every bundled first-party package, which a shop can install without a download.
+pub fn bundled() -> impl Iterator<Item = &'static str> {
+    BUNDLED.iter().map(|(_, manifest)| *manifest)
 }
 /// The manifest a first-party app shipped with before it moved into its package folder.
 pub fn legacy_built_in(id: &str) -> Option<&'static str> {
@@ -162,11 +192,22 @@ pub fn installation(m: &Manifest, services: &Value, audience: Audience) -> Resul
 }
 #[cfg(test)]
 mod tests {
-    use super::{approved, built_in, canonical_digest, installation, legacy_built_in};
+    use super::{
+        approved, built_in, bundled, bundled_ids, canonical_digest, installation, legacy_built_in,
+    };
     use crate::domain::service_endpoint::Audience;
     use serde_json::json;
     use veyndo_app_model::manifest::Manifest;
     use veyndo_core::StatusCode;
+    #[test]
+    fn every_bundled_package_carries_its_own_identifier() {
+        for (id, manifest) in bundled_ids().zip(bundled()) {
+            let m: Manifest = serde_json::from_str(manifest).unwrap();
+            assert_eq!(m.id, id);
+            assert_eq!(built_in(id), Some(manifest));
+        }
+        assert_eq!(built_in("absent"), None);
+    }
     #[test]
     fn email_upgrade_keeps_exact_previous_package_without_inheriting_new_consent() {
         let mut m: Manifest = serde_json::from_str(include_str!(

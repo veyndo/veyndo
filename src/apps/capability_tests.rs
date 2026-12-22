@@ -53,7 +53,7 @@ pub(super) fn package(manifest: Value, contract: Option<Value>) -> Package {
         contract: contract.map(|c| serde_json::from_value(c).unwrap()),
     }
 }
-pub(super) fn bundled(directory: &str) -> Package {
+pub(crate) fn bundled(directory: &str) -> Package {
     let path = extensions().join(directory);
     let contract = path.join("contract.json");
     package(
@@ -91,7 +91,7 @@ pub(super) fn shipped() -> Vec<Package> {
     all
 }
 /// The fixture that uses every manifest field, signed by a test publisher, with that publisher's key.
-pub(super) fn every_field() -> (Package, Value) {
+pub(crate) fn every_field() -> (Package, Value) {
     let fixture =
         json_file(&Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/app-every-field.json"));
     let mut package = package(
@@ -174,7 +174,7 @@ fn a_report_that_lost_or_changed_package_facts_never_passes_as_the_original() {
     let original = json!(report);
     // Dropping any single binding field is either unreadable or changes the package digest.
     let facts = original["binding"]["package"].as_object().unwrap();
-    assert_eq!(facts.len(), 17);
+    assert_eq!(facts.len(), 19);
     for field in facts.keys() {
         let mut lossy = original.clone();
         lossy["binding"]["package"]

@@ -42,6 +42,7 @@ pub fn empty(m: &Value) -> bool {
             "configuration",
             "capability",
             "distribution",
+            "origin",
             "presentation",
         ]
         .iter()

@@ -3,10 +3,11 @@ use super::super::action_index::{Duplicate, Reason, duplicates};
 use super::super::capability_projection::{merged, projected};
 use super::super::capability_tests::{bundled, every_field, package, shipped};
 use super::{ModuleKind, Selection, ServiceState, build, inventory, page, services, summary};
-use crate::project::{self, Package};
+use crate::project::{self, Availability, Package};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::Path;
+use veyndo_app_platform::domain::approval;
 use veyndo_core::RequestContext;
 use veyndo_host::capability_contract::RuntimeKind;
 
@@ -66,7 +67,10 @@ fn the_index_lists_every_compiled_operation_once_and_installed_packages_by_state
     assert_eq!(native, registry);
     let of = |name: &str| index.modules.iter().find(|m| m.name == name).unwrap();
     let engraving = of("app.engraving");
-    assert!(engraving.active && engraving.kind == ModuleKind::App);
+    assert_eq!(
+        (engraving.availability, engraving.kind),
+        (Availability::Active, ModuleKind::App)
+    );
     let save = engraving
         .operations
         .iter()
@@ -75,7 +79,8 @@ fn the_index_lists_every_compiled_operation_once_and_installed_packages_by_state
     assert!(save.available && !save.contract.requires_approval);
     assert_eq!(save.contract.requires, ["app.engraving.rules"]);
     let alerts = of("app.order_alerts");
-    assert!(!alerts.active && alerts.operations.iter().all(|o| !o.available));
+    assert_eq!(alerts.availability, Availability::Inactive);
+    assert!(alerts.operations.iter().all(|o| !o.available));
     assert!(index.modules.iter().any(|m| m.kind == ModuleKind::Local));
     // Same facts, same digest; another state, another digest.
     assert_eq!(index.digest, build("demo", &packages, vec![]).digest);
@@ -350,12 +355,147 @@ fn a_planner_sees_the_app_actions_this_member_may_run_and_no_others() {
     assert!(names(&agent).is_empty());
 }
 
+/// The names a need finds in a shop with these packages, best answer first.
+fn answers(packages: &[Package], need: &str) -> Vec<(String, Availability)> {
+    let selection = Selection {
+        need: Some(need.into()),
+        ..Selection::default()
+    };
+    let found = page(build("demo", packages, vec![]), selection, 5, |_| false);
+    found
+        .modules
+        .iter()
+        .map(|m| (m.name.clone(), m.availability))
+        .collect()
+}
+
+#[test]
+fn every_entry_says_how_far_it_is_from_being_used() {
+    let mut paused = bundled("order-alerts");
+    paused.active = false;
+    let index = build("demo", &[bundled("engraving"), paused], vec![]);
+    let bundled_ids: BTreeSet<_> = approval::bundled_ids()
+        .map(|id| format!("app.{id}"))
+        .collect();
+    for m in &index.modules {
+        let expected = match (m.kind, m.name.as_str()) {
+            (ModuleKind::Native | ModuleKind::Local, _) => Availability::Native,
+            (ModuleKind::App, "app.engraving") => Availability::Active,
+            (ModuleKind::App, "app.order_alerts") => Availability::Inactive,
+            (ModuleKind::App, _) => Availability::Installable,
+        };
+        assert_eq!(m.availability, expected, "{}", m.name);
+        assert!(m.operations.iter().all(|o| o.available == expected.ready()));
+        if expected == Availability::Installable {
+            assert!(bundled_ids.contains(&m.name) && m.unresolved.is_none());
+        }
+    }
+    let listed: BTreeSet<_> = index.modules.iter().map(|m| m.name.clone()).collect();
+    assert!(bundled_ids.is_subset(&listed));
+}
+
+#[test]
+fn a_need_finds_the_app_that_exists_whatever_language_it_is_written_in() {
+    let slack = "app.slack".to_owned();
+    for need in [
+        "tell the team about large orders",
+        "Team bei großen Bestellungen benachrichtigen",
+        "Sag dem Team Bescheid, wenn eine große Bestellung eingeht: Benachrichtigung",
+        "prévenir l’équipe des grosses commandes",
+        "avisar al equipo de los pedidos grandes",
+    ] {
+        assert_eq!(
+            answers(&[], need).first(),
+            Some(&(slack.clone(), Availability::Installable)),
+            "{need}: {:?}",
+            answers(&[], need)
+        );
+        // Installed, it is the same answer one step closer.
+        let mut installed = bundled("slack");
+        let state = |package: Package| answers(&[package], need).first().map(|a| a.1);
+        assert_eq!(state(bundled("slack")), Some(Availability::Active));
+        installed.active = false;
+        assert_eq!(state(installed), Some(Availability::Inactive));
+    }
+    assert!(answers(&[], "wash my car tomorrow").is_empty());
+}
+
+#[test]
+fn an_entry_names_its_licence_and_origin_and_who_vouches_for_them() {
+    let (full, _) = every_field();
+    let mut local = json!(bundled("order-alerts").manifest);
+    let digest = "ab".repeat(32);
+    local["license"] = json!("MIT");
+    local["origin"] =
+        json!({"publisher":"own_shop","name":"Alerts","version":"0.9.0","digest":digest});
+    let packages = [
+        package(local, None),
+        full,
+        bundled("engraving"),
+        bundled("gift-message"),
+    ];
+    let index = json!(build("demo", &packages, vec![]));
+    let of = |name: &str| {
+        let modules = index["modules"].as_array().unwrap();
+        modules.iter().find(|m| m["name"] == name).unwrap().clone()
+    };
+    let alerts = of("app.order_alerts");
+    assert_eq!(alerts["license"], "MIT");
+    assert_eq!(
+        alerts["origin"],
+        json!({"publisher":"own_shop","name":"Alerts","version":"0.9.0","digest":digest,"verified":false})
+    );
+    assert_eq!(
+        of("app.fixture_every_field")["origin"]["publisher"],
+        "fixture"
+    );
+    assert_eq!(of("app.fixture_every_field")["origin"]["verified"], true);
+    let shipped = |name: &str| {
+        (
+            of(name)["origin"]["publisher"].clone(),
+            of(name)["origin"]["verified"].clone(),
+        )
+    };
+    assert_eq!(shipped("app.engraving"), (json!("veyndo"), json!(true)));
+    assert_eq!(shipped("app.slack"), (json!("veyndo"), json!(true)));
+    // Nothing is made up for a package that states nothing.
+    assert!(of("app.gift_message").get("origin").is_none());
+}
+
+#[test]
+fn a_planner_is_offered_a_dormant_app_only_for_someone_who_may_switch_it_on() {
+    let need = "Bitte das Team bei großen Bestellungen benachrichtigen";
+    let offers = |h: &RequestContext, packages: &[Package]| -> Vec<Value> {
+        let value = summary(packages, h, need);
+        let matches = value["matches"].as_array().unwrap();
+        matches
+            .iter()
+            .filter(|m| m["app"] == "slack")
+            .cloned()
+            .collect()
+    };
+    let owner = member("owner", None);
+    assert_eq!(
+        offers(&owner, &[]),
+        [json!({"app":"slack","name":"Slack Notifications","availability":"installable"})]
+    );
+    let mut paused = bundled("slack");
+    paused.active = false;
+    assert_eq!(
+        offers(&owner, &[paused]),
+        [json!({"app":"slack","availability":"inactive"})]
+    );
+    let editor = member("member", Some(&["apps.read", "catalog.read"]));
+    assert!(offers(&editor, &[]).is_empty());
+}
+
 #[test]
 fn all_shipped_packages_fit_into_one_index() {
     let packages = shipped();
     let index = build("demo", &packages, vec![]);
     let apps = index.modules.iter().filter(|m| m.kind == ModuleKind::App);
-    assert_eq!(apps.count(), packages.len());
+    let installed = apps.filter(|m| m.availability != Availability::Installable);
+    assert_eq!(installed.count(), packages.len());
     let names: BTreeSet<_> = index.modules.iter().map(|m| &m.name).collect();
     assert_eq!(names.len(), index.modules.len());
 }
@@ -386,6 +526,12 @@ fn vocabulary() -> Value {
     json!({
         "reasons": reasons,
         "kinds": [ModuleKind::Native, ModuleKind::Local, ModuleKind::App],
+        "availabilities": [
+            Availability::Native,
+            Availability::Active,
+            Availability::Inactive,
+            Availability::Installable,
+        ],
         "states": [ServiceState::Configured, ServiceState::Unapproved, ServiceState::Missing],
     })
 }
@@ -468,7 +614,8 @@ fn the_studio_fixtures_are_the_answers_of_this_code() {
     }));
     index["digest"] = json!("a".repeat(64));
     let modules = index["modules"].as_array_mut().unwrap();
-    modules.retain(|m| ["checkout", "app.engraving"].contains(&m["name"].as_str().unwrap()));
+    let kept = ["checkout", "app.engraving", "app.slack"];
+    modules.retain(|m| kept.contains(&m["name"].as_str().unwrap()));
     let mut fixture = json!({
         "vocabulary": vocabulary(),
         "inventory": overview,

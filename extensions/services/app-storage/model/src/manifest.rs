@@ -18,6 +18,10 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<crate::origin::Origin>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distribution: Option<crate::distribution::Distribution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<crate::presentation::Presentation>,

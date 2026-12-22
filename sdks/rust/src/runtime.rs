@@ -74,6 +74,9 @@ pub struct Problem {
     /// `documents`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub documents: Option<Vec<Value>>,
+    /// `reasons`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasons: Option<Vec<Value>>,
     /// `code`
     pub code: String,
     /// `status`

@@ -1888,6 +1888,13 @@ export interface MerchantOrderCompleteOutput {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputBindAppsItem {
+  "app": string;
+  /** Accepted versions such as ^1.2; the installed one when left out. */
+  "version"?: string;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItemResourcesItem {
   "lineId": string;
   "resourceKey": string;
@@ -1924,6 +1931,8 @@ export interface CommerceModelsCompileInputComposeProfilesItem {
 
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
+  /** Installed apps whose actions this model may use. Apps left out take no part in it. */
+  "bindApps"?: Array<CommerceModelsCompileInputBindAppsItem>;
   "composeProfiles"?: Array<CommerceModelsCompileInputComposeProfilesItem>;
   "definitions": Array<JsonValue>;
   /** Preview a composition and its four generated task plans without publishing. */
@@ -5637,9 +5646,11 @@ export interface MerchantOperationsCheckOutput {
 
 /** Input of `merchant.operations.index`. */
 export interface MerchantOperationsIndexInput {
+  "availability"?: "native" | "active" | "inactive" | "installable";
   "kind"?: "native" | "local" | "app";
   "limit"?: number;
   "module"?: string;
+  "need"?: string;
   "offset"?: number;
   "operation"?: string;
 }
@@ -5670,21 +5681,34 @@ export interface MerchantOperationsIndexOutputModulesItemOperationsItem {
 }
 
 /** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputModulesItemOrigin {
+  "digest": string;
+  "name": string;
+  "publisher": string;
+  "verified": boolean;
+  "version": string;
+}
+
+/** Output of `merchant.operations.index`. */
 export interface MerchantOperationsIndexOutputModulesItem {
-  "active": boolean;
+  "availability": "native" | "active" | "inactive" | "installable";
   "bindings": { [key: string]: "required" | "optional" | "projection" | "host" };
   "contractHash": string;
   "events": Array<string>;
   "id": string;
   "kind": "native" | "local" | "app";
+  "license"?: string;
   "name": string;
   "operations": Array<MerchantOperationsIndexOutputModulesItemOperationsItem>;
+  "origin"?: MerchantOperationsIndexOutputModulesItemOrigin;
   "ports": Array<string>;
+  "purpose"?: { [key: string]: string };
   "routes": Array<string>;
   "sourceHash": string;
   "studio": Array<string>;
   "surfaces": Array<string>;
   "tables": Array<string>;
+  "title": { [key: string]: string };
   "unresolved"?: string;
   "version": string;
 }
@@ -7036,13 +7060,13 @@ export const toolCatalog = {
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
-  "merchant.operations.index": { component: "protocols", readOnly: true, description: "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset" },
+  "merchant.operations.index": { component: "protocols", readOnly: true, description: "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },
   "merchant.custom.type.save": { component: "host", readOnly: false, description: "Create a custom type or replace it compatibly at its revision" },
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
   "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
-  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
+  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons" },
   "commerce.tools.discover": { component: "host", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
   "commerce.eis.inspect_project_lock": { component: "host", readOnly: true, description: "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks" },
   "commerce.eis.discover_offers": { component: "host", readOnly: true, description: "Read-only EIS verb: discover published OfferVersions and typed parameter schemas" },

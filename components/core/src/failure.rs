@@ -26,6 +26,8 @@ struct Problem {
     /// The documents whose proposal waits for a person, with both values of every place both sides changed.
     #[serde(skip_serializing_if = "Option::is_none")]
     documents: Option<Box<Waiting>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasons: Option<Box<Value>>,
 }
 /// Boxed, so that every other error stays small.
 #[derive(Debug, Serialize)]
@@ -106,6 +108,7 @@ impl Failure {
                 current_revision: None,
                 approval: None,
                 documents: None,
+                reasons: None,
             },
         )
     }
@@ -133,6 +136,12 @@ impl Failure {
     pub fn conflict_at(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail);
         error.2.pointer = Some(pointer.into());
+        error
+    }
+    /// A conflict with several causes, each stated as data, so that clients can show and explain every one of them.
+    pub fn conflict_because(detail: String, reasons: impl Serialize) -> Self {
+        let mut error = Self::new(StatusCode::CONFLICT, detail);
+        error.2.reasons = Some(Box::new(json!(reasons)));
         error
     }
     pub fn revision(current: i64, detail: &str) -> Self {
@@ -238,6 +247,21 @@ mod tests {
         assert_eq!(
             Error(StatusCode::CONFLICT, "Changed".into()).problem()["retryable"],
             false
+        );
+    }
+    #[test]
+    fn a_conflict_states_its_reasons_on_every_channel() {
+        let reasons = json!([{"code":"missing_capability","capabilityId":"app.erp"}]);
+        let error = Failure::conflict_because("Not available".into(), &reasons);
+        assert_eq!(error.problem()["status"], 409);
+        assert_eq!(error.problem()["reasons"], reasons);
+        let tool = error.tool_result();
+        assert_eq!(tool["structuredContent"]["errors"][0]["reasons"], reasons);
+        assert!(
+            Error(StatusCode::CONFLICT, "Changed".into())
+                .problem()
+                .get("reasons")
+                .is_none()
         );
     }
     #[test]

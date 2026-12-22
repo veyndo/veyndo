@@ -309,7 +309,8 @@
               ],
               "to": "selected"
             }
-          ]
+          ],
+          "agreementVerb": "discover_offers"
         },
         "bindings": {
           "core": "required",
@@ -450,7 +451,8 @@
               ],
               "to": "rated"
             }
-          ]
+          ],
+          "agreementVerb": "request_quote"
         },
         "bindings": {
           "core": "required",
@@ -776,7 +778,8 @@
               ],
               "to": "cancelled"
             }
-          ]
+          ],
+          "agreementVerb": "submit_attestation"
         },
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
@@ -897,7 +900,8 @@
               ],
               "to": "cancelled"
             }
-          ]
+          ],
+          "agreementVerb": "commit_agreement"
         },
         "portBindings": {
           "inventory": "veyndo_payments::ports::PaymentReservations"
@@ -1070,7 +1074,8 @@
               ],
               "to": "rejected"
             }
-          ]
+          ],
+          "agreementVerb": "approve_mandate_action"
         },
         "bindings": {
           "core": "required",

@@ -4,6 +4,7 @@ use crate::apps::capability_contract_bridge::{CallFacts, ManifestContractReport}
 use crate::capabilities::operation;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use veyndo_host::capability_contract::{
     CapabilityContract, CapabilityDependency, CapabilityTestSuite, CompensationContract,
     ImplementationRef, RuntimeKind, StateTransition, UiRequirements,
@@ -11,6 +12,7 @@ use veyndo_host::capability_contract::{
 use veyndo_host::module::CompositionRing;
 use veyndo_host::tasks::SurfaceChannel;
 use veyndo_host::{ModuleCapability, OperationRef};
+use veyndo_kernel::eis::buyer::BUYER_VERBS;
 
 /// The module that owns a native operation, by module name and contract.
 pub(crate) fn module_of(operation: &str) -> Option<(&'static str, &'static Module)> {
@@ -18,6 +20,37 @@ pub(crate) fn module_of(operation: &str) -> Option<(&'static str, &'static Modul
         .iter()
         .find(|(_, module)| module.operations.contains_key(operation))
         .map(|(name, module)| (name.as_str(), module))
+}
+/// The contract each native module of this build declares, by module name. A module without operations declares none.
+pub(crate) fn declared_contracts() -> &'static [(String, CapabilityContract)] {
+    static DECLARED: LazyLock<Vec<(String, CapabilityContract)>> = LazyLock::new(|| {
+        COMPILED
+            .iter()
+            .flat_map(|(name, module)| {
+                native_report(name, module, true)
+                    .contracts
+                    .into_iter()
+                    .map(|contract| (name.clone(), contract))
+            })
+            .collect()
+    });
+    &DECLARED
+}
+/// The agreement verb through which people use a capability of a native module, when it declares one.
+pub(crate) fn agreement_verb(capability: &str) -> Option<&'static str> {
+    COMPILED
+        .values()
+        .find(|module| module.id == capability)?
+        .capability
+        .as_ref()?
+        .agreement_verb
+        .as_deref()
+}
+/// Whether a shopper calls a native operation without a merchant right: declared for shoppers, or an agreement verb open to buyers.
+pub(crate) fn shopper_operation(name: &str) -> bool {
+    name.strip_prefix("commerce.eis.")
+        .is_some_and(|verb| BUYER_VERBS.contains(&verb))
+        || CallFacts::native(name).is_some_and(|facts| facts.shopper())
 }
 fn ring(name: &str) -> &'static str {
     CompositionRing::of(name)
@@ -112,10 +145,12 @@ fn contract(
         runtime: RuntimeKind::NativeRust,
         ring: ring(name).into(),
         function: served.summary().into(),
-        eis_verb: capability
-            .primary_operation
-            .strip_prefix("commerce.eis.")
-            .map(str::to_owned),
+        eis_verb: capability.agreement_verb.clone().or_else(|| {
+            capability
+                .primary_operation
+                .strip_prefix("commerce.eis.")
+                .map(str::to_owned)
+        }),
         inputs: schema(Some(served.input_schema())),
         outputs: schema(served.output_schema().cloned()),
         preconditions: primary.preconditions(),
@@ -158,18 +193,22 @@ fn contract(
     contract.validate()?;
     Ok(contract)
 }
-/// Required modules are hard dependencies; every other declared relationship may be absent.
+/// Required modules are hard dependencies; every other declared relationship may be absent. A module
+/// without operations offers nothing to depend on: it is part of the process, not of a plan.
 fn dependencies(module: &Module) -> Vec<CapabilityDependency> {
     module
         .bindings
         .iter()
         .filter(|(_, kind)| matches!(kind, Binding::Required | Binding::Optional))
         .filter_map(|(name, kind)| {
-            COMPILED.get(name).map(|provider| CapabilityDependency {
-                capability_id: provider.id.clone(),
-                version_req: format!("^{}", provider.version),
-                optional: *kind == Binding::Optional,
-            })
+            COMPILED
+                .get(name)
+                .filter(|provider| provider.capability.is_some())
+                .map(|provider| CapabilityDependency {
+                    capability_id: provider.id.clone(),
+                    version_req: format!("^{}", provider.version),
+                    optional: *kind == Binding::Optional,
+                })
         })
         .collect()
 }
@@ -194,17 +233,16 @@ fn compensation(capability: &ModuleCapability) -> CompensationContract {
             .unwrap_or_default(),
     }
 }
-/// Every native operation is an agent tool; shoppers reach the ones declared for them, merchants the rest.
+/// Every native operation is an agent tool; shoppers reach the ones open to them, merchants the ones not made for shoppers.
 fn channels(capability: &ModuleCapability, primary: &CallFacts) -> Vec<SurfaceChannel> {
-    let shopper = primary.shopper()
-        || capability
-            .transitions
-            .iter()
-            .filter_map(|step| CallFacts::native(&step.operation))
-            .any(|facts| facts.shopper());
+    let shopper = capability
+        .transitions
+        .iter()
+        .any(|step| shopper_operation(&step.operation));
     let merchant = !primary.shopper();
     [
         (shopper, SurfaceChannel::Storefront),
+        (shopper, SurfaceChannel::Embed),
         (merchant, SurfaceChannel::Admin),
         (true, SurfaceChannel::Agent),
     ]

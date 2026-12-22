@@ -3232,7 +3232,7 @@ let result = client.mcp().call_raw("commerce.eis.submit_attestation", json!({"ag
 
 ### `commerce.tasks.plan` {: #tool-commerce-tasks-plan }
 
-Compile live UI/agent TaskSpecs from a business-model profile and target surface channel.
+Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons.
 
 | Fact | Value |
 | --- | --- |

@@ -1,6 +1,5 @@
 //! Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05).
 use crate::Check;
-use crate::profile::BusinessModelProfile;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,6 +12,21 @@ pub enum SurfaceChannel {
     Storefront,
     Admin,
     Embed,
+}
+
+impl SurfaceChannel {
+    pub const ALL: [Self; 4] = [Self::Agent, Self::Storefront, Self::Admin, Self::Embed];
+
+    /// The name of a channel in routes, commands and tools.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "agent" => Some(Self::Agent),
+            "storefront" => Some(Self::Storefront),
+            "admin" => Some(Self::Admin),
+            "embed" => Some(Self::Embed),
+            _ => None,
+        }
+    }
 }
 
 /// Typed action binding connecting a UI/agent affordance to a host operation (N07, G03).
@@ -119,96 +133,18 @@ impl TaskSpec {
     }
 }
 
-/// Deterministic surface plan compiled for one channel from installed capabilities (G01, G02, G03).
+/// The part of a resolved plan one channel shows (G01, G02, G03).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfacePlan {
     pub profile_id: String,
     pub profile_version: String,
     pub channel: SurfaceChannel,
+    /// Names the whole resolved plan, so every channel of one plan carries the same digest.
+    pub plan_digest: String,
     pub tasks: Vec<TaskSpec>,
+    /// Operations a declaration names for this channel although the shop cannot call them.
     pub missing_bindings: Vec<String>,
-}
-
-/// Build standard TaskSpecs for any BusinessModelProfile purely from its capability requirements (no hardcoded model switch).
-pub fn compile_surface_plan(
-    profile: &BusinessModelProfile,
-    channel: SurfaceChannel,
-    extra_contributions: &[UiPackageContribution],
-) -> Check<SurfacePlan> {
-    let mut tasks = crate::action_space::task_specs_for_profile(profile, channel)?;
-    for contrib in extra_contributions {
-        contrib.validate()?;
-        for spec in &contrib.tasks {
-            if spec.channels.contains(&channel) {
-                tasks.push(spec.clone());
-            }
-        }
-    }
-    Ok(SurfacePlan {
-        profile_id: profile.id.clone(),
-        profile_version: profile.version.clone(),
-        channel,
-        tasks,
-        missing_bindings: Vec::new(),
-    })
-}
-
-/// Build a deterministic SurfacePlan directly from validated machine-readable CapabilityContracts
-/// without relying on prefix-based `CAPABILITY_RULES` heuristics (V4 M1/M2/M3).
-pub fn compile_surface_plan_from_contracts(
-    profile_id: &str,
-    profile_version: &str,
-    channel: SurfaceChannel,
-    contracts: &[crate::capability_contract::CapabilityContract],
-    extra_contributions: &[UiPackageContribution],
-) -> Check<SurfacePlan> {
-    let mut tasks = Vec::new();
-    for contract in contracts {
-        if contract.ui_requirements.channels.contains(&channel) {
-            let spec = contract.to_task_spec()?;
-            spec.validate()?;
-            tasks.push(spec);
-        }
-    }
-    for contrib in extra_contributions {
-        contrib.validate()?;
-        for spec in &contrib.tasks {
-            if spec.channels.contains(&channel) {
-                tasks.push(spec.clone());
-            }
-        }
-    }
-    Ok(SurfacePlan {
-        profile_id: profile_id.into(),
-        profile_version: profile_version.into(),
-        channel,
-        tasks,
-        missing_bindings: Vec::new(),
-    })
-}
-
-/// E05: Third-party / app UI package contributing typed TaskSpecs to permitted channels.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct UiPackageContribution {
-    pub package_id: String,
-    pub version: String,
-    pub tasks: Vec<TaskSpec>,
-}
-
-impl UiPackageContribution {
-    pub fn validate(&self) -> Check<()> {
-        if self.package_id.trim().is_empty() || self.tasks.is_empty() {
-            return Err(
-                "UI package contribution requires package_id and at least one TaskSpec".into(),
-            );
-        }
-        for t in &self.tasks {
-            t.validate()?;
-        }
-        Ok(())
-    }
 }
 
 /// G06: Surface revision uniting generated sections with manually protected regions and independent rollback.
@@ -240,34 +176,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_six_core_profiles_compile_deterministically_across_agent_storefront_and_admin() {
-        let profiles = [
-            BusinessModelProfile::physical_goods(),
-            BusinessModelProfile::digital_access(),
-            BusinessModelProfile::rental(),
-            BusinessModelProfile::subscription(),
-            BusinessModelProfile::usage_billing(),
-            BusinessModelProfile::combined_messdienst(),
-        ];
-        for profile in &profiles {
-            for channel in [
-                SurfaceChannel::Agent,
-                SurfaceChannel::Storefront,
-                SurfaceChannel::Admin,
-            ] {
-                let plan = compile_surface_plan(profile, channel, &[]).unwrap();
-                assert!(
-                    !plan.tasks.is_empty(),
-                    "profile {} channel {:?} produced no tasks",
-                    profile.id,
-                    channel
-                );
-                assert!(plan.missing_bindings.is_empty());
-            }
-        }
-    }
-
-    #[test]
     fn manual_protected_regions_survive_regeneration_and_permissions_filter_actions() {
         let rev1 = SurfaceRevision {
             revision: 1,
@@ -285,7 +193,9 @@ mod tests {
         assert_eq!(rev2.generated_blocks["hero"], "custom-brand-hero");
         assert_eq!(rev2.generated_blocks["checkout"], "generated-checkout-v2");
 
-        let spec = crate::action_space::task_spec_for_capability("payments.settlement");
+        let spec = crate::resolved_plan::tests::contract("payments.settlement")
+            .to_task_spec()
+            .unwrap();
         let customer_perms = BTreeSet::new();
         assert!(
             spec.allowed_actions_for("authorized", &customer_perms)

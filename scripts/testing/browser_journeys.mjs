@@ -1065,7 +1065,7 @@ await journey("app-studio-service", "de-DE", async (page) => {
   );
 });
 
-// 13b. The system index names every owner, and a capability of an installed app updates the draft without losing its texts.
+// 13b. The system index names every owner and finds an app by need, a business model runs with the app bound to it, and a capability of an installed app updates the draft without losing its texts.
 await journey("app-capabilities", "de-DE", async (page) => {
   const shop = shops.capabilities;
   const index = await api(page, shop, "/api/apps/system-index");
@@ -1092,6 +1092,77 @@ await journey("app-capabilities", "de-DE", async (page) => {
   await capture(page, "system-index");
   await search.fill("returns_workspace");
   await page.locator("summary").filter({ hasText: "app.returns_workspace" }).waitFor();
+  // Slack is not installed here, and the need finds it.
+  await search.fill("");
+  await page
+    .getByRole("textbox", { name: "Was soll der Shop können?" })
+    .fill("Team bei großen Bestellungen benachrichtigen");
+  await page.getByRole("button", { name: "Vorhandenes finden" }).click();
+  const answer = page.locator("main details").first().locator("summary");
+  await answer.filter({ hasText: "app.slack" }).waitFor();
+  await answer.getByText("Installierbar", { exact: true }).waitFor();
+  await capture(page, "system-index-need");
+
+  // A business model offers the actions of the app the merchant chose for it.
+  await openArea(page, shop, "modularCommerce");
+  const combine = page.getByRole("region", {
+    name: "Geschäftsmodelle kombinieren",
+  });
+  await combine.getByRole("checkbox", { name: /^Warenverkauf/ }).check();
+  await combine
+    .getByRole("checkbox", { name: /^Retouren-Arbeitsbereich/ })
+    .check();
+  await combine
+    .getByRole("textbox", { name: "Modell-ID" })
+    .fill("waren-retouren");
+  await combine.getByRole("button", { name: "Erstellen und prüfen" }).click();
+  await combine
+    .locator("summary")
+    .filter({ hasText: /^Admin/ })
+    .click();
+  await combine
+    .locator("details[open]")
+    .getByText("app.returns_workspace.save_entries")
+    .first()
+    .waitFor();
+  await combine
+    .getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" })
+    .click();
+  const chosen = page.getByRole("region", { name: "Geschäftsmodell-Profil" });
+  await chosen
+    .getByRole("button", { name: "TaskSpec-Plan erzeugen" })
+    .waitFor();
+  await page.getByText(/^waren-retouren · [0-9a-f]{12}$/).waitFor();
+  // Switched off, the app stops the plan, and the Studio names it.
+  const switchApp = async (active) => {
+    const { packages } = await api(page, shop, "/api/apps");
+    const { revision } = packages.find((app) => app.id === "returns_workspace");
+    await api(page, shop, "/api/apps/returns_workspace", {
+      method: "PUT",
+      data: { active, revision },
+    });
+  };
+  await switchApp(false);
+  await chosen.getByRole("button", { name: "TaskSpec-Plan erzeugen" }).click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Dieses Modell kann in diesem Shop noch nicht laufen" })
+    .getByText("app.returns_workspace ist hier nicht verfügbar", {
+      exact: false,
+    })
+    .waitFor();
+  assert.ok(
+    await page.getByRole("alert").evaluate((alert) => {
+      const { top, bottom } = alert.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }),
+    "The reasons are outside the visible page",
+  );
+  await capture(page, "business-model-reasons");
+  await switchApp(true);
+  await chosen.getByRole("button", { name: "TaskSpec-Plan erzeugen" }).click();
+  await page.getByText(/^waren-retouren · \w+ \(\d+\)$/).waitFor();
+  await openArea(page, shop, "developers");
 
   await page.getByRole("button", { name: "App Studio", exact: true }).click();
   await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();

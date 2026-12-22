@@ -167,6 +167,10 @@ pub struct PackageFacts {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<veyndo_app_model::origin::Origin>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distribution: Option<veyndo_app_model::distribution::Distribution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<veyndo_app_model::presentation::Presentation>,
@@ -433,6 +437,8 @@ pub(crate) fn contracts_to_manifest(report: &ManifestContractReport) -> Result<M
     let PackageFacts {
         name,
         category,
+        license,
+        origin,
         distribution,
         presentation,
         capability,
@@ -456,6 +462,8 @@ pub(crate) fn contracts_to_manifest(report: &ManifestContractReport) -> Result<M
         runtime: report.runtime.clone(),
         name,
         category,
+        license,
+        origin,
         distribution,
         presentation,
         capability,
