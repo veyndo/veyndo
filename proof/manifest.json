@@ -4763,8 +4763,8 @@
     },
     "components/marketing/src/store/flow_steps.rs": {
       "status": "unproved",
-      "sha256": "dcf9ca36da336d66936f03324b8c1573b62e57b78d9a0fef90b5486de80ccd36",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "79a1e704a1c874d3e41a83642471fbaa738885ba62b6544282e7148334e1d805",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
     },
     "components/marketing/src/store/imports.rs": {
       "status": "unproved",
@@ -4783,8 +4783,8 @@
     },
     "components/marketing/src/store/outbox_retention.rs": {
       "status": "unproved",
-      "sha256": "23e6aa29db4f62c9f519b79ed2c69c467d0b89acbe21dc3e38f4617fcf7c02ae",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "367b0b36c247233fd450f1e62c5c69643fc52963069e06a85e0477410ff8b37d",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -11078,8 +11078,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "5f2d3f39e3d480dae4946fb68333eacb3dfe629371bd1f5207f4c2d974def2db",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "b0b24f283a312e5cc6c00894f69442add440cc67cfa9490c58bdad210c59f75c",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11148,8 +11148,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "d15796b0e9581baf07c441cd21a55708d6e9adaff99c6ff5697e8c0e78673b5d",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "367340c40fbabd5ba94c7c436b0d909c90e4018f3dad239358c2660fc756ecbb",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -12265,6 +12265,10 @@
       "sha256": "b72097203ad79c641360c24eb2ed761dbf9eb1bc006784964b5ce65f9443e273",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
+    "components/marketing/migrations/0030-erased-flow-steps.sql": {
+      "sha256": "ec7e676948a38ae27b6a1d378a1e7f8db2ba474458ef8ba32d2aa2d64a16d12a",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
+    },
     "components/orders/migrations/0001-baseline.sql": {
       "sha256": "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12802,8 +12806,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "656f04849f4dddf1cec7419ae84ae3aeccb9b06386dc034a2090a413c236af1d",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "7c1949ddf1983e160904e87e3b2b8f209033239239dcb015398e8b5187ca68b2",
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

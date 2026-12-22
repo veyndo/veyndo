@@ -3458,6 +3458,16 @@ BEGIN
  END LOOP;
 END $$;
 
+CREATE FUNCTION public.forget_flow_steps() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+ UPDATE public.flow_steps SET result=NULL,error=NULL WHERE job=NEW.id;
+ RETURN NULL;
+END;
+$$;
+
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -9238,6 +9248,8 @@ CREATE TRIGGER commerce_settings_cache_version BEFORE INSERT OR UPDATE ON public
 CREATE TRIGGER document_index_outbox AFTER INSERT OR DELETE OR UPDATE ON public.knowledge_chunks FOR EACH ROW EXECUTE FUNCTION public.queue_vector_index('document');
 
 CREATE TRIGGER exact_prices_sync BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.products_exact_prices();
+
+CREATE TRIGGER forget_steps AFTER UPDATE OF definition ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.forget_flow_steps();
 
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_approvals FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bApproval', 'id');
 

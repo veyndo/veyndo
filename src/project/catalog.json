@@ -2004,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "ee5a1fd70685637776fff4b0bdecee9cf082eaf54044ae32a8eabeec57557734",
+    "sourceHash": "6ab18098d2454f59e1ae4cf45b2af342db6c7faa16207f37837f6147c264f598",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3191,12 +3191,13 @@
         }
       ]
     },
-    "contractHash": "4e2d05c8032d5abb5bfbb0e0f3f1678514dfe316be053285532cd07a3c0dac34",
+    "contractHash": "5cea3366194be2e5ed48f2981c871a679ff73a054599d1dc01fbc9b890a07270",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
       "components/marketing/migrations/0001-baseline.sql",
-      "components/marketing/migrations/0029-automation-inputs.sql"
+      "components/marketing/migrations/0029-automation-inputs.sql",
+      "components/marketing/migrations/0030-erased-flow-steps.sql"
     ],
     "operations": {
       "automation.catalog": {
@@ -3312,7 +3313,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "40627c98bf7445aee1f0cbaa1e655abe7d155f257fb1d1cf87ec9ef7537141be",
+    "sourceHash": "055b12f3a9fb827fabda66125b3d36537e52ea94dd3a7350405156c5a1180015",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"

@@ -45,6 +45,13 @@ def settle(tenant):
     raise AssertionError(f"events of {tenant} are still being delivered")
 
 
+def recorded_steps(tenant, *orders):
+    """How many steps of the flows of these orders keep a result or a reason. The table names no shop, its job does."""
+    listed = ",".join(f"'{order}'" for order in orders)
+    return int(sql(f"""SELECT count(*) FROM flow_steps s JOIN flow_jobs j ON j.id=s.job
+      WHERE j.tenant='{tenant}' AND j.definition->>'orderId' IN ({listed}) AND (s.result IS NOT NULL OR s.error IS NOT NULL)"""))
+
+
 def saved_method(tenant, customer, order):
     """A payment method the customer saved with that order, and the subscription it pays."""
     attempt = "attempt-" + order
@@ -141,6 +148,7 @@ def check(call, shop):
     kernel = [table for table in tables if table.startswith("kernel_")]
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
+    assert recorded_steps(tenant, order, later) > 0, "no step of a flow recorded what it did"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "automation_inputs", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"
@@ -160,6 +168,7 @@ def check(call, shop):
     settle(tenant)
     left = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert left <= BUSINESS_RECORDS, left
+    assert recorded_steps(tenant, order, later) == 0, "the steps of a flow forget the person with their job"
     for asked in ("quotes", "approvals"):
         kept = sql(f"SELECT (data->'quote'->'lineItems'->0->>'id')||':'||(data->'quote'->'price'->>'currency') FROM b2b_{asked} WHERE tenant='{tenant}' AND buyer_id='{customer}'")
         assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
