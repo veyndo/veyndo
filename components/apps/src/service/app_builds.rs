@@ -72,7 +72,7 @@ impl<'db> shared::StageAdmission<'db> for Admission<'_> {
                 serde_json::from_value(manifest.clone()).map_err(|_| bad("Invalid app"))?;
             build_admission::validate(&m, &process_config::get().publishers)?;
             actor_permissions(self.actor, &m)?;
-            install_tx(self.rules, self.commerce, tx, environment, m).await
+            install_tx(self.rules, self.commerce, tx, environment, m, None).await
         })
     }
 }

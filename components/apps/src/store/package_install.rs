@@ -1,6 +1,7 @@
 //! Atomic installation and additive schema upgrades; required hooks preserve compiler/trust, commerce, schema, default-record and schedule admission in the shared transaction.
 use crate::domain::manifest_validation::validate;
 use crate::domain::package_contract::{Contract, Rollback};
+use crate::domain::package_swap::{self, older};
 use crate::domain::{approval, field_values};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::configuration_runtime::validate_fee;
@@ -20,6 +21,9 @@ pub struct Host<'a> {
     pub manifest: &'a Manifest,
     pub rules: &'a dyn RecordRules,
     pub commerce: &'a dyn CommerceInstall,
+    pub contract: Option<&'a Contract>,
+    /// Whether this installs a published version; a personal preview changes freely and serves nobody else.
+    pub versions: bool,
     /// The data steps of an explicit rollback, taken from the contract of the version being replaced.
     pub rollback: Option<&'a Rollback>,
 }
@@ -68,7 +72,15 @@ impl<'db> InstallHooks<'db> for Host<'_> {
             )
             .await?;
             commerce_hooks::admission(tx, self.tenant, self.manifest).await?;
-            native_lifecycle::admission(tx, self.tenant, self.manifest).await
+            native_lifecycle::admission(tx, self.tenant, self.manifest).await?;
+            if !self.versions {
+                return Ok(());
+            }
+            let (m, next) = (self.manifest, Some((self.manifest, self.contract)));
+            package_swap::admit(
+                &package_contracts::swap_breaks(tx, self.commerce, self.tenant, &m.id, next)
+                    .await?,
+            )
         })
     }
     fn upgrade<'a>(
@@ -148,20 +160,6 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         })
     }
 }
-/// Whether `new` is an earlier version than `old`: semantic versions when both are, numeric parts otherwise.
-fn older(new: &str, old: &str) -> bool {
-    match (semver::Version::parse(new), semver::Version::parse(old)) {
-        (Ok(new), Ok(old)) => new < old,
-        _ => {
-            let parts = |s: &str| {
-                s.split('.')
-                    .map(|v| v.parse::<u32>().unwrap_or(0))
-                    .collect::<Vec<_>>()
-            };
-            parts(new) < parts(old)
-        }
-    }
-}
 /// The response for a refused or failed installation.
 pub fn error(error: InstallError<Error>) -> Error {
     match error {
@@ -179,7 +177,7 @@ pub async fn install_package(
     contract: Option<&Contract>,
 ) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
-    let result = install_inner(a.rules, a.commerce, &mut tx, t, m, true, contract, None).await?;
+    let result = install_tx(a.rules, a.commerce, &mut tx, t, m, contract).await?;
     tx.commit().await?;
     Ok(result)
 }
@@ -219,8 +217,9 @@ pub async fn install_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
     m: Manifest,
+    contract: Option<&Contract>,
 ) -> Result<Value> {
-    install_inner(rules, commerce, tx, t, m, true, None, None).await
+    install_inner(rules, commerce, tx, t, m, true, contract, None).await
 }
 /// Installs a mutable package into a personal preview environment, without version history.
 pub async fn install_preview(
@@ -266,6 +265,8 @@ async fn install_inner(
             manifest: &m,
             rules,
             commerce,
+            contract,
+            versions,
             rollback,
         },
     )

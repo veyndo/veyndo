@@ -705,6 +705,39 @@ def main():
     assert not rec_res.get("isError") and rec_res["structuredContent"]["openObligations"] == 2, rec_res
     check("Native MCP tools/list & tools/call execute modular commerce operations against PostgreSQL")
 
+    # 11. Cancelling any instance of a composed offer has exactly one outcome for every other instance.
+    def effect(source, target, policy):
+        return {"kind": "compensates_with", "from": source, "to": target, "compensationPolicy": policy}
+
+    instances = ["archive", "device", "plan", "purchase"]
+    # The purchase reverses device and plan; the plan alone would only end the device.
+    relations = [
+        effect("purchase", "device", "cascade"),
+        effect("purchase", "plan", "cascade"),
+        effect("plan", "device", "terminate"),
+        effect("plan", "archive", "terminate"),
+    ]
+    graph = {"instances": instances, "relations": relations}
+    validate = "/api/merchant/commerce/models/relations/validate"
+    outcomes = {}
+    for root in instances:
+        plan = req(validate, {"graph": graph, "cancelled": root}, headers=auth)["reversal"]
+        groups = [plan["cascadeReverse"], plan["terminate"], plan["keepActive"]]
+        assert sorted(sum(groups, [])) == instances, plan
+        outcomes[root] = groups
+    assert outcomes == {
+        "archive": [["archive"], [], ["device", "plan", "purchase"]],
+        "device": [["device"], [], ["archive", "plan", "purchase"]],
+        "plan": [["plan"], ["archive", "device"], ["purchase"]],
+        "purchase": [["device", "plan", "purchase"], ["archive"], []],
+    }, outcomes
+    assert req(validate, {"graph": graph}, headers=auth)["reversal"] is None
+    req(validate, {"graph": graph, "cancelled": "unknown"}, headers=auth, expected=400)
+    contradiction = {**graph, "relations": [*relations, effect("purchase", "device", "keep")]}
+    refused = req(validate, {"graph": contradiction}, headers=auth, expected=400)
+    assert "contradictory relations" in refused["errors"][0]["detail"], refused
+    check("Every instance of an offer can be cancelled over HTTP with one outcome per other instance; contradictory effects are refused")
+
     print(f"ALL {len(checks)} P0.3 REAL POSTGRESQL & HTTP CHECKS PASSED", flush=True)
 
 

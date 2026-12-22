@@ -950,14 +950,16 @@ impl CapabilityRegistry {
         capability_id: &str,
         from_provider: &str,
         to_provider: &str,
-    ) -> Result<SwapCompatibilityReport, SwapCompatibilityReport> {
-        let missing = |msg: String| SwapCompatibilityReport {
-            compatible: false,
-            capability_id: capability_id.into(),
-            from_provider: from_provider.into(),
-            to_provider: to_provider.into(),
-            breaks: vec![],
-            breaking_reasons: vec![msg],
+    ) -> Result<SwapCompatibilityReport, Box<SwapCompatibilityReport>> {
+        let missing = |msg: String| {
+            Box::new(SwapCompatibilityReport {
+                compatible: false,
+                capability_id: capability_id.into(),
+                from_provider: from_provider.into(),
+                to_provider: to_provider.into(),
+                breaks: vec![],
+                breaking_reasons: vec![msg],
+            })
         };
         let Some(existing) = self.get(capability_id, from_provider) else {
             return Err(missing(format!(
@@ -973,7 +975,7 @@ impl CapabilityRegistry {
         if report.compatible {
             Ok(report)
         } else {
-            Err(report)
+            Err(Box::new(report))
         }
     }
 }
@@ -1749,10 +1751,9 @@ mod tests {
     }
 
     #[test]
-    fn m2_each_schema_rule_breaks_in_one_direction_and_allows_the_other() {
+    fn m2_each_value_rule_breaks_in_one_direction_and_allows_the_other() {
         use SwapBreakKind::{
-            ExtraInputRefused, FieldRemoved, InputRequired, LimitLoosened, LimitTightened,
-            OutputOptional, TypeChanged, UnitChanged, ValuesNarrowed, ValuesWidened,
+            LimitLoosened, LimitTightened, TypeChanged, ValuesNarrowed, ValuesWidened,
         };
         let text = json!({"type":"string"});
         // (narrow, wide, break on input when narrowed, break on output when widened, path suffix)
@@ -1832,8 +1833,13 @@ mod tests {
             );
             assert_eq!(property("output", &wide, &narrow), [], "{narrow}");
         }
-        // A type or unit change breaks both sides, at any depth.
-        let wrap: [(&str, fn(Value) -> Value); 3] = [
+    }
+
+    #[test]
+    fn m2_a_type_or_unit_change_breaks_both_sides_at_any_depth() {
+        use SwapBreakKind::{TypeChanged, UnitChanged};
+        type Nest = fn(Value) -> Value;
+        let wrap: [(&str, Nest); 3] = [
             ("value", |v| v),
             ("value[]", |v| json!({"type":"array","items":v})),
             (
@@ -1865,7 +1871,14 @@ mod tests {
                 );
             }
         }
-        // Fields and obligations inside a nested object.
+    }
+
+    #[test]
+    fn m2_each_object_rule_holds_inside_nested_objects() {
+        use SwapBreakKind::{
+            ExtraInputRefused, FieldRemoved, InputRequired, OutputOptional, TypeChanged,
+        };
+        let text = json!({"type":"string"});
         let object = |fields: &[&str], required: &[&str]| {
             let properties: serde_json::Map<String, Value> = fields
                 .iter()

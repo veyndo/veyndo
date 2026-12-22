@@ -1,4 +1,5 @@
 //! What the app platform needs from the server: the shared state, its own execution limits, the record rules of bundled apps, the commerce side of an installation and the action handlers the server owns.
+use crate::domain::package_swap::{Change, Offer};
 use crate::service::limits::ServiceLimits;
 use serde_json::Value;
 use std::future::Future;
@@ -45,6 +46,8 @@ pub trait CommerceInstall: Send + Sync {
         t: &'a str,
         m: &'a Manifest,
     ) -> RuleFuture<'a>;
+    /// What callers of `old` lose when `new` answers instead, by the host's capability contracts; it reads nothing.
+    fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change>;
 }
 
 /// The pending result of an action the server runs itself.

@@ -16,7 +16,7 @@ export default function AppUpgradeCheck({
   disabled: boolean;
   install?: { label: string; run: () => void };
 }) {
-  const t = useUpgradeText(),
+  const { t } = useUpgradeText(),
     [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     request: RequestFn;

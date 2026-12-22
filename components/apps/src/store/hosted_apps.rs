@@ -35,6 +35,7 @@ pub async fn ensure(
                 tx,
                 tenant,
                 serde_json::from_str(STORYFRONT).map_err(|_| bad("Invalid built-in"))?,
+                None,
             )
             .await?;
         }
