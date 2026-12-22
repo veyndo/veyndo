@@ -22,6 +22,8 @@ pub enum Author {
     Person,
     Model,
     Agent,
+    /// Another shop of this installation, which offered this version.
+    Shared,
 }
 impl Author {
     pub fn name(self) -> &'static str {
@@ -29,6 +31,7 @@ impl Author {
             Author::Person => "person",
             Author::Model => "model",
             Author::Agent => "agent",
+            Author::Shared => "shared",
         }
     }
 }

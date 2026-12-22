@@ -25,7 +25,8 @@ use crate::{
     accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, brand_redirect, categories,
     checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
     graphql, history, legal, marketing, mcp, operations, page_shell, payments, performance,
-    platform, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    platform, security_headers, sharing, shop_domains, staging, storefront_pages, studio,
+    translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -72,6 +73,7 @@ fn modules() -> Router<App> {
         .merge(studio::personal::router())
         .merge(studio::reports::router())
         .merge(developer::router())
+        .merge(sharing::router())
         .merge(accounts::router())
         .merge(legal::router())
         .merge(operations::router())

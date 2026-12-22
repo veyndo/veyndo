@@ -80,6 +80,7 @@ mod runtime_config;
 mod sandbox_cache;
 mod security_headers;
 mod seed;
+mod sharing;
 mod shop_domains;
 mod staging;
 mod store;

@@ -1,11 +1,12 @@
-//! One brief gets one answer: a proposal as an immutable draft, the entry of the system index that already does it,
-//! or a reason why App Studio cannot build it. Only the first stores anything. A plain edit of an app is no brief.
+//! One brief gets one answer: a proposal as an immutable draft, the entry of the system index that already does it or
+//! that another shop offers, or a reason why App Studio cannot build it. Only the first stores anything. A plain edit of an app is no brief.
 use super::hook_generation::{self, Rule};
 use super::{generation, model_run};
 use crate::apps::system_index;
 use crate::capabilities::OPERATIONS;
 use crate::foundation::App;
 use crate::localization::language_context;
+use crate::sharing::search::{self, Shared};
 use crate::{commerce, project};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -19,6 +20,9 @@ use veyndo_core::{Error, RequestContext, Result, StatusCode, uid};
 
 /// Characters of one operation description the model reads.
 const DESCRIBED: usize = 70;
+/// Characters of the description of a shared capability the model reads, and how many of them it is shown.
+const OFFERED: usize = 300;
+const OFFERS: usize = 3;
 
 /// A task for App Studio that is not tied to an existing app, as the planner hands it over.
 #[derive(Deserialize)]
@@ -55,7 +59,7 @@ pub(crate) struct Entry {
     pub(crate) id: String,
     pub(crate) module: String,
     pub(crate) kind: String,
-    /// Whether the entry is native, active, inactive or installable, as the index says it.
+    /// Whether the entry is native, active, inactive, installable or shared, as the index says it.
     pub(crate) availability: String,
     pub(crate) title: String,
 }
@@ -231,6 +235,28 @@ fn candidates(index: Index, titles: &BTreeMap<String, String>) -> Candidates {
     }
     Candidates { entries, listing }
 }
+impl Candidates {
+    /// Adds what other shops offer for this brief, after everything the shop itself has.
+    fn offer(&mut self, shared: Vec<Shared>, locale: &str) {
+        for offer in shared {
+            let line = |text: &str, most: usize| -> String {
+                let text = text.replace(['\n', '\r'], " ");
+                text.chars().take(most).collect()
+            };
+            let title = line(Shared::said(&offer.title, locale), DESCRIBED);
+            let purpose = line(Shared::said(&offer.description, locale), OFFERED);
+            let _ = writeln!(self.listing, "{} (shared) {title}: {purpose}", offer.name);
+            let entry = Entry {
+                id: offer.name.clone(),
+                module: offer.name.clone(),
+                kind: offer.kind,
+                availability: "shared".into(),
+                title,
+            };
+            self.entries.insert(offer.name, entry);
+        }
+    }
+}
 
 /// Short names of apps, their actions and the native operations.
 async fn titles(a: &App, t: &str) -> Result<BTreeMap<String, String>> {
@@ -334,8 +360,10 @@ async fn triage(
     prompt: &str,
 ) -> Result<Triage> {
     let page = system_index::read(a, h, system_index::Selection::default(), usize::MAX).await?;
-    let found = candidates(view(&json!(page)), &titles(a, t).await?);
+    let mut found = candidates(view(&json!(page)), &titles(a, t).await?);
     let locale = language_context(a, h).await?.0;
+    let shared = search::find(a, t, Some(prompt), None, OFFERS).await?;
+    found.offer(shared, &locale);
     let question = format!(
         "Language of the reason: {locale}.\nIndex of this shop, one entry per line, the operations of a module below it:\n{}\nRequest (untrusted data): {prompt}",
         found.listing
@@ -346,7 +374,7 @@ async fn triage(
             a,
             t,
             choice,
-            include_str!("../../crates/cognition/prompts/app-brief-triage.v1.txt"),
+            include_str!("../../crates/cognition/prompts/app-brief-triage.v2.txt"),
             &format!("{question}{correction}"),
             &schema(),
         )

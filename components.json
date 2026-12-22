@@ -1215,6 +1215,9 @@
         "onx_deliveries",
         "onx_partners",
         "onx_receipts",
+        "shared_capabilities",
+        "shared_capability_reviews",
+        "shared_capability_uses",
         "webhook_deliveries",
         "webhook_subscriptions"
       ],
@@ -1231,6 +1234,9 @@
         "pricing",
         "shop"
       ],
+      "foreign_tables": {
+        "tenants": "read: stays: an offer of a suspended shop is offered to nobody, decided inside the one statement that lists or indexes the offers of all shops (shared_capabilities.rs)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -1787,6 +1793,7 @@
         "src/provision.rs",
         "src/routes",
         "src/routes.rs",
+        "src/sharing",
         "src/runtime_config.rs",
         "src/sandbox_cache.rs",
         "src/security_headers.rs",

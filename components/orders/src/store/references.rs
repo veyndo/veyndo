@@ -1,4 +1,4 @@
-//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show.
+//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show; and which words name an order before a text leaves the shop.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
@@ -182,4 +182,15 @@ pub async fn existing_pairs(
     .into_iter()
     .map(|r| (r.tenant, r.id))
     .collect())
+}
+
+/// The order ids and order numbers among `ids`.
+pub async fn known(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM orders WHERE tenant=$1 AND id=ANY($2) UNION SELECT data->>'orderNumber' FROM orders WHERE tenant=$1 AND data->>'orderNumber'=ANY($2)"#,
+        tenant,
+        ids
+    )
+    .fetch_all(conn)
+    .await?)
 }

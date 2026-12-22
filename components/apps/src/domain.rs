@@ -64,6 +64,8 @@ pub mod secret_kinds;
 pub mod service_endpoint;
 pub mod service_policy;
 pub mod service_ui;
+pub mod shared_review;
+pub mod sharing;
 pub mod surface_grant;
 pub mod surfaces;
 pub mod tool_output;

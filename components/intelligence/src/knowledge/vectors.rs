@@ -73,12 +73,14 @@ async fn ensure(kind: &str, model: &str, dimensions: usize) -> Result<String, St
     if v.size != dimensions || v.distance != "Cosine" {
         return Err("Qdrant collection shape mismatch".into());
     }
-    request(
-        reqwest::Method::PUT,
-        &format!("/collections/{name}/index?wait=true"),
-        Some(json!({"field_name":"tenant","field_schema":{"type":"keyword","is_tenant":true}})),
-    )
-    .await?;
+    if kind != SHARED {
+        request(
+            reqwest::Method::PUT,
+            &format!("/collections/{name}/index?wait=true"),
+            Some(json!({"field_name":"tenant","field_schema":{"type":"keyword","is_tenant":true}})),
+        )
+        .await?;
+    }
     if kind == "document" {
         request(
             reqwest::Method::PUT,
@@ -130,6 +132,89 @@ fn payload(tenant: &str, id: &str, model: &str, digest: &str, domain: Option<&st
         }
         None => json!({"tenant":tenant,"object_id":id,"model":model,"digest":digest}),
     }
+}
+/// The collections of what shops share with each other. A point names the offer, its digest and the model, never the
+/// shop; PostgreSQL decides which offers a shop may see.
+const SHARED: &str = "shared";
+fn shared_payload(id: &str, model: &str, digest: &str) -> Value {
+    json!({"object_id":id,"model":model,"digest":digest})
+}
+/// Writes the vector of the released texts of one offer.
+pub async fn publish_shared(
+    id: &str,
+    digest: &str,
+    model: &str,
+    vector: &[f32],
+) -> Result<(), String> {
+    if !super::embeddings::valid(vector) {
+        return Err("Invalid shared vector".into());
+    }
+    let name = ensure(SHARED, model, vector.len()).await?;
+    let point = json!({"id":point("", SHARED, id),"vector":{"text":vector},"payload":shared_payload(id, model, digest)});
+    let path = format!("/collections/{name}/points?wait=true");
+    request(reqwest::Method::PUT, &path, Some(json!({"points":[point]}))).await?;
+    Ok(())
+}
+/// Removes the vector of an offer, whichever model wrote it.
+pub async fn remove_shared(id: &str) -> Result<(), String> {
+    for name in super::vector_namespace::names(SHARED).await? {
+        request(
+            reqwest::Method::POST,
+            &format!("/collections/{name}/points/delete?wait=true"),
+            Some(json!({"points":[point("", SHARED, id)]})),
+        )
+        .await?;
+    }
+    Ok(())
+}
+/// An offer near a need.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Near {
+    pub id: String,
+    pub digest: String,
+    pub score: f32,
+}
+/// The offers whose released texts are nearest to a need, best first.
+pub async fn nearest_shared(model: &str, vector: &[f32]) -> Result<Vec<Near>, String> {
+    if !super::embeddings::valid(vector) {
+        return Err("Invalid query vector".into());
+    }
+    let name = collection(SHARED, model, vector.len());
+    let body = json!({"query":vector,"using":"text","filter":{"must":[{"key":"model","match":{"value":model}}]},"limit":64,"with_payload":true,"with_vector":false});
+    let path = format!("/collections/{name}/points/query");
+    let response = request(reqwest::Method::POST, &path, Some(body)).await?;
+    let points = view::<QueryResponse>(&response)
+        .result
+        .points
+        .ok_or("Invalid query result")?;
+    Ok(points
+        .iter()
+        .map(view::<SharedPoint>)
+        .filter(|point| !point.payload.object_id.is_empty())
+        .map(|point| Near {
+            id: point.payload.object_id,
+            digest: point.payload.digest,
+            score: point.score,
+        })
+        .collect())
+}
+/// A matched point of an offer.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SharedPoint {
+    #[serde(deserialize_with = "lenient")]
+    score: f32,
+    #[serde(deserialize_with = "lenient")]
+    payload: SharedPayload,
+}
+/// What the point of an offer says.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SharedPayload {
+    #[serde(deserialize_with = "lenient")]
+    object_id: String,
+    #[serde(deserialize_with = "lenient")]
+    digest: String,
 }
 pub async fn drain(db: &PgPool) -> Result<usize, String> {
     let mut tx = db.begin().await.map_err(|_| "Index transaction")?;
@@ -208,7 +293,7 @@ struct QueryResult {
 
 #[cfg(test)]
 mod tests {
-    use super::{filter, payload};
+    use super::{filter, payload, shared_payload};
     use serde_json::json;
 
     #[test]
@@ -235,6 +320,12 @@ mod tests {
                 .len(),
             2
         );
+    }
+
+    #[test]
+    fn a_shared_point_names_no_shop() {
+        let point = shared_payload("offer", "m", "d");
+        assert_eq!(point, json!({"object_id":"offer","model":"m","digest":"d"}));
     }
 
     #[test]

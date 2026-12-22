@@ -209,6 +209,10 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("embedding worker status={}", e.0.as_u16()),
                     }
+                    match crate::sharing::index::once(&indexer).await {
+                        Ok(worked) => ticks.worked(worked),
+                        Err(e) => eprintln!("shared capability index status={}", e.0.as_u16()),
+                    }
                 }
             });
         }

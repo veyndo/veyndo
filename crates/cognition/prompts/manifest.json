@@ -160,6 +160,16 @@
       "id": "business-actor@1",
       "path": "prompts/business-actor.v1.txt",
       "sha256": "a749a70f3f49c7c5f3909f2e2ba2ab86ca60311c5921b40d28866f708ac42b8d"
+    },
+    {
+      "id": "merchant-planner@8",
+      "path": "prompts/merchant-planner.v8.txt",
+      "sha256": "eac378310568b7af0936622cca91f7c5dc55eb494ab7304d32df03e4fde5d68a"
+    },
+    {
+      "id": "app-brief-triage@2",
+      "path": "prompts/app-brief-triage.v2.txt",
+      "sha256": "b8905b59dded0ecee1518882ecf7520350361488b8f4899a49e6411772ef2def"
     }
   ]
 }

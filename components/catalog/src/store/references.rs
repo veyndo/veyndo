@@ -1,4 +1,5 @@
-//! Where products refer to a currency or how far the product IDs reach, for the pricing component.
+//! Where products refer to a currency or how far the product IDs reach, for the pricing component, and which words name
+//! a product before a text leaves the shop.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
@@ -20,5 +21,16 @@ pub async fn highest_id(tx: &mut PgConnection, tenant: &str) -> Result<String> {
         tenant
     )
     .fetch_one(tx)
+    .await?)
+}
+
+/// The product ids and product numbers among `ids`.
+pub async fn known(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM products WHERE tenant=$1 AND id=ANY($2) UNION SELECT product_number FROM products WHERE tenant=$1 AND product_number=ANY($2)"#,
+        tenant,
+        ids
+    )
+    .fetch_all(conn)
     .await?)
 }

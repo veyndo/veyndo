@@ -3,6 +3,14 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 const TEMPLATES: &[(&str, &str)] = &[
     (
+        "merchant-planner@8",
+        include_str!("../prompts/merchant-planner.v8.txt"),
+    ),
+    (
+        "app-brief-triage@2",
+        include_str!("../prompts/app-brief-triage.v2.txt"),
+    ),
+    (
         "merchant-planner@7",
         include_str!("../prompts/merchant-planner.v7.txt"),
     ),

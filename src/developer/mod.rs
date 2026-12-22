@@ -24,7 +24,7 @@ mod reviews;
 mod routes;
 pub(crate) mod run_builds;
 mod runner;
-pub(crate) use routes::router;
+pub(crate) use routes::{payment_actions, router};
 
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     auth::permit(

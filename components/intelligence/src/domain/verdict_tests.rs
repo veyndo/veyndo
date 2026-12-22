@@ -21,6 +21,7 @@ fn entry(id: &str, availability: Availability) -> Entry {
         id: id.into(),
         availability,
         app,
+        title: None,
         drafted: id == "automation.save",
         names,
     }
@@ -318,7 +319,7 @@ fn a_model_must_say_what_a_message_is() {
             "{kind}"
         );
     }
-    assert_eq!(kinds.len(), 6);
+    assert_eq!(kinds.len(), 7);
 }
 
 #[test]
@@ -366,4 +367,59 @@ fn incomplete_answers_are_refused() {
         let message = refused(said(stated.clone()), &any);
         assert!(message.contains(reason), "{stated}: {message}");
     }
+}
+
+/// The index with one offer of another shop that was found for the need.
+fn offered() -> NeedIndex {
+    let mut index = index(Availability::Active);
+    index.entries.push(Entry {
+        title: Some("Packing checklist".into()),
+        view: None,
+        ..entry("shared.offer-1", Availability::Shared)
+    });
+    index
+}
+
+#[test]
+fn an_offer_of_another_shop_is_taken_over_and_never_installed_or_built_again() {
+    let index = offered();
+    let packing = need("A checklist at the packing station", &index);
+    let v = settle(
+        verdict("reuse", &["orders", "shared.offer-1"]),
+        "",
+        &packing,
+    );
+    assert!(v.is_err(), "an invented entry beside it is still refused");
+    let v = settle(verdict("reuse", &["shared.offer-1"]), "", &packing)
+        .unwrap()
+        .unwrap();
+    assert_eq!(v.kind, VerdictKind::Reuse);
+    assert_eq!(
+        json!(v.next_step),
+        json!({"kind":"reuse","capability":"offer-1"})
+    );
+    assert_eq!(v.entries[0].title.as_deref(), Some("Packing checklist"));
+    for (kind, reason) in [("use", "is reuse"), ("install", "is reuse")] {
+        let said = refused(verdict(kind, &["shared.offer-1"]), &packing);
+        assert!(said.contains(reason), "{said}");
+    }
+    assert!(refused(verdict("reuse", &["marketing"]), &packing).contains("the shared entry"));
+    // Development comes after the offer was weighed.
+    let brief = "Keep a checklist per order.";
+    let said = refused(build("packing_list", brief, &["marketing"]), &packing);
+    assert!(
+        said.contains("shared.offer-1") && said.contains("reuse"),
+        "{said}"
+    );
+    let weighed = build("packing_list", brief, &["marketing", "shared.offer-1"]);
+    assert_eq!(
+        settle(weighed, "", &packing).unwrap().unwrap().kind,
+        VerdictKind::Build
+    );
+    // An offer rests on no change of this shop.
+    let changes = Need {
+        changes: true,
+        ..need("A checklist", &index)
+    };
+    assert!(refused(verdict("reuse", &["shared.offer-1"]), &changes).contains("no changes"));
 }

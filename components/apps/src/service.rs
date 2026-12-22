@@ -35,6 +35,7 @@ pub mod review_economics;
 pub mod runtime_state;
 pub mod sandbox_cache;
 pub mod service_call;
+pub mod shared_capabilities;
 pub mod ui_bundles;
 pub mod upgrade_review;
 pub mod webhook_dispatch;

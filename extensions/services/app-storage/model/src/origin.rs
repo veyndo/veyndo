@@ -64,7 +64,7 @@ pub fn validate(m: &Manifest) -> Result<()> {
 }
 
 /// The structure of an SPDX expression: licence identifiers joined by `AND`, `OR` and `WITH`, in balanced parentheses. The identifiers themselves are not looked up.
-fn expression(text: &str) -> bool {
+pub fn expression(text: &str) -> bool {
     let spaced = text.replace('(', " ( ").replace(')', " ) ");
     let mut depth = 0u8;
     // An operand is expected at the start, after an operator and after an opening parenthesis.

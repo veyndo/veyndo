@@ -70,7 +70,7 @@ async fn start(
     // Between the plan and its approval somebody may have installed or switched on exactly this app.
     let taken = format!("app.{}", work.app);
     for shop in [&work.live, &work.environment] {
-        let index = need_index::for_verdict(a, shop, h).await?;
+        let index = need_index::for_verdict(a, shop, h, &[]).await?;
         if !index.readable {
             return Err(conflict(
                 "The system index cannot be read, so nobody can say whether this already exists",

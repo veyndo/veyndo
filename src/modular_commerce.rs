@@ -89,6 +89,7 @@ mod plans;
 mod published;
 mod publishing;
 mod records;
+pub(crate) mod sharing;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;

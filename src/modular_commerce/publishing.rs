@@ -89,7 +89,7 @@ pub(super) fn inherited_apps(profiles: &[BusinessModelProfile]) -> Result<Vec<Ap
 }
 
 /// The kernel lock of a compiled model: one obligation per commitment of a composition, otherwise one per capability.
-fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
+pub(super) fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
     let mut parameters: BTreeMap<String, Value> = BTreeMap::new();
     for (namespace, values) in &compiled.parameter_bindings {
         for (name, value) in values {
@@ -169,7 +169,7 @@ fn is_composition(definition: &ModelDefinition) -> bool {
 /// Stores every definition under its own digest. A version that is already published with other content,
 /// by this shop or as a built-in model, refuses the whole transaction. Every publication takes the rows
 /// in the same order, so two that share parts wait for each other and both succeed.
-async fn store_definitions(
+pub(super) async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
     registry: &ModelRegistry,
@@ -206,7 +206,7 @@ async fn store_definitions(
 }
 
 /// Publishes a compiled model with its default offer, so that an agreement can bind it.
-async fn publish_offer(
+pub(super) async fn publish_offer(
     tx: &mut sqlx::PgConnection,
     t: &str,
     compiled: &CompiledModel,

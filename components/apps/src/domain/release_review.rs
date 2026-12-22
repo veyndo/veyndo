@@ -72,7 +72,7 @@ impl Role {
 }
 
 /// Every rule a finding may name. The interface has a sentence for each of them.
-pub const RULES: [&str; 38] = [
+pub const RULES: [&str; 45] = [
     "contract_invalid",
     "permission_unused",
     "duplicate_capability",
@@ -111,6 +111,13 @@ pub const RULES: [&str; 38] = [
     "view_untranslated",
     "model_finding",
     "model_refused",
+    "app_needed",
+    "step_irreversible",
+    "flow_without_effect",
+    "money_unconditional",
+    "model_without_promise",
+    "task_unbound",
+    "price_unpublishable",
 ];
 
 /// One thing a reviewer found. `rule` names a sentence of the interface vocabulary, `detail` is measured text.
@@ -204,7 +211,7 @@ impl Conclusion {
 /// How the author of a build is named next to its reviewers.
 pub fn author(origin: Option<&str>, provider: &str, model: Option<&str>) -> String {
     match (origin, model) {
-        (Some("person"), _) => "person".into(),
+        (Some(who @ ("person" | "shared")), _) => who.into(),
         (_, Some(model)) => format!("model:{provider}/{model}"),
         _ => format!("agent:{provider}"),
     }
@@ -230,10 +237,14 @@ impl State {
 
 /// The state a stored review gives its role; another instruction than today's proves nothing.
 pub fn state(role: Role, stored: Option<(&str, &str)>, running: bool) -> State {
+    standing(&role.instruction(), stored, running)
+}
+
+/// The state of a review by the instruction it had to follow.
+pub fn standing(current: &Instruction, stored: Option<(&str, &str)>, running: bool) -> State {
     match stored {
         _ if running => State::Running,
-        Some((outcome, instruction)) if instruction == role.instruction().sha256() => match outcome
-        {
+        Some((outcome, instruction)) if instruction == current.sha256() => match outcome {
             "passed" => State::Passed,
             "not_applicable" => State::NotApplicable,
             _ => State::Failed,

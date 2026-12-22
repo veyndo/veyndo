@@ -119,6 +119,9 @@ pub struct DomainContext {
     /// The compiled contracts of the installed apps (software architecture in planning).
     #[serde(skip_serializing_if = "Value::is_null")]
     pub system_index: Value,
+    /// What other shops of this installation offer for the request (software architecture in planning).
+    #[serde(skip_serializing_if = "Value::is_null")]
+    pub shared: Value,
     /// The latest experiment results (experience).
     #[serde(skip_serializing_if = "Value::is_null")]
     pub experiment_results: Value,

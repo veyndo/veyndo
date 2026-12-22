@@ -162,7 +162,7 @@ async fn start_brief(
 }
 
 /// The actions a payment provider package gets when it declares none.
-pub(super) fn payment_actions() -> [Value; 2] {
+pub(crate) fn payment_actions() -> [Value; 2] {
     [
         crate::payments::onboarding_action(),
         crate::payments::command_action(),

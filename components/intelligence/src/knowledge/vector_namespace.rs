@@ -18,7 +18,7 @@ fn mapped(name: &str, from: &str) -> Option<(String, usize)> {
     let suffix = name.strip_prefix(&format!("{from}_"))?;
     let parts: Vec<_> = suffix.split('_').collect();
     if parts.len() != 4
-        || !matches!(parts[0], "product" | "document")
+        || !matches!(parts[0], "product" | "document" | "shared")
         || parts[1] != "v2"
         || parts[2].len() != 16
         || !parts[2]
@@ -121,7 +121,7 @@ pub async fn migrate_configured() -> Result<usize, String> {
     Ok(count)
 }
 pub(super) async fn names(kind: &str) -> Result<BTreeSet<String>, String> {
-    if !matches!(kind, "product" | "document") {
+    if !matches!(kind, "product" | "document" | "shared") {
         return Err("Invalid vector kind".into());
     }
     let mut result = collections().await?;

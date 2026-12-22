@@ -1,11 +1,14 @@
-//! What one caller may answer a need with: the entries of the shop's system index with their availability, plus the
-//! bundled packages the shop could still install. It decides nothing; the verdict rules live in the intelligence component.
+//! What one caller may answer a need with: the entries of the shop's system index with their availability, the bundled
+//! packages the shop could still install and what other shops of this installation offer. It decides nothing; the
+//! verdict rules live in the intelligence component.
 use super::capability_contract_bridge::package_report;
 use super::system_index::{admitted, installable, plannable, summary};
 use crate::auth::allowed;
 use crate::capabilities::OPERATIONS;
 use crate::foundation::App;
+use crate::localization::language_context;
 use crate::project::{self, Package};
+use crate::sharing::search::{self, Shared};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use veyndo_app_model::manifest::Manifest;
@@ -18,6 +21,11 @@ use veyndo_studio::domain::proposal::NATIVE;
 
 /// The bytes the directory may take in a planning prompt.
 const DIRECTORY: usize = 2800;
+/// Offers of other shops one planning turn is shown.
+const OFFERS: usize = 3;
+/// The characters of their title and description in a prompt.
+const TITLE: usize = 120;
+const DESCRIPTION: usize = 320;
 
 /// The names a merchant may call an app by: its name in every language of the package, the English one first because the
 /// planning prompt is written in English, and its identifier.
@@ -48,15 +56,32 @@ fn app_entry(m: &Manifest, id: String, availability: Availability, h: &RequestCo
         id,
         availability,
         app: Some(m.id.clone()),
+        title: None,
         view: view_of_module(h, "apps").map(str::to_owned),
         drafted: false,
     }
+}
+/// The entry of an offer of another shop. It has no name a text is matched with; it was found for the need.
+fn shared_entry(shared: Shared, locale: &str) -> Entry {
+    Entry {
+        title: Some(bounded(Shared::said(&shared.title, locale), TITLE)),
+        id: shared.name,
+        availability: Availability::Shared,
+        app: None,
+        view: None,
+        drafted: false,
+        names: vec![],
+    }
+}
+fn bounded(text: &str, characters: usize) -> String {
+    text.chars().take(characters).collect()
 }
 fn native_entry(id: &str, module: &str, h: &RequestContext) -> Entry {
     Entry {
         id: id.into(),
         availability: Availability::Native,
         app: None,
+        title: None,
         view: view_of_module(h, module).map(str::to_owned),
         drafted: NATIVE.contains(&id),
         names: vec![],
@@ -196,7 +221,6 @@ fn directory(index: &NeedIndex) -> Value {
         "active": active,
         "inactive": inactive,
         "installable": installable,
-        "shared": [],
         "restricted": index.withheld.len(),
         "truncated": (truncated > 0).then_some(truncated),
     })
@@ -220,20 +244,57 @@ pub(crate) async fn for_planner(
     )?;
     Ok(facts)
 }
+/// Whether this caller may take an offer of another shop over. Nobody else is told that there is one.
+fn may_take_over(h: &RequestContext) -> bool {
+    allowed(h, "apps.read") && allowed(h, "developer.manage")
+}
+/// What other shops offer for a need, as a planning turn reads it: id, kind and the released texts in the language of
+/// the turn. The texts were written by another shop.
+pub(crate) async fn offered(
+    a: &App,
+    shop: &str,
+    h: &RequestContext,
+    (need, locale): (&str, &str),
+    vector: Option<Vec<f32>>,
+) -> Result<Value> {
+    if !may_take_over(h) {
+        return Ok(json!([]));
+    }
+    let found = search::find(a, shop, Some(need), vector, OFFERS).await?;
+    let shown = |shared: &Shared| {
+        json!({"id":shared.name,"kind":shared.kind,"title":bounded(Shared::said(&shared.title, locale), TITLE),
+            "description":bounded(Shared::said(&shared.description, locale), DESCRIPTION),"availability":Availability::Shared})
+    };
+    Ok(found.iter().map(shown).collect())
+}
 /// The entries a verdict of this caller is checked against. Packages that cannot be read leave the index unreadable, as
 /// in the prompt: native entries still count, and nothing is installed or built on that basis.
-pub(crate) async fn for_verdict(a: &App, shop: &str, h: &RequestContext) -> Result<NeedIndex> {
+pub(crate) async fn for_verdict(
+    a: &App,
+    shop: &str,
+    h: &RequestContext,
+    offers: &[String],
+) -> Result<NeedIndex> {
     if !allowed(h, "apps.read") {
         return Ok(build(shop, &[], h));
     }
-    Ok(match project::packages(a, shop).await {
+    let mut index = match project::packages(a, shop).await {
         Ok(packages) => build(shop, &packages, h),
-        Err(_) => NeedIndex {
-            readable: false,
-            entries: native(shop, h),
-            withheld: vec![],
-        },
-    })
+        Err(_) => {
+            return Ok(NeedIndex {
+                readable: false,
+                entries: native(shop, h),
+                withheld: vec![],
+            });
+        }
+    };
+    if !offers.is_empty() && may_take_over(h) {
+        let locale = language_context(a, h).await?.0;
+        let open = search::still(a, shop, offers).await?;
+        let entries = open.into_iter().map(|shared| shared_entry(shared, &locale));
+        index.entries.extend(entries);
+    }
+    Ok(index)
 }
 
 #[cfg(test)]
@@ -291,7 +352,6 @@ mod tests {
         let mut index = build("shop", &[], &caller(&["apps.read", "apps.manage"]));
         let listed = directory(&index);
         assert!(listed["truncated"].is_null(), "{listed}");
-        assert_eq!(listed["shared"], json!([]));
         for i in 0..200 {
             index.entries.push(Entry {
                 id: format!("app.long_{i}"),

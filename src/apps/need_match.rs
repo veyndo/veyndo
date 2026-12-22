@@ -35,21 +35,21 @@ fn alike(a: &str, b: &str) -> bool {
 
 /// How well an entry answers a need; a greater value answers it better.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct Fit {
+pub(crate) struct Fit {
     /// The words of the need its best single statement holds.
     covered: usize,
     /// The words of the need its own identifier holds.
     named: usize,
 }
 impl Fit {
-    pub(super) fn any(self) -> bool {
+    pub(crate) fn any(self) -> bool {
         self.covered > 0
     }
 }
 /// A need, reduced to the words that carry it.
-pub(super) struct Need(BTreeSet<String>);
+pub(crate) struct Need(BTreeSet<String>);
 impl Need {
-    pub(super) fn new(text: &str) -> Self {
+    pub(crate) fn new(text: &str) -> Self {
         Self(words(text))
     }
     fn covered(&self, text: &str) -> usize {
@@ -60,14 +60,14 @@ impl Need {
             .count()
     }
     /// Compares the need with each statement for itself, so a large module does not win by its size.
-    pub(super) fn fit<'a>(&self, id: &str, statements: impl Iterator<Item = &'a str>) -> Fit {
+    pub(crate) fn fit<'a>(&self, id: &str, statements: impl Iterator<Item = &'a str>) -> Fit {
         Fit {
             covered: statements.map(|text| self.covered(text)).max().unwrap_or(0),
             named: self.covered(id),
         }
     }
     /// Whether this is an answer rather than a chance word.
-    pub(super) fn met(&self, fit: Fit) -> bool {
+    pub(crate) fn met(&self, fit: Fit) -> bool {
         fit.any() && fit.covered >= SHARED.min(self.0.len())
     }
 }

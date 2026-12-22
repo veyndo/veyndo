@@ -1,0 +1,277 @@
+//! Which fields leave per kind of document, what every planted value is stopped by, and what a decision changes.
+use super::{Choice, Decision, Kind, Lookup, Own, Reason, Release, fill, name_key, release};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+fn own() -> Own {
+    Own {
+        names: [
+            name_key("Anna  Muster-Klein"),
+            name_key("Holzwerk Nord GmbH"),
+        ]
+        .into(),
+        records: [
+            ("ORD-10023".to_owned(), "order".to_owned()),
+            ("b2b_gold".to_owned(), "customerGroup".to_owned()),
+        ]
+        .into(),
+        shop: vec!["holzwerk-nord".into(), "holzwerk.example".into()],
+    }
+}
+fn open(release: &Release) -> Vec<(&str, Reason)> {
+    release
+        .open()
+        .map(|finding| (finding.pointer.as_str(), finding.reason))
+        .collect()
+}
+fn let_go(release: &Release) -> Vec<Decision> {
+    release
+        .findings
+        .iter()
+        .filter(|finding| finding.releasable)
+        .map(|finding| Decision {
+            pointer: finding.pointer.clone(),
+            reason: finding.reason,
+            choice: Choice::Release,
+        })
+        .collect()
+}
+fn app(description: &str) -> Value {
+    json!({"id":"length_check","version":"1.0.0","coreApi":"1","runtime":"declarative","name":{"en":"Length check","de":"Längenprüfung"},
+        "permissions":["data.read"],"entities":[],"slots":[],"events":[],
+        "actions":[{"name":"list_limits","description":description,"handler":"list","entity":"limits",
+            "inputSchema":{"type":"object","properties":{"query":{"type":"string","maxLength":80}},"additionalProperties":false}}]})
+}
+fn flow() -> Value {
+    json!({"name":{"de":"Dank an Stammkunden"},"active":true,"event":"order.placed","locale":"de-DE","action":"pipeline",
+        "instruction":{},"actor":"user-1","inference":{"provider":"platform","model":null},"appAction":null,
+        "condition":{"type":"andContainer","children":[
+            {"type":"customerGroup","values":["b2b_gold"],"operator":"="},
+            {"type":"salesChannel","values":["default"],"operator":"="},
+            {"type":"shopwareCondition","name":"customerCustomerGroup","config":{"operator":"=","customerGroupIds":["input:customerGroup:vip"]}}]},
+        "pipeline":{"entry":"tag","nodes":[
+            {"kind":"action","id":"tag","action":"action.add.order.tag","config":{"tags":["Stammkunde"]},"next":"mail"},
+            {"kind":"action","id":"mail","action":"action.mail.send","config":{"templateId":"order_confirmation"},"next":null}]}})
+}
+
+/// The complete Manifest of the packages this build knows, field by field.
+#[test]
+fn the_list_knows_every_field_of_an_app_and_leaves_three_out_on_purpose() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../../fixtures/app-every-field.json")).unwrap();
+    let found = release(Kind::App, &fixture["manifest"], &[], &Own::default());
+    let unknown: Vec<_> = found
+        .findings
+        .iter()
+        .filter(|finding| finding.reason == Reason::UnknownField)
+        .map(|finding| finding.pointer.as_str())
+        .collect();
+    // The release of a publisher, a payment provider and the delivery of events to an outside address stay with the
+    // operator of the installation.
+    assert_eq!(
+        unknown,
+        ["/distribution", "/eventDelivery", "/paymentProvider"]
+    );
+    assert!(found.stays.is_empty() && found.inputs.is_empty());
+    let decided = release(
+        Kind::App,
+        &fixture["manifest"],
+        &let_go(&found),
+        &Own::default(),
+    );
+    assert_eq!(open(&decided).len(), 3);
+    let mut rest = fixture["manifest"].clone();
+    for name in ["distribution", "eventDelivery", "paymentProvider"] {
+        rest.as_object_mut().unwrap().remove(name);
+    }
+    assert_eq!(decided.document, rest);
+}
+
+#[test]
+fn an_app_leaves_unchanged_once_its_texts_are_released() {
+    let document = app("Shows the limits of each carrier");
+    let first = release(Kind::App, &document, &[], &own());
+    let at = "/actions/0/description";
+    assert_eq!(open(&first), [(at, Reason::FreeText)]);
+    assert_eq!(
+        first.findings[0].excerpt,
+        "Shows the limits of each carrier"
+    );
+    let decided = release(Kind::App, &document, &let_go(&first), &own());
+    assert!(open(&decided).is_empty());
+    assert_eq!(decided.document, document);
+    let sentences = decided.sentences();
+    assert!(sentences.contains(&"Längenprüfung".to_owned()));
+    assert!(sentences.contains(&"Shows the limits of each carrier".to_owned()));
+    assert!(!sentences.iter().any(|text| text == "list_limits"));
+}
+
+#[test]
+fn every_planted_value_stops_the_publication_at_its_place() {
+    let at = "/actions/0/description";
+    for (text, reason) in [
+        ("Ask anna@holz.test", Reason::MailAddress),
+        ("Ask +49 2555 928850", Reason::PhoneNumber),
+        ("Uses ghp_0123456789abcdefghij0123", Reason::Secret),
+        ("Made for anna muster-klein", Reason::Person),
+        ("Made for Holzwerk Nord GmbH", Reason::Person),
+        ("Copied from ORD-10023", Reason::OwnRecord),
+        ("Runs on Holzwerk-Nord", Reason::ShopName),
+        ("See https://intern.test/a", Reason::WebAddress),
+        ("Key q7Rt91LmZx04PvKe88YwBn2s", Reason::RandomValue),
+    ] {
+        let found = release(Kind::App, &app(text), &[], &own());
+        assert_eq!(
+            open(&found),
+            if reason == Reason::Secret {
+                [(at, Reason::Secret), (at, Reason::FreeText)]
+            } else {
+                [(at, Reason::FreeText), (at, reason)]
+            },
+            "{text}"
+        );
+        // The decision about a free text says nothing about the person in it.
+        let text_only: Vec<_> = let_go(&found)
+            .into_iter()
+            .filter(|decision| decision.reason == Reason::FreeText)
+            .collect();
+        let half = release(Kind::App, &app(text), &text_only, &own());
+        assert_eq!(open(&half), [(at, reason)], "{text}");
+        let all = release(Kind::App, &app(text), &let_go(&found), &own());
+        assert_eq!(open(&all).is_empty(), reason != Reason::Secret, "{text}");
+    }
+    let secret = release(Kind::App, &app("ghp_0123456789abcdefghij0123"), &[], &own());
+    assert_eq!(secret.findings[0].excerpt, "");
+    // A decision that names something else decides nothing.
+    let wrong = [Decision {
+        pointer: at.into(),
+        reason: Reason::Secret,
+        choice: Choice::Release,
+    }];
+    let still = release(
+        Kind::App,
+        &app("ghp_0123456789abcdefghij0123"),
+        &wrong,
+        &own(),
+    );
+    assert_eq!(open(&still).len(), 2);
+}
+
+#[test]
+fn a_field_the_list_does_not_name_is_held_at_any_depth() {
+    let mut document = app("Shows limits");
+    document["internalNote"] = json!("x");
+    document["actions"][0]["inputSchema"]["properties"]["query"]["$comment"] = json!("x");
+    let found = release(Kind::App, &document, &[], &own());
+    let unknown: Vec<_> = found
+        .findings
+        .iter()
+        .filter(|finding| finding.reason == Reason::UnknownField)
+        .map(|finding| finding.pointer.as_str())
+        .collect();
+    assert_eq!(
+        unknown,
+        [
+            "/actions/0/inputSchema/properties/query/$comment",
+            "/internalNote"
+        ]
+    );
+    assert!(found.document.get("internalNote").is_none());
+    let forced = [Decision {
+        pointer: "/internalNote".into(),
+        reason: Reason::UnknownField,
+        choice: Choice::Release,
+    }];
+    let still = release(Kind::App, &document, &forced, &own());
+    assert!(open(&still).contains(&("/internalNote", Reason::UnknownField)));
+    // The keys of a step's settings depend on its action.
+    let mut document = flow();
+    document["pipeline"]["nodes"][0]["config"]["templateId"] = json!("order_confirmation");
+    let found = release(Kind::Flow, &document, &[], &own());
+    let at = "/pipeline/nodes/0/config/templateId";
+    assert!(open(&found).contains(&(at, Reason::UnknownField)));
+}
+
+#[test]
+fn what_belongs_to_a_shop_leaves_a_flow_only_as_a_named_input() {
+    let found = release(Kind::Flow, &flow(), &[], &own());
+    let at = "/condition/children/0/values/0";
+    assert_eq!(open(&found), [(at, Reason::ShopValue)]);
+    assert_eq!(found.findings[0].input.as_deref(), Some("customerGroup"));
+    assert_eq!(found.stays, ["/active", "/actor", "/inference"]);
+    let choose = |choice| {
+        [Decision {
+            pointer: at.into(),
+            reason: Reason::ShopValue,
+            choice,
+        }]
+    };
+    let kept = choose(Choice::Release);
+    assert_eq!(open(&release(Kind::Flow, &flow(), &kept, &own())).len(), 1);
+    let named = choose(Choice::Input {
+        name: "regulars".into(),
+    });
+    let decided = release(Kind::Flow, &flow(), &named, &own());
+    assert!(open(&decided).is_empty());
+    assert_eq!(
+        decided.document.pointer(at).unwrap(),
+        "input:customerGroup:regulars"
+    );
+    assert_eq!(decided.inputs["regulars"], "customerGroup");
+    assert_eq!(decided.inputs["vip"], "customerGroup");
+    for name in ["active", "actor", "inference"] {
+        assert!(decided.document.get(name).is_none(), "{name}");
+    }
+    assert!(!decided.document.to_string().contains("b2b_gold"));
+    // The other shop puts its own value there.
+    let mut taken = decided.document;
+    let values = BTreeMap::from([("regulars".to_owned(), "gold".to_owned())]);
+    let missing = fill(&mut taken, &values);
+    assert_eq!(missing.into_iter().collect::<Vec<_>>(), ["vip"]);
+    assert_eq!(taken.pointer(at).unwrap(), "gold");
+}
+
+#[test]
+fn a_model_leaves_with_its_terms_decided_and_without_the_products_of_the_shop() {
+    let line = json!({"lineId":"access","commitment":"meter_usage","charge":"usage","resourceType":"meter","requiresSlot":false,
+        "tariff":{"unit":"kwh","unitPriceMinor":32,"currency":"EUR"}});
+    let document = json!({"root":{"id":"heat_service","version":"1.0.0"},"definitions":[{"id":"heat_service","version":"1.0.0",
+        "parameters":{"commitments":{"valueType":"array","required":true},"priceProducts":{"valueType":"object","required":true}},
+        "values":{"commitments":[line],"priceProducts":{"usage:access":"heat-meter-1"}},
+        "entries":[{"kind":"capability","entryId":"c0","capability":"kernel.usage","version":"^1.0.0"}],"exports":[]}]});
+    let found = release(Kind::Model, &document, &[], &own());
+    let values = "/definitions/0/values";
+    assert_eq!(
+        open(&found),
+        [
+            (
+                format!("{values}/priceProducts/usage:access").as_str(),
+                Reason::ShopValue
+            ),
+            (
+                format!("{values}/commitments/0/tariff").as_str(),
+                Reason::Terms
+            ),
+        ]
+    );
+    let mut own_value = document.clone();
+    own_value["definitions"][0]["values"]["marginPercent"] = json!(42);
+    let found = release(Kind::Model, &own_value, &[], &own());
+    assert_eq!(
+        open(&found)[0],
+        (
+            format!("{values}/marginPercent").as_str(),
+            Reason::UnknownField
+        )
+    );
+}
+
+#[test]
+fn the_host_is_asked_for_names_and_numbers_but_not_for_programs() {
+    let document =
+        json!({"a":"Made for Anna Muster-Klein","b":"see ORD-10023","c":"AGFzbQ0AAQAAAA-1234"});
+    let lookup = Lookup::of(&[&document]);
+    assert!(lookup.names.contains("anna muster-klein"));
+    assert!(lookup.records.contains("ORD-10023"));
+    assert!(!lookup.records.iter().any(|id| id.starts_with("AGF")));
+}

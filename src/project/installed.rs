@@ -236,11 +236,22 @@ pub(crate) enum Availability {
     Inactive,
     /// A bundled package this shop has not installed.
     Installable,
+    /// A capability another shop of this installation shares; this shop would take over a private copy.
+    Shared,
 }
 impl Availability {
     /// Whether the shop can use the entry without installing or switching on anything.
     pub(crate) fn ready(self) -> bool {
         matches!(self, Self::Native | Self::Active)
+    }
+    /// The step of the search order this belongs to: native, installed, installable, shared.
+    pub(crate) fn step(self) -> u8 {
+        match self {
+            Self::Native => 0,
+            Self::Active | Self::Inactive => 1,
+            Self::Installable => 2,
+            Self::Shared => 3,
+        }
     }
 }
 /// A module of a shop's catalog and whether this shop can use it now.

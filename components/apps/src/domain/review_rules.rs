@@ -2,15 +2,14 @@
 //! running anything, and which decisions of price logic a checkout would refuse.
 use crate::domain::action_policy::readonly;
 use crate::domain::release_review::Finding;
-use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use std::sync::LazyLock;
 use veyndo_app_model::Entity;
 use veyndo_app_model::business_capability::Expected;
 use veyndo_app_model::business_snapshot::Frozen;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::price_rules::{PriceDecision, PriceInput};
+use veyndo_core::value_traces;
 
 /// A place two owners share, as the system index reports it.
 #[derive(Clone, Debug)]
@@ -95,39 +94,8 @@ fn unused_permissions(m: &Manifest) -> Vec<String> {
         .collect()
 }
 
-/// Shapes of credentials that never belong into a package everybody with the definition can read.
-static SECRETS: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
-    [
-        ("private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-        (
-            "api key",
-            r"\b(sk|pk|rk)[-_](live|test|proj|ant)[-_][A-Za-z0-9_-]{12,}",
-        ),
-        ("access key", r"\bAKIA[0-9A-Z]{16}\b"),
-        (
-            "token",
-            r"\b(ghp|gho|ghs|github_pat|xox[abpr])[-_][A-Za-z0-9_-]{16,}",
-        ),
-        ("bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}"),
-        (
-            "signed token",
-            r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.",
-        ),
-        (
-            "password",
-            r#"(?i)\b(password|passwort|secret|api[_-]?key)\s*[:=]\s*[^\s"',;]{8,}"#,
-        ),
-    ]
-    .into_iter()
-    .map(|(name, pattern)| (name, Regex::new(pattern).expect("fixed credential pattern")))
-    .collect()
-});
-static ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)\bhttps?://([^\s"'<>/\\)]+)"#).expect("fixed address pattern")
-});
-
 /// Every text of a definition with its place. The component text is searched like any other.
-fn texts<'a>(value: &'a Value, pointer: &str, found: &mut Vec<(String, &'a str)>) {
+pub(super) fn texts<'a>(value: &'a Value, pointer: &str, found: &mut Vec<(String, &'a str)>) {
     match value {
         Value::String(text) => found.push((pointer.to_owned(), text)),
         Value::Array(items) => {
@@ -191,20 +159,17 @@ pub fn security(m: &Manifest, known: &Boundaries<'_>) -> (Vec<Finding>, Value) {
     let mut findings = vec![];
     let mut addresses = BTreeSet::new();
     for (pointer, text) in &all {
-        for (kind, pattern) in SECRETS.iter() {
-            if pattern.is_match(text) {
-                findings.push(Finding::blocking(
-                    "secret_in_package",
-                    pointer.clone(),
-                    *kind,
-                ));
-            }
+        for kind in value_traces::secrets(text) {
+            findings.push(Finding::blocking(
+                "secret_in_package",
+                pointer.clone(),
+                kind,
+            ));
         }
         if known.shop.len() > 3 && text.contains(known.shop) {
             findings.push(Finding::blocking("shop_in_package", pointer.clone(), ""));
         }
-        for host in ADDRESS.captures_iter(text).filter_map(|c| c.get(1)) {
-            let host = host.as_str().to_ascii_lowercase();
+        for host in value_traces::addresses(text) {
             let of_publisher = ["/distribution", "/presentation"]
                 .iter()
                 .any(|p| pointer.starts_with(p));
@@ -259,7 +224,7 @@ pub fn security(m: &Manifest, known: &Boundaries<'_>) -> (Vec<Finding>, Value) {
             .map(|p| Finding::note("sensitive_scope", (*p).clone(), "")),
     );
     let evidence = json!({
-        "textsSearched": all.len(), "credentialPatterns": SECRETS.len(), "addresses": addresses,
+        "textsSearched": all.len(), "credentialPatterns": value_traces::secret_shapes(), "addresses": addresses,
         "publicActions": m.actions.iter().filter(|a| a.public).map(|a| &a.name).collect::<Vec<_>>(),
         "publicEntities": m.entities.iter().filter(|e| e.public_read).map(|e| &e.name).collect::<Vec<_>>(),
         "sensitiveScopes": sensitive, "runtime": m.runtime, "serviceApproved": known.service_approved,

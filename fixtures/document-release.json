@@ -1,0 +1,869 @@
+{
+  "comment": "The fields of a document that may leave the shop that owns it, for offers to other shops of this installation (components/core/src/document_release.rs). A field that is not listed stops the publication and is named. Classes: fixed = part of the definition, a number, a flag or a name of the document itself; label = a short name; text = free text, code = the text of a program, data = values of any form, terms = a price, address = a web address or asset: each needs a decision; component = the compiled result of a program that is released as text; record:<kind> = belongs to one shop and leaves only as a named input of that kind; stays = never leaves and is left out. \"*\" is a member with any name, \"@name\" another shape, a list has the shape of its members, and \"$of\" adds members by the value of the member \"$case\" names (\"$other\" for any other value).",
+  "shapes": {
+    "amount": {
+      "minor": "fixed",
+      "currency": "fixed",
+      "scale": "fixed"
+    },
+    "schema": {
+      "type": "fixed",
+      "required": "fixed",
+      "enum": "fixed",
+      "minimum": "fixed",
+      "maximum": "fixed",
+      "minLength": "fixed",
+      "maxLength": "fixed",
+      "minItems": "fixed",
+      "maxItems": "fixed",
+      "uniqueItems": "fixed",
+      "title": "label",
+      "description": "text",
+      "properties": {
+        "*": "@schema"
+      },
+      "items": "@schema",
+      "additionalProperties": "@schema"
+    },
+    "field": {
+      "name": "fixed",
+      "translatable": "fixed",
+      "label": "label",
+      "kind": "fixed",
+      "required": "fixed",
+      "indexed": "fixed",
+      "references": "fixed",
+      "coreReference": "fixed",
+      "choices": [
+        {
+          "value": "label",
+          "label": "label"
+        }
+      ],
+      "unique": "fixed",
+      "validation": "@schema"
+    },
+    "expression": {
+      "kind": "fixed",
+      "value": "data",
+      "block": "fixed",
+      "field": "fixed",
+      "fields": {
+        "*": "@expression"
+      }
+    },
+    "statement": {
+      "op": "fixed",
+      "target": "fixed",
+      "value": "@expression",
+      "left": "@expression",
+      "compare": "fixed",
+      "right": "@expression",
+      "then": [
+        "@statement"
+      ],
+      "otherwise": [
+        "@statement"
+      ],
+      "action": "fixed",
+      "input": "@expression",
+      "text": "text",
+      "view": "fixed"
+    },
+    "condition": {
+      "type": "fixed",
+      "$case": "type",
+      "$of": {
+        "andContainer": {
+          "children": [
+            "@condition"
+          ],
+          "config": "@source"
+        },
+        "orContainer": {
+          "children": [
+            "@condition"
+          ],
+          "config": "@source"
+        },
+        "notContainer": {
+          "child": "@condition",
+          "config": "@source"
+        },
+        "ruleReference": {
+          "ruleId": "record:rule"
+        },
+        "shopwareCondition": {
+          "name": "fixed",
+          "config": "@source"
+        },
+        "alwaysValid": {
+          "config": "@source"
+        },
+        "cartCartAmount": {
+          "operator": "fixed",
+          "amount": "fixed",
+          "config": "@source"
+        },
+        "cartLineItemCount": {
+          "operator": "fixed",
+          "count": "fixed"
+        },
+        "cartLineItemsInCartCount": {
+          "operator": "fixed",
+          "count": "fixed",
+          "config": "@source"
+        },
+        "customerGroup": {
+          "values": "record:customerGroup",
+          "operator": "fixed"
+        },
+        "customerCustomerGroup": {
+          "values": "record:customerGroup",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "salesChannel": {
+          "values": "record:salesChannel",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "lineItemId": {
+          "values": "record:product",
+          "operator": "fixed"
+        },
+        "cartLineItem": {
+          "values": "record:product",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "shippingMethod": {
+          "values": "record:shippingMethod",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "paymentMethod": {
+          "values": "record:paymentMethod",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "shippingCountry": {
+          "values": "fixed",
+          "operator": "fixed"
+        },
+        "customerBillingCountry": {
+          "values": "fixed",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "customerShippingCountry": {
+          "values": "fixed",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "orderState": {
+          "values": "fixed",
+          "operator": "fixed"
+        },
+        "paymentState": {
+          "values": "fixed",
+          "operator": "fixed"
+        },
+        "deliveryState": {
+          "values": "fixed",
+          "operator": "fixed"
+        },
+        "customerEmail": {
+          "email": "record:mail",
+          "operator": "fixed",
+          "config": "@source"
+        },
+        "customerLoggedIn": {
+          "isLoggedIn": "fixed",
+          "config": "@source"
+        },
+        "contextField": {
+          "field": "fixed",
+          "operator": "fixed",
+          "value": "data"
+        },
+        "eventField": {
+          "path": "fixed",
+          "operator": "fixed",
+          "value": "data"
+        }
+      },
+      "$other": {
+        "config": "@source"
+      }
+    },
+    "source": {
+      "children": [
+        "@condition"
+      ],
+      "container": "@condition",
+      "filter": "@condition",
+      "categoryIds": "record:category",
+      "customerGroupIds": "record:customerGroup",
+      "manufacturerIds": "record:manufacturer",
+      "paymentMethodIds": "record:paymentMethod",
+      "shippingMethodIds": "record:shippingMethod",
+      "salesChannelIds": "record:salesChannel",
+      "streamIds": "record:productStream",
+      "taxIds": "record:taxRate",
+      "email": "record:mail",
+      "id": "record:product",
+      "affiliateCode": "record:text",
+      "campaignCode": "record:text",
+      "cityName": "record:text",
+      "streetName": "record:text",
+      "lastName": "record:text",
+      "numbers": "record:text",
+      "zipCodes": "record:text",
+      "birthday": "record:text",
+      "age": "fixed",
+      "allowed": "fixed",
+      "amount": "fixed",
+      "cartShippingCost": "fixed",
+      "clearanceSale": "fixed",
+      "count": "fixed",
+      "countryIds": "fixed",
+      "currencyIds": "fixed",
+      "dayOfWeek": "fixed",
+      "daysPassed": "fixed",
+      "documentIds": "fixed",
+      "fromDate": "fixed",
+      "fromTime": "fixed",
+      "hasAdminSalesChannelSource": "fixed",
+      "isActive": "fixed",
+      "isCompany": "fixed",
+      "isDifferent": "fixed",
+      "isGuest": "fixed",
+      "isLoggedIn": "fixed",
+      "isNew": "fixed",
+      "isNewsletterRecipient": "fixed",
+      "isPromoted": "fixed",
+      "isSet": "fixed",
+      "languageIds": "fixed",
+      "lineItemCreationDate": "fixed",
+      "lineItemReleaseDate": "fixed",
+      "lineItemType": "fixed",
+      "match": "fixed",
+      "minimumShouldMatch": "fixed",
+      "operator": "fixed",
+      "productState": "fixed",
+      "productType": "fixed",
+      "promotionCodeType": "fixed",
+      "quantity": "fixed",
+      "salutationIds": "fixed",
+      "shouldCustomerBeCreatedByAdmin": "fixed",
+      "shouldOrderBeCreatedByAdmin": "fixed",
+      "stateIds": "fixed",
+      "stock": "fixed",
+      "taxDisplay": "fixed",
+      "timezone": "fixed",
+      "toDate": "fixed",
+      "toTime": "fixed",
+      "type": "fixed",
+      "types": "fixed",
+      "useTime": "fixed",
+      "volume": "fixed",
+      "weight": "fixed",
+      "identifiers": "record:product"
+    },
+    "step": {
+      "kind": "fixed",
+      "id": "fixed",
+      "condition": "@condition",
+      "on_true": "fixed",
+      "on_false": "fixed",
+      "next": "fixed",
+      "seconds": "fixed",
+      "action": "fixed",
+      "$case": "action",
+      "$of": {
+        "note": {
+          "config": {
+            "instruction": "text"
+          }
+        },
+        "ai_proposal": {
+          "config": {
+            "instruction": "text"
+          }
+        },
+        "knowledge.extract": {
+          "config": {
+            "sourceId": "record:knowledgeSource",
+            "productId": "record:product"
+          }
+        },
+        "app_action": {
+          "config": {
+            "app": "fixed",
+            "action": "fixed",
+            "arguments": "data"
+          }
+        },
+        "action.change.customer.group": {
+          "config": {
+            "groupId": "record:customerGroup",
+            "customerGroupId": "record:customerGroup"
+          }
+        },
+        "action.change.customer.status": {
+          "config": {
+            "active": "fixed"
+          }
+        },
+        "action.set.order.state": {
+          "config": {
+            "kind": "fixed",
+            "state": "fixed"
+          }
+        },
+        "action.generate.document": {
+          "config": {
+            "kind": "fixed",
+            "documentType": "fixed"
+          }
+        },
+        "action.grant.download.access": {
+          "config": {
+            "value": "fixed"
+          }
+        },
+        "action.mail.send": {
+          "config": {
+            "templateId": "fixed"
+          }
+        },
+        "action.stop.flow": {
+          "config": {}
+        },
+        "action.add.customer.tag": {
+          "config": {
+            "tags": [
+              "label"
+            ],
+            "tagIds": [
+              "label"
+            ]
+          }
+        },
+        "action.add.order.tag": {
+          "config": {
+            "tags": [
+              "label"
+            ],
+            "tagIds": [
+              "label"
+            ]
+          }
+        },
+        "action.remove.customer.tag": {
+          "config": {
+            "tags": [
+              "label"
+            ],
+            "tagIds": [
+              "label"
+            ]
+          }
+        },
+        "action.remove.order.tag": {
+          "config": {
+            "tags": [
+              "label"
+            ],
+            "tagIds": [
+              "label"
+            ]
+          }
+        },
+        "action.set.customer.custom.field": {
+          "config": {
+            "field": "record:text",
+            "value": "data"
+          }
+        },
+        "action.set.order.custom.field": {
+          "config": {
+            "field": "record:text",
+            "value": "data"
+          }
+        },
+        "action.set.customer.group.custom.field": {
+          "config": {
+            "field": "record:text",
+            "value": "data"
+          }
+        },
+        "action.add.customer.affiliate.and.campaign.code": {
+          "config": {
+            "affiliateCode": "record:text",
+            "campaignCode": "record:text"
+          }
+        },
+        "action.add.order.affiliate.and.campaign.code": {
+          "config": {
+            "affiliateCode": "record:text",
+            "campaignCode": "record:text"
+          }
+        }
+      }
+    },
+    "line": {
+      "lineId": "fixed",
+      "commitment": "fixed",
+      "charge": "fixed",
+      "period": "fixed",
+      "timing": "fixed",
+      "resourceType": "fixed",
+      "resourceKey": "record:resource",
+      "requiresSlot": "fixed",
+      "tariff": "terms"
+    },
+    "parameters": {
+      "allocationMode": "fixed",
+      "fulfilmentMode": "fixed",
+      "deliveryMode": "fixed",
+      "derivedFrom": "fixed",
+      "multiProviderSplits": "fixed",
+      "quoteVersioning": "fixed",
+      "organizationProcurement": "fixed",
+      "entitlementScope": "fixed",
+      "commitments": [
+        "@line"
+      ],
+      "resourceKey": "record:resource",
+      "priceProducts": {
+        "*": "record:product"
+      },
+      "boundApps": [
+        {
+          "app": "fixed",
+          "version": "fixed"
+        }
+      ],
+      "composedOf": {
+        "*": {
+          "version": "fixed",
+          "parameters": "@parameters"
+        }
+      },
+      "compiledDigest": "fixed"
+    }
+  },
+  "card": {
+    "title": "label",
+    "description": "label",
+    "publisher": "label",
+    "license": "fixed"
+  },
+  "app": {
+    "id": "fixed",
+    "version": "fixed",
+    "coreApi": "fixed",
+    "runtime": "fixed",
+    "name": "label",
+    "category": "fixed",
+    "license": "fixed",
+    "origin": {
+      "publisher": "label",
+      "name": "label",
+      "version": "fixed",
+      "digest": "fixed"
+    },
+    "presentation": {
+      "icon": "address",
+      "cover": "address",
+      "description": "text"
+    },
+    "capability": {
+      "version": "fixed",
+      "intent": "text",
+      "assumptions": [
+        "text"
+      ],
+      "examples": [
+        {
+          "id": "fixed",
+          "label": "label",
+          "hook": "fixed",
+          "context": "data",
+          "snapshot": {
+            "subtotal": "@amount",
+            "items": [
+              {
+                "id": "data",
+                "quantity": "fixed",
+                "price": "@amount"
+              }
+            ],
+            "products": [
+              {
+                "id": "data",
+                "stock": "fixed",
+                "price": "@amount"
+              }
+            ],
+            "records": [
+              {
+                "entity": "fixed",
+                "id": "data",
+                "revision": "fixed",
+                "fields": "data"
+              }
+            ]
+          },
+          "expected": {
+            "adjustment": "@amount",
+            "accepted": "fixed",
+            "reasonCode": "fixed"
+          }
+        }
+      ]
+    },
+    "lifecycles": [
+      {
+        "version": "fixed",
+        "object": "fixed",
+        "states": [
+          {
+            "id": "fixed",
+            "label": "label"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "fixed",
+            "from": "fixed",
+            "to": "fixed",
+            "label": "label",
+            "replaces": "fixed",
+            "requiredPermissions": "fixed",
+            "guards": "fixed"
+          }
+        ]
+      }
+    ],
+    "permissions": "fixed",
+    "configuration": {
+      "entity": "fixed",
+      "record": "data",
+      "currency": "fixed",
+      "priceField": "fixed",
+      "inputField": "fixed",
+      "wasmSource": "code",
+      "defaultFields": "data",
+      "label": "label",
+      "hint": "text",
+      "inputs": {
+        "fields": [
+          "@field"
+        ],
+        "arguments": "fixed",
+        "recordField": "fixed",
+        "examples": [
+          {
+            "id": "fixed",
+            "label": "label",
+            "fields": "data",
+            "materialFeeMinor": "fixed",
+            "expectedFeeMinor": "fixed"
+          }
+        ]
+      }
+    },
+    "settings": [
+      {
+        "key": "fixed",
+        "label": "label",
+        "kind": "fixed",
+        "required": "fixed"
+      }
+    ],
+    "commerceHooks": {
+      "source": "component",
+      "hooks": "fixed",
+      "records": [
+        {
+          "entity": "fixed",
+          "id": "data"
+        }
+      ],
+      "program": {
+        "language": "fixed",
+        "source": "code"
+      }
+    },
+    "priceRules": [
+      {
+        "name": "fixed",
+        "version": "fixed",
+        "label": "label",
+        "source": "component",
+        "unitSchema": {
+          "*": "data"
+        },
+        "examples": [
+          {
+            "id": "fixed",
+            "label": "label",
+            "input": {
+              "selectionKey": "data",
+              "unitMinor": "fixed",
+              "quantity": "fixed",
+              "usageUnits": "fixed",
+              "taxBps": "fixed",
+              "currency": "fixed"
+            },
+            "expected": {
+              "accepted": "fixed",
+              "totalMinor": "fixed",
+              "taxMinor": "fixed",
+              "reasonCode": "fixed"
+            }
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "operational": "fixed",
+        "extends": {
+          "version": "fixed",
+          "object": "fixed",
+          "field": "fixed"
+        },
+        "name": "fixed",
+        "label": "label",
+        "fields": [
+          "@field"
+        ],
+        "publicRead": "fixed",
+        "publication": {
+          "statusField": "fixed",
+          "channelField": "fixed",
+          "startsAt": "fixed"
+        },
+        "workflow": {
+          "field": "fixed",
+          "initial": "fixed",
+          "transitions": [
+            {
+              "from": "fixed",
+              "to": "fixed"
+            }
+          ],
+          "immutableFields": "fixed"
+        }
+      }
+    ],
+    "slots": [
+      {
+        "location": "fixed",
+        "component": "fixed",
+        "label": "label"
+      }
+    ],
+    "actions": [
+      {
+        "name": "fixed",
+        "description": "text",
+        "handler": "fixed",
+        "entity": "fixed",
+        "inputSchema": "@schema",
+        "outputSchema": "@schema",
+        "public": "fixed",
+        "readOnly": "fixed",
+        "flowAllowed": "fixed",
+        "permission": "fixed",
+        "requiredPermissions": "fixed",
+        "mcp": "fixed"
+      }
+    ],
+    "events": "fixed",
+    "eventFilters": [
+      {
+        "event": "fixed",
+        "equals": {
+          "*": "data"
+        }
+      }
+    ],
+    "surfaces": [
+      {
+        "id": "fixed",
+        "location": "fixed",
+        "label": "label",
+        "uiPath": "fixed",
+        "actions": "fixed",
+        "permission": "fixed"
+      }
+    ],
+    "apiRoutes": [
+      {
+        "path": "fixed",
+        "method": "fixed",
+        "scope": "fixed",
+        "action": "fixed"
+      }
+    ],
+    "intelligence": {
+      "description": "text",
+      "tools": "fixed",
+      "entities": "fixed",
+      "ontology": [
+        {
+          "entity": "fixed",
+          "nodeType": "fixed",
+          "label": "label",
+          "fields": "fixed",
+          "relations": {
+            "*": "fixed"
+          }
+        }
+      ]
+    },
+    "views": [
+      {
+        "id": "fixed",
+        "layout": "fixed",
+        "blocks": [
+          {
+            "id": "fixed",
+            "kind": "fixed",
+            "title": "label",
+            "text": "text",
+            "entity": "fixed",
+            "readAction": "fixed",
+            "writeAction": "fixed",
+            "contextBinding": {
+              "field": "fixed",
+              "key": "fixed"
+            },
+            "geometry": {
+              "x": "fixed",
+              "y": "fixed",
+              "w": "fixed",
+              "h": "fixed"
+            },
+            "visible": "fixed",
+            "enabled": "fixed",
+            "tabOrder": "fixed",
+            "tooltip": "label",
+            "dataField": "fixed",
+            "childBlocks": "fixed",
+            "handlers": {
+              "click": [
+                "@statement"
+              ],
+              "change": [
+                "@statement"
+              ]
+            },
+            "inlineEdit": "fixed"
+          }
+        ]
+      }
+    ],
+    "schedules": [
+      {
+        "id": "fixed",
+        "cron": "fixed",
+        "action": "fixed",
+        "input": "data",
+        "enabled": "fixed"
+      }
+    ],
+    "schemaMigrations": [
+      {
+        "fromVersion": "fixed",
+        "steps": [
+          {
+            "op": "fixed",
+            "entity": "fixed",
+            "field": "fixed",
+            "to": "fixed",
+            "value": "data"
+          }
+        ]
+      }
+    ],
+    "webhooks": [
+      {
+        "id": "fixed",
+        "action": "fixed"
+      }
+    ]
+  },
+  "flow": {
+    "name": "label",
+    "active": "stays",
+    "event": "fixed",
+    "condition": "@condition",
+    "action": "fixed",
+    "instruction": "text",
+    "locale": "fixed",
+    "inference": "stays",
+    "actor": "stays",
+    "pipeline": {
+      "entry": "fixed",
+      "nodes": [
+        "@step"
+      ]
+    },
+    "appAction": {
+      "app": "fixed",
+      "action": "fixed",
+      "arguments": "data"
+    },
+    "workTemplate": {
+      "taskId": "record:task",
+      "bindings": [
+        {
+          "step": "fixed",
+          "pointer": "fixed",
+          "source": "fixed"
+        }
+      ],
+      "dailyLimit": "fixed"
+    }
+  },
+  "model": {
+    "root": {
+      "id": "fixed",
+      "version": "fixed"
+    },
+    "definitions": [
+      {
+        "id": "fixed",
+        "version": "fixed",
+        "parameters": {
+          "*": {
+            "valueType": "fixed",
+            "unit": "fixed",
+            "required": "fixed",
+            "default": "data"
+          }
+        },
+        "values": "@parameters",
+        "entries": [
+          {
+            "kind": "fixed",
+            "entryId": "fixed",
+            "capability": "fixed",
+            "version": "fixed",
+            "unit": "fixed",
+            "instanceId": "fixed",
+            "modelId": "fixed",
+            "bindings": "@parameters"
+          }
+        ],
+        "exports": "fixed"
+      }
+    ]
+  }
+}

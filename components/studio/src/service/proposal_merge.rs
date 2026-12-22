@@ -38,6 +38,9 @@ fn definition(step: &Step) -> Result<Option<(Definition, Value)>> {
     Ok(Some((parts, args)))
 }
 
+/// Recorded versions a proposal may have started from.
+const RECENT: i32 = 31;
+
 /// Keeps the version a definition step started from. A definition that changed while the proposal was written is
 /// taken from its recorded history; without that version the step is refused instead of replacing newer work.
 pub async fn start(a: &State, t: &str, step: &mut Step) -> Result<()> {
@@ -57,7 +60,7 @@ pub async fn start(a: &State, t: &str, step: &mut Step) -> Result<()> {
         )));
     }
     let entity = document(&parts.kind)?.name();
-    step.base = history::definition(a, t, entity, &parts.id, parts.revision).await?;
+    step.base = history::definition(a, t, entity, &parts.id, parts.revision, RECENT).await?;
     if step.base.is_none() {
         return Err(Failure::revision(
             revision,

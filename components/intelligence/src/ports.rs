@@ -111,8 +111,23 @@ pub trait AgentHost: Send + Sync {
     ) -> PortFuture<'a, Value> {
         Box::pin(async { Ok(serde_json::json!({})) })
     }
-    /// The entries of the system index a verdict of this caller may rest on.
-    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex>;
+    /// What other shops offer for the merchant's need, best answer first, in the texts those shops released; nothing
+    /// for a caller who may not take it over. `vector` is the need as the turn already embedded it.
+    fn shared<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+        need: (&'a str, &'a str),
+        vector: Option<Vec<f32>>,
+    ) -> PortFuture<'a, Value>;
+    /// The entries of the system index a verdict of this caller may rest on, with those of the named offers of other
+    /// shops that are still open.
+    fn need_index<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+        shared: &'a [String],
+    ) -> PortFuture<'a, NeedIndex>;
     /// What an admitted plan itself rests on and opens, read from its content.
     fn content(&self, plan: &Self::Plan) -> PlanContent;
     /// Merchant-private external sources relevant to an instruction.
