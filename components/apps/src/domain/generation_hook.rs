@@ -287,8 +287,9 @@ fn example(case: Drafted, currency: &str, scale: u8) -> Result<Example> {
     })
 }
 
-/// A rule shown with one amount only could be a fixed number. Wherever it changes an amount, two examples have to
-/// differ in what the amount depends on.
+/// A rule shown with one amount only could be a fixed number, and one shown with a single article could forget the
+/// others. Wherever it changes an amount, two examples have to differ in what the amount depends on, and one cart
+/// with a changed goods value holds several articles.
 fn varied(examples: &[Example]) -> Result<()> {
     for (hook, what, change) in [
         ("price", "goods values", "quantity or unitPriceMinor"),
@@ -316,6 +317,14 @@ fn varied(examples: &[Example]) -> Result<()> {
             return Err(bad(format!(
                 "Two examples the rule applies to at {hook} need different {what}, so that the amount cannot be a fixed number by mistake. All of these have the same: {}. Give one of them, or a new example, another {change} and work out its expected value again",
                 named.join(", ")
+            )));
+        }
+        if hook != "shipping"
+            && !applied.is_empty()
+            && applied.iter().all(|e| e.snapshot.items.len() < 2)
+        {
+            return Err(bad(format!(
+                "Every cart the rule applies to at {hook} holds one article only. Give one example with two or more articles that all meet the rule, and work out its expected value over all of them"
             )));
         }
     }
@@ -532,6 +541,14 @@ mod tests {
             "derivation":"2 x","expected":{"accepted":accepted,"adjustmentMinor":adjustment,"reasonCode":"tier"},
             "id":id,"label":{"en-GB":id}})
     }
+    /// The same goods value spread over two articles.
+    fn split(mut case: Value) -> Value {
+        let line = case["cart"]["lines"][0].clone();
+        case["cart"]["lines"] = json!([
+            {"id":"mug","quantity":1,"stock":9,"unitPriceMinor":line["unitPriceMinor"]},
+            {"id":"plate","quantity":1,"stock":9,"unitPriceMinor":line["unitPriceMinor"]}]);
+        case
+    }
     /// The same case with another delivery cost.
     fn delivered(mut case: Value, minor: i64) -> Value {
         case["cart"]["deliveryCostMinor"] = json!(minor);
@@ -546,7 +563,7 @@ mod tests {
         let found = agreed(
             &answer(vec![
                 case("applies", "discount", 6000, true, 1200),
-                case("larger", "discount", 7000, true, 1400),
+                split(case("larger", "discount", 7000, true, 1400)),
                 case("too_small", "discount", 1000, true, 0),
                 case("free", "shipping", 6000, true, -490),
                 delivered(case("free_express", "shipping", 6000, true, -1290), 1290),
@@ -631,6 +648,14 @@ mod tests {
             ),
             (
                 vec![
+                    case("a", "discount", 100, true, 5),
+                    case("b", "discount", 200, true, 10),
+                    case("c", "discount", 90, true, 0),
+                ],
+                "one article only",
+            ),
+            (
+                vec![
                     case("a", "shipping", 100, true, -490),
                     case("b", "shipping", 900, true, -490),
                     case("c", "shipping", 90, true, 0),
@@ -650,7 +675,7 @@ mod tests {
         let found = agreed(
             &answer(vec![
                 case("applies", "discount", 6000, true, 1200),
-                case("larger", "discount", 7000, true, 1400),
+                split(case("larger", "discount", 7000, true, 1400)),
                 case("too_small", "discount", 1000, true, 0),
             ]),
             "EUR",

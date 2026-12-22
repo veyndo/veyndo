@@ -114,12 +114,12 @@
     {
       "id": "app-hook-contract@1",
       "path": "prompts/app-hook-contract.v1.txt",
-      "sha256": "1cd8873341440310b356762cd0a5bf5f3e1745b5b1871090dc541892a3ac19d4"
+      "sha256": "dddcb3e652371be0f859aac46ea01897afcd38b6b13ecb8d7a35a1c3e88de42c"
     },
     {
       "id": "app-hook-program@1",
       "path": "prompts/app-hook-program.v1.txt",
-      "sha256": "17cc8311c4d81b8adb4a926b73bf4752c89d4eddb4c78a70a50faa8349f6f7dc"
+      "sha256": "b74bfdc6729d9db7b5a32963763065d2356475d2925a92b1a47ee85767e58e96"
     },
     {
       "id": "app-review-architecture@1",

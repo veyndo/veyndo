@@ -1,0 +1,280 @@
+{
+  "model": "qwen3.6:35b",
+  "brief": "Kein Checkout, wenn insgesamt mehr als 20 Stück im Warenkorb liegen.",
+  "passed": true,
+  "answers": [
+    {
+      "prompt": "app-brief-triage@1",
+      "answer": {
+        "analysis": "The merchant wants to prevent checkout if the total quantity of items in the cart exceeds 20. This is a validation rule applied at the checkout stage based on cart contents (quantities). App Studio can build 'rules' which are calculations or validations at checkout that can stop a cart from passing. Specifically, a rule can evaluate the sum of quantities and block the checkout if the condition is met.",
+        "answer": "build",
+        "entry": "",
+        "kind": "rule",
+        "reason": ""
+      }
+    },
+    {
+      "prompt": "app-hook-contract@1",
+      "answer": {
+        "asked": [
+          {
+            "condition": "insgesamt mehr als 20 Stück im Warenkorb liegen",
+            "data": "none",
+            "decidedBy": "no_restriction"
+          }
+        ],
+        "assumptions": [
+          {
+            "de-DE": "Die Obergrenze von 20 ist inklusiv. Das heißt, bei genau 20 Stück gilt die Regel nicht (Checkout ist erlaubt). Erst ab 21 Stück wird der Checkout blockiert.",
+            "en-GB": "The upper limit of 20 is inclusive. This means that with exactly 20 items, the rule does not apply (checkout is allowed). The checkout is only blocked starting from 21 items.",
+            "es-ES": "El límite superior de 20 es inclusivo. Esto significa que con exactamente 20 artículos, la regla no se aplica (el pago está permitido). El pago solo se bloquea a partir de 21 artículos.",
+            "fr-FR": "La limite supérieure de 20 est inclusive. Cela signifie qu'avec exactement 20 articles, la règle ne s'applique pas (le paiement est autorisé). Le paiement n'est bloqué qu'à partir de 21 articles."
+          }
+        ],
+        "examples": [
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 10,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 9,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 10 + 9 = 19. 19 is not greater than 20.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_restriction"
+            },
+            "id": "cart_under_limit",
+            "label": {
+              "de-DE": "Warenkorb unter der Grenze",
+              "en-GB": "Cart under the limit",
+              "es-ES": "Carrito por debajo del límite",
+              "fr-FR": "Panier en dessous de la limite"
+            }
+          },
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 20,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 20. 20 is not greater than 20 (it is equal). The condition 'more than 20' is false.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_restriction"
+            },
+            "id": "cart_at_limit",
+            "label": {
+              "de-DE": "Warenkorb genau an der Grenze",
+              "en-GB": "Cart exactly at the limit",
+              "es-ES": "Carrito exactamente en el límite",
+              "fr-FR": "Panier exactement à la limite"
+            }
+          },
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 21,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 21. 21 is greater than 20.",
+            "expected": {
+              "accepted": false,
+              "adjustmentMinor": 0,
+              "reasonCode": "too_many_items"
+            },
+            "id": "cart_over_limit",
+            "label": {
+              "de-DE": "Warenkorb über der Grenze",
+              "en-GB": "Cart over the limit",
+              "es-ES": "Carrito por encima del límite",
+              "fr-FR": "Panier au-dessus de la limite"
+            }
+          },
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 5,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 6,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item3",
+                  "quantity": 7,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item4",
+                  "quantity": 4,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 5 + 6 + 7 + 4 = 22. 22 is greater than 20.",
+            "expected": {
+              "accepted": false,
+              "adjustmentMinor": 0,
+              "reasonCode": "too_many_items"
+            },
+            "id": "cart_multiple_lines_over",
+            "label": {
+              "de-DE": "Mehrere Artikel über der Grenze",
+              "en-GB": "Multiple items over the limit",
+              "es-ES": "Varios artículos por encima del límite",
+              "fr-FR": "Plusieurs articles au-dessus de la limite"
+            }
+          },
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 15,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 4,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 15 + 4 = 19. 19 is not greater than 20.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_restriction"
+            },
+            "id": "cart_two_lines_under",
+            "label": {
+              "de-DE": "Zwei Artikel unter der Grenze",
+              "en-GB": "Two items under the limit",
+              "es-ES": "Dos artículos por debajo del límite",
+              "fr-FR": "Deux articles en dessous de la limite"
+            }
+          },
+          {
+            "at": "validation",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 400,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 20,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 1,
+                  "stock": 50,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Total quantity = 20 + 1 = 21. 21 is greater than 20.",
+            "expected": {
+              "accepted": false,
+              "adjustmentMinor": 0,
+              "reasonCode": "too_many_items"
+            },
+            "id": "cart_just_over_limit",
+            "label": {
+              "de-DE": "Gerade über der Grenze",
+              "en-GB": "Just over the limit",
+              "es-ES": "Justo por encima del límite",
+              "fr-FR": "Juste au-dessus de la limite"
+            }
+          }
+        ],
+        "intent": {
+          "de-DE": "Verhindert den Checkout, wenn die Gesamtmenge aller Artikel im Warenkorb mehr als 20 Stück beträgt.",
+          "en-GB": "Prevents checkout if the total quantity of all items in the cart is more than 20 pieces.",
+          "es-ES": "Impide el pago si la cantidad total de todos los artículos en el carrito es más de 20 unidades.",
+          "fr-FR": "Empêche le paiement si la quantité totale de tous les articles dans le panier est supérieure à 20 pièces."
+        },
+        "name": {
+          "de-DE": "Maximale Artikelmenge",
+          "en-GB": "Maximum Item Quantity",
+          "es-ES": "Cantidad Máxima de Artículos",
+          "fr-FR": "Quantité Maximale d'Articles"
+        },
+        "summary": {
+          "de-DE": "Blockiert den Checkout bei mehr als 20 Artikeln im Warenkorb.",
+          "en-GB": "Blocks checkout with more than 20 items in the cart.",
+          "es-ES": "Bloquea el pago con más de 20 artículos en el carrito.",
+          "fr-FR": "Bloque le paiement avec plus de 20 articles dans le panier."
+        }
+      }
+    },
+    {
+      "prompt": "app-hook-program@1",
+      "answer": {
+        "approach": "The rule is a validation hook that checks if the total quantity of all items in the cart exceeds 20. It sums the quantities of all items in the cart. If the sum is greater than 20, it rejects the checkout with reason code 'too_many_items'. Otherwise, it accepts the checkout with reason code 'no_restriction'. The rule applies regardless of currency or other factors, as per the contract which specifies it's a validation rule without currency restrictions mentioned in the intent (though examples are EUR, the rule text doesn't restrict by currency). However, looking at the prompt instructions: \"A limit named in money is meant in the currency of the examples; compare cart().subtotal.currency with it and let the rule not apply in another currency.\" This instruction applies to *money* limits. The",
+        "program": "const MAX_ITEMS = 20;\n\nfunction totalQuantity(items: readonly CartItem[]): number {\n  return items.reduce((sum, item) => sum + item.quantity, 0);\n}\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"validation\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_validation\" };\n  }\n\n  const items = cart().items;\n  const quantity = totalQuantity(items);\n\n  if (quantity > MAX_ITEMS) {\n    return { adjustment: 0, accepted: false, reasonCode: \"too_many_items\" };\n  }\n\n  return { adjustment: 0, accepted: true, reasonCode: \"no_restriction\" };\n}"
+      }
+    }
+  ]
+}

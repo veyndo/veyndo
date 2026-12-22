@@ -112,9 +112,11 @@ pub(super) async fn import(a: &App, t: &str, v: &Value, channel: Channel) -> Res
         };
         return app_builds::save(&a.core, t, v, &origin(Author::Person), &lineage).await;
     }
-    if let Some(parent) = &ancestor.manifest
-        && generation_hook::rewrites_examples(parent, &input.manifest)
-    {
+    let before = match &ancestor.manifest {
+        Some(manifest) => Some(manifest.clone()),
+        None => build_lineage::newest(a, t, &app).await?,
+    };
+    if before.is_some_and(|before| generation_hook::rewrites_examples(&before, &input.manifest)) {
         return Err(conflict(
             "The examples are frozen for the author of the code. Keep every example of the version you started from and add new ones, or let a person change them in App Studio",
         ));
