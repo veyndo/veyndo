@@ -1,4 +1,4 @@
-//! Rows of the four configuration kinds (rules, promotions, flows, channels): listing, locked revisions, revisioned upserts and deletion, and the settings and promotion reads their saves check against. Each kind's table has its own checked query.
+//! Rows of the five configuration kinds (rules, promotions, flows, channels, named inputs): listing, locked revisions, revisioned upserts and deletion, and the settings and promotion reads their saves check against. Each kind's table has its own checked query.
 use serde_json::Value;
 use sqlx::{PgConnection, Postgres, Transaction};
 use veyndo_core::{Result, State, bad, conflict};
@@ -11,13 +11,14 @@ pub struct ConfigurationRow {
     pub revision: i64,
 }
 
-/// The first hundred definitions of one kind by id; a rule's document is built from its columns.
+/// The first hundred definitions of one kind by id, or every named input; a rule's document is built from its columns.
 pub async fn list(a: &State, tenant: &str, kind: &str) -> Result<Vec<ConfigurationRow>> {
     let rows = match kind {
         "rules" => sqlx::query_as!(ConfigurationRow, r#"SELECT id,jsonb_build_object('name',name,'condition',condition,'active',active) AS "data!",revision FROM commerce_rules WHERE tenant=$1 ORDER BY id LIMIT 100"#, tenant).fetch_all(&a.db).await?,
         "promotions" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM commerce_promotions WHERE tenant=$1 ORDER BY id LIMIT 100", tenant).fetch_all(&a.db).await?,
         "flows" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM commerce_flows WHERE tenant=$1 ORDER BY id LIMIT 100", tenant).fetch_all(&a.db).await?,
         "channels" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM sales_channels WHERE tenant=$1 ORDER BY id LIMIT 100", tenant).fetch_all(&a.db).await?,
+        "inputs" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM automation_inputs WHERE tenant=$1 ORDER BY id", tenant).fetch_all(&a.db).await?,
         _ => return Err(bad("Unknown configuration type")),
     };
     Ok(rows)
@@ -98,6 +99,24 @@ pub async fn revision(
         ("channels", true) => {
             sqlx::query_scalar!(
                 "SELECT revision FROM sales_channels WHERE tenant=$1 AND id=$2 FOR UPDATE",
+                tenant,
+                id
+            )
+            .fetch_optional(conn)
+            .await?
+        }
+        ("inputs", false) => {
+            sqlx::query_scalar!(
+                "SELECT revision FROM automation_inputs WHERE tenant=$1 AND id=$2",
+                tenant,
+                id
+            )
+            .fetch_optional(conn)
+            .await?
+        }
+        ("inputs", true) => {
+            sqlx::query_scalar!(
+                "SELECT revision FROM automation_inputs WHERE tenant=$1 AND id=$2 FOR UPDATE",
                 tenant,
                 id
             )
@@ -200,7 +219,7 @@ pub async fn write_rule(
     Ok(())
 }
 
-/// Inserts or revises a promotion, flow or channel document.
+/// Inserts or revises a promotion, flow, channel or named input document.
 pub async fn write_document(
     tx: &mut Transaction<'_, Postgres>,
     tenant: &str,
@@ -212,6 +231,7 @@ pub async fn write_document(
         "promotions" => sqlx::query!("INSERT INTO commerce_promotions(tenant,id,data) VALUES($1,$2,$3) ON CONFLICT(tenant,id) DO UPDATE SET data=EXCLUDED.data,revision=commerce_promotions.revision+1", tenant, id, data).execute(&mut **tx).await?,
         "flows" => sqlx::query!("INSERT INTO commerce_flows(tenant,id,data) VALUES($1,$2,$3) ON CONFLICT(tenant,id) DO UPDATE SET data=EXCLUDED.data,revision=commerce_flows.revision+1", tenant, id, data).execute(&mut **tx).await?,
         "channels" => sqlx::query!("INSERT INTO sales_channels(tenant,id,data) VALUES($1,$2,$3) ON CONFLICT(tenant,id) DO UPDATE SET data=EXCLUDED.data,revision=sales_channels.revision+1", tenant, id, data).execute(&mut **tx).await?,
+        "inputs" => sqlx::query!("INSERT INTO automation_inputs(tenant,id,data) VALUES($1,$2,$3) ON CONFLICT(tenant,id) DO UPDATE SET data=EXCLUDED.data,revision=automation_inputs.revision+1", tenant, id, data).execute(&mut **tx).await?,
         _ => return Err(bad("Unknown configuration type")),
     };
     Ok(())
@@ -259,6 +279,16 @@ pub async fn delete(
         "channels" => {
             sqlx::query!(
                 "DELETE FROM sales_channels WHERE tenant=$1 AND id=$2 AND revision=$3",
+                tenant,
+                id,
+                revision
+            )
+            .execute(&mut **tx)
+            .await
+        }
+        "inputs" => {
+            sqlx::query!(
+                "DELETE FROM automation_inputs WHERE tenant=$1 AND id=$2 AND revision=$3",
                 tenant,
                 id,
                 revision

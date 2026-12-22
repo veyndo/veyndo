@@ -3,6 +3,8 @@ import { Button, Card, Notice } from "../../../../../frontend/src/kit/ui";
 import { useGoalTemplate } from "./goal-template";
 import { useAutomationAccess } from "./useAutomationAccess";
 import AutomationDefinitions from "./AutomationDefinitions";
+import ShopInputs from "./ShopInputs";
+import type { ShopInput } from "./shop-inputs";
 import { useAutomationLanguages } from "./useAutomationLanguages";
 import AutomationDelete from "./AutomationDelete";
 import { useLifecycleText } from "./lifecycle-i18n";
@@ -112,6 +114,7 @@ export default function AutomationView({
   const setRead = useSetRead(request);
   const invalidate = useInvalidateRead(request);
   const rows: Record<Kind, Config[]> = automation.data ?? noRows;
+  const inputs: ShopInput[] = automation.data?.inputs ?? [];
   const jobs: any[] = executions.data?.jobs ?? automation.data?.jobs ?? [];
   const catalog: AutomationCatalog = useMemo(() => {
     const base = catalogRead.data ?? defaultCatalog;
@@ -262,6 +265,7 @@ export default function AutomationView({
               advanced={advanced}
               data={data}
               setRevision={setRevision}
+              setData={setData}
               w={w}
               setId={setId}
               revision={revision}
@@ -276,6 +280,16 @@ export default function AutomationView({
               locale={locale}
               setAdvanced={setAdvanced}
             />
+            {(kind === "rules" || kind === "flows") && (
+              <ShopInputs
+                key={`inputs:${kind}:${id}`}
+                request={request}
+                definition={data}
+                inputs={inputs}
+                disabled={!manage || busy}
+                run={run}
+              />
+            )}
             <AutomationDelete
               key={`${kind}:${id}`}
               request={request}

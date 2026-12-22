@@ -927,6 +927,7 @@
         "components/marketing"
       ],
       "tables": [
+        "automation_inputs",
         "channel_previews",
         "commerce_flows",
         "commerce_promotions",

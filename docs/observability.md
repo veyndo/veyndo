@@ -106,6 +106,15 @@ reason and the typed shop ID replays up to 200 of the shop's quarantined events 
 unpublished import row. The operator console's views are described in
 [operations and performance](operations-console.md).
 
+## Work that has become due
+
+The same Prometheus output reports what the worker does by itself: `veyndo_due_work_pending`,
+`veyndo_due_work_oldest_seconds` and `veyndo_due_work_failing`, each with a `step` label for billing periods and late
+obligations. `GET /api/platform/backlogs` returns the same counts in `due`, and a merchant sees those of the own shop in
+`GET /api/merchant/health` and on the health page in Studio. Alert on the oldest age: it grows when no worker runs the
+step or when the step keeps failing. See
+[billing periods and late obligations](modular-business-models.md#billing-periods-and-late-obligations).
+
 ## Fraud and risk
 
 `GET /api/platform/risk` (personal platform-operator session) returns the fleet-wide risk

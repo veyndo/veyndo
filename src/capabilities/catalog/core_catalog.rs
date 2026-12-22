@@ -132,11 +132,11 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     ),
     (
         "automation.list",
-        "Read own rule, promotion and flow definitions and jobs",
+        "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs",
     ),
     (
         "automation.save",
-        "Revision-bound rule, promotion, channel or Flow write",
+        "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only",
     ),
     (
         "automation.dependencies",

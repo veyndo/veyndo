@@ -19,6 +19,10 @@ Ownership, executable contracts and explicit migration boundaries are described 
 - [FlowTopology.tsx](FlowTopology.tsx): Readable connected overview of the persisted graph; selecting a node opens its matching editor card.
 - [JsonField.tsx](JsonField.tsx): JSON editing retains incomplete input and invalidates the actual payload instead of silently saving the last valid value.
 - [RuleBuilder.tsx](RuleBuilder.tsx): Visual recursive rule tree: AND/OR/NOT groups, typed facts and editable leaf conditions.
+- [ShopInputs.tsx](ShopInputs.tsx): The named inputs of the open rule or flow with their values in this shop.
+- [ShopValue.tsx](ShopValue.tsx): Fields that show a named input by its name and replace it as a whole.
+- [shop-inputs.ts](shop-inputs.ts): Reads `input:<kind>:<name>` and finds the inputs of a definition.
+- [shop-inputs-i18n.ts](shop-inputs-i18n.ts): EN/DE/FR/ES names of the kinds of shop-specific values.
 - [SourceRuleFields.tsx](SourceRuleFields.tsx): Original metadata drives typed condition inputs, including nested source scopes; unsupported runtimes stay visibly disabled.
 - [automation-types.ts](automation-types.ts): Automation editor contracts and supported language codes.
 - [pipeline-types.ts](pipeline-types.ts): Stable graph data mirrors the Rust pipeline contract, with explicit true/false edges and persistent node identifiers.

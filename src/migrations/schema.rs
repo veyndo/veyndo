@@ -316,4 +316,12 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0029-kernel-deadlines",
         include_str!("../../components/core/migrations/0029-kernel-deadlines.sql"),
     ),
+    (
+        "marketing/0029-automation-inputs",
+        include_str!("../../components/marketing/migrations/0029-automation-inputs.sql"),
+    ),
+    (
+        "studio/0029-input-history",
+        include_str!("../../components/studio/migrations/0029-input-history.sql"),
+    ),
 ];

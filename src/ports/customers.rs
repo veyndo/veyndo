@@ -89,6 +89,9 @@ impl Purchases for Server {
                 .await?;
             veyndo_intelligence::store::preferences::forget_many(&mut *conn, t, &carts).await?;
             veyndo_intelligence::store::behavior::forget_customer(&mut *conn, t, person.id).await?;
+            let inputs =
+                veyndo_marketing::store::inputs::forget(&mut *conn, t, person.email).await?;
+            history::forget_records(&mut *conn, t, "input", &inputs).await?;
             crate::outbox::retention::forget(&mut *conn, t, person.id, Some(person.email)).await?;
             // Last: every change above, and the account's own, has just written another version of the person.
             history::forget_customer(conn, t, person.id, person.email).await

@@ -2,8 +2,9 @@
 use crate::domain::flow_projection::{
     job_definition, orderless, projected, public_event, rule_context,
 };
+use crate::domain::inputs::{named, without_value};
 use crate::ports::{AgreementFacts, records};
-use crate::store::{facts, rule_snapshot};
+use crate::store::{facts, inputs, rule_snapshot};
 use crate::types::flow::Flow;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -74,8 +75,15 @@ pub async fn project(
     merge(&mut rule_facts, json!({ "agreement": agreement }))?;
     merge(&mut context, json!({ "ruleFacts": rule_facts }))?;
     for row in rows {
-        let id: String = row.id.clone();
-        let raw: Value = row.data.clone();
+        let (id, mut raw) = (row.id, row.data);
+        let mut missing = match inputs::resolve(tx, t, &mut raw).await {
+            Ok(missing) => missing,
+            Err(error) => {
+                let definition = json!({"flow":raw,"orderId":order_id});
+                failed(tx, t, &id, event, definition, &error.1).await?;
+                continue;
+            }
+        };
         let f: Flow = match serde_json::from_value(raw.clone()) {
             Ok(flow) => flow,
             Err(_) => {
@@ -93,9 +101,22 @@ pub async fn project(
         let mut frozen = context.clone();
         merge(&mut frozen, json!({ "ruleFacts": frozen_facts }))?;
         let matched = match attached {
-            Ok(()) => f.condition.checked_matches(&cart, &frozen),
+            // What an open input decides is unknown, also under NOT.
+            Ok(_) if !named(&json!(f.condition))?.is_empty() => Err(bad(without_value(&missing))),
+            Ok(open) => {
+                missing.extend(open);
+                f.condition.checked_matches(&cart, &frozen)
+            }
             Err(error) => Err(error),
         };
+        // An event the flow does not ask for stays without a job. One it asks for runs whole or not at all: a step
+        // further on whose input, or whose rule's input, has no value keeps the first step from running too.
+        let matched = matched.and_then(|asked| {
+            if asked && !missing.is_empty() {
+                return Err(bad(without_value(&missing)));
+            }
+            Ok(asked)
+        });
         match matched {
             Err(error) => {
                 let definition = json!({"flow":f,"orderId":order_id});

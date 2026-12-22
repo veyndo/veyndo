@@ -7,6 +7,7 @@ import AgreementField, {
   type FieldKind,
 } from "./AgreementField";
 import { useAgreementText } from "./agreement-i18n";
+import ShopValue, { shownValue } from "./ShopValue";
 import SourceRuleFields from "./SourceRuleFields";
 import {
   fromSource,
@@ -207,11 +208,13 @@ export default function RuleBuilder({
                 <option>=</option>
                 <option>!=</option>
               </select>
-              <input
-                aria-label={x("value")}
-                value={value.email}
-                onChange={(e) => set("email", e.target.value)}
-              />
+              <ShopValue value={value.email} onReplace={() => set("email", "")}>
+                <input
+                  aria-label={x("value")}
+                  value={value.email}
+                  onChange={(e) => set("email", e.target.value)}
+                />
+              </ShopValue>
             </>
           ) : numeric ? (
             <>
@@ -297,23 +300,28 @@ export default function RuleBuilder({
                       ),
                     )}
                   </select>
-                  <input
-                    aria-label={x("value")}
-                    value={String(value.value ?? "")}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      set(
-                        "value",
-                        v === "true"
-                          ? true
-                          : v === "false"
-                            ? false
-                            : value.field === "cart.quantity"
-                              ? Number(v)
-                              : v,
-                      );
-                    }}
-                  />
+                  <ShopValue
+                    value={value.value}
+                    onReplace={() => set("value", "")}
+                  >
+                    <input
+                      aria-label={x("value")}
+                      value={String(value.value ?? "")}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        set(
+                          "value",
+                          v === "true"
+                            ? true
+                            : v === "false"
+                              ? false
+                              : value.field === "cart.quantity"
+                                ? Number(v)
+                                : v,
+                        );
+                      }}
+                    />
+                  </ShopValue>
                 </>
               )}
             </>
@@ -341,7 +349,7 @@ export default function RuleBuilder({
                       )
                     }
                   >
-                    {v} ×
+                    {shownValue(v)} ×
                   </button>
                 ))}
               </div>

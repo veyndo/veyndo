@@ -3,6 +3,7 @@ import { Field, Select } from "../../../../../frontend/src/kit/ui";
 import JsonField from "./JsonField";
 import LocalizedField from "../../../../../frontend/src/shared/i18n/LocalizedField";
 import FlowInputs from "./FlowInputs";
+import ShopValue, { ValueCaption } from "./ShopValue";
 import { useAgreementText } from "./agreement-i18n";
 import type { AutomationCatalog } from "./RuleBuilder";
 import { useAutomationText } from "../../../../../frontend/src/shared/i18n/automation-i18n";
@@ -20,14 +21,19 @@ export default function FlowActionFields({
   const { a } = useAutomationText();
   const agreement = useAgreementText();
   const field = (key: string, type = "text") => (
-    <label key={key}>
+    <ValueCaption key={key} value={config[key]}>
       {a(key)}
-      <input
-        type={type}
-        value={config[key] ?? ""}
-        onChange={(e) => onChange({ ...config, [key]: e.target.value })}
-      />
-    </label>
+      <ShopValue
+        value={config[key]}
+        onReplace={() => onChange({ ...config, [key]: "" })}
+      >
+        <input
+          type={type}
+          value={config[key] ?? ""}
+          onChange={(e) => onChange({ ...config, [key]: e.target.value })}
+        />
+      </ShopValue>
+    </ValueCaption>
   );
   const fields =
     action === "knowledge.extract"

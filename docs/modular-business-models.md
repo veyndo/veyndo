@@ -81,6 +81,32 @@ A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and
 
 `handover/import` publishes an imported composition with its tariffs, so the receiving shop can sell and bind it at once.
 
+### Billing periods and late obligations
+
+`billingPeriods` states per usage line how often the shop bills by itself:
+
+```json
+{"id": "usage-billing", "version": "1.0.0", "tariffs": {"usage-meter": {"unit": "kWh", "minorPerUnit": 32}},
+ "billingPeriods": {"usage-meter": "month"}}
+```
+
+The interval is `day`, `week`, `month`, `quarter` or `year`. Periods follow the calendar in UTC and have the keys
+`2026-12-22`, `2026-W52`, `2026-12`, `2026-Q4` and `2026`. A period stays open for one day after its end, for readings
+that arrive late. The interval is part of the reviewed plan and of the agreed terms (`billing`). An accepted
+amendment can give an agreement its first interval, or change how long later periods stay open
+(`billing.closeAfterSecs`); an agreed interval stays. Without an interval the merchant closes periods by hand.
+
+A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for:
+
+- It closes each period of an agreement once it is over, in order, with the same operation as a person. The close, the
+  posting and the plan for the next period are one transaction. Two workers never close the same period twice, and a
+  worker that stops leaves the period open for the next one.
+- It marks obligations that are due and still open as overdue, once each, and publishes `obligation.overdue`.
+- Shops take turns with one bounded step each. A period that cannot be closed is tried again after 30 seconds, then at
+  growing intervals of up to six hours. The shop's health page shows how many periods wait, since when, and the reason;
+  [operations](observability.md#work-that-has-become-due) sees it for all shops.
+- The history of the agreement names `shop:worker` as the actor, not a person.
+
 ### What an agreement keeps
 
 An agreement copies its terms at commit: model with version and digest, amount or tariff per position, price rule with name, version and digest, currency with minor digits, tax basis and due rules. This holds for a storefront order, an order from another channel, a bound model and an EIS commit. `GET /api/merchant/orders/{orderId}/projection` returns them in `agreed.terms`, and the due dates of the obligations in `agreed.dueDates`. PostgreSQL refuses to change either.
@@ -259,6 +285,13 @@ All twelve verified business-model families run through the exact same declarati
 ### Recursive Composition (`ModelDefinition`)
 
 Models can embed other versioned models (`subModels`) with typed parameter bindings. Compiling a recursive graph via `POST /api/merchant/commerce/models/compile` (or MCP `commerce.models.compile` / CLI `veyndo model compile`) checks dependency versions, rejects circular references at compile time, calculates a deterministic SHA-256 `fingerprint`, and persists the active definition to PostgreSQL (`business_model_definitions`).
+
+`relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
+lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
+stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
+Other kinds, a circle and a part that is not in the composition are refused. An access right that waits is granted as
+`pending`; the merchant activates it once its turn has come. In Studio the order is chosen below the profiles of a new
+offer.
 
 When a merchant links a new sub-model or upgrades a provider, open obligations stay pinned to their active contract version in `business_model_agreements`; premature provider retirement is blocked with `409 Conflict` while open obligations remain.
 

@@ -1,6 +1,6 @@
 //! Shared rule admission and authoritative context for tax and other native consumers.
 use crate::domain::agreement_fields::{ONLY_AFTER_ORDER, asked_in};
-use crate::domain::rules;
+use crate::domain::{inputs, rules};
 use crate::store::{facts, rule_snapshot};
 use serde_json::{Value, json};
 use veyndo_core::document::merge;
@@ -13,6 +13,9 @@ pub fn validate_condition(v: &Value) -> Result<()> {
     c.validate(0)?;
     if asked_in(v) {
         return Err(bad(ONLY_AFTER_ORDER));
+    }
+    if !inputs::named(v)?.is_empty() {
+        return Err(bad(inputs::ONLY_IN_RULES));
     }
     Ok(())
 }

@@ -122,9 +122,7 @@ it("shows the shop's measured health, limits and warnings", async () => {
   expect(
     within(due).getByText("2 billing periods to close · 1 failing"),
   ).toBeTruthy();
-  expect(
-    within(due).getByText("Last reason: price rule missing"),
-  ).toBeTruthy();
+  expect(within(due).getByText("Last reason: price rule missing")).toBeTruthy();
 });
 
 it("states a failed health read and retries", async () => {

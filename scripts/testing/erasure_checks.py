@@ -124,6 +124,8 @@ def check(call, shop):
     call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
     call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
     call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy", "quotes"]}}, merchant)
+    for name, value in (("mail_ada", email), ("mail_desk", f"desk@example.test, {email.upper()}")):
+        call(f"/api/automation/inputs/{name}", {"revision": 0, "data": {"kind": "mail", "value": value}}, merchant, method="PUT")
     company_requests(call, session, words)
     saved_method(tenant, customer, order)
     paid_through_a_provider(tenant, order, words)
@@ -140,7 +142,7 @@ def check(call, shop):
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
-    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
+    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "automation_inputs", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"
     revision = call(path, h=merchant)["revision"]
     call(path, {"revision": revision}, public, method="DELETE", expected=401)
@@ -161,6 +163,8 @@ def check(call, shop):
     for asked in ("quotes", "approvals"):
         kept = sql(f"SELECT (data->'quote'->'lineItems'->0->>'id')||':'||(data->'quote'->'price'->>'currency') FROM b2b_{asked} WHERE tenant='{tenant}' AND buyer_id='{customer}'")
         assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
+    rest = {row["id"]: row["data"].get("value") for row in call("/api/automation", h=merchant)["inputs"]}
+    assert rest == {"mail_ada": None, "mail_desk": "desk@example.test"}, "a named address of the person has no value left, another one stays"
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
     call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)

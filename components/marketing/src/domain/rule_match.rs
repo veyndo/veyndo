@@ -1,8 +1,10 @@
 //! Evaluate typed rule trees against server-owned cart, customer and event facts.
 use super::agreement_fields;
+use super::inputs::without_value;
 use super::rules::Condition;
 use serde::Deserialize;
 use serde_json::Value;
+use std::collections::BTreeSet;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, bad};
 use veyndo_shop::types::cart::{StoredCart, selection};
@@ -23,6 +25,9 @@ impl Condition {
                 }
                 if row.active == false {
                     return Err(bad("Referenced rule disabled"));
+                }
+                if !row.missing_inputs.is_empty() {
+                    return Err(bad(without_value(&row.missing_inputs)));
                 }
                 let rule: Condition = serde_json::from_value(row.condition)
                     .map_err(|_| bad("Invalid referenced rule"))?;
@@ -241,10 +246,11 @@ fn wildcard(value: &str, pattern: &str) -> bool {
 
 /// A referenced rule as the rule facts carry it.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct ReferencedRule {
     active: Value,
     condition: Value,
+    missing_inputs: BTreeSet<String>,
 }
 
 #[cfg(test)]
