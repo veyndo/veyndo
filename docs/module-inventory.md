@@ -3934,6 +3934,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/native_tools.py](../scripts/testing/native_tools.py) | Synthetic provider-native wire responses shared by real HTTP integration fixtures; not a model implementation. |
 | [scripts/testing/need_development.py](../scripts/testing/need_development.py) | A build a verdict proposed runs inside its agent run: personal approval, pause, resume, shop stop, a killed worker and the daily AI limit. |
 | [scripts/testing/need_experience.py](../scripts/testing/need_experience.py) | What failed stays as experience of the shop with its cost, changes its next plan, and a released build is taken back by its run. |
+| [scripts/testing/need_versions.py](../scripts/testing/need_versions.py) | Taking back one of two released versions of the same extension: the shop returns to the one before it, with its records. |
 | [scripts/testing/nightly_alarm.py](../scripts/testing/nightly_alarm.py) | Open, update or close the `nightly-red` (or production smoke) GitHub issue from a scheduled run. |
 | [scripts/testing/operation_contracts.py](../scripts/testing/operation_contracts.py) | Generate typed operation contracts from the compiled canonical registry. |
 | [scripts/testing/outbox_cases.py](../scripts/testing/outbox_cases.py) | Disposable real-transaction counterexamples for subscriber schedules and commit-order gaps. |

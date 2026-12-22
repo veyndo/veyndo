@@ -261,7 +261,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "38cfca692c384c7e443370268b072d2400bafc3ba964c4d19f4cb122500a7b4b",
+    "sourceHash": "eccbb29939354f3d5ac37f57efcf2ed5abf20cb635498bfb22457135537c631a",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1382,7 +1382,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "c440afe956dbb930c289d3354b32ada84369f89b4ce008a3d3eefe67a68d4020",
+    "sourceHash": "9072b29f4b6944aa191a342ae69980b7e30d37cd9b7baf94d0fd19a132695cd7",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1978,7 +1978,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "3293b8f206ca2dd139f538f52d2394c8edd872f9536aa6aa694dcc63a9130c61",
+    "sourceHash": "6368ce260bf3ad66e0eb1a2f5c359d858840781bf2d063c42b58d87785c8f6da",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2175,7 +2175,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "a1d8a997728135fc10f0f0764821d4bfea3ce3f82b47efd333ae9713bdbb0c0a",
+    "sourceHash": "1a62e9bdc39b7e67ac5d693478e08f4d09ec8074c59e4f35c1df22fd2ea684ce",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -2883,7 +2883,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "88cc1189394a24720dc261e71019082c92ce7b9cb26ca1f5f713dba530e32d83",
+    "sourceHash": "f6374d7ca84dd4ef91e366fe1759a80b3f929c8743083efbb447ca1c0b9ea442",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -4992,7 +4992,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "61cc52f57529eae40c4e3d17ec5c42d00ddf9348d0be8f50ee0823e7be5938ba",
+    "sourceHash": "bbed95f3d9a7f5c3e384dcb38cb9c60194cddee366d271890d708d067e5acf70",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
