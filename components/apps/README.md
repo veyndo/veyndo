@@ -37,7 +37,11 @@ order and skips what it does not need:
 
 Shop row locks are `FOR NO KEY UPDATE`. PostgreSQL checks the shop reference again when a
 transaction updates a package row it wrote itself; that check must not wait for a shop
-row lock, because its owner may be waiting for the package. The suite
+row lock, because its owner may be waiting for the package.
+
+The event worker leases a delivery before it takes the shop row. That stays safe while
+leases skip rows somebody holds (`SKIP LOCKED`) and nothing that holds a shop row waits
+for a delivery; a replay therefore takes only its own fence and the deliveries. The suite
 `app_installation_order` forces this meeting and then runs parallel installations,
 upgrades, deliveries, key changes and releases.
 
