@@ -94,6 +94,8 @@ pub async fn execute<H: WorkHost>(
         if changed != 1 {
             return Err(conflict("Work cancelled before operation"));
         }
+        // Reads the current definition on a connection of its own, so before this step holds one.
+        let args = arguments(host, t, h, step).await?;
         let mut tx = a.db.begin().await?;
         // This transaction admits one operation. Managed saves and their receipts
         // commit together; native owners keep their own transaction below.
@@ -101,7 +103,6 @@ pub async fn execute<H: WorkHost>(
         if !locked {
             return Err(conflict("Work lost its operation lease"));
         }
-        let args = arguments(host, t, h, step).await?;
         let admission = format!("admission-{key}");
         if let Some(change) = &step.binding {
             context(&mut tx, h, "agent-work").await?;

@@ -43,7 +43,8 @@ class Model(BaseHTTPRequestHandler):
         if not read and mode['block']:
             started.set(); release.wait(40)
         domain_read=read and mode.get('domainRead') and not any(v.get('type')=='function_call_output' for v in body.get('input',[]) if isinstance(v,dict))
-        value={'tool_calls':[{'name':'knowledge.source.detail','arguments_json':json.dumps({'id':source})}] if source_read else [{'name':'knowledge.domain.search','arguments_json':json.dumps(mode['domainRead'])}] if domain_read else []} if read else {'summary':'Synthetic durable proposal; not live inference.','changes':[{'product_id':'lamp','price':mode['price']}],'experience':None,'expected_experience_revision':None}
+        native_read=read and mode.get('nativeRead') and not any(v.get('type')=='function_call_output' for v in body.get('input',[]) if isinstance(v,dict))
+        value={'tool_calls':[{'name':mode['nativeRead'],'arguments_json':'{}'}] if native_read else [{'name':'knowledge.source.detail','arguments_json':json.dumps({'id':source})}] if source_read else [{'name':'knowledge.domain.search','arguments_json':json.dumps(mode['domainRead'])}] if domain_read else []} if read else {'summary':'Synthetic durable proposal; not live inference.','changes':[{'product_id':'lamp','price':mode['price']}],'experience':None,'expected_experience_revision':None}
         if not read and mode.get('operations'):value={**value,'changes':[],'operations':mode['operations']}
         if repair and mode.get('repairOperations') is not None:
             context=json.loads(body['input']);assert context['managedSaveContracts'] and context['rejectedCandidate']['operations']
