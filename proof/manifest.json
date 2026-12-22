@@ -857,8 +857,8 @@
     },
     "components/apps/src/domain/distribution.rs": {
       "status": "unproved",
-      "sha256": "fbe2e830fb553d579a2dc6bacdcf36c3f0772c8da6d2d1034bafe0f5c5459e1b",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "b12aa3a6f0079bfc67d37510c1ccdc3dcdc15274e6456447ef2dc7d05f86dc8c",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "components/apps/src/domain/draft_document.rs": {
       "status": "unproved",
@@ -4712,8 +4712,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "bbd56e0856fb2ebe6512730fa3c8d10688c62eeeee4b9cfcb5242c60f86e35d9",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "251c6219d85980077c0566b411562966fbbe0801741b0c1b78dac72053fd4c1f",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6662,8 +6662,8 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "e9fa0e0a18fda6c2cc2d86be88642cfcdd4cd7dcf9a8d94c93904a325b8dff07",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "e4b08d3642767c4e63a3fcdd8f1ff8f7da6e9409bf9f8a3d1d6cd333694f62b4",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
@@ -6682,8 +6682,8 @@
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
-      "sha256": "b9acb9a32053ce8afa0b6198871e1abdc3172a257ef839dac2df5fe352d241bc",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "38f362ebe98d2bb567fed088f11e4fea1c8032d4002f2e8cb2b558cf6110cb84",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "crates/host/src/design_system.rs": {
       "status": "unproved",
@@ -10527,18 +10527,28 @@
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
-      "sha256": "985fe03928d1cafa285891ac4e51c7c20802d10dcfc5620e0c06f5730fe8787a",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "c615a93c10ae4abbb86aa62a8916ed452f5f8f87d8a731a27d829a6adc64f454",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "src/modular_commerce/plans_tests.rs": {
       "status": "unproved",
       "sha256": "51da5b15a311259068fb2d3456b3442137439af2061b1aadc82ef225508fe8d8",
       "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
+    "src/modular_commerce/published.rs": {
+      "status": "unproved",
+      "sha256": "1e8341ed3099ca653886ca5d9d349951e00d08a02e921e5b5b8a489e3ec3b364",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+    },
+    "src/modular_commerce/published_tests.rs": {
+      "status": "unproved",
+      "sha256": "507c9bdc660f23cff602c6231aeb97f78395c3bd0b0ccf2fcfcf2f9429b670bc",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+    },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "ee10d2eb0e59c3dae05ec6f173581d28fb2cad287efe8500c12db2d1617a977a",
-      "review": "Agent review of the handover import: combined offers of a bundle are published only when the target shop resolves their plan; no rule bound to a proof changed"
+      "sha256": "de6c44ebd4640865a16dc0cdda2787ab80a0746f32ea8827df6eab42546e33c1",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -10547,8 +10557,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "86d213cd03e40f70b5bd1b0d8755e89ebc3f6b3bd555659c809c61656d01926e",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "91784b3ca38649f589ad098be6d506e7347b299a1373e7350b1872ac7c550654",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12056,8 +12066,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "3d4296ad53d66394221c124ca40e96f6710aa5569dd1ce91605f48d3c7dee437",
-      "review": "Agent review of the handover import: combined offers of a bundle are published only when the target shop resolves their plan; no rule bound to a proof changed"
+      "sha256": "0cfb47db08a6360a61a672f16a1e2e9095d7d7b452071e2a9c9ec565d1f4a159",
+      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

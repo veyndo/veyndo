@@ -261,7 +261,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "0a68bdfdedc39ac055acd1adff6e1f7b8a8f91210de88b45dca6a3bb294a714f",
+    "sourceHash": "a114dd47b3dea026da47817a17a62f055223e86978b01148a41fb09d937dc3a5",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1980,7 +1980,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a3080d059b132440bbd39c84d5ac6ac8933057dc8ae08e78440a1ec155342db5",
+    "sourceHash": "f01d77e8b3854faeeb3c625ae690d4ed3c6e67856f959856fa6e2f2a86cddb95",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3543,7 +3543,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "eec1d1ea82cec4ec1aafaf790476cba68e3c454a87adf6dee22e3b11bd0bf952",
+    "sourceHash": "6d8619e492ac06eca4420abb693618dd208558a6bcc488f8b33dc491d073e170",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
