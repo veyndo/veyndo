@@ -21,6 +21,17 @@ Breaking for API clients. These rules now hold:
   several lines price the same unit, and `capMinor` limits a period whatever the price rule adds.
 - `handover/import` publishes imported compositions with their tariffs.
 
+## Steps of an order follow its records · 22 December 2026
+
+Breaking for API clients:
+
+- `POST /api/merchant/commerce/agreements/settle`, `commerce.agreements.settle` and a merchant's
+  `submit_attestation` no longer settle the payment, parcel, access right, rental or booking of an order. They
+  answer 409; record the payment or delivery on the order with
+  `POST /api/merchant/orders/{id}/transition` or `merchant.order.transition`, which settles the step and posts the
+  money. Steps without a record of their own, such as a service, still settle by hand.
+- An order whose agreement has open obligations is not reported as settled.
+
 ## Mandates, approvals and amendments · 22 December 2026
 
 Breaking for API clients. These rules now hold, see

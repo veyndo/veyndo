@@ -4,8 +4,7 @@ use super::desk::{Answer, Desk, Problem};
 use crate::domain::actors::roles::{Operation, Role};
 use crate::domain::actors::rules::Choice;
 use crate::domain::actors::world::{
-    DELIVER, Deal, Offer, PAY, PLATFORM, PROVIDE, Quote, QuoteState, Rental, SELLER, SHIP, Split,
-    World,
+    Deal, Offer, PLATFORM, PROVIDE, Quote, QuoteState, Rental, SELLER, Split, World,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -153,10 +152,10 @@ impl Turn<'_, '_> {
             Operation::QuoteAccept => self.accept_quote(role, target).await,
             Operation::OrderPlace => self.order(role, target, amount).await,
             Operation::OrderView => self.view_order(role, target).await,
-            Operation::OrderShip => self.settle(role, target, SHIP).await,
-            Operation::DeliveryConfirm => self.settle(role, target, DELIVER).await,
+            Operation::OrderShip => self.move_order(role, target, Stage::Shipped).await,
+            Operation::DeliveryConfirm => self.move_order(role, target, Stage::Delivered).await,
             Operation::WindowProvide => self.settle(role, target, PROVIDE).await,
-            Operation::PaymentSettle => self.settle(role, target, PAY).await,
+            Operation::PaymentSettle => self.move_order(role, target, Stage::Paid).await,
             Operation::RentalOpen => self.open_rental(role, target, amount).await,
             Operation::RentalHandOver => self.move_rental(role, target, "handover", 0).await,
             Operation::RentalTakeBack => self.move_rental(role, target, "return_clean", 0).await,
@@ -679,7 +678,46 @@ impl Turn<'_, '_> {
         Ok(Done::default())
     }
 
-    /// Records that an obligation of the order was met. Accounting works in the merchant API, everybody else through a tool.
+    /// Records the payment or the next parcel on the order, which settles its obligation. Accounting works in the
+    /// merchant API, everybody else through a tool.
+    async fn move_order(&mut self, role: Role, name: &str, stage: Stage) -> Outcome {
+        let deal = self.deal(name)?;
+        let path = format!("/api/merchant/orders/{}", deal.id);
+        let order: OrderView = view(&self.desk.get(role, &path, &[]).await?);
+        let revision = order.revision.ok_or(Problem::missing("order revision"))?;
+        let parcel = match stage.follows() {
+            None => None,
+            Some(before) => {
+                let waits = |parcel: &ParcelView| parcel.state.as_deref() == Some(before);
+                let next = order.deliveries.iter().position(waits);
+                Some(next.ok_or(Problem::missing("parcel"))?)
+            }
+        };
+        let through_http = role == Role::Accounting;
+        let change = json!(OrderChange {
+            id: (!through_http).then_some(&deal.id),
+            revision,
+            kind: if parcel.is_some() {
+                "delivery"
+            } else {
+                "payment"
+            },
+            state: stage.name(),
+            delivery_index: parcel,
+        });
+        if through_http {
+            self.desk
+                .post(role, &format!("{path}/transition"), change, &[])
+                .await?;
+        } else {
+            self.desk
+                .tool(role, "merchant.order.transition", change)
+                .await?;
+        }
+        Ok(Done::default())
+    }
+
+    /// Gives the word that an obligation no payment or parcel settles was met.
     async fn settle(&mut self, role: Role, name: &str, obligation: &str) -> Outcome {
         let deal = self.deal(name)?;
         let path = format!("{COMMERCE}/agreements/{}", deal.id);
@@ -689,15 +727,9 @@ impl Turn<'_, '_> {
             .or(agreement.settlement_revision)
             .ok_or(Problem::missing("agreement revision"))?;
         let body = json!({"agreementId":deal.id,"revision":revision,"obligation":obligation});
-        if role == Role::Accounting {
-            self.desk
-                .post(role, &format!("{COMMERCE}/agreements/settle"), body, &[])
-                .await?;
-        } else {
-            self.desk
-                .tool(role, "commerce.agreements.settle", body)
-                .await?;
-        }
+        self.desk
+            .tool(role, "commerce.agreements.settle", body)
+            .await?;
         Ok(Done::default())
     }
 
@@ -956,6 +988,64 @@ struct CartPrice {
 #[serde(default, rename_all = "camelCase")]
 struct Policy {
     policy_version: Value,
+}
+
+/// How far the payment or a parcel of an order gets with a step.
+#[derive(Clone, Copy)]
+enum Stage {
+    Paid,
+    Shipped,
+    Delivered,
+}
+
+impl Stage {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Paid => "paid",
+            Self::Shipped => "shipped",
+            Self::Delivered => "delivered",
+        }
+    }
+
+    /// The state a parcel is in before this one; a payment is no parcel.
+    fn follows(self) -> Option<&'static str> {
+        match self {
+            Self::Paid => None,
+            Self::Shipped => Some("open"),
+            Self::Delivered => Some("shipped"),
+        }
+    }
+}
+
+/// The change of an order. The tool names the order here, the route in its path.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OrderChange<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<&'a String>,
+    revision: i64,
+    kind: &'static str,
+    state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delivery_index: Option<usize>,
+}
+
+/// An order as the merchant's order screen reads it.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct OrderView {
+    #[serde(deserialize_with = "lenient")]
+    revision: Option<i64>,
+    #[serde(deserialize_with = "lenient_list")]
+    deliveries: Vec<ParcelView>,
+}
+
+/// One parcel of an order.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ParcelView {
+    #[serde(deserialize_with = "lenient")]
+    state: Option<String>,
 }
 
 /// The revision a settlement names: the agreement's own, or the one the shop counts for it.

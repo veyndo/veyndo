@@ -62,7 +62,9 @@ use veyndo_kernel::traits::{
 use veyndo_kernel::valuation::{
     ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput,
 };
-use veyndo_orders::domain::kernel_steps::{LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT};
+use veyndo_orders::domain::kernel_steps::{
+    LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT, settled_by_word,
+};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
 use veyndo_orders::domain::record_steps::{ACCESS_STEPS, RENTAL_STEPS};
@@ -70,6 +72,7 @@ use veyndo_orders::ports::{OrderFact, mirror_of, order_of};
 use veyndo_orders::service::order_stage::{OrderStage, stage};
 use veyndo_orders::store::commerce_models as order_store;
 use veyndo_orders::store::order_mutation::lock_data;
+use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_payments::domain::payouts::SettlementSplit;
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::settlement_splits as split_store;
@@ -1244,6 +1247,28 @@ async fn partners_are_paid(
     Ok(())
 }
 
+/// A step of an order that a payment, a parcel or another record of the shop settles ends with that record, so nobody's
+/// word can call an order paid that has no money. An agreement without an order has no such records, and a business that
+/// divides its money elsewhere has no split here.
+async fn records_do_not_settle(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    agreement: &KernelAgreement,
+    type_uri: &str,
+) -> Result<()> {
+    if !settled_by_word(type_uri)
+        && type_uri != SPLIT_SETTLEMENT
+        && find_order_document(conn, tenant, order_of(agreement))
+            .await?
+            .is_some()
+    {
+        return Err(conflict(
+            "The payment, delivery or record of the order settles this step",
+        ));
+    }
+    Ok(())
+}
+
 /// The obligation an attestation names.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1271,7 +1296,9 @@ async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<()> {
             .iter()
             .filter(|(id, one)| *id == named.obligation_id || one.node_key == named.obligation_id)
         {
-            partners_are_paid(&mut tx, tenant, &agreement, &obligation.type_uri).await?;
+            let step = obligation.type_uri.as_str();
+            partners_are_paid(&mut tx, tenant, &agreement, step).await?;
+            records_do_not_settle(&mut tx, tenant, &agreement, step).await?;
         }
     }
     tx.commit().await?;
@@ -1315,6 +1342,7 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
     }
     let obligation = obligation_to_settle(obligations, req.obligation.as_deref())?;
     partners_are_paid(&mut tx, t, &agreement, &obligation.1.type_uri).await?;
+    records_do_not_settle(&mut tx, t, &agreement, &obligation.1.type_uri).await?;
     let key = format!("settle:{}:{}:{}", agreement.id, obligation.0, req.revision);
     let written = facts::settle(
         &mut tx,
@@ -2254,6 +2282,10 @@ async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Val
     let mut val = serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?;
     if let Some(obj) = val.as_object_mut() {
         if let Some((agr_id, total, open)) = kernel_meta {
+            // The records alone do not know every step of the agreement, such as a parcel or a service.
+            if open > 0 {
+                obj.insert("settled".into(), json!(false));
+            }
             obj.insert("authority".into(), json!("kernel"));
             obj.insert("kernelAgreementId".into(), json!(agr_id));
             obj.insert("kernelObligations".into(), json!(total));

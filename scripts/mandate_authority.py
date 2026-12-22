@@ -7,6 +7,7 @@ import uuid
 
 from modular_commerce_p03 import check, checks, database, register_customer, req
 from testing.kernel_replay import differences, rebuild
+from testing.usage_agreement import usage_agreement
 
 EIS = "/api/merchant/commerce/eis"
 SHOP = "/store-api/commerce/eis"
@@ -70,6 +71,12 @@ class Shop:
             "selectionKey": "offer-m", "unitMinor": 10000, "quantity": quantity, "usageUnits": 0, "taxBps": 0, "currency": "EUR"}})["quote"]
         assert made["totalMinor"] == quantity * 10000, made
         return made["id"]
+
+    def metered(self, name, minor_per_unit, currency):
+        """A subscription whose agreement prices an hour, and that agreement's id in the kernel."""
+        bound = usage_agreement(lambda path, body, auth: req(path, body, headers=auth), self.owner, name,
+                                {"unit": "hour", "minorPerUnit": minor_per_unit, "currency": currency}, model=f"plan-{name}")
+        return bound["kernelAgreementId"]
 
     def value(self, statement):
         return database(self.tenant, statement)
@@ -319,12 +326,13 @@ def verify_effects_and_periods(shop, agreement):
     shop.run(shop.chief, "submit_attestation", pay, key="paid-once", expected=409)
     check("M25 a repeat of a confirmed effect returns it, and the same key of another person is refused")
 
-    shop.run(shop.agent, "record_meter_reading", {"agreementId": agreement, "periodKey": "2026-12", "meterKey": "hours", "quantity": 5, "unit": "hour"})
-    close = {"agreementId": agreement, "periodKey": "2026-12", "currency": "CHF"}
-    shop.run(shop.agent, "close_billing_period", {**close, "unitMinorPerUnit": 10}, expected=403)
+    dear, fair = (shop.metered(name, price, "CHF") for name, price in (("hours-dear", 10), ("hours-fair", 8)))
+    for metered in (dear, fair):
+        shop.run(shop.agent, "record_meter_reading", {"agreementId": metered, "periodKey": "2026-12", "meterKey": "hours", "quantity": 5, "unit": "hour"})
+    shop.run(shop.agent, "close_billing_period", {"agreementId": dear, "periodKey": "2026-12"}, expected=403)
     assert shop.rows("kernel_meter_readings", "period_closed") == 0
-    shop.run(shop.agent, "close_billing_period", {**close, "unitMinorPerUnit": 8}, key="close")
-    shop.run(shop.agent, "close_billing_period", {**close, "unitMinorPerUnit": 8}, key="close")
+    for _ in range(2):
+        shop.run(shop.agent, "close_billing_period", {"agreementId": fair, "periodKey": "2026-12"}, key="close")
     assert shop.rows("kernel_meter_readings", "period_closed") == 1 and shop.spent("m-agent") == 100
     check("M15 a closed billing period counts once and stays open above the limit")
 
@@ -388,11 +396,11 @@ def verify_every_route(shop, agreement):
     before = shop.spent("m-agent")
     shop.setup(mandates=[shop.mandate("m-agent", "agent", budgetCeilingMinor=before + 150, budgetUnit="EUR")])
     metering = "/api/merchant/commerce/metering"
-    rates = {}
-    for period in ("rate-1", "rate-2"):
-        req(f"{metering}/record", {"subscriptionId": agreement, "externalEventId": period, "source": "meter", "meterUnit": "hour", "quantity": 10, "periodKey": period}, headers=shop.agent)
-        rates[period] = {"subscriptionId": agreement, "periodKey": period, "tariffVersion": "t1", "currency": "EUR", "meterUnit": "hour",
-                         "tariff": {"baseMinor": 0, "includedUnits": 0, "minorPerUnit": 10}}
+    subscription = "hours-rated"
+    metered = shop.metered(subscription, 10, "EUR")
+    rates = {period: {"subscriptionId": subscription, "periodKey": period} for period in ("rate-1", "rate-2")}
+    for period in rates:
+        req(f"{metering}/record", {**rates[period], "externalEventId": period, "source": "meter", "meterUnit": "hour", "quantity": 10}, headers=shop.agent)
 
     def rate(period, **more):
         answer = req(f"{metering}/rate", {**rates[period], **more}, headers=shop.agent, expected=(200, 403))
@@ -405,15 +413,14 @@ def verify_every_route(shop, agreement):
     assert rate(passed[0]) == answers[passed[0]] and shop.spent("m-agent") == before + 100
     left = next(period for period in rates if period not in passed)
     # The kernel's name of a subscription's period.
-    kernel_period = f"{agreement}:{left}"
-    assert shop.rows("kernel_meter_readings", f"period_key='{kernel_period}'") == 1
-    assert shop.rows("kernel_meter_readings", f"period_key='{kernel_period}' AND period_closed") == 0
+    kernel_period = shop.value(f"SELECT period_key FROM kernel_meter_readings WHERE tenant=:'shop' AND agreement_id='{metered}' AND NOT period_closed;")
+    assert kernel_period.endswith(left), kernel_period
     tool = req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.metering.rate", "arguments": rates[left]}}, headers=shop.agent)["result"]
     assert tool["isError"], tool
     shop.setup(mandates=[shop.mandate("m-agent", "agent", approvalThresholdMinor=50)])
     digest = rate(left)["approval"]["approvalDigest"]
     # The same period over the EIS verb is the same action.
-    by_verb = shop.run(shop.agent, "close_billing_period", {"agreementId": agreement, "periodKey": kernel_period, "currency": "EUR", "unitMinorPerUnit": 10}, expected=403)
+    by_verb = shop.run(shop.agent, "close_billing_period", {"agreementId": metered, "periodKey": kernel_period}, expected=403)
     assert by_verb["approval"]["approvalDigest"] == digest, by_verb
     shop.run(shop.chief, "approve_mandate_action", {"mandateId": "m-agent", "approvalDigest": digest})
     assert "kernelLedgerTxId" in rate(left, approvalDigest=digest)
@@ -421,10 +428,9 @@ def verify_every_route(shop, agreement):
 
     shop.setup(mandates=[shop.mandate("m-agent", "agent", budgetCeilingMinor=10**9, budgetUnit="EUR")])
     for period in ("same-1", "same-2"):
-        shop.run(shop.agent, "record_meter_reading", {"agreementId": agreement, "periodKey": period, "meterKey": "hours", "quantity": 5, "unit": "hour"})
-    close = {"agreementId": agreement, "currency": "EUR", "unitMinorPerUnit": 8}
-    shop.run(shop.agent, "close_billing_period", {**close, "periodKey": "same-1"}, key="one-key")
-    shop.run(shop.agent, "close_billing_period", {**close, "periodKey": "same-2"}, key="one-key", expected=409)
+        shop.run(shop.agent, "record_meter_reading", {"agreementId": metered, "periodKey": period, "meterKey": "hours", "quantity": 5, "unit": "hour"})
+    shop.run(shop.agent, "close_billing_period", {"agreementId": metered, "periodKey": "same-1"}, key="one-key")
+    shop.run(shop.agent, "close_billing_period", {"agreementId": metered, "periodKey": "same-2"}, key="one-key", expected=409)
     assert shop.rows("kernel_meter_readings", "period_key='same-2' AND period_closed") == 0
     check("M23 one key closes one period; another period stays open instead of closing without a posting")
 
