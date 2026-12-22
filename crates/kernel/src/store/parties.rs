@@ -1,5 +1,5 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
-use super::PgKernelStore;
+use super::{Kind, PgKernelStore, record};
 use crate::traits::KernelError;
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
@@ -52,19 +52,27 @@ impl PgKernelStore {
         {
             return Ok(known);
         }
-        sqlx::query_scalar!(
+        let id = format!("principal:{buyer}");
+        let changed = sqlx::query_scalar!(
             r#"INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
-               VALUES ($1, 'principal:' || $2::text, $2, 'customer', true, 1)
+               VALUES ($1, $2, $3, 'customer', true, 1)
                ON CONFLICT (tenant, id) DO UPDATE SET
                    party_ref = EXCLUDED.party_ref,
                    revision = public.kernel_principals.revision + 1
+               WHERE public.kernel_principals.party_ref IS DISTINCT FROM EXCLUDED.party_ref
                RETURNING id AS "id!""#,
             tenant,
+            id,
             buyer
         )
-        .fetch_one(conn)
+        .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("upsert purchase principal failed: {e}")))
+        .map_err(|e| KernelError::internal(format!("upsert purchase principal failed: {e}")))?;
+        if changed.is_some() {
+            let saved = std::slice::from_ref(&id);
+            record(conn, tenant, Kind::Principal, saved, "principal.saved").await?;
+        }
+        Ok(id)
     }
 
     /// The party a principal stands for.
