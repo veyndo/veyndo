@@ -1,5 +1,11 @@
 /** Unit tests for @veyndo/headless bridge, ControlledWorkspaceRenderer, and TrustedHostShell sandbox boundary. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ControlledWorkspaceRenderer,
@@ -106,76 +112,6 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     const bridge = createHeadlessEisBridge(request);
     const space = await bridge.inspectActionSpace({ agreementId: "agr-1" });
     expect(space).toBeDefined();
-  });
-
-  it("queues veyndo.studio.propose safely without auto-applying and ignores untrusted sources", async () => {
-    const request = vi.fn(async (path: string) => {
-      if (path.includes("/glass/active")) {
-        return {
-          active: true,
-          activeDigest: "art-studio-1",
-          html: "<!doctype html><html><body><p>Studio</p></body></html>",
-        };
-      }
-      return {};
-    });
-    const onStudioProposal = vi.fn();
-
-    render(
-      <LocaleProvider>
-        <TrustedHostShell
-          request={request}
-          tenant="demo"
-          mode="merchant"
-          onStudioProposal={onStudioProposal}
-        />
-      </LocaleProvider>,
-    );
-
-    const frame = (await screen.findByTestId(
-      "isolated-glass-iframe",
-    )) as HTMLIFrameElement;
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        source: window,
-        data: {
-          type: "veyndo.studio.propose",
-          region: "headline",
-          instruction: "Should be ignored",
-        },
-      }),
-    );
-    expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        source: frame.contentWindow,
-        data: {
-          type: "veyndo.studio.propose",
-          region: "  headline  ",
-          instruction: "  Tighten hero cards  ",
-        },
-      }),
-    );
-
-    const banner = await screen.findByTestId("studio-proposal-banner");
-    expect(banner.textContent).toContain("Tighten hero cards");
-    expect(banner.textContent).toContain("headline");
-    expect(onStudioProposal).not.toHaveBeenCalled();
-    expect(
-      request.mock.calls.some(([path]) => String(path).includes("/promote")),
-    ).toBe(false);
-
-    fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
-    expect(onStudioProposal).toHaveBeenCalledWith(
-      expect.objectContaining({
-        region: "headline",
-        instruction: "Tighten hero cards",
-        activeDigest: "art-studio-1",
-      }),
-    );
-    expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
   });
 
   it("renders structured inputs from action defaults inside ControlledWorkspaceRenderer", async () => {
@@ -313,3 +249,161 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     ]);
   });
 });
+
+const studioProposal = {
+  type: "veyndo.studio.propose",
+  region: "  headline  ",
+  instruction: "  Tighten hero cards  ",
+};
+
+function activeDesign(digest: string) {
+  return {
+    active: true,
+    activeDigest: digest,
+    html: `<!doctype html><html><body><p>${digest}</p></body></html>`,
+  };
+}
+
+/** Deliver one window message and let every state update it causes settle before the assertion. */
+async function deliver(
+  source: MessageEventSource | null,
+  data: unknown = studioProposal,
+) {
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent("message", { source, data }));
+  });
+}
+
+function renderStudioShell(request: (path: string) => Promise<unknown>) {
+  const onStudioProposal = vi.fn();
+  render(
+    <LocaleProvider>
+      <TrustedHostShell
+        request={request}
+        tenant="demo"
+        mode="merchant"
+        onStudioProposal={onStudioProposal}
+      />
+    </LocaleProvider>,
+  );
+  return onStudioProposal;
+}
+
+async function studioFrame() {
+  return (await screen.findByTestId(
+    "isolated-glass-iframe",
+  )) as HTMLIFrameElement;
+}
+
+// CI repeats the boundary tests in one process, in random order, so a result that depends on
+// timing or on an earlier test shows up there instead of as an occasional red run.
+const repeats = Number(process.env.HANDOFF_REPEATS ?? 0);
+
+describe(
+  "Studio proposals crossing the trusted host boundary",
+  { repeats },
+  () => {
+    it("shows no banner and calls nothing for messages the isolated frame did not send", async () => {
+      const request = vi.fn(async () => activeDesign("art-studio-1"));
+      const onStudioProposal = renderStudioShell(request);
+      const frame = await studioFrame();
+      const foreignFrame = document.body.appendChild(
+        document.createElement("iframe"),
+      );
+      try {
+        expect(foreignFrame.contentWindow).not.toBe(frame.contentWindow);
+        const callsBefore = request.mock.calls.length;
+        for (const source of [window, foreignFrame.contentWindow, null]) {
+          await deliver(source);
+          await deliver(source, {
+            type: "veyndo.headless.exec",
+            requestId: "foreign-1",
+            verb: "commit_agreement",
+          });
+          expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+          expect(screen.queryByTestId("trusted-reloaded-receipt")).toBeNull();
+        }
+        expect(onStudioProposal).not.toHaveBeenCalled();
+        expect(request.mock.calls).toHaveLength(callsBefore);
+      } finally {
+        foreignFrame.remove();
+      }
+    });
+
+    it("queues a proposal of the isolated frame until the host sends it", async () => {
+      const request = vi.fn(async (_path: string) =>
+        activeDesign("art-studio-1"),
+      );
+      const onStudioProposal = renderStudioShell(request);
+      const frame = await studioFrame();
+      await deliver(frame.contentWindow);
+
+      const banner = screen.getByTestId("studio-proposal-banner");
+      expect(banner.textContent).toContain("Tighten hero cards");
+      expect(banner.textContent).toContain("headline");
+      expect(onStudioProposal).not.toHaveBeenCalled();
+      expect(
+        request.mock.calls.some(([path]) => path.includes("/promote")),
+      ).toBe(false);
+
+      fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
+      expect(onStudioProposal).toHaveBeenCalledTimes(1);
+      expect(onStudioProposal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          region: "headline",
+          instruction: "Tighten hero cards",
+          activeDigest: "art-studio-1",
+        }),
+      );
+      expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+    });
+
+    it("accepts nothing before a late active design arrives and then names that design", async () => {
+      let answer: (design: unknown) => void = () => {};
+      const late = new Promise<unknown>((resolve) => {
+        answer = resolve;
+      });
+      const onStudioProposal = renderStudioShell(vi.fn(() => late));
+      // No frame exists yet, so no window can be the trusted sender.
+      expect(screen.queryByTestId("isolated-glass-iframe")).toBeNull();
+      for (const source of [window, null]) await deliver(source);
+      expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+
+      await act(async () => answer(activeDesign("art-late")));
+      const frame = await studioFrame();
+      expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+      await deliver(frame.contentWindow);
+      fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
+      expect(onStudioProposal).toHaveBeenCalledTimes(1);
+      expect(onStudioProposal).toHaveBeenCalledWith(
+        expect.objectContaining({ activeDigest: "art-late" }),
+      );
+    });
+
+    it("hands over the digest a proposal was made for when another design becomes active before the click", async () => {
+      let digest = "art-proposed";
+      const request = vi.fn(async (path: string) => {
+        if (path.endsWith("/glass/rollback")) digest = "art-restored";
+        return path.includes("/glass/active") ? activeDesign(digest) : {};
+      });
+      const onStudioProposal = renderStudioShell(request);
+      const frame = await studioFrame();
+      await deliver(frame.contentWindow);
+
+      fireEvent.click(screen.getByTestId("trusted-rollback-btn"));
+      await screen.findByText("art-restored");
+      // The queued edit still describes the replaced design; relabelling it would hide that it is stale.
+      fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
+      expect(onStudioProposal).toHaveBeenLastCalledWith(
+        expect.objectContaining({ activeDigest: "art-proposed" }),
+      );
+
+      await deliver((await studioFrame()).contentWindow);
+      fireEvent.click(screen.getByTestId("studio-proposal-send-btn"));
+      expect(onStudioProposal).toHaveBeenCalledTimes(2);
+      expect(onStudioProposal).toHaveBeenLastCalledWith(
+        expect.objectContaining({ activeDigest: "art-restored" }),
+      );
+    });
+  },
+);
