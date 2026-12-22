@@ -1074,7 +1074,7 @@ async fn partners_are_paid(
     type_uri: &str,
 ) -> Result<()> {
     if LineKind::of_obligation(type_uri) == Some(LineKind::Settlement)
-        && !split_store::nothing_waits(conn, tenant, order_of(agreement)).await?
+        && split_store::share_waits(conn, tenant, order_of(agreement)).await?
     {
         return Err(conflict("The shares of this order are not paid out yet"));
     }

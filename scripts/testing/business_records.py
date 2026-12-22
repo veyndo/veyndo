@@ -405,9 +405,9 @@ def verify_division(shop, check):
             assert refused['errors'][0]['detail'] == 'This order is already divided differently', refused
     check('An order is divided once: the same split again changes nothing, another one is refused')
 
-    def settle(headers, expected):
+    def settle(headers, expected, step='settlement_1_pay_out'):
         revision = shop.req(f'/api/merchant/commerce/agreements/{order}', headers=shop.owner)['revision']
-        return shop.post('/agreements/settle', {'agreementId': order, 'revision': revision, 'obligation': 'settlement_1_pay_out'}, headers=headers, expected=expected)
+        return shop.post('/agreements/settle', {'agreementId': order, 'revision': revision, 'obligation': step}, headers=headers, expected=expected)
     assert {one['subject'] for one in shop.owed(order)[1]['settlement_1_pay_out']['actions']} == {'north', 'platform'}
     assert shop.owed(order, clerk)[1]['settlement_1_pay_out']['actions'] == []
     for headers in (clerk, shop.owner):
@@ -433,7 +433,13 @@ def verify_division(shop, check):
     shop.post('/splits/refund', {'orderId': order, 'refundMinor': 2500, 'revision': row['revision']})
     shop.run(next(one for one in shop.owed(order)[1]['settlement_1_pay_out']['actions'] if one['id'] == 'settle'))
     assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied'
-    check('Nobody states a payout that has not happened: the obligation stays open while a share waits')
+    # A business that divides nothing here keeps the obligation by hand; the panel offers to record the split.
+    order = shop.promise('split_settlement')
+    assert shop.owed(order)[1]['settlement_1_pay_out']['actions'] == []
+    for step in ('settlement_1_split', 'settlement_1_pay_out'):
+        settle(shop.owner, 200, step)
+    assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied'
+    check('Nobody states a payout while a recorded share waits; without a split the obligation is kept by hand')
 
 
 def verify_panel_amounts(shop, check):

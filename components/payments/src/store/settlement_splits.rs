@@ -83,14 +83,14 @@ pub async fn record_split(
     Ok(stored)
 }
 
-/// Whether the order has a split of which no share waits to be paid out any more.
-pub async fn nothing_waits(tx: &mut PgConnection, tenant: &str, order_id: &str) -> Result<bool> {
-    let settled = RecordFilter {
+/// Whether a recorded share of the order still waits to be paid out.
+pub async fn share_waits(tx: &mut PgConnection, tenant: &str, order_id: &str) -> Result<bool> {
+    let open = RecordFilter {
         order: Some(order_id.into()),
-        states: Some(vec!["released".into(), "refunded".into()]),
+        states: Some(vec!["open".into()]),
         ..RecordFilter::default()
     };
-    Ok(count_splits(tx, tenant, &settled).await? > 0)
+    Ok(count_splits(tx, tenant, &open).await? > 0)
 }
 
 /// A share that was paid out.
