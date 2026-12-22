@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use sqlx::{Postgres, Transaction};
 use veyndo_app_storage::{
     Scope,
-    build_versions::{self, Build, StageAdmission, StageError, StageFuture},
+    build_versions::{self, Build, Lineage, StageAdmission, StageError, StageFuture},
 };
 struct NoInstaller;
 impl<'db> StageAdmission<'db> for NoInstaller {
@@ -49,6 +49,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             provider: "fixture",
             model: None,
             summary: &json!({"en":"Synthetic draft"}),
+            lineage: Lineage {
+                origin: "agent",
+                parent: None,
+                document: None,
+            },
         },
     )
     .await?;

@@ -3,6 +3,7 @@ pub mod admission;
 pub mod app_builds;
 pub mod app_ports;
 pub mod app_preview;
+pub mod build_lineage;
 pub mod business_policy;
 pub mod carrier_booking;
 pub mod cart_contributions;

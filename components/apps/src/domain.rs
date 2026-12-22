@@ -33,6 +33,7 @@ pub mod generation_brief;
 pub mod generation_contract;
 pub mod generation_edits;
 pub mod generation_fields;
+pub mod generation_merge;
 pub mod input_schema;
 pub mod manifest_policy;
 pub mod manifest_validation;

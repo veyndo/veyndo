@@ -11,6 +11,7 @@ import type {
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import { appText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 import { useDraftStorage } from "./useDraftStorage";
+import { useAppProposal, type Conflict } from "./useAppProposal";
 import { compile, editHistory, template } from "./app-model";
 import { nextAppVersion } from "./app-version";
 export type Build = {
@@ -35,6 +36,10 @@ export type Build = {
   state: "draft" | "staged";
   provider: string;
   model?: string;
+  origin?: "person" | "model" | "agent" | null;
+  parent?: string | null;
+  /** Only in the answer to a proposal: the places a reviewer decides. */
+  conflicts?: Conflict[];
 };
 export type Change = {
   key: string;
@@ -73,10 +78,6 @@ export function useAppStudio(
     [baseline, setBaseline] = useState("");
   const [change, setChange] = useState<Change | null>(null),
     [reviewed, setReviewed] = useState(false);
-  const [proposal, setProposal] = useState<{
-    build: Build;
-    base: string;
-  } | null>(null);
   const epoch = useRef(0),
     running = useRef(false);
   const error =
@@ -108,6 +109,7 @@ export function useAppStudio(
   };
   const adopt = (b: Build) => {
     const m = compile(b.manifest);
+    proposals.startFrom(m.id, { parent: b.digest });
     dispatch(m);
     setSaved(b);
     setBaseline(JSON.stringify(m));
@@ -117,14 +119,21 @@ export function useAppStudio(
   };
   const manifest = history.present,
     dirty = JSON.stringify(manifest) !== baseline;
-  const liveScope = useRef("");
-  liveScope.current = `${env}:${JSON.stringify(manifest)}`;
+  const proposals = useAppProposal({ request, manifest, env, epoch, adopt });
+  // A fresh pattern is nobody's work yet; the first proposal may still replace any of it.
+  useEffect(() => {
+    const { parent, start } = proposals.originOf(manifest.id);
+    if (!history.past.length && !parent && !start)
+      proposals.startFrom(manifest.id, { start: manifest });
+  }, [history.past.length, manifest]);
   const draftStorage = useDraftStorage(
     request,
     manifest,
     env,
     history.past.length > 0,
-    (m, target) => {
+    proposals.originOf,
+    (m, target, origin) => {
+      proposals.startFrom(m.id, origin);
       dispatch(m);
       setEnv(target);
       setSaved(null);
@@ -143,6 +152,7 @@ export function useAppStudio(
         JSON.stringify(compile(b.manifest)) === snapshot,
     );
     if (match) {
+      proposals.startFrom(match.app, { parent: match.digest });
       setSaved(match);
       setBaseline(snapshot);
     }
@@ -153,6 +163,8 @@ export function useAppStudio(
       prompt: "Visual App Studio build",
       summary: manifest.name,
       manifest,
+      origin: "person",
+      ...proposals.originOf(manifest.id),
     });
     adopt(b);
     setNotice("saved");
@@ -258,6 +270,7 @@ export function useAppStudio(
     publish,
     adopt,
     editVersion: (b: Build) => {
+      proposals.startFrom(b.app, { parent: b.digest });
       edit({
         ...b.manifest,
         version: nextAppVersion(
@@ -280,65 +293,10 @@ export function useAppStudio(
       setEnv(v.id);
       return v.id as string;
     },
-    proposal,
-    discardProposal: () => setProposal(null),
-    acceptProposal: () => {
-      if (
-        !proposal ||
-        proposal.base !== JSON.stringify(manifest) ||
-        proposal.build.environment !== env
-      )
-        return;
-      adopt(proposal.build);
-      setProposal(null);
-    },
-    generate: async (
-      prompt: string,
-      provider: string,
-      model: string,
-      mode: "edit" | "compose" = "edit",
-      design?: {
-        context?: {
-          view: string;
-          selected: string;
-          language: string;
-          channel: string;
-        };
-        references?: { urls: string[]; images: string[] };
-      },
-      isCurrent?: () => boolean,
-    ) => {
-      const base = JSON.stringify(manifest),
-        current = epoch.current;
-      setProposal(null);
-      const b = await request("/api/developer/generate", {
-        environment: env,
-        prompt,
-        manifest,
-        inference: { provider, model },
-        mode,
-        ...design,
-      });
-      if (
-        current === epoch.current &&
-        liveScope.current === `${env}:${base}` &&
-        (!isCurrent || isCurrent())
-      )
-        setProposal({ build: b, base });
-    },
-    proposeImport: async (m: Manifest) => {
-      const base = JSON.stringify(manifest),
-        current = epoch.current;
-      const b = await request("/api/developer/import", {
-        environment: env,
-        prompt: "Reviewed coding-agent import",
-        summary: m.name,
-        manifest: m,
-      });
-      if (current === epoch.current && liveScope.current === `${env}:${base}`)
-        setProposal({ build: b, base });
-    },
+    ...proposals,
     startDraft: (m: Manifest) => {
+      // The name was typed by a person; the rest of a pattern is not their work yet.
+      proposals.startFrom(m.id, { start: { ...compile(m), name: {} } });
       dispatch(m);
       setSaved(null);
       setBaseline("");

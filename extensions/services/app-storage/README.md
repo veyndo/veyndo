@@ -299,6 +299,12 @@ serialization contract; it is not substituted by the installed-package digest.
 Archived version identities remain immutable. Archive/restore never changes
 installed packages, app records or published versions.
 
+Every version also stores its `Lineage`: who wrote it, the digest of the version it
+started from and an opaque host document. `ancestor` and `model_before` read them
+back within one shop and app, `proposal` returns what a renewed merge needs.
+Lineage is review metadata; it is not part of the package digest and approves
+nothing. Drafts carry the same origin so that a reload does not lose it.
+
 Staging requires `StageAdmission`, with no approving default. The native adapter
 checks owned private environment, typed package/compiler and current actor scopes,
 then calls the actual shared installation path on the same original transaction.

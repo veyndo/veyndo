@@ -16,6 +16,8 @@ pub struct Draft<'a> {
     pub manifest: &'a Value,
     pub environment: Option<&'a str>,
     pub revision: Option<i64>,
+    /// `{parent,start}` of the editor: which version or pattern this work started from.
+    pub lineage: Option<&'a Value>,
 }
 pub type AdmissionFuture<'a> = Pin<Box<dyn Future<Output = Result<bool, sqlx::Error>> + Send + 'a>>;
 /// Required host ownership check on this connection after the original actor lock.
@@ -30,9 +32,9 @@ pub trait EnvironmentAdmission: Sync {
 }
 
 pub async fn list(tx: &mut PgConnection, owner: Owner<'_>) -> Result<Vec<Value>, sqlx::Error> {
-    let rows=sqlx::query("SELECT id,revision,manifest,environment,updated_at::text AS updated_at FROM developer_drafts WHERE tenant=$1 AND actor_key=$2 ORDER BY updated_at DESC LIMIT 20")
+    let rows=sqlx::query("SELECT id,revision,manifest,environment,lineage,updated_at::text AS updated_at FROM developer_drafts WHERE tenant=$1 AND actor_key=$2 ORDER BY updated_at DESC LIMIT 20")
         .bind(owner.tenant).bind(owner.actor).fetch_all(tx).await?;
-    Ok(rows.iter().map(|r|json!({"id":r.get::<String,_>("id"),"revision":r.get::<i64,_>("revision"),"manifest":r.get::<Value,_>("manifest"),"environment":r.get::<Option<String>,_>("environment"),"updatedAt":r.get::<String,_>("updated_at")})).collect())
+    Ok(rows.iter().map(|r|json!({"id":r.get::<String,_>("id"),"revision":r.get::<i64,_>("revision"),"manifest":r.get::<Value,_>("manifest"),"environment":r.get::<Option<String>,_>("environment"),"lineage":r.get::<Option<Value>,_>("lineage"),"updatedAt":r.get::<String,_>("updated_at")})).collect())
 }
 
 /// Caller retains current developer admission and transaction commit/rollback.
@@ -45,6 +47,12 @@ pub async fn save<H: EnvironmentAdmission>(
 ) -> Result<i64, Error> {
     if !model::declarations::identifier(draft.id) || draft.manifest.to_string().len() > 65536 {
         return Err(Error::Invalid("Draft identifier or 64 KiB budget invalid"));
+    }
+    if draft
+        .lineage
+        .is_some_and(|l| !l.is_object() || l.to_string().len() > 66560)
+    {
+        return Err(Error::Invalid("Draft origin exceeds its 65 KiB budget"));
     }
     let manifest: model::manifest::Manifest = serde_json::from_value(draft.manifest.clone())
         .map_err(|_| Error::Invalid("Draft must use the shared app contract"))?;
@@ -86,8 +94,8 @@ pub async fn save<H: EnvironmentAdmission>(
             "Maximum 20 private drafts; remove an old draft",
         ));
     }
-    sqlx::query("INSERT INTO developer_drafts(tenant,actor_key,id,manifest,environment) VALUES($1,$2,$3,$4,$5) ON CONFLICT(tenant,actor_key,id) DO UPDATE SET manifest=EXCLUDED.manifest,environment=EXCLUDED.environment,revision=developer_drafts.revision+1,updated_at=now()")
-        .bind(owner.tenant).bind(owner.actor).bind(draft.id).bind(draft.manifest).bind(environment).execute(&mut **tx).await?;
+    sqlx::query("INSERT INTO developer_drafts(tenant,actor_key,id,manifest,environment,lineage) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(tenant,actor_key,id) DO UPDATE SET manifest=EXCLUDED.manifest,environment=EXCLUDED.environment,lineage=EXCLUDED.lineage,revision=developer_drafts.revision+1,updated_at=now()")
+        .bind(owner.tenant).bind(owner.actor).bind(draft.id).bind(draft.manifest).bind(environment).bind(draft.lineage).execute(&mut **tx).await?;
     // PostgreSQL rejects bigint exhaustion before this expression can overflow.
     Ok(revision + 1)
 }

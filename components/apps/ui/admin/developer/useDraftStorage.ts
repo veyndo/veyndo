@@ -3,21 +3,24 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
+import type { Origin } from "./useAppProposal";
 type Draft = {
   id: string;
   manifest: Manifest;
   environment: string | null;
   revision: number;
+  lineage?: Origin | null;
 };
 export function useDraftStorage(
   request: RequestFn,
   manifest: Manifest,
   environment: string,
   edited: boolean,
-  restore: (m: Manifest, env: string) => void,
+  originOf: (app: string) => Origin,
+  restore: (m: Manifest, env: string, origin: Origin) => void,
 ) {
-  const latest = useRef({ manifest, environment, edited, restore });
-  latest.current = { manifest, environment, edited, restore };
+  const latest = useRef({ manifest, environment, edited, originOf, restore });
+  latest.current = { manifest, environment, edited, originOf, restore };
   const [ready, setReady] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
@@ -54,7 +57,11 @@ export function useDraftStorage(
     }
     const draft = drafts[0];
     if (draft && !latest.current.edited) {
-      latest.current.restore(draft.manifest, draft.environment ?? "");
+      latest.current.restore(
+        draft.manifest,
+        draft.environment ?? "",
+        draft.lineage ?? {},
+      );
       setRestored(true);
     }
     setReady(true);
@@ -88,6 +95,7 @@ export function useDraftStorage(
               manifest: next.manifest,
               environment: next.environment || null,
               revision: revisions.current.get(id) ?? 0,
+              lineage: next.originOf(id),
             },
             "PUT",
           );

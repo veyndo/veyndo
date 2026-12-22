@@ -6,6 +6,7 @@ from urllib.parse import urlsplit,urlunsplit
 from testing.database import psql
 from testing.runtime import ROOT,artifact_path,serve,stop
 from testing.app_approval import consent
+from testing import app_merge_checks
 state={'invalid':False};seen=[]
 class Model(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
@@ -38,8 +39,8 @@ base=f'http://127.0.0.1:{port}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port}
 database='app_generation_'+uuid.uuid4().hex;source=urlsplit(env['DATABASE_URL'])
 assert not env.get('DATABASE_RUNTIME_URL') and not env.get('DATABASE_TENANT_URL'),'Use the owned provider fixture, not existing restricted runtime databases'
 env['DATABASE_URL']=urlunsplit(source._replace(path='/'+database))
-def database_sql(statement):
- subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
+def database_sql(statement,name='postgres'):
+ return subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce',name,'-v','ON_ERROR_STOP=1','-tA'),input=statement,text=True,check=True,stdout=subprocess.PIPE).stdout.strip()
 database_sql('CREATE DATABASE '+database)
 process=None;log=None;headers={}
 def call(path,body=None,expected=200,scope=None):
@@ -217,6 +218,11 @@ try:
  persisted=call(path)
  assert persisted['state']==order['state'] and persisted['nativeLifecycle']==order['nativeLifecycle']
  print('PASS model proposal → explicit private install → selected package release → native simulated order review; missing delivery blocks completion and the accepted workflow survives reload')
+ state.update(invalid=False,edits=[],compose=False)
+ v=uuid.uuid4().hex[:10];other=call('/api/auth/register',{'workspaceId':'generation-'+v,'workspaceName':'Foreign fixture','name':'Fixture','email':v+'@example.test','password':'Synthetic-generation-2026!'},scope={})
+ outsiders=[({'x-tenant':other['workspace'],'Authorization':'Bearer '+other['token']},404),(denied,403)]
+ app_merge_checks.iterations(call,state,seen,stage,m,u,outsiders)
+ app_merge_checks.quota(call,lambda statement:database_sql(statement,database),state,seen,stage,m,headers['x-tenant'])
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

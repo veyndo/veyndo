@@ -45,6 +45,8 @@ struct SaveDraftInput {
     environment: Option<String>,
     #[serde(deserialize_with = "lenient")]
     revision: Option<i64>,
+    /// Which version or pattern the draft started from; see `build_lineage::Started`.
+    lineage: Value,
 }
 
 /// Saves one autosave under optimistic revision control; nothing is installed or published.
@@ -69,6 +71,7 @@ pub async fn save_draft(
             manifest: &input.manifest,
             environment: input.environment.as_deref(),
             revision: input.revision,
+            lineage: Some(&input.lineage).filter(|lineage| !lineage.is_null()),
         },
         &OwnedEnvironment,
     )

@@ -15,6 +15,7 @@ import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import type { NativeView } from "../../../../../frontend/src/shared/apps/native/types";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { AppStudio } from "./useAppStudio";
+import { overtaken } from "./useAppProposal";
 import type { useAppPreview } from "./useAppPreview";
 import AppViewTabs from "./AppViewTabs";
 import AppCanvas from "./AppCanvas";
@@ -93,8 +94,7 @@ export default function AppDesignWorkspace({
     }
   }, [agentOpen]);
   const candidate =
-    studio.proposal?.base === JSON.stringify(m) &&
-    studio.proposal.build.environment === studio.env
+    studio.proposal && !overtaken(studio.proposal, m, studio.env)
       ? studio.proposal.build.manifest
       : undefined;
   const comparing = !!comparison && !!candidate;
