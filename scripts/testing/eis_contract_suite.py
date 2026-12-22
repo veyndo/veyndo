@@ -215,11 +215,9 @@ def start_veyndo(scratch_url):
 
 
 def kernel_tables():
-    """The tables the kernel's own migrations create."""
-    created = set()
-    for file in sorted((ROOT / "migrations/kernel").glob("*.sql")):
-        created.update(re.findall(r"(?im)^\s*CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(\w+)", file.read_text()))
-    return created
+    """The tables the kernel's own migrations create, with their ledger."""
+    scripts = [path.read_text() for path in sorted((ROOT / "migrations/kernel").glob("*.sql"))]
+    return {"kernel_migrations", *(name for script in scripts for name in re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(\w+)", script))}
 
 
 def start_kernel_binary(scratch_url):
@@ -245,6 +243,9 @@ def start_kernel_binary(scratch_url):
             if st == 200 and body.get("mode") == "ring0-empty-host":
                 assert set(body["tables"]) == kernel_tables() and body["tableCount"] == len(body["tables"]), body
                 return proc, base, log_path, log_handle
+        except AssertionError:
+            stop(proc)
+            raise
         except Exception as exc:
             last_err = repr(exc)
             time.sleep(0.1)
