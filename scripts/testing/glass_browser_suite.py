@@ -128,6 +128,23 @@ def main() -> int:
             )
             return {"email": email, "password": password}
 
+        def invite_approver(shop):
+            """A second employee with an own login who may approve what the owner's mandate leaves open."""
+            email, password = f"approver-{uuid.uuid4().hex[:8]}@example.test", "Synthetic-glass-approver-2026!"
+            hdrs = {"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}
+            rights = ["settings.read", "orders.read", "orders.write", "b2b.manage"]
+            http_req(base, "/api/workspace/roles/approver", {"revision": 0, "data": {"name": {"en-GB": "Approver"}, "permissions": rights, "active": True}}, headers=hdrs, method="PUT", expected=200)
+            _, invited = http_req(base, "/api/workspace/invitations", {"role": "approver", "email": email}, headers=hdrs, expected=200)
+            _, made = http_req(base, "/api/auth/accept", {"name": "Glass Approver", "password": password, "invitationToken": invited["token"]}, expected=200)
+            _, space = http_req(base, "/api/merchant/commerce/eis/action-space", headers={"Authorization": f"Bearer {made['token']}", "x-tenant": shop["id"]}, expected=200)
+            http_req(
+                base, "/api/merchant/commerce/eis/setup",
+                {"principals": [{"id": space["actor"], "partyRef": space["actor"].removeprefix("principal:"), "displayKind": "person", "active": True}],
+                 "mandates": [{"id": "mandate-approver", "principalId": space["actor"], "role": "merchant", "allowedActions": ["*"], "active": True}]},
+                headers=hdrs, expected=200,
+            )
+            return {"email": email, "password": password}
+
         dtc_tenant = create_browser_tenant(
             "g4dtc",
             extra_models={
@@ -188,6 +205,7 @@ def main() -> int:
 
         for shop in (dtc_tenant, fleet_tenant, holdout_tenant):
             shop["shopper"] = register_shopper(shop)
+        dtc_tenant["approver"] = invite_approver(dtc_tenant)
 
         with tempfile.TemporaryDirectory(prefix="veyndo_glass_spec_") as tmpd:
             tmp_path = Path(tmpd)

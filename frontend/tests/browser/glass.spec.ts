@@ -1,12 +1,14 @@
 /**
  * Real-browser Playwright + Chromium + axe-core verification suite for Phase 4 Glass Platform:
  * - (A4) Hostile generated UI rejection, strict iframe origin="null" isolation, cross-tenant denial, mid-flow mandate revocation, invalid verb denial
- * - Controlled Workspace Renderer in Veyndo Admin Studio + Trusted Host Shell
+ * - Controlled Workspace Renderer in Veyndo Admin Studio + Trusted Host Shell, and one action above a mandate's threshold that a second employee approves there
  * - `same_generator_two_worlds`: (a) DTC Retail in 3 visual directions (editorial/utilitarian/expressive) + (b) Non-shop Equipment Fleet & Holdout Foreign Wasm models across Desktop (1280x800) & Mobile (375x812) + Embed surface, all verified with real axe-core & server-verified OperationReceipts surviving full browser reload.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+
+type Login = { email: string; password: string };
 
 type TenantFixture = {
   id: string;
@@ -15,7 +17,8 @@ type TenantFixture = {
   token: string;
   modelId: string;
   offerId: string;
-  shopper: { email: string; password: string };
+  shopper: Login;
+  approver?: Login;
 };
 
 type GlassFixture = {
@@ -209,6 +212,136 @@ async function signInShopper(page: any, tenant: TenantFixture) {
   assert.equal(status, 200);
   await page.reload({ waitUntil: "networkidle" });
   await dismissPrivacyIfPresent(page);
+}
+
+/** Signs in to the Studio and opens the controlled workspace. */
+async function openStudioWorkspace(
+  page: any,
+  fixture: GlassFixture,
+  login: Login,
+) {
+  const studio = `${fixture.base}/?shop=${fixture.dtcTenant.id}`;
+  await page.goto(`${studio}#merchant`, { waitUntil: "networkidle" });
+  await page.getByRole("textbox", { name: /E-Mail|Email/i }).fill(login.email);
+  await page
+    .getByRole("textbox", { name: /^Passwort|^Password/i })
+    .fill(login.password);
+  await page
+    .getByRole("button", { name: /^Anmelden$|^Sign in$/i })
+    .last()
+    .click();
+  await page.getByRole("button", { name: /Abmelden|Sign out/i }).waitFor();
+  await page.goto(`${studio}&studio=modularCommerce#merchant`, {
+    waitUntil: "domcontentloaded",
+  });
+}
+
+/** The owner's action exceeds the threshold of the owner's mandate, waits in the mandate queue, and runs once after a second employee approved it. */
+async function approveInStudio(
+  browser: any,
+  fixture: GlassFixture,
+  ownerPage: any,
+) {
+  const shop = fixture.dtcTenant;
+  assert.ok(shop.approver, "the suite invites a second employee");
+  const limited = await httpJson(
+    fixture.base,
+    "/api/merchant/commerce/eis/setup",
+    shop,
+    {
+      mandates: [
+        {
+          id: "mandate-self",
+          principalId: "@self",
+          role: "merchant",
+          allowedActions: ["*"],
+          approvalThresholdMinor: 100,
+          active: true,
+        },
+      ],
+    },
+  );
+  assert.equal(limited.status, 200, JSON.stringify(limited.json));
+  const quoted = await httpJson(
+    fixture.base,
+    "/api/merchant/commerce/eis/execute",
+    shop,
+    {
+      verb: "request_quote",
+      idempotencyKey: "approval-quote",
+      args: {
+        offerId: shop.offerId,
+        offerVersion: 1,
+        valuationInput: {
+          selectionKey: shop.offerId,
+          unitMinor: 2500,
+          quantity: 1,
+          usageUnits: 0,
+          taxBps: 0,
+          currency: "EUR",
+        },
+      },
+    },
+  );
+  assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
+
+  const card = ownerPage.locator(
+    '[data-testid="controlled-workspace-renderer"]',
+  );
+  const refresh = card.locator('[data-testid="controlled-refresh-btn"]');
+  await refresh.click();
+  const commit = card.locator('[data-action-id="commit_agreement"]');
+  await commit.locator("summary").click();
+  await commit
+    .locator("details input")
+    .fill(JSON.stringify({ quoteId: quoted.json.result.quote.id }));
+  const run = async () => {
+    const answer = ownerPage.waitForResponse((r: any) =>
+      r.url().endsWith("/commerce/eis/execute"),
+    );
+    await commit.getByRole("button").last().click();
+    return (await answer).status() as number;
+  };
+  const refused = await run();
+  assert.equal(refused, 403, "above the threshold the action waits");
+  const own = card.locator('[data-testid="mandate-queue"] li');
+  await own.first().waitFor();
+  assert.equal(await own.count(), 1);
+  assert.equal(await own.getAttribute("data-approval-state"), "requested");
+  assert.equal(
+    await own.getByRole("button").count(),
+    0,
+    "nobody approves their own action",
+  );
+
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  await openStudioWorkspace(page, fixture, shop.approver);
+  const open = page.locator('[data-testid="mandate-queue"] li');
+  await open.first().waitFor();
+  const approval = page.waitForResponse((r: any) =>
+    r.url().endsWith("/commerce/eis/execute"),
+  );
+  await open.getByRole("button").click();
+  assert.equal((await approval).status(), 200);
+  await page
+    .locator('[data-testid="mandate-queue"] li[data-approval-state="approved"]')
+    .waitFor();
+  await context.close();
+
+  // The form kept the digest the refusal named, so the owner only runs the action again.
+  const passed = await run();
+  assert.equal(passed, 200, "the approved action runs");
+  await card
+    .locator('[data-testid="controlled-receipt"]')
+    .getByText("kernel.agreement.committed")
+    .first()
+    .waitFor();
+  await own.first().waitFor({ state: "detached" });
+  return { refused, passed, approvals: 1 };
 }
 
 async function main() {
@@ -862,29 +995,7 @@ async function main() {
         body: fs.readFileSync(fixture.axePath, "utf8"),
       });
     });
-    await adminPage.goto(
-      `${fixture.base}/?shop=${fixture.dtcTenant.id}#merchant`,
-      {
-        waitUntil: "networkidle",
-      },
-    );
-    await adminPage
-      .getByRole("textbox", { name: /E-Mail|Email/i })
-      .fill(fixture.dtcTenant.email);
-    await adminPage
-      .getByRole("textbox", { name: /^Passwort|^Password/i })
-      .fill(fixture.dtcTenant.password);
-    await adminPage
-      .getByRole("button", { name: /^Anmelden$|^Sign in$/i })
-      .last()
-      .click();
-    await adminPage
-      .getByRole("button", { name: /Abmelden|Sign out/i })
-      .waitFor();
-    await adminPage.goto(
-      `${fixture.base}/?shop=${fixture.dtcTenant.id}&studio=modularCommerce#merchant`,
-      { waitUntil: "domcontentloaded" },
-    );
+    await openStudioWorkspace(adminPage, fixture, fixture.dtcTenant);
     const controlledCard = adminPage.locator(
       '[data-testid="controlled-workspace-renderer"]',
     );
@@ -993,6 +1104,11 @@ async function main() {
         surfaces: 4,
       };
     }
+    evidence.approvalInStudio = await approveInStudio(
+      browser,
+      fixture,
+      adminPage,
+    );
     await adminCtx.close();
     evidence.adminControlledRenderer = {
       rendered: true,
