@@ -50,9 +50,10 @@ impl HostPortRegistry {
         Ok(meta)
     }
 
-    /// Compile and register an untrusted Wasmtime/WIT Component valuation module with strict resource limits.
+    /// Compile an untrusted Wasmtime/WIT Component valuation module with strict resource limits and register it for one shop.
     pub fn register_wasm_wat_valuation(
         &mut self,
+        tenant: &str,
         port_id: &str,
         version: &str,
         wat_source: &str,
@@ -63,7 +64,7 @@ impl HostPortRegistry {
                 .map_err(|e| ContractError(e.0))?,
         );
         let meta = port.port_id().clone();
-        self.inner.register_valuation(port)?;
+        self.inner.register_shop_valuation(tenant, port)?;
         Ok(meta)
     }
 
@@ -101,9 +102,13 @@ impl HostPortRegistry {
         compile_algebraic_model(root_id, root_version, blueprints, lock)
     }
 
-    /// Look up a registered ValuationPort (Rust native or Wasmtime/WIT transparently).
-    pub fn valuation(&self, port_id: &str) -> Option<Arc<dyn ValuationPort>> {
-        self.inner.valuation(port_id)
+    /// Look up the price rule of a shop by name, version and digest (Rust native or Wasmtime/WIT transparently).
+    pub fn valuation(
+        &self,
+        tenant: &str,
+        rule: &VersionedPortId,
+    ) -> Option<Arc<dyn ValuationPort>> {
+        self.inner.valuation(tenant, rule)
     }
 
     /// Look up a registered EffectAdapterPort.
@@ -119,7 +124,7 @@ impl HostPortRegistry {
 
 #[cfg(test)]
 mod tests {
-    use super::HostPortRegistry;
+    use super::{HostPortRegistry, VersionedPortId};
     use std::collections::BTreeMap;
     use veyndo_kernel::valuation::ValuationInput;
     use veyndo_kernel::wasm::{LINEAR_EVALUATOR_WAT, WasmResourceBudget};
@@ -127,15 +132,18 @@ mod tests {
     #[test]
     fn registry_swaps_native_and_wasm_valuations_without_host_changes() {
         let mut reg = HostPortRegistry::new();
-        reg.register_native_linear_valuation("eval.native", "1.0.0")
+        let native = reg
+            .register_native_linear_valuation("eval.native", "1.0.0")
             .expect("register native port");
-        reg.register_wasm_wat_valuation(
-            "eval.wasm",
-            "1.0.0",
-            LINEAR_EVALUATOR_WAT,
-            WasmResourceBudget::default(),
-        )
-        .expect("register wasm port");
+        let wasm = reg
+            .register_wasm_wat_valuation(
+                "shop",
+                "eval.wasm",
+                "1.0.0",
+                LINEAR_EVALUATOR_WAT,
+                WasmResourceBudget::default(),
+            )
+            .expect("register wasm port");
 
         let input = ValuationInput {
             selection_key: "slot-hour".into(),
@@ -148,13 +156,47 @@ mod tests {
             context: BTreeMap::new(),
         };
         let native_out = reg
-            .valuation("eval.native")
+            .valuation("shop", &native)
             .unwrap()
             .evaluate(input.clone())
             .unwrap();
-        let wasm_out = reg.valuation("eval.wasm").unwrap().evaluate(input).unwrap();
+        let wasm_out = reg.valuation("shop", &wasm).unwrap();
+        let wasm_out = wasm_out.evaluate(input).unwrap();
         assert_eq!(native_out.total_minor, wasm_out.total_minor);
         assert_eq!(native_out.tax_minor, wasm_out.tax_minor);
         assert_eq!(native_out.lines, wasm_out.lines);
+    }
+
+    #[test]
+    fn a_shop_finds_native_rules_and_its_own_code_by_digest_only() {
+        let mut reg = HostPortRegistry::new();
+        let native = reg
+            .register_native_linear_valuation("eval.native", "1.0.0")
+            .unwrap();
+        let mut register = |tenant: &str, name: &str, source: &str| {
+            let budget = WasmResourceBudget::default();
+            reg.register_wasm_wat_valuation(tenant, name, "1.0.0", source, budget)
+        };
+        let changed = format!("{LINEAR_EVALUATOR_WAT}\n;; second shop\n");
+        let one = register("one", "price", LINEAR_EVALUATOR_WAT).unwrap();
+        let two = register("two", "price", &changed).unwrap();
+        // The same code again is fine, other code under a taken name and version is not.
+        assert!(register("one", "price", LINEAR_EVALUATOR_WAT).is_ok());
+        assert!(register("one", "price", &changed).is_err());
+        assert!(register("one", "eval.native", LINEAR_EVALUATOR_WAT).is_err());
+        assert!(register(" ", "price", LINEAR_EVALUATOR_WAT).is_err());
+        assert_ne!(one.digest, two.digest);
+        for (tenant, own, foreign) in [("one", &one, &two), ("two", &two, &one)] {
+            assert!(reg.valuation(tenant, own).is_some());
+            assert!(reg.valuation(tenant, foreign).is_none());
+            assert!(reg.valuation(tenant, &native).is_some());
+            let listed = reg.kernel_registry().valuations_for(tenant);
+            assert_eq!(listed, [native.clone(), own.clone()]);
+        }
+        let unknown = VersionedPortId {
+            digest: "0".repeat(64),
+            ..native
+        };
+        assert!(reg.valuation("one", &unknown).is_none());
     }
 }

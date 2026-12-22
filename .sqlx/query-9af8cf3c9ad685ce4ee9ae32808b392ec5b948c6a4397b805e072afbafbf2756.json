@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT q.valuation_output AS \"valuation_output!\", o.parameters AS \"parameters!\",\n                   EXTRACT(EPOCH FROM now())::bigint AS \"now!\"\n            FROM public.kernel_quotes q\n            JOIN public.kernel_offers o\n              ON o.tenant = q.tenant AND o.id = q.offer_id AND o.offer_version = q.offer_version\n            WHERE q.tenant = $1 AND q.id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "valuation_output!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_quotes",
+            "name": "valuation_output"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "parameters!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "parameters"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "now!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "9af8cf3c9ad685ce4ee9ae32808b392ec5b948c6a4397b805e072afbafbf2756"
+}

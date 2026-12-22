@@ -515,7 +515,8 @@ fn register_wasm_and_rust_ports() -> (Arc<WasmValuationPort>, Arc<ReferenceLinea
     );
     let rust_port = Arc::new(ReferenceLinearValuation::new("eval.linear", "1.0.0"));
     let mut reg = KernelRegistry::new();
-    reg.register_valuation(wasm_port.clone()).unwrap();
+    reg.register_shop_valuation("shop", wasm_port.clone())
+        .unwrap();
     reg.register_valuation(rust_port.clone()).unwrap();
     (wasm_port, rust_port)
 }

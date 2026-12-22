@@ -282,6 +282,10 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::line_name": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
     "components/orders/src/domain/kernel_steps.rs::LineKind::name": {
       "status": "unproved",
       "reason": "catalogue-data"
@@ -1271,10 +1275,6 @@
     "components/pricing/src/domain/metering.rs::UsagePeriodLedger::record": {
       "status": "unproved",
       "reason": "decision-outside-subset"
-    },
-    "components/pricing/src/domain/metering.rs::UsageTariff::rate": {
-      "status": "unproved",
-      "reason": "signed-arithmetic"
     },
     "components/pricing/src/domain/money.rs::Currency::code": {
       "status": "unproved",

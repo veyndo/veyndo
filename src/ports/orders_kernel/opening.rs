@@ -1,4 +1,5 @@
-//! Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment.
+//! Opening the agreement of an order: the model lock its lines follow, the quote and the terms, the held windows, the receivable and the facts known at that moment.
+use super::price::{OrderPrice, due_rules};
 use super::{MERCHANT, ensure_merchant, facts, money};
 use crate::modular_commerce::{load_builtin_profile, map_kernel_err};
 use serde::Deserialize;
@@ -13,8 +14,9 @@ use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::ledger::LedgerTransaction;
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::terms::{StatedTerms, settled_taxes};
 use veyndo_kernel::traits::{ProjectLock, ValuationPort, canonical_sha256};
-use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+use veyndo_kernel::valuation::{SettledTaxValuation, ValuationInput};
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
     BOOK_RECEIVABLE, CAPTURE_PAYMENT, LineKind, RESERVE_STOCK, order_blueprint,
@@ -117,6 +119,10 @@ pub(crate) struct Terms<'a> {
     pub total_minor: i64,
     pub cart: &'a str,
     pub item_count: i64,
+    /// The order document: its lines, taxes and promised dates become part of the agreement.
+    pub document: &'a Value,
+    /// What the lines of the order promise.
+    pub lines: &'a [Obligation],
     /// Windows held for the order that become part of its agreement.
     pub allocations: &'a [String],
     pub origin: Origin,
@@ -291,7 +297,8 @@ pub(crate) async fn open(
     .await
     .map_err(map_kernel_err)?;
     let currency = currency_code(terms.currency);
-    let valuation = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+    let price = OrderPrice::of(terms.document, terms.lines, &currency, terms.total_minor);
+    let valuation = SettledTaxValuation::new();
     let order = terms.order;
     let quote = PgKernelStore::create_quote_in_conn(
         &mut *conn,
@@ -303,13 +310,19 @@ pub(crate) async fn open(
         &valuation,
         ValuationInput {
             selection_key: format!("order:{order}"),
-            unit_minor: terms.total_minor.max(0),
+            unit_minor: price.stated_minor(),
             quantity: 1,
             usage_units: 0,
-            tax_bps: 0,
+            tax_bps: price.highest_rate(),
             currency: currency.clone(),
+            // The store puts the server's time here.
             time_epoch_secs: 0,
             context: BTreeMap::from([
+                settled_taxes(&price.taxes),
+                (
+                    SettledTaxValuation::BASIS.to_string(),
+                    price.basis.as_str().to_string(),
+                ),
                 ("modelId".to_string(), lock.id.clone()),
                 ("cartId".to_string(), terms.cart.to_string()),
                 ("itemCount".to_string(), terms.item_count.max(1).to_string()),
@@ -322,7 +335,18 @@ pub(crate) async fn open(
     let entry = opening_entry(&mut *conn, tenant, terms, &buyer, &currency).await?;
     let ledger = entry.as_ref().map(|entry| entry.id.clone());
     let provider = valuation.port_id();
-    let agreement = PgKernelStore::commit_agreement_in_conn(
+    let stated = StatedTerms {
+        positions: price.positions,
+        tax_basis: Some(price.basis),
+        minor_digits: price.minor_digits,
+        due: due_rules(
+            terms.document,
+            terms.lines,
+            &lock.definition.obligations,
+            terms.origin,
+        ),
+    };
+    let agreement = PgKernelStore::commit_agreement_on_terms_in_conn(
         &mut *conn,
         tenant,
         &quote.id,
@@ -332,6 +356,7 @@ pub(crate) async fn open(
         entry,
         Vec::new(),
         &key,
+        stated,
     )
     .await
     .map_err(map_kernel_err)?;
@@ -553,6 +578,8 @@ pub(super) async fn from_document(
         total_minor: money.minor,
         cart: cart.id.as_deref().unwrap_or_default(),
         item_count: i64::try_from(cart.line_items.map_or(1, |items| items.len())).unwrap_or(1),
+        document: order,
+        lines: &lines,
         allocations: &[],
         origin: if historical {
             Origin::History

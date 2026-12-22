@@ -2097,11 +2097,12 @@ mod tests {
         );
 
         let mut port_reg = HostPortRegistry::new();
-        port_reg
+        let native = port_reg
             .register_native_linear_valuation("eval.native", "1.0.0")
             .unwrap();
-        port_reg
+        let wasm = port_reg
             .register_wasm_wat_valuation(
+                "shop",
                 "eval.wasm",
                 "1.0.0",
                 LINEAR_EVALUATOR_WAT,
@@ -2120,13 +2121,13 @@ mod tests {
         };
         assert_eq!(
             port_reg
-                .valuation("eval.native")
+                .valuation("shop", &native)
                 .unwrap()
                 .evaluate(input.clone())
                 .unwrap()
                 .total_minor,
             port_reg
-                .valuation("eval.wasm")
+                .valuation("shop", &wasm)
                 .unwrap()
                 .evaluate(input)
                 .unwrap()

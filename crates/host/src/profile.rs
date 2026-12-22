@@ -22,6 +22,9 @@ pub struct CommitmentSpec {
     pub resource_key: Option<String>,
     #[serde(default)]
     pub requires_slot: bool,
+    /// What metered usage of the line costs. An agreement on the model takes this tariff over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tariff: Option<Value>,
 }
 
 /// Backend-compiled economic offer plan consumed verbatim by Storefront, Admin, and Agents.
@@ -210,6 +213,15 @@ impl BusinessModelProfile {
             }
             if !VALID_RESOURCE_TYPES.contains(&c.resource_type.as_str()) {
                 return Err(format!("unknown resourceType '{}'", c.resource_type));
+            }
+            if c.tariff
+                .as_ref()
+                .is_some_and(|tariff| c.charge != "usage" || !tariff.is_object())
+            {
+                return Err(format!(
+                    "commitment '{}' has a tariff but does not charge for usage",
+                    c.line_id
+                ));
             }
         }
         Ok(())
@@ -476,6 +488,7 @@ mod tests {
                 resource_type: "entitlement".into(),
                 resource_key: None,
                 requires_slot: false,
+                tariff: None,
             }],
             parameters: BTreeMap::new(),
         };

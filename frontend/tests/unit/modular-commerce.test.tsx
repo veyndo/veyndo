@@ -17,14 +17,18 @@ import {
   registerFlowElement,
   registerPartElements,
   selectEvent,
+  storefrontText,
   usageMeter,
 } from "../../src/kit/storefront";
+import { tariffText } from "../../src/shared/commerce/OfferPanels";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
 import {
   buildOfferCartItems,
   parseCustomTimeWindow,
+  readMetering,
   resolveLineProduct,
+  statedMetering,
 } from "../../src/shared/commerce/offer-model";
 
 /** No line of these offers has a product. */
@@ -490,7 +494,11 @@ describe("modular commerce UI surfaces", () => {
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
         "/api/merchant/commerce/metering/rate",
-        expect.objectContaining({ subscriptionId: "sub-1" }),
+        // The agreement states the price; the console names the subscription and the period.
+        {
+          subscriptionId: "sub-1",
+          periodKey: new Date().toISOString().slice(0, 7),
+        },
       ),
     );
 
@@ -994,4 +1002,148 @@ it("reviews generated surfaces before publishing a version and switching Studio 
       versionReq: "=1.0.0",
     }),
   );
+});
+
+it("publishes the tariff of a usage line and names no price when a period is billed", async () => {
+  const request = vi.fn(async (path: string) =>
+    path === "/store-api/commerce/models"
+      ? {
+          models: [
+            {
+              id: "usage-billing",
+              version: "1.0.0",
+              offerPlan: {
+                authority: "declared_model",
+                lines: [
+                  {
+                    lineId: "usage-meter",
+                    commitment: "meter_usage",
+                    charge: "usage",
+                    resourceType: "meter",
+                  },
+                  {
+                    lineId: "setup",
+                    commitment: "provide_service",
+                    charge: "once",
+                    resourceType: "service_milestone",
+                  },
+                ],
+              },
+            },
+          ],
+        }
+      : { reviewedDigest: "reviewed", surfaces: [] },
+  );
+  render(
+    <LocaleProvider>
+      <ModularCommerceManager request={request as never} />
+    </LocaleProvider>,
+  );
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: /meter_usage \+ provide/ }),
+  );
+  // Only the line that charges for usage takes a tariff.
+  const fields = within(
+    screen.getByRole("group", { name: /usage-billing:usage-meter/ }),
+  );
+  expect(
+    screen.queryByRole("group", { name: /usage-billing:setup/ }),
+  ).toBeNull();
+  for (const [label, value] of [
+    [/Metered unit|Gemessene Einheit/, "reading"],
+    [/Base fee|Grundgebühr/, "2900"],
+    [/Included units|Enthaltene Einheiten/, "1000"],
+    [/further unit|weitere Einheit/, "2"],
+  ] as const)
+    fireEvent.change(fields.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
+    target: { value: "messdienst" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /Generate and review|Erstellen und prüfen/i,
+    }),
+  );
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/models/compile",
+      expect.objectContaining({
+        composeProfiles: [
+          expect.objectContaining({
+            tariffs: {
+              "usage-meter": {
+                unit: "reading",
+                baseMinor: 2900,
+                includedUnits: 1000,
+                minorPerUnit: 2,
+                capMinor: undefined,
+              },
+            },
+          }),
+        ],
+      }),
+    ),
+  );
+});
+
+it("puts the published tariff into the cart line and into words", () => {
+  const tariff = {
+    unit: "reading",
+    currency: "EUR",
+    baseMinor: 2900,
+    includedUnits: 1000,
+    minorPerUnit: 2,
+  };
+  const usage = {
+    commitment: "meter_usage" as const,
+    charge: "usage" as const,
+    timing: "arrears" as const,
+    resourceType: "meter" as const,
+  };
+  const model = {
+    id: "messdienst",
+    title: "Messdienst",
+    source: "custom",
+    parameters: { metering: { unit: "kWh", included: 5 } },
+    offerPlan: {
+      profileId: "messdienst",
+      profileVersion: "1.0.0",
+      authority: "declared_model" as const,
+      requiresCatalogProduct: false,
+      lines: [
+        { ...usage, lineId: "meter", tariff },
+        { ...usage, lineId: "energy" },
+      ],
+    },
+  };
+  const { items } = buildOfferCartItems(
+    model,
+    "demo",
+    none,
+    undefined,
+    "",
+    statedMetering(model),
+  );
+  expect(items.map((i) => i.offer.charge)).toEqual([
+    { kind: "metered", unit: "reading", included: 1000, timing: "arrears" },
+    { kind: "metered", unit: "kWh", included: 5, timing: "arrears" },
+  ]);
+  expect(readMetering({ ...model, parameters: {} })).toEqual({
+    unit: "reading",
+    included: 1000,
+  });
+
+  const text = (locale: string, extra = {}) =>
+    tariffText(
+      { ...tariff, ...extra },
+      locale,
+      storefrontText(locale),
+    ).replaceAll("\u00a0", " ");
+  expect(text("en-GB")).toBe(
+    "€29.00 per period with 1000 reading included, then €0.02 per reading",
+  );
+  expect(text("de-DE", { capMinor: 9900, taxBasis: "net" })).toBe(
+    "29,00 € je Zeitraum inklusive 1000 reading, danach 0,02 € je reading, höchstens 99,00 € je Zeitraum, zuzüglich Steuer",
+  );
+  expect(text("en-GB", { currency: "JPY" })).toContain("JP¥2,900 per period");
 });

@@ -121,6 +121,7 @@ impl Shop {
                 .map(|account| (account.account_kind, account.balance_minor))
                 .collect(),
             attestations: found.attestations.len(),
+            agreed: serde_json::to_value(found.agreed).unwrap(),
         }
     }
 
@@ -141,6 +142,7 @@ struct State {
     obligations: BTreeMap<String, String>,
     balances: BTreeMap<String, i64>,
     attestations: usize,
+    agreed: Value,
 }
 
 impl State {
@@ -227,9 +229,31 @@ async fn an_order_of_another_channel_gets_one_agreement_in_the_callers_transacti
     assert_eq!(state.keys("ready"), ["ship_parcel"]);
     assert_eq!(state.attestations, 3);
     state.balances([("cash", 1000), ("revenue", -1000)]);
+    let versions = state.agreed["terms"].as_array().unwrap();
+    assert_eq!(versions.len(), 1, "{:?}", state.agreed);
+    let terms = &versions[0]["terms"];
+    assert_eq!(terms["model"]["id"], "dtc-retail");
+    assert_eq!(terms["model"]["version"], "1.0.0");
+    assert_eq!(terms["model"]["digest"].as_str().unwrap().len(), 64);
+    assert_eq!(terms["priceRule"]["portId"], "veyndo.order.valuation");
+    assert_eq!(terms["priceRule"]["digest"].as_str().unwrap().len(), 64);
+    assert_eq!(terms["currency"], json!({"code": "EUR", "minorDigits": 2}));
+    assert_eq!(terms["positions"][0]["amount"]["totalMinor"], 1000);
+    // The payment was due before this order was recorded, and the order promises no delivery date.
+    assert_eq!(state.agreed["dueDates"], json!({}));
     assert_eq!(
         shop.neighbour().state("external").await.obligations.len(),
         0
+    );
+
+    let mut dated = document("dated", "placed", json!({"state": "captured"}));
+    dated["deliveries"] =
+        json!([{"deliveryDate": {"earliest": "2027-01-04", "latest": "2027-01-06"}}]);
+    shop.ensure(&dated).await;
+    // The last second of 6 January 2027.
+    assert_eq!(
+        shop.state("dated").await.agreed["dueDates"],
+        json!({"ship_parcel": 1_799_279_999, "attest_delivery": 1_799_279_999})
     );
 
     let cancelled = document(

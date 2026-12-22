@@ -2,11 +2,12 @@
 use crate::binding::{ModelDefinition, ModelLock};
 use crate::effects::{EffectOutcome, OutboxEffect};
 use crate::obligation_dag::ObligationDag;
-use crate::valuation::{ValuationInput, ValuationOutput};
+use crate::valuation::{TaxBasis, ValuationInput, ValuationOutput, bundled_rules};
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 /// Error returned while validating module capabilities or port registration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,13 +190,57 @@ pub struct ModuleRelease {
     pub ports: Vec<VersionedPortId>,
 }
 
-/// Minimal neutral registry holding registered native and Wasm Ring-1 ports.
-#[derive(Default)]
+/// Name, version and digest of a price rule.
+type RuleKey = (String, String, String);
+
+fn rule_key(rule: &VersionedPortId) -> RuleKey {
+    (
+        rule.port_id.clone(),
+        rule.version.clone(),
+        rule.digest.clone(),
+    )
+}
+
+/// A price rule that ships with the host. Every shop can use it; `offered` ones also price offers that pin no rule.
+struct NativeRule {
+    port: Arc<dyn ValuationPort>,
+    offered: bool,
+}
+
+/// Registry of the Ring-1 ports of a process: native price rules for every shop, and the rules of each shop for that shop alone.
+///
+/// A rule is found by shop, name, version and digest. A missing digest is an error of the caller's request, never a
+/// reason to take another rule of the same name.
 pub struct KernelRegistry {
     pub releases: BTreeMap<(String, String), ModuleRelease>,
-    valuations: BTreeMap<String, std::sync::Arc<dyn ValuationPort>>,
+    native: BTreeMap<RuleKey, NativeRule>,
+    shops: BTreeMap<String, BTreeMap<RuleKey, Arc<dyn ValuationPort>>>,
     #[cfg(feature = "async-runtime")]
     adapters: BTreeMap<String, std::sync::Arc<dyn EffectAdapterPort>>,
+}
+
+impl Default for KernelRegistry {
+    fn default() -> Self {
+        Self {
+            releases: BTreeMap::new(),
+            native: bundled_rules()
+                .into_iter()
+                .map(|port| {
+                    let key = rule_key(port.port_id());
+                    (
+                        key,
+                        NativeRule {
+                            port,
+                            offered: false,
+                        },
+                    )
+                })
+                .collect(),
+            shops: BTreeMap::new(),
+            #[cfg(feature = "async-runtime")]
+            adapters: BTreeMap::new(),
+        }
+    }
 }
 
 impl KernelRegistry {
@@ -229,34 +274,99 @@ impl KernelRegistry {
         Ok(())
     }
 
+    /// Offer a native price rule to every shop. Code of a shop never enters here.
     pub fn register_valuation(
         &mut self,
         port: std::sync::Arc<dyn ValuationPort>,
     ) -> Result<(), ContractError> {
-        let id = port.port_id().port_id.clone();
-        if self.valuations.contains_key(&id) {
-            return Err(ContractError(format!("duplicate valuation port '{id}'")));
+        let rule = port.port_id().clone();
+        if rule.runtime_kind != PortRuntimeKind::NativeRust {
+            return Err(ContractError(format!(
+                "price rule '{}' is no native rule; register it for its shop",
+                rule.port_id
+            )));
         }
-        self.valuations.insert(id, port);
+        let changed = self.native.keys().any(|(name, version, digest)| {
+            *name == rule.port_id && *version == rule.version && *digest != rule.digest
+        });
+        if changed {
+            return Err(ContractError(format!(
+                "duplicate valuation port '{}@{}'",
+                rule.port_id, rule.version
+            )));
+        }
+        self.native.insert(
+            rule_key(&rule),
+            NativeRule {
+                port,
+                offered: true,
+            },
+        );
         Ok(())
     }
 
-    pub fn valuation(&self, port_id: &str) -> Option<std::sync::Arc<dyn ValuationPort>> {
-        self.valuations.get(port_id).cloned()
+    /// Whether a native rule has this name, so that no shop can take it.
+    pub fn is_native_rule(&self, name: &str) -> bool {
+        self.native.keys().any(|(native, _, _)| native == name)
     }
 
-    pub fn valuation_ports(&self) -> Vec<VersionedPortId> {
-        self.valuations
+    /// Load a price rule of one shop. The same code again changes nothing; other code under the same name and version is refused.
+    pub fn register_shop_valuation(
+        &mut self,
+        tenant: &str,
+        port: std::sync::Arc<dyn ValuationPort>,
+    ) -> Result<(), ContractError> {
+        let rule = port.port_id().clone();
+        if tenant.trim().is_empty() {
+            return Err(ContractError("a price rule needs its shop".into()));
+        }
+        if self.is_native_rule(&rule.port_id) {
+            return Err(ContractError(format!(
+                "price rule name '{}' belongs to a rule of the host",
+                rule.port_id
+            )));
+        }
+        let own = self.shops.entry(tenant.to_string()).or_default();
+        let changed = own.keys().any(|(name, version, digest)| {
+            *name == rule.port_id && *version == rule.version && *digest != rule.digest
+        });
+        if changed {
+            return Err(ContractError(format!(
+                "price rule '{}@{}' already registered with different digest",
+                rule.port_id, rule.version
+            )));
+        }
+        own.entry(rule_key(&rule)).or_insert(port);
+        Ok(())
+    }
+
+    /// The rule with exactly this name, version and digest: a native one or the shop's own.
+    pub fn valuation(
+        &self,
+        tenant: &str,
+        rule: &VersionedPortId,
+    ) -> Option<std::sync::Arc<dyn ValuationPort>> {
+        let key = rule_key(rule);
+        self.native
+            .get(&key)
+            .map(|native| Arc::clone(&native.port))
+            .or_else(|| self.shops.get(tenant)?.get(&key).cloned())
+    }
+
+    /// The rules a shop can choose from: the offered native ones and its own.
+    pub fn valuations_for(&self, tenant: &str) -> Vec<VersionedPortId> {
+        let native = self
+            .native
             .values()
-            .map(|p| p.port_id().clone())
-            .collect()
-    }
-
-    pub fn valuation_entries(&self) -> Vec<(String, std::sync::Arc<dyn ValuationPort>)> {
-        self.valuations
-            .iter()
-            .map(|(k, v)| (k.clone(), std::sync::Arc::clone(v)))
-            .collect()
+            .filter(|native| native.offered)
+            .map(|native| native.port.port_id().clone());
+        let own = self
+            .shops
+            .get(tenant)
+            .into_iter()
+            .flat_map(BTreeMap::values)
+            .map(|port| port.port_id().clone());
+        native.chain(own).collect()
     }
 
     #[cfg(feature = "async-runtime")]
@@ -291,6 +401,10 @@ pub trait EconomicModule: Send + Sync {
 pub trait ValuationPort: Send + Sync {
     fn port_id(&self) -> &VersionedPortId;
     fn evaluate(&self, input: ValuationInput) -> Result<ValuationOutput, PolicyError>;
+    /// Whether this rule takes the prices of `input` with or without tax; most add the tax on top.
+    fn tax_basis(&self, _input: &ValuationInput) -> TaxBasis {
+        TaxBasis::Net
+    }
 }
 
 /// Asynchronous external effect port strictly outside open DB transactions (Ring 1).
@@ -545,7 +659,6 @@ pub enum KernelVerb {
     CloseBillingPeriod {
         agreement_id: String,
         period_key: String,
-        valuation_port_id: String,
     },
     ApproveMandateAction {
         mandate_id: String,

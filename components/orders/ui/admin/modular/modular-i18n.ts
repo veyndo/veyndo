@@ -26,6 +26,48 @@ const text = {
     fr: "Réserve de capacité",
     es: "Grupo de capacidad",
   },
+  composeTariff: {
+    en: "Usage tariff",
+    de: "Verbrauchstarif",
+    fr: "Tarif de consommation",
+    es: "Tarifa de consumo",
+  },
+  composeTariffHint: {
+    en: "Amounts are in the smallest currency unit, such as cents, and include tax. Agreements on this version keep the tariff.",
+    de: "Beträge stehen in der kleinsten Währungseinheit, etwa Cent, und enthalten die Steuer. Verträge auf diese Version behalten den Tarif.",
+    fr: "Les montants sont dans la plus petite unité monétaire, par exemple en centimes, taxe comprise. Les contrats sur cette version gardent le tarif.",
+    es: "Los importes están en la unidad monetaria más pequeña, como céntimos, con impuestos incluidos. Los contratos de esta versión conservan la tarifa.",
+  },
+  tariffUnit: {
+    en: "Metered unit",
+    de: "Gemessene Einheit",
+    fr: "Unité mesurée",
+    es: "Unidad medida",
+  },
+  tariffBase: {
+    en: "Base fee per period",
+    de: "Grundgebühr je Zeitraum",
+    fr: "Abonnement par période",
+    es: "Cuota fija por periodo",
+  },
+  tariffIncluded: {
+    en: "Included units",
+    de: "Enthaltene Einheiten",
+    fr: "Unités incluses",
+    es: "Unidades incluidas",
+  },
+  tariffPrice: {
+    en: "Price per further unit",
+    de: "Preis je weitere Einheit",
+    fr: "Prix par unité supplémentaire",
+    es: "Precio por unidad adicional",
+  },
+  tariffCap: {
+    en: "Highest amount per period (optional)",
+    de: "Höchstbetrag je Zeitraum (optional)",
+    fr: "Montant maximal par période (facultatif)",
+    es: "Importe máximo por periodo (opcional)",
+  },
   composeId: {
     en: "Model ID",
     de: "Modell-ID",
@@ -151,6 +193,18 @@ const text = {
     de: "Verbrauchsmenge (Einheiten)",
     fr: "Quantité mesurée",
     es: "Cantidad medida",
+  },
+  meterUnitLabel: {
+    en: "Unit, as the tariff names it",
+    de: "Einheit, wie der Tarif sie nennt",
+    fr: "Unité, telle que nommée par le tarif",
+    es: "Unidad, como la nombra la tarifa",
+  },
+  meterPeriodLabel: {
+    en: "Billing period",
+    de: "Abrechnungszeitraum",
+    fr: "Période de facturation",
+    es: "Periodo de facturación",
   },
   recordAndRate: {
     en: "Record & rate Messdienst period",

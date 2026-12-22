@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   capacitySlot,
   entitlementList,
+  money,
   offerBundle,
   storefrontText,
   usageMeter,
@@ -17,6 +18,7 @@ import {
   type CommitmentSpec,
   type DeclaredSlot,
   type OfferBuildResult,
+  type UsageTariff,
 } from "./offer-model";
 import {
   useBuyerCommerce,
@@ -39,6 +41,32 @@ const reason = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 /** The readable end of a stored subject reference such as `orders:entitlement:member_tier`. */
 const subjectName = (subject: string) => subject.split(":").at(-1) || subject;
+
+/** What usage costs, as the shopper agrees to it with the order. */
+export function tariffText(tariff: UsageTariff, locale: string, t: Text) {
+  const currency = tariff.currency ?? "EUR";
+  const digits =
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  const amount = (minor: number) =>
+    money(locale, currency, minor / 10 ** digits);
+  return [
+    t("usageTariff", {
+      base: amount(tariff.baseMinor ?? 0),
+      included: tariff.includedUnits ?? 0,
+      price: amount(tariff.minorPerUnit),
+      unit: tariff.unit ?? "",
+    }),
+    tariff.capMinor === undefined
+      ? ""
+      : t("usageCap", { cap: amount(tariff.capMinor) }),
+    tariff.taxBasis === "net" ? t("plusTax") : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
   const product = offer.productOf(line)?.name;
@@ -122,7 +150,9 @@ export function OfferPanel({
       : undefined,
     lines: lines.map((line, i) => ({
       id: line.lineId,
-      label: lineLabel(offer, line, t),
+      label: line.tariff
+        ? `${lineLabel(offer, line, t)}: ${tariffText(line.tariff, locale, t)}`
+        : lineLabel(offer, line, t),
       commitment: line.commitment,
       charge: line.charge,
       price: priced[i]?.price,
@@ -406,6 +436,7 @@ export function UsagePanel({
   const { models } = useOfferModels();
   const model = models?.find((m) => m.id === modelId);
   const terms = readMetering(model);
+  const tariff = offerLines(model).find((line) => line.tariff)?.tariff;
   const title = model?.title || t("usageMeter");
   const own = (data?.usage ?? []).filter(
     (u) => !terms || !u.unit || u.unit === terms.unit,
@@ -456,10 +487,14 @@ export function UsagePanel({
           )}
         </p>
       )}
-      {terms && (
-        <p>
-          {t("includedQuota", { included: terms.included, unit: terms.unit })}
-        </p>
+      {tariff ? (
+        <p>{tariffText(tariff, locale, t)}</p>
+      ) : (
+        terms && (
+          <p>
+            {t("includedQuota", { included: terms.included, unit: terms.unit })}
+          </p>
+        )
       )}
     </BuyerSection>
   );

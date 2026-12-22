@@ -64,6 +64,7 @@ from testing.app_approval import consent
 from testing.app_sandbox_service import SandboxService
 from testing.database import psql
 from testing.runtime import ROOT, artifact_path, serve, stop
+from testing.usage_agreement import usage_agreement
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -299,8 +300,9 @@ def business(shop, profiles, activate=True):
          owner)
     period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
     call(path + 'metering/record', {**period, 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
-    call(path + 'metering/rate', {**period, 'tariffVersion': 'v1', 'currency': 'EUR',
-                                  'tariff': {'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5}}, owner)
+    usage_agreement(call, owner, period['subscriptionId'],
+                    {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
+    call(path + 'metering/rate', {key: period[key] for key in ('subscriptionId', 'periodKey')}, owner)
     share = {'role': 'executor', 'obligationId': 'goods', 'providerVerified': True}
     call(path + 'splits', {'orderId': 'journey-order', 'split': {
         'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000,

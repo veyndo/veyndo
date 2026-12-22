@@ -40,7 +40,8 @@ For API and MCP clients, read `GET /store-api/commerce/models` first. Use the re
   "definitions": [],
   "composeProfiles": [
     { "id": "rental", "version": "1.0.0", "products": {"asset-loan": "rental-sku"}, "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
-    { "id": "usage-billing", "version": "1.0.0", "products": {"usage-meter": "meter-sku"} }
+    { "id": "usage-billing", "version": "1.0.0", "products": {"usage-meter": "meter-sku"},
+      "tariffs": {"usage-meter": {"unit": "kWh", "baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3, "capMinor": 20000}} }
   ],
   "previewOnly": true
 }
@@ -49,6 +50,20 @@ For API and MCP clients, read `GET /store-api/commerce/models` first. Use the re
 Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` set to false and `reviewedDigest` copied from the preview. The server recomputes the digest. A changed plan requires another review. The digest binds content and does not authenticate a human reviewer. Store the returned model `digest` alongside the exact model version when binding an agreement. Each line is a separate promise, even where providers are shared. The highest matching stable version is selected for new model discovery. Older agreements retain their original terms.
 
 The checkout transaction loads the pinned model lock from the order’s tenant. A composed cart must contain exactly the lines of one published offer. A partial bundle, a different price product or an unrelated item requires a separate cart. The checkout regression buys a device and portal access under version 1 after version 2 is live, then checks the order projection and the agreement. Prices come from the normal catalog checkout. Future usage and recurring invoices need their own billing operations.
+
+### Tariffs for metered usage
+
+A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and `minorPerUnit` are required. `baseMinor` and `includedUnits` default to 0, `capMinor` is optional, `currency` defaults to the shop's base currency and `taxBasis` to `gross`. A tariff is part of the reviewed plan and of the model digest, so another unit price needs another model version. The storefront shows the tariff on the offer line, and a cart line that names another unit or allowance than the published one is refused.
+
+### What an agreement keeps
+
+An agreement copies its terms at commit: model with version and digest, amount or tariff per position, price rule with name, version and digest, currency with minor digits, tax basis and due rules. This holds for a storefront order, an order from another channel, a bound model and an EIS commit. `GET /api/merchant/orders/{orderId}/projection` returns them in `agreed.terms`, and the due dates of the obligations in `agreed.dueDates`. PostgreSQL refuses to change either.
+
+A period close names the subscription (or agreement) and the period, nothing else. A request that states a tariff, a currency or a price rule is refused. If a later model version costs more, agreements on the earlier version keep closing at their own tariff. Terms change only with an accepted amendment, and only for periods that begin after it. An agreement from before terms were kept stays readable and can be fulfilled; its next period close needs one accepted amendment that fixes the tariff.
+
+A shop's Wasm price rule is stored and found by shop, name, version and digest. The rules that ship with the host serve every shop and keep their names. A rule whose code is missing makes the quote or period close fail with the digest it needs; no other rule takes its place. Tariffs that include tax are billed with the native rule `veyndo.order.valuation`; a model that pins its own Wasm rule publishes net tariffs. Wasm rules receive amounts, quantities, tax rate and currency, not the time. A storefront order is always priced by the shop's own cart calculation.
+
+The [agreed terms suite](../scripts/agreed_terms.py) buys version 1 of a plan, publishes version 2 at another unit price, restarts the server and closes the next periods of both. It also runs two shops with an equally named price rule in one process.
 
 The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all 13 catalog profiles individually and as one offer, plus a four-line contract that settles after a new version is published. Settlement in this test records manual attestations. It does not execute external payments, shipments or meter readings. The separate compiler test covers all 8,191 non-empty subsets of the twelve base profiles and the additional DTC profile. The public matrix below uses the twelve base profiles.
 
@@ -108,7 +123,7 @@ Every business model composes the same transactional building blocks in PostgreS
 | Primitive | Component & Migration | Concurrency / Safety Invariant |
 | --- | --- | --- |
 | **Capacity Pools & Windows** | `components/inventory` (`0017-capacity-allocations.sql`) | `SELECT ... FOR UPDATE` row locking prevents overselling (tested under 6-thread contention on `totalCapacity = 2`: `2 × 200 OK`, `4 × 409 Conflict`) |
-| **Idempotent Usage Metering** | `components/pricing` (`0016-usage-metering.sql`) | `(tenant, subscription_id, external_event_id)` unique index with `ON CONFLICT DO NOTHING` guarantees duplicate telemetry is ignored while period rating produces exact minor-unit totals (`tariff_version`, `period_key`) |
+| **Idempotent Usage Metering** | `components/pricing` (`0016-usage-metering.sql`) | `(tenant, subscription_id, external_event_id)` unique index with `ON CONFLICT DO NOTHING` guarantees duplicate telemetry is ignored while period rating takes the tariff from the agreement and produces exact minor-unit totals (`tariff_version`, `period_key`) |
 | **Entitlements & Subscription Cycles** | `components/orders` (`0018-agreements-entitlements-rentals.sql`), `components/payments` | CAS-guarded `order_entitlements` state machine (`active`, `suspended`, `revoked`), quota enforcement, lookup by the signed-in owner, the holder of the cart token or a merchant with `orders.read` (`/store-api/commerce/entitlements/{holder}`) |
 | **Rentals & Asset Handover** | `components/orders` (`0018-agreements-entitlements-rentals.sql`) | Deposit calculation + handover/return lifecycle (`handover` -> `return_clean`) atomically releases linked `capacity_allocations` windows |
 | **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Enforces verified-provider release gate (`409` if unverified), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
@@ -127,7 +142,7 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Reserve, release capacity | Allocation in the pool of the resource. Checkout commits it to the agreement of the order. |
 | Grant, suspend, resume or revoke access | Attestation on `veyndo:access:grant` |
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
-| Record and rate usage | Meter reading, and a period close with the total the tariff gave. A repeated rating returns the first close. |
+| Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
 | Record split, release payout, refund split | Balanced ledger transaction |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
 

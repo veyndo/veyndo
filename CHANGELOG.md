@@ -1,5 +1,21 @@
 # Changelog
 
+## Agreements carry their own terms · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- Closing a billing period names the agreement and the period only. `POST /api/merchant/commerce/metering/rate`
+  and `commerce.metering.rate` accept `subscriptionId` and `periodKey`; the EIS verb `close_billing_period`
+  accepts `agreementId`, `periodKey` and `approvalDigest`. A request that states a tariff, currency, price rule
+  or ledger account is refused.
+- A tariff is published with the model: `tariffs` per usage line in `composeProfiles`, or `payload.tariff` of an
+  obligation in a blueprint. Usage without an agreement that prices its unit cannot be closed.
+- An agreement stores model, price rule with digest, positions, tariff, currency, tax basis and due dates at
+  commit. Another model version does not change them. Agreements from before stay readable and need one accepted
+  amendment that fixes the tariff before their next period close.
+- Wasm price rules belong to the shop that registered them and are found by name, version and digest. The names
+  of the host's native rules are reserved, and other code under a stored name and version is refused.
+
 ## Access rules of the commerce kernel API · 22 December 2026
 
 Breaking for API clients. These rules now hold:

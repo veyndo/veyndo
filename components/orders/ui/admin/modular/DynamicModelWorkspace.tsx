@@ -12,6 +12,7 @@ export type DynamicOfferLine = {
   resourceType?: string | null;
   resourceKey?: string | null;
   requiresSlot?: boolean;
+  tariff?: Record<string, unknown> | null;
 };
 
 export type DynamicModelSummary = {

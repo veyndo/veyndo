@@ -1,6 +1,7 @@
 //! Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction.
 use super::PeriodClose;
 use crate::replay::EntityKind;
+use crate::terms::PeriodBill;
 use crate::traits::KernelError;
 use sqlx::PgConnection;
 
@@ -205,18 +206,22 @@ pub(super) fn meter_period_id(agreement_id: &str, period_key: &str) -> String {
     format!("{agreement_id}|{period_key}")
 }
 
-/// Record the one-way close of a metering period: its usage, the billed amount and the key that closed it.
+/// Record the one-way close of a metering period: its usage, the bill with the terms it follows, and the key that closed it.
 pub(super) async fn record_meter_close(
     conn: &mut PgConnection,
     close: &PeriodClose<'_>,
+    bill: &PeriodBill,
 ) -> Result<(), KernelError> {
+    let json = serde_json::to_value(bill)
+        .map_err(|e| KernelError::internal(format!("serialize period bill failed: {e}")))?;
     sqlx::query!(
         r#"
         INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
         SELECT m.tenant, 'meter_period', $4, m.agreement_id, 'meter.closed',
                jsonb_build_object('agreement_id', m.agreement_id, 'period_key', m.period_key,
                                   'quantity', SUM(m.quantity)::bigint, 'readings', count(*)::bigint,
-                                  'total_minor', $5::bigint, 'idempotency_key', $6::text)
+                                  'total_minor', $5::bigint, 'idempotency_key', $6::text,
+                                  'bill', $7::jsonb)
         FROM public.kernel_meter_readings m
         WHERE m.tenant = $1 AND m.agreement_id = $2 AND m.period_key = $3
         GROUP BY m.tenant, m.agreement_id, m.period_key
@@ -225,8 +230,9 @@ pub(super) async fn record_meter_close(
         close.agreement_id,
         close.period_key,
         meter_period_id(close.agreement_id, close.period_key),
-        close.total_minor,
-        close.idempotency_key
+        bill.total_minor,
+        close.idempotency_key,
+        json
     )
     .execute(conn)
     .await

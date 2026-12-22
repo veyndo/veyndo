@@ -2,15 +2,14 @@
 use super::{
     ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs, EvaluatorSummary, PRICE_KEYS,
     ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
-    normalize_eis_verb_name, parse_typed_args, published_unit_minor, resolve_valuation_port,
-    stated_amounts,
+    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
 };
 use crate::binding::{ModelLock, OfferVersion};
 use crate::ledger::LedgerAccount;
 use crate::obligation_dag::ObligationNode;
 use crate::principal::Mandate;
 use crate::store::PgKernelStore;
-use crate::traits::{KernelError, KernelRegistry, PortRuntimeKind, RequestScope, VersionedPortId};
+use crate::traits::{KernelError, KernelRegistry, PortRuntimeKind, RequestScope};
 use crate::valuation::ValuationInput;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -308,71 +307,34 @@ fn published_price(
         unit_minor: input.unit_minor,
         tax_bps: input.tax_bps,
         currency: input.currency,
-        evaluator: offered_evaluator(registry, evaluators, lock, requested)?,
+        evaluator: offered_evaluator(registry, evaluators, offer, lock, requested)?,
     })
 }
 
-/// The evaluator that prices an offer: the Wasm component its model pins by digest, else the evaluator built into the host. A buyer may name it but not replace it.
+/// The evaluator that prices an offer: the rule its model pins by digest, else a rule built into the host. A buyer may name it but not replace it.
 fn offered_evaluator(
     registry: &Arc<RwLock<KernelRegistry>>,
     evaluators: &[EvaluatorSummary],
+    offer: &OfferVersion,
     lock: Option<&ModelLock>,
     requested: Option<&str>,
 ) -> Result<String, KernelError> {
-    let pins: BTreeMap<String, VersionedPortId> = lock
-        .and_then(|lock| lock.definition.parameters.get("_pinnedPorts"))
-        .map(|raw| serde_json::from_value(raw.clone()))
-        .transpose()
-        .map_err(|e| KernelError::internal(format!("decode pinned ports failed: {e}")))?
-        .unwrap_or_default();
-    let components: Vec<&VersionedPortId> = pins
-        .values()
-        .filter(|pin| pin.runtime_kind == PortRuntimeKind::WasmComponent)
-        .collect();
-    let offered: Vec<&EvaluatorSummary> = evaluators
-        .iter()
-        .filter(|e| e.status == "active")
-        .filter(|e| {
-            if components.is_empty() {
-                e.runtime_kind == "rust"
-            } else {
-                components.iter().any(|pin| {
-                    pin.port_id == e.port_id
-                        && pin.version == e.version
-                        && pin.digest == e.artifact_digest
-                })
-            }
-        })
-        .collect();
-    let chosen = match requested.map(str::trim).filter(|name| !name.is_empty()) {
-        Some(name) => offered
-            .iter()
-            .find(|e| e.id == name || e.port_id == name || e.mcp_tool_name == name)
-            .ok_or_else(|| {
-                KernelError::validation(format!("evaluator '{name}' does not price this offer"))
-            })?,
-        None => match offered.as_slice() {
-            [only] => only,
-            [] => {
-                return Err(KernelError::validation(
-                    "the evaluator that prices this offer is not available",
-                ));
-            }
-            _ => {
-                return Err(KernelError::validation(
-                    "valuationPortId required: several evaluators price this offer",
-                ));
-            }
-        },
+    let pinned = rules::pinned_rules(registry, lock)?;
+    let port = rules::quote_rule(registry, &offer.tenant, lock, requested, evaluators)?;
+    let rule = port.port_id();
+    let id = format!("{}@{}", rule.port_id, rule.version);
+    let prices_offer = if pinned.is_empty() {
+        rule.runtime_kind == PortRuntimeKind::NativeRust
+    } else {
+        pinned.contains(rule)
     };
-    let port = resolve_valuation_port(registry, Some(&chosen.id), evaluators)?;
-    if port.port_id().digest != chosen.artifact_digest {
-        return Err(KernelError::conflict(format!(
-            "evaluator '{}' differs from its registered digest",
-            chosen.id
-        )));
+    if prices_offer {
+        Ok(id)
+    } else {
+        Err(KernelError::validation(format!(
+            "evaluator '{id}' does not price this offer"
+        )))
     }
-    Ok(chosen.id.clone())
 }
 
 /// Offer and evaluator of a quote request; the remaining fields are checked by the verb itself.
@@ -664,8 +626,10 @@ mod tests {
     #[test]
     fn only_the_evaluator_of_the_offer_prices_it() {
         let (registry, evaluators) = native();
-        let named =
-            |lock: &ModelLock, name| offered_evaluator(&registry, &evaluators, Some(lock), name);
+        let on_sale = offer(json!({}));
+        let named = |lock: &ModelLock, name| {
+            offered_evaluator(&registry, &evaluators, &on_sale, Some(lock), name)
+        };
         let free = model(json!({}));
         assert_eq!(named(&free, None).unwrap(), "eval.linear@1.0.0");
         assert!(named(&free, Some("a.flat@1.0.0")).is_err());
@@ -674,8 +638,16 @@ mod tests {
                 "portId": port, "version": "1.0.0", "runtimeKind": runtime, "digest": digest
             }}}))
         };
-        let built_in = pin("shop.linear", "nativeRust", "of another host");
-        assert_eq!(named(&built_in, None).unwrap(), "eval.linear@1.0.0");
+        let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let bundled = &crate::traits::ValuationPort::port_id(&bundled).digest;
+        let built_in = pin("veyndo.linear.valuation", "nativeRust", bundled);
+        assert_eq!(
+            named(&built_in, None).unwrap(),
+            "veyndo.linear.valuation@1.0.0"
+        );
+        assert!(named(&built_in, Some("eval.linear")).is_err());
+        let elsewhere = pin("shop.linear", "nativeRust", "of another host");
+        assert!(named(&elsewhere, None).is_err());
         let changed = pin("a.flat", "wasmComponent", "changed");
         assert!(named(&changed, None).is_err() && named(&changed, Some("eval.linear")).is_err());
     }
