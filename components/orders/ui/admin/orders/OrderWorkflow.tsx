@@ -1,4 +1,4 @@
-/** Server-owned transitions: one source for permitted actions, labels, business guards and what the order still owes. */
+/** Server-owned transitions: one source for permitted actions, labels, business guards, what the order still owes and which of it is confirmed here. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
@@ -19,17 +19,24 @@ export type OpenObligation = {
   line?: string;
   state: string;
   recorded: boolean;
+  confirm?: StepConfirmation;
 };
+/** What records a step that is ready and that no payment, parcel or return settles. */
+export type StepConfirmation =
+  | { kind: "word" }
+  | { kind: "rental"; id: string; action: string; revision: number };
 export default function OrderWorkflow({
   order,
   busy,
   canEdit,
   onAction,
+  onConfirm,
 }: {
   order: any;
   busy: boolean;
   canEdit: boolean;
   onAction: (action: OrderAction) => void;
+  onConfirm: (step: OpenObligation) => void;
 }) {
   const { o, locale } = useOperationsText();
   const workflow = order.workflow;
@@ -84,6 +91,19 @@ export default function OrderWorkflow({
                   {step(entry)}
                   {entry.recorded && (
                     <small> · {o("obligationRecorded")}</small>
+                  )}
+                  {entry.confirm && (
+                    <>
+                      {" "}
+                      <Button
+                        tone="secondary"
+                        disabled={busy || !canEdit}
+                        aria-label={`${o("confirmStep")}: ${step(entry)}`}
+                        onClick={() => onConfirm(entry)}
+                      >
+                        {o("confirmStep")}
+                      </Button>
+                    </>
                   )}
                 </li>
               ))}

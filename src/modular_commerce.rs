@@ -61,8 +61,9 @@ use veyndo_orders::domain::kernel_steps::{PAY_OUT_SHARES, SPLIT_SETTLEMENT};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
 use veyndo_orders::ports::{OrderFact, mirror_of, order_of};
+use veyndo_orders::service::order_stage::{OrderStage, stage};
 use veyndo_orders::store::commerce_models as order_store;
-use veyndo_orders::store::payment_ledger::find_order_document;
+use veyndo_orders::store::order_mutation::lock_data;
 use veyndo_payments::domain::payouts::SettlementSplit;
 use veyndo_payments::store::settlement_splits as split_store;
 use veyndo_pricing::domain::metering::UsageTariff;
@@ -990,7 +991,8 @@ async fn known_agreement(
         return Ok(Some(found));
     }
     let order = reference.strip_prefix("agr_").unwrap_or(reference);
-    let Some(document) = find_order_document(&mut *conn, tenant, order).await? else {
+    // Every change of an order locks its row before its agreement.
+    let Some(document) = lock_data(&mut *conn, tenant, order).await? else {
         return Ok(None);
     };
     let ensured = port.ensure_agreement(conn, tenant, &document).await?;
@@ -1007,6 +1009,19 @@ async fn agreement_for(
     let found = known_agreement(conn, tenant, reference).await?;
     enforce_kernel_authority(found.is_some(), op, strict_kernel_only_enabled())?;
     Ok(found)
+}
+
+/// The stage of the order behind an agreement. An agreement without an order runs on its own terms.
+async fn order_stage(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    agreement: Option<&KernelAgreement>,
+) -> Result<OrderStage> {
+    let Some(agreement) = agreement else {
+        return Ok(OrderStage::Running);
+    };
+    let known = stage(conn, tenant, order_of(agreement)).await?;
+    Ok(known.unwrap_or(OrderStage::Running))
 }
 
 fn is_open(state: KernelObligationState) -> bool {
@@ -1395,6 +1410,9 @@ async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<V
         Some(order) => known_agreement(&mut tx, t, order).await?,
         None => None,
     };
+    order_stage(&mut tx, t, agreement.as_ref())
+        .await?
+        .takes_promises()?;
     let window = capacity::book(
         &mut tx,
         t,

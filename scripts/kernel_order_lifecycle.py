@@ -2,7 +2,8 @@
 """One order through every path, over HTTP and PostgreSQL: what happens to an order reaches its kernel agreement once.
 
 Paths: the merchant's manual payment, the generic payment provider, PayPal, the simulated card, a renewal, a POS sale, an
-external order and a historical import; then parcels, completion, cancellation, rental, withdrawal and dispute. Every
+external order and a historical import; then parcels, completion, other final states, steps the merchant confirms,
+cancellation, rental, withdrawal and dispute. Every
 order ends with a kernel ledger that equals its payment ledger and rows that its history rebuilds. The provider answers
 are local fixtures; the Stripe service runs the same ledger check in `stripe_payments.py`.
 """
@@ -11,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -342,6 +344,123 @@ def refused_flow(goods):
     passed('a flow that completes an order with open obligations fails with the same answer')
 
 
+def final_state(goods):
+    """A final state the shop added is reached like completion: only without open obligations."""
+    machine = call('/api/merchant/order-state-machine', h=AH)
+    names_of = lambda text: {locale: text for locale in ('en', 'de', 'fr', 'es')}
+    machine['data']['states'].append({'id': 'archived', 'label': names_of('Archived'), 'terminal': True})
+    machine['data']['transitions'].append({'id': 'archive', 'from': 'in_progress', 'to': 'archived', 'label': names_of('Archive')})
+    call('/api/merchant/order-state-machine', {'revision': machine['revision'], 'data': machine['data']}, AH, 'PUT')
+    order = place([goods], MANUAL)
+    order.move('order', 'in_progress')
+    archive = next(a for a in order.read()['workflow']['actions'] if a['state'] == 'archived')
+    assert archive['enabled'] is False and archive['reason'] == 'openObligations', archive
+    before = order.everything()
+    assert order.move('order', 'archived', expected=409)['errors'][0]['detail'] == names(RETAIL[2:])
+    assert order.everything() == before
+    order.move('payment', 'paid')
+    for state in ('shipped', 'delivered'):
+        order.move('delivery', state)
+    assert order.move('order', 'archived')['state'] == 'archived' and shown(order) == []
+    order.balanced()
+    passed('a final state the shop added is refused with the open steps as well, and reached without them')
+
+
+def confirmed(seat, gear):
+    """Steps no payment or parcel settles are confirmed from the order screen, and then the order completes."""
+    service = {'referencedId': product('Lifecycle service'), 'quantity': 1, 'offer': {
+        'lineId': 'service', 'offerId': 'lifecycle-offer', 'offerVersion': 1,
+        'subject': {'tenant': SHOP, 'source': 'inventory', 'resourceType': 'resource', 'id': 'service', 'version': '1'},
+        'commitment': {'kind': 'custom', 'code': 'provide_service'}, 'charge': {'kind': 'once'}}}
+    order = place([window(product('Lifecycle seat'), seat, 7000, 8000), service,
+                   window(product('Lifecycle loan'), gear, 7000, 8000, 'loan_and_return')], MANUAL)
+    order.move('order', 'in_progress')
+    order.move('payment', 'paid')
+    for index, _ in enumerate(order.read()['deliveries']):
+        for state in ('shipped', 'delivered'):
+            order.move('delivery', state, deliveryIndex=index)
+    seen = []
+    while steps := order.read()['workflow']['openObligations']:
+        assert order.move('order', 'completed', expected=409)['errors'][0]['detail'] == names(shown(order))
+        waiting = [s['nodeKey'] for s in steps if s['state'] == 'pending' and 'confirm' in s]
+        assert not waiting, waiting
+        step = next(s for s in steps if 'confirm' in s)
+        seen.append((step['nodeKey'], step['confirm'].get('action')))
+        if step['confirm']['kind'] == 'rental':
+            call(COMMERCE + '/rentals/transition', {k: step['confirm'][k] for k in ('id', 'action', 'revision')}, AH)
+        else:
+            agreement = call(f'{COMMERCE}/agreements/{order.id}', h=AH)
+            revision = agreement.get('revision', agreement['settlementRevision'])
+            settle = {'agreementId': order.id, 'revision': revision, 'obligation': step['nodeKey']}
+            call(COMMERCE + '/agreements/settle', settle, AH)
+            call(COMMERCE + '/agreements/settle', settle, AH, expected=409)
+    assert sorted(seen) == [('capacity_1_provide', None), ('rental_1_hand_over', 'handover'), ('rental_1_return', 'return_clean'),
+                            ('rental_1_settle_deposit', 'close'), ('service_1_accept', None), ('service_1_perform', None)], seen
+    assert order.move('order', 'completed')['state'] == 'completed'
+    order.balanced()
+    passed('the order screen says how a booking, a service and a rental are confirmed, and with them the order completes')
+
+
+def over(goods, gear):
+    """An order that is over promises nothing more, and a cancelled one gives nothing out."""
+    ended = place([window(product('Lifecycle late loan'), gear, 9000, 9500, 'loan_and_return')], MANUAL)
+    lent = lambda order: json.loads(sql("SELECT jsonb_agg(jsonb_build_object('id',id,'state',state,'revision',revision)) FROM order_rentals WHERE tenant=:'shop' AND order_id=:'id';", id=order.id))
+    held = lent(ended)[0]
+    ended.move('order', 'cancelled')
+    done = place([goods], MANUAL)
+    done.move('order', 'in_progress')
+    done.move('payment', 'paid')
+    for state in ('shipped', 'delivered'):
+        done.move('delivery', state)
+    done.move('order', 'completed')
+    before = ended.everything(), done.everything()
+
+    def refused(path, body):
+        answer = call(COMMERCE + path, body, AH, expected=409)['errors'][0]['detail']
+        assert answer == 'terminalOrder', (path, answer)
+
+    refused('/rentals/transition', {'id': held['id'], 'action': 'handover', 'revision': held['revision']})
+    refused('/entitlements', {'orderId': ended.id, 'subjectId': 'late', 'holderId': 'late', 'paid': True})
+    for order in (ended, done):
+        refused('/rentals', {'id': 'late-' + key(), 'orderId': order.id, 'resourceKey': gear, 'depositMinor': 5000})
+        refused('/entitlements', {'orderId': order.id, 'subjectId': 'late', 'holderId': 'late', 'paid': False})
+        refused('/capacity/reserve', {'orderId': order.id, 'resourceKey': gear, 'startsAt': 9000, 'endsAt': 9500, 'quantity': 1})
+    assert (ended.everything(), done.everything()) == before and lent(ended) == [held]
+    assert sql("SELECT count(*) FROM capacity_allocations WHERE tenant=:'shop' AND resource_key=:'gear' AND starts_at=9000 AND state<>'released';", gear=gear) == '0'
+    # Access the shop gives away afterwards leaves nothing open.
+    call(COMMERCE + '/entitlements', {'orderId': done.id, 'subjectId': 'gift', 'holderId': 'gift', 'paid': True}, AH)
+    assert shown(done) == [] and done.read()['state'] == 'completed'
+
+    # Handing over and cancelling at the same moment: one of them wins, never both.
+    for turn in range(4):
+        order = place([window(product('Lifecycle raced loan'), gear, 9000, 9500, 'loan_and_return')], MANUAL)
+        held, revision, results = lent(order)[0], order.read()['revision'], {}
+
+        def attempt(name, path, body):
+            request = urllib.request.Request(BASE + path, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', **AH}, method='POST')
+            try:
+                with urllib.request.urlopen(request, timeout=30) as answer:
+                    results[name] = answer.status
+            except urllib.error.HTTPError as error:
+                with error:
+                    results[name] = error.code
+
+        both = [threading.Thread(target=attempt, args=args) for args in (
+            ('handover', COMMERCE + '/rentals/transition', {'id': held['id'], 'action': 'handover', 'revision': held['revision']}),
+            ('cancel', f'/api/merchant/orders/{order.id}/transition', {'kind': 'order', 'state': 'cancelled', 'revision': revision}))]
+        for thread in both if turn % 2 else reversed(both):
+            thread.start()
+        for thread in both:
+            thread.join()
+        assert sorted(results.values()) == [200, 409], results
+        out = lent(order)[0]['state'] == 'handed_over'
+        assert out == (order.read()['state'] != 'cancelled') == (results['handover'] == 200), results
+        if out:
+            back = call(COMMERCE + '/rentals/transition', {'id': held['id'], 'action': 'return_clean', 'revision': held['revision'] + 1}, AH)
+            assert back['capacityReleased'] is True
+    passed('an order that is over takes no new promise, and goods are either handed over or their order is cancelled')
+
+
 def simulated(goods):
     """The simulated card is authorized at checkout and captured when the order is completed."""
     order = place([goods], SIMULATED)
@@ -617,6 +736,53 @@ def withdrawals(provider, goods):
     captured.balanced()
     passed('an accepted withdrawal cancels an open order, and takes back and refunds what was shipped or paid; a declined one is documented')
 
+    # An accepted withdrawal stays with its order, and accepting it again changes nothing there.
+    other = place([goods], MANUAL)
+    before = other.everything(), captured.everything()
+    refused = lambda expected, *args, **more: review(request, *args, expected=expected, **more)['errors'][0]['detail']
+    assert refused(409, 'completed', 2, orderReference=other.id) == 'The withdrawal was accepted for another order'
+    assert refused(409, 'declined', 2) == refused(409, 'in_review', 2, orderReference=other.id) == 'An accepted withdrawal stays accepted'
+    repeated = file(captured)
+    matched = review(repeated, 'in_review', orderReference=other.id)
+    unnamed = review(repeated, 'completed', matched['revision'], expected=400)['errors'][0]['detail']
+    assert unnamed == 'Accepting this withdrawal has to name its order'
+    assert (other.everything(), captured.everything()) == before
+
+    # Goods sent on invoice come back: nothing was paid, so nothing is owed in either direction.
+    unpaid = place([goods], MANUAL)
+    unpaid.move('delivery', 'shipped')
+    accepted = file(unpaid)
+    review(accepted, 'completed', orderReference=unpaid.id)
+    assert unpaid.read()['state'] == 'cancelled' and unpaid.balances() == {} and shown(unpaid) == [], (unpaid.balances(), shown(unpaid))
+    assert {k: v for k, v in unpaid.states().items() if k not in RETAIL} == dict.fromkeys(('return_1_receive', 'return_1_refund'), 'satisfied')
+    after = unpaid.everything()
+    review(accepted, 'completed', 2, orderReference=unpaid.id)
+    assert unpaid.everything() == after
+    unpaid.balanced()
+
+    # Two requests about one paid order ask for its money once.
+    twice = paid(provider, [goods])
+    twice.move('delivery', 'shipped')
+    for _ in range(2):
+        review(file(twice), 'completed', orderReference=twice.id)
+    assert len([k for k, v in twice.states().items() if k.endswith('_refund') and v == 'ready']) == 1, twice.states()
+    refund(twice, total, 'refunded')
+    assert shown(twice) == [] and twice.balances() == {'refunds': total, 'revenue': -total}
+    twice.balanced()
+    # While the buyer can still pay, the contract cannot end; without the payment it does.
+    paying = place([goods], CARD)
+    until(lambda: paying.payment() == 'ready', 'payment ready')
+    request, before = file(paying), paying.everything()
+    assert 'still open' in review(request, 'completed', expected=409, orderReference=paying.id)['errors'][0]['detail']
+    assert paying.everything() == before
+    paying.balanced()
+    call(f'/store-api/payments/{paying.attempt()}/cancel', {}, {**paying.h, 'Idempotency-Key': key()})
+    until(lambda: paying.payment() == 'cancelled', 'payment cancelled')
+    review(request, 'completed', orderReference=paying.id)
+    assert paying.balances() == {} and len(paying.facts('withdrawal.accepted')) == 1
+    paying.balanced()
+    passed('an accepted withdrawal keeps its order, owes nothing back that was not paid, and asks for paid money once')
+
 
 def renewals(provider):
     """A subscription renewal is an order of its own with its own agreement."""
@@ -708,13 +874,16 @@ def verify(provider, paypal_url):
         if method['id'] in (CARD, PAYPAL, MANUAL, SIMULATED):
             method['active'] = True
     call(COMMERCE, {'data': settings['data'], 'revision': settings['revision']}, AH, 'PUT')
-    room, gear = 'room-' + SUFFIX, 'gear-' + SUFFIX
-    for resource, capacity in ((room, 1), (gear, 2)):
+    room, seat, gear = 'room-' + SUFFIX, 'seat-' + SUFFIX, 'gear-' + SUFFIX
+    for resource, capacity in ((room, 1), (seat, 1), (gear, 2)):
         call(COMMERCE + '/capacity/pools', {'resourceKey': resource, 'totalCapacity': capacity, 'unit': 'slot'}, AH)
     goods = product('Lifecycle goods')
 
     fulfilment(goods)
     refused_flow(goods)
+    final_state(goods)
+    confirmed(seat, gear)
+    over(goods, gear)
     simulated(goods)
     cancelled(goods, room)
     earlier_release(goods)

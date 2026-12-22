@@ -3,12 +3,13 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, HAND_OVER_RENTAL, RECEIVE_RETURN, REFUND_RETURN,
-    RETURN_RENTAL, SHIP_PARCEL, delivery_lines, line_of,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, HAND_OVER_RENTAL, LINE_CLAIMED, RECEIVE_RETURN,
+    REFUND_RETURN, RETURN_RENTAL, SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
-use crate::domain::open_obligations::OpenObligation;
+use crate::domain::open_obligations::{Confirmation, OpenObligation};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, booked_total, kernel};
+use crate::store::commerce_models::{StoredRental, list_rentals_for_order};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -380,13 +381,14 @@ pub struct Withdrawal<'a> {
     pub evidence: Value,
 }
 
-/// Release an order whose contract ended before anything was shipped, although its payment keeps it from being
-/// cancelled: open promises, windows and what is not paid yet are released, and only the refund of paid money stays open.
+/// Release an order whose contract ended although it cannot be cancelled: open promises, windows and what is not paid
+/// yet are released. `goods_back` records the goods that were on their way; the refund of paid money stays open.
 pub async fn withdrawn(
     conn: &mut PgConnection,
     tenant: &str,
     order: &Value,
     withdrawal: Withdrawal<'_>,
+    goods_back: bool,
 ) -> Result<()> {
     let id = view::<Identity>(order).id;
     if lent_out(&mut *conn, tenant, &id).await? {
@@ -398,10 +400,10 @@ pub async fn withdrawn(
     let kept = booked_total(&booked, "capture")
         - booked_total(&booked, "void")
         - booked_total(&booked, "refund");
-    if kept <= 0 {
+    if kept <= 0 && !goods_back {
         return Ok(());
     }
-    returned(conn, tenant, &id, withdrawal).await
+    returned(conn, tenant, &id, withdrawal, kept).await
 }
 
 #[derive(Deserialize, Default)]
@@ -412,12 +414,13 @@ struct Identity {
 }
 
 /// Attest that goods of an order came back under a withdrawal. The refund it asks for stays open until money
-/// goes back; a refund that was paid before and belongs to no other return settles it.
+/// goes back; a refund that was paid before and belongs to no other return settles it, and so does having kept nothing.
 pub async fn returned(
     conn: &mut PgConnection,
     tenant: &str,
     order: &str,
     withdrawal: Withdrawal<'_>,
+    kept_minor: i64,
 ) -> Result<()> {
     let port = kernel()?;
     let Withdrawal { id, evidence } = withdrawal;
@@ -451,9 +454,13 @@ pub async fn returned(
         return Ok(());
     };
     let refunds = unassigned_refunds(&agreement);
-    if refunds.is_empty() {
+    let (event, evidence) = if !refunds.is_empty() {
+        ("payment.refunded", json!({ "receipts": refunds }))
+    } else if kept_minor <= 0 {
+        ("payment.nothing_due", json!({ "amountMinor": 0 }))
+    } else {
         return Ok(());
-    }
+    };
     port.attest(
         conn,
         tenant,
@@ -462,8 +469,8 @@ pub async fn returned(
             obligation: REFUND_RETURN,
             record: Some(record),
             mode: AttestationMode::SettleWhenReady,
-            event: "payment.refunded",
-            evidence: json!({ "receipts": refunds }),
+            event,
+            evidence,
             key: &format!("return:{id}:refunded"),
         },
     )
@@ -508,6 +515,7 @@ fn unassigned_refunds(agreement: &AgreementProjection) -> Vec<String> {
 }
 
 /// Document an event of an order that settles nothing by itself, on the first of the steps the order has.
+/// Says whether this call documented it or an earlier one did; `None` when the order has none of the steps.
 pub async fn noted(
     conn: &mut PgConnection,
     tenant: &str,
@@ -515,7 +523,7 @@ pub async fn noted(
     event: &str,
     evidence: Value,
     key: &str,
-) -> Result<()> {
+) -> Result<Option<bool>> {
     for obligation in [CONFIRM_DELIVERY, CAPTURE_PAYMENT] {
         let attested = kernel()?
             .attest(
@@ -532,11 +540,11 @@ pub async fn noted(
                 },
             )
             .await?;
-        if attested.is_some() {
-            return Ok(());
+        if let Some(attested) = attested {
+            return Ok(Some(attested.created));
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 fn is_open(state: ObligationState) -> bool {
@@ -558,16 +566,77 @@ pub async fn open_obligations(
 
 /// What a screen shows as open: the open obligations without steps the stored order shows as done and its agreement
 /// has not recorded yet. An order from before its changes were recorded has them; its next change brings them forward.
+/// A step that is ready and that no payment, parcel or return settles says how the merchant confirms it.
 pub async fn still_open(
     conn: &mut PgConnection,
     tenant: &str,
     id: &str,
     order: &Value,
 ) -> Result<Vec<OpenObligation>> {
+    let Some(agreement) = kernel()?
+        .rebuild_order_projection(&mut *conn, tenant, id)
+        .await?
+    else {
+        return Ok(Vec::new());
+    };
     let shown = shown(order);
-    let mut open = open_obligations(conn, tenant, id).await?;
+    let mut open = open_of(&agreement);
     open.retain(|step| step.recorded || !shown.settles(&step.obligation));
+    if open.is_empty() {
+        return Ok(open);
+    }
+    let rentals = list_rentals_for_order(conn, tenant, id).await?;
+    for step in open.iter_mut().filter(|step| step.state == "ready") {
+        step.confirm = if settled_by_word(&step.obligation) {
+            Some(Confirmation::Word)
+        } else {
+            rental_behind(&agreement, step, &rentals).and_then(next_move)
+        };
+    }
     Ok(open)
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Claim {
+    #[serde(deserialize_with = "lenient")]
+    record: Option<String>,
+}
+
+/// The rental that claimed the line of a step.
+fn rental_behind<'a>(
+    agreement: &AgreementProjection,
+    step: &OpenObligation,
+    rentals: &'a [StoredRental],
+) -> Option<&'a StoredRental> {
+    let on_the_line = |obligation: &str| {
+        agreement.obligations.iter().any(|(id, node)| {
+            id == obligation
+                && (node.node_key == step.node_key
+                    || step.line.is_some() && line_of(node) == step.line.as_deref())
+        })
+    };
+    let claim = agreement.attestations.iter().find(|stored| {
+        stored.attestation.attestation_type == LINE_CLAIMED
+            && on_the_line(&stored.attestation.obligation_id)
+    })?;
+    let record = view::<Claim>(&claim.attestation.evidence).record?;
+    rentals.iter().find(|rental| rental.id == record)
+}
+
+/// What happens next to a rental that comes back undamaged. A damage claim needs its amount and is recorded on the rental.
+fn next_move(rental: &StoredRental) -> Option<Confirmation> {
+    let action = match rental.state.as_str() {
+        "reserved" => "handover",
+        "handed_over" => "return_clean",
+        "returned" | "damaged" => "close",
+        _ => return None,
+    };
+    Some(Confirmation::Rental {
+        id: rental.id.clone(),
+        action,
+        revision: rental.revision,
+    })
 }
 
 fn open_of(agreement: &AgreementProjection) -> Vec<OpenObligation> {
@@ -588,6 +657,7 @@ fn open_of(agreement: &AgreementProjection) -> Vec<OpenObligation> {
                     line: line_of(node).map(str::to_string),
                     state: node.state.as_str().to_string(),
                     recorded,
+                    confirm: None,
                 },
             )
         })

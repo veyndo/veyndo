@@ -13,7 +13,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import OrderPaymentDelivery from "./OrderPaymentDelivery";
-import OrderWorkflow, { type OrderAction } from "./OrderWorkflow";
+import OrderWorkflow, {
+  type OpenObligation,
+  type OrderAction,
+} from "./OrderWorkflow";
 import { useShipmentText } from "../../../../../frontend/src/shared/i18n/shipment-i18n";
 import type { ShipmentPosition } from "./ShipmentSplit";
 import ReceiptPanel from "./ReceiptPanel";
@@ -87,7 +90,7 @@ export default function OrderDetail({
       setError(
         (e as Error & { pointer?: string }).pointer === "/openObligations"
           ? o("openObligations")
-          : (e as Error).message,
+          : o((e as Error).message),
       );
       if ((e as Error & { status?: number }).status === 409)
         retry.current = undefined;
@@ -128,6 +131,27 @@ export default function OrderDetail({
       });
       setOrder({ ...order, ...result });
       retry.current = undefined;
+    });
+  /** The merchant confirms a step nothing else records; the rental behind a step moves on instead. */
+  const confirmStep = ({ nodeKey, confirm }: OpenObligation) =>
+    void run(async () => {
+      if (confirm?.kind === "rental") {
+        const { id: rental, action, revision } = confirm;
+        await request("/api/merchant/commerce/rentals/transition", {
+          id: rental,
+          action,
+          revision,
+        });
+        return;
+      }
+      const agreement = await request(
+        `/api/merchant/commerce/agreements/${id}`,
+      );
+      await request("/api/merchant/commerce/agreements/settle", {
+        agreementId: id,
+        revision: agreement.revision ?? agreement.settlementRevision,
+        obligation: nodeKey,
+      });
     });
   const money = (n: number) =>
     new Intl.NumberFormat(locale, {
@@ -197,6 +221,7 @@ export default function OrderDetail({
         busy={busy}
         canEdit={rights.includes("orders.write")}
         onAction={transition}
+        onConfirm={confirmStep}
       />
       <div className="orders-detail-grid">
         <Card

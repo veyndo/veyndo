@@ -142,7 +142,8 @@ pub fn names_order(v: &Value) -> bool {
 }
 
 /// Moves a request to a reviewed state at the expected revision and keeps the reviewer's note.
-/// A withdrawal with an order reference is recorded on that order in the same transaction.
+/// A withdrawal with an order reference is recorded on that order in the same transaction. Once it was accepted for an
+/// order, it stays accepted and belongs to that order.
 pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value) -> Result<Value> {
     let input: ReviewInput = view(v);
     let state = input
@@ -159,6 +160,26 @@ pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value)
     let reviewer = header(h, "x-rac-user").unwrap_or("merchant");
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, h, "merchant").await?;
+    let order_reference = input
+        .order_reference
+        .as_deref()
+        .map(str::trim)
+        .filter(|reference| !reference.is_empty());
+    let linked_before = linked_order(&mut tx, t, id).await?;
+    let accepted_for = linked_before
+        .as_ref()
+        .filter(|linked| linked.accepted)
+        .map(|linked| linked.id.as_str());
+    if accepted_for.is_some() && state != "completed" {
+        return Err(conflict("An accepted withdrawal stays accepted"));
+    }
+    if state == "completed"
+        && linked_before.is_some()
+        && accepted_for.is_none()
+        && order_reference.is_none()
+    {
+        return Err(bad("Accepting this withdrawal has to name its order"));
+    }
     let n=sqlx::query_scalar!("UPDATE consumer_requests SET state=$1,revision=revision+1,data=data||jsonb_build_object('reviewNote',$2::text,'reviewedAt',now()::text,'reviewedBy',$3::text) WHERE tenant=$4 AND id=$5 AND revision=$6 RETURNING revision",
       state, note, reviewer, t, id, revision).fetch_optional(&mut *tx).await?.ok_or(conflict("Request changed or unavailable"))?;
     let reviewed = ConsumerRequestReviewed {
@@ -169,22 +190,47 @@ pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value)
     veyndo_core::events::emit(&mut *tx, t, &reviewed).await?;
     sqlx::query!("INSERT INTO consumer_request_reviews(tenant,request_id,revision,actor,state,note) VALUES($1,$2,$3,$4,$5,$6)", t, id, revision+1, reviewer, state, note).execute(&mut *tx).await?;
     let mut answer = json!({"revision":revision+1});
-    if let Some(order_reference) = input
-        .order_reference
-        .as_deref()
-        .map(str::trim)
-        .filter(|reference| !reference.is_empty())
-    {
+    if let Some(order_reference) = order_reference {
         let review = WithdrawalReview {
             request: id,
             order_reference,
             state,
             reviewer,
         };
-        merge(&mut answer, link(&mut tx, h, t, review).await?)?;
+        let linked = link(&mut tx, h, t, review).await?;
+        if accepted_for.is_some_and(|order| order != linked.id) {
+            return Err(conflict("The withdrawal was accepted for another order"));
+        }
+        merge(
+            &mut answer,
+            json!({"orderId":linked.id,"orderNumber":linked.number}),
+        )?;
     }
     tx.commit().await?;
     Ok(answer)
+}
+
+/// The order a reviewer matched a withdrawal with, and whether the withdrawal was accepted for it.
+struct LinkedOrder {
+    id: String,
+    accepted: bool,
+}
+
+/// The order an earlier review named, read under the lock of the request.
+async fn linked_order(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    id: &str,
+) -> Result<Option<LinkedOrder>> {
+    Ok(sqlx::query_as!(
+        LinkedOrder,
+        r#"SELECT data->>'orderId' AS "id!", state='completed' AS "accepted!"
+           FROM consumer_requests WHERE tenant=$1 AND id=$2 AND data->>'orderId' IS NOT NULL FOR UPDATE"#,
+        t,
+        id
+    )
+    .fetch_optional(&mut **tx)
+    .await?)
 }
 
 /// Records the review of a withdrawal on its order and keeps the match with the request.
@@ -193,7 +239,7 @@ async fn link(
     h: &RequestContext,
     t: &str,
     review: WithdrawalReview<'_>,
-) -> Result<Value> {
+) -> Result<crate::ports::WithdrawnOrder> {
     let kind = sqlx::query_scalar!(
         "SELECT kind FROM consumer_requests WHERE tenant=$1 AND id=$2",
         t,
@@ -216,7 +262,7 @@ async fn link(
     )
     .execute(&mut **tx)
     .await?;
-    Ok(json!({"orderId":order.id,"orderNumber":order.number}))
+    Ok(order)
 }
 
 /// What the filer declared in a request; a retry with the same key must declare the same.

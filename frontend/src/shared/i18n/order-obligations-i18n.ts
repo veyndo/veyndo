@@ -13,6 +13,7 @@ export const orderObligationWords = {
     "Fait, en attente d’une étape précédente",
     "Hecho, a la espera de un paso anterior",
   ],
+  confirmStep: ["Confirm", "Bestätigen", "Confirmer", "Confirmar"],
   "veyndo:allocation:reserve": [
     "Reserve the stock",
     "Bestand reservieren",

@@ -326,6 +326,10 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/kernel_steps.rs::settled_by_word": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/kernel_steps.rs::step": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -427,6 +431,11 @@
     "components/orders/src/domain/order_workflow.rs::external": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/order_workflow.rs::finishes": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "String membership; it selects the targets the proved completion_admissible decides."
     },
     "components/orders/src/domain/order_workflow.rs::guard": {
       "status": "binds-proved-rule",

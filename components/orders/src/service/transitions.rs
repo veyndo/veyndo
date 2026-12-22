@@ -1,10 +1,10 @@
 //! The one way an order, its payment or a delivery changes state: the accepted lifecycle and the business guards decide, and the kernel agreement records it in the same transaction.
-use crate::domain::open_obligations::{COMPLETED, is_unfinished, refusal};
+use crate::domain::open_obligations::{is_unfinished, refusal};
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
 use crate::domain::order_patches::{Revised, Stated, strip_cart_token};
 use crate::domain::order_transitions::{cancellation_blocker, delivery, payment};
-use crate::domain::order_workflow::{admitted_edge, guard, settles_payment};
+use crate::domain::order_workflow::{admitted_edge, finishes, guard, settles_payment};
 use crate::ports::kernel;
 use crate::service::kernel_lifecycle as lifecycle;
 use crate::store::machine::machine_conn;
@@ -54,7 +54,7 @@ pub struct TransitionRequest {
 }
 
 /// Moves the order itself along an admitted edge: the guards decide, an ended order gives everything back,
-/// and only an order without open obligations is completed.
+/// and only an order without open obligations is completed or reaches another final state.
 async fn move_order(
     tx: &mut Tx<'_>,
     h: &RequestContext,
@@ -62,12 +62,15 @@ async fn move_order(
     (machine, edge): (&OrderMachine, &MachineEdge),
     from: &Value,
     o: &mut Value,
+    goods_back: bool,
 ) -> Result<()> {
     let target = edge.to.as_str();
-    let native = guard(o, machine, "order", target);
+    let native = guard(o, machine, "order", target)
+        .filter(|reason| !(goods_back && *reason == "returnFirst"));
     let policy = reason(h, edge, o);
     // What an unfinished order still owes is named by its agreement.
-    let unfinished = target == COMPLETED && native.is_some_and(is_unfinished);
+    let finishing = finishes(machine, target);
+    let unfinished = finishing && native.is_some_and(is_unfinished);
     if !verified_kernel::native_lifecycle_admissible(
         native.is_none() || unfinished,
         policy != Some("lifecyclePermission"),
@@ -80,23 +83,25 @@ async fn move_order(
         return Err(conflict(refused.unwrap_or("Invalid order transition")));
     }
     if target == "cancelled" {
-        cancel(tx, h, (t, id), from, o).await?;
+        cancel(tx, h, (t, id), from, o, goods_back).await?;
     }
-    if target == COMPLETED {
+    if finishing {
         complete(tx, (t, id), from, o, native).await?;
     }
     merge(o, Stated { state: target })
 }
 
-/// Ends the order: stock, company budget, time windows and the open receivable are free again.
+/// Ends the order: stock, company budget, time windows and the open receivable are free again. Goods that were shipped
+/// and came back are not sellable by themselves; the shop puts them into stock once it has seen them.
 async fn cancel(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (t, id): (&str, &str),
     from: &Value,
     o: &mut Value,
+    goods_back: bool,
 ) -> Result<()> {
-    if let Some(reason) = cancellation_blocker(o) {
+    if !goods_back && let Some(reason) = cancellation_blocker(o) {
         return Err(conflict(reason));
     }
     kernel()?.ensure_agreement(&mut *tx, t, from).await?;
@@ -106,9 +111,11 @@ async fn cancel(
     if view::<OrderControl>(from).b2b.is_some() {
         crate::ports::budgets()?.release(&mut *tx, h, t, id).await?;
     }
-    crate::ports::reservations()?
-        .release(&mut *tx, t, id)
-        .await?;
+    if !goods_back {
+        crate::ports::reservations()?
+            .release(&mut *tx, t, id)
+            .await?;
+    }
     let currency = lifecycle::price(from)?.1;
     lifecycle::ended(&mut *tx, t, id, &currency, "cancelled").await?;
     merge(field(o, "payment")?, Stated { state: "cancelled" })
@@ -150,6 +157,33 @@ pub async fn apply(
     body: &Value,
     request_key: Option<&str>,
 ) -> Result<Applied> {
+    change(tx, h, (t, id), body, request_key, false).await
+}
+
+/// Cancels an order under a withdrawal the shop accepted. `goods_back`: what was shipped came back, so it no longer
+/// stands in the way.
+pub(crate) async fn cancel_withdrawn(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (t, id): (&str, &str),
+    (order, request): (&Value, &str),
+    goods_back: bool,
+) -> Result<()> {
+    let revision = view::<OrderControl>(order).revision;
+    let body = json!({"kind":"order","state":"cancelled","revision":revision});
+    change(tx, h, (t, id), &body, Some(request), goods_back)
+        .await
+        .map(drop)
+}
+
+async fn change(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (t, id): (&str, &str),
+    body: &Value,
+    request_key: Option<&str>,
+    goods_back: bool,
+) -> Result<Applied> {
     let input: TransitionRequest = view(body);
     let mut o: Value = order_mutation::lock_data(&mut *tx, t, id)
         .await?
@@ -178,7 +212,8 @@ pub async fn apply(
                 input.action.as_deref(),
             )
             .ok_or(conflict("Invalid order transition"))?;
-            move_order(&mut *tx, h, (t, id), (&machine, edge), &from, &mut o).await?;
+            let along = (&machine, edge);
+            move_order(&mut *tx, h, (t, id), along, &from, &mut o, goods_back).await?;
         }
         "payment" => {
             if let Some(reason) = guard(&o, &machine, kind, target) {

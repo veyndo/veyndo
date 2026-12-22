@@ -1,7 +1,7 @@
 //! Entitlements and rentals of an order: the shop's own rows and, in the same transaction, the kernel evidence and deposit postings behind them.
 use super::{
     CreateRentalReq, CycleDriveReq, GrantEntitlementReq, TransitionEntitlementReq,
-    TransitionRentalReq, agreement_for, enforce_kernel_authority, map_kernel_err,
+    TransitionRentalReq, agreement_for, enforce_kernel_authority, map_kernel_err, order_stage,
     strict_kernel_only_enabled,
 };
 use crate::foundation::App;
@@ -310,6 +310,13 @@ pub(super) async fn exec_grant_entitlement(
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
     let agreement = agreement_for(&mut tx, t, &req.order_id, "grant_entitlement").await?;
+    let stage = order_stage(&mut tx, t, agreement.as_ref()).await?;
+    // Paid access is given out at once; access that waits for its payment is a promise.
+    if req.paid {
+        stage.hands_over()?;
+    } else {
+        stage.takes_promises()?;
+    }
     let stored = rows::grant_entitlement(
         &mut tx,
         t,
@@ -425,6 +432,9 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
     let agreement = agreement_for(&mut tx, t, &req.order_id, "create_rental").await?;
+    order_stage(&mut tx, t, agreement.as_ref())
+        .await?
+        .takes_promises()?;
     if let (Some(agreement), Some(allocation)) = (&agreement, &req.allocation_id) {
         take_window(&mut tx, t, agreement, allocation).await?;
     }
@@ -464,6 +474,11 @@ pub(super) async fn exec_transition_rental(
     )
     .await?;
     let agreement = agreement_for(&mut tx, t, &rental.order_id, "transition_rental").await?;
+    if req.action == "handover" {
+        order_stage(&mut tx, t, agreement.as_ref())
+            .await?
+            .hands_over()?;
+    }
     let proof = match &agreement {
         Some(agreement) => attest_rental(&mut tx, t, agreement, &rental, None, &req.action).await?,
         None => Proof::default(),

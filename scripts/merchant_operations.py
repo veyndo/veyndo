@@ -193,7 +193,13 @@ check('custom translated workflow, concurrent exact-once transition and snapshot
 custom=copy.deepcopy(wf);custom['states'].append({'id':'sealed','label':{l:'Sealed' for l in ['en','de','fr','es']},'terminal':True});custom['transitions'].append({'id':'seal','from':'placed','to':'sealed','label':{l:'Seal order' for l in ['en','de','fr','es']}})
 req('/api/merchant/order-state-machine',{'revision':1,'data':custom},h,'PUT')
 sealed_cart=req('/store-api/checkout/cart',{'session':'sealed-'+suffix},pub);sealed_h={**pub,'sw-context-token':sealed_cart['token']};req('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'notebook','quantity':1}]},sealed_h)
-sealed=req('/store-api/checkout/order',{}, {**sealed_h,'Idempotency-Key':'sealed-'+suffix});sealed=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':'order','state':'sealed'},h)
+sealed=req('/store-api/checkout/order',{}, {**sealed_h,'Idempotency-Key':'sealed-'+suffix});
+# A final state owes nothing any more: it is refused until the order is delivered and paid, like completion.
+seal=lambda kind,state,expected=200:req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':req('/api/merchant/orders/'+sealed['id'],h=h)['revision'],'kind':kind,'state':state},h,expected=expected)
+assert 'openObligations' in json.dumps(seal('order','sealed',409))
+seal('delivery','shipped');seal('delivery','delivered')
+if req('/api/merchant/orders/'+sealed['id'],h=h)['payment']['state']!='authorized':seal('payment','paid')
+sealed=seal('order','sealed')
 assert sealed['workflow']['actions']==[]
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':kind,'state':state},h,expected=409)

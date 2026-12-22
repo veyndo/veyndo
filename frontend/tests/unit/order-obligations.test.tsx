@@ -1,4 +1,4 @@
-/** The order workspace names what an order still owes, and a withdrawal review sends the order it is about. */
+/** The order workspace names what an order still owes and confirms the steps nothing else records, and a withdrawal review sends the order it is about. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import ConsumerRequests from "../../../components/shop/ui/admin/legal/ConsumerRequests";
@@ -52,7 +52,13 @@ function workflow(locale: "en-GB" | "de-DE", value: unknown = order) {
   const onAction = vi.fn();
   render(
     <LocaleScope locale={locale}>
-      <OrderWorkflow order={value} busy={false} canEdit onAction={onAction} />
+      <OrderWorkflow
+        order={value}
+        busy={false}
+        canEdit
+        onAction={onAction}
+        onConfirm={vi.fn()}
+      />
     </LocaleScope>,
   );
   return onAction;
@@ -137,6 +143,113 @@ it("explains a completion the server refuses with the steps of the reloaded orde
     "This order still has open obligations.",
   );
 });
+
+it.each([
+  [
+    "en-GB",
+    "Confirm: Perform the service",
+    "Confirm: Hand over the rental item",
+  ],
+  [
+    "de-DE",
+    "Bestätigen: Leistung erbringen",
+    "Bestätigen: Mietgegenstand übergeben",
+  ],
+  [
+    "fr-FR",
+    "Confirmer: Réaliser la prestation",
+    "Confirmer: Remettre l’objet loué",
+  ],
+  [
+    "es-ES",
+    "Confirmar: Prestar el servicio",
+    "Confirmar: Entregar el artículo de alquiler",
+  ],
+])(
+  "confirms the steps nothing else records in %s",
+  async (locale, service, rental) => {
+    const step = { state: "ready", recorded: false };
+    const openObligations = [
+      { ...order.workflow.openObligations[0], ...step },
+      {
+        ...step,
+        nodeKey: "service_1_perform",
+        obligation: "veyndo:service:perform",
+        confirm: { kind: "word" },
+      },
+      {
+        ...step,
+        nodeKey: "rental_1_hand_over",
+        obligation: "veyndo:rental:handover",
+        confirm: {
+          kind: "rental",
+          id: "rent-1",
+          action: "handover",
+          revision: 4,
+        },
+      },
+    ];
+    const stored = {
+      ...order,
+      id: "order-1",
+      orderNumber: "10023",
+      revision: 3,
+      createdAt: "2026-12-20T10:00:00Z",
+      cart: { price: { currency: "EUR", totalPrice: 25 }, lineItems: [] },
+      deliveries: [],
+      payment: { state: "paid" },
+      activity: [],
+      workflow: { ...order.workflow, openObligations },
+    };
+    const posted: [string, unknown][] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST")
+          posted.push([url, JSON.parse(String(init.body))]);
+        if (url.endsWith("/orders/order-1")) return Response.json(stored);
+        if (url.endsWith("/agreements/order-1"))
+          return Response.json({ revision: 7, settlementRevision: 9 });
+        return Response.json({ elements: [] });
+      }),
+    );
+    render(
+      <LocaleScope locale={locale}>
+        <OrderDetail
+          id="order-1"
+          request={createStudioRequest("token", "shop-a", locale)}
+          rights={["orders.read", "orders.write"]}
+          onBack={() => {}}
+          download={async () => {}}
+        />
+      </LocaleScope>,
+    );
+    const buttons = await screen.findAllByRole("button", {
+      name: new RegExp(`^${service.split(":")[0]}:`),
+    });
+    // The parcel has its own action and offers no confirmation.
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute("aria-label")).toContain(service);
+    expect(buttons[1].getAttribute("aria-label")).toContain(rental);
+    fireEvent.click(buttons[0]);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    await waitFor(() => expect(buttons[1]).toBeEnabled());
+    fireEvent.click(buttons[1]);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[0][0]).toContain("/api/merchant/commerce/agreements/settle");
+    expect(posted[0][1]).toEqual({
+      agreementId: "order-1",
+      revision: 7,
+      obligation: "service_1_perform",
+    });
+    expect(posted[1][0]).toContain("/api/merchant/commerce/rentals/transition");
+    expect(posted[1][1]).toEqual({
+      id: "rent-1",
+      action: "handover",
+      revision: 4,
+    });
+  },
+);
 
 const filed = {
   id: "request-1",

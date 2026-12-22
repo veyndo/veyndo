@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT data->>'orderId' AS \"id!\", state='completed' AS \"accepted!\"\n           FROM consumer_requests WHERE tenant=$1 AND id=$2 AND data->>'orderId' IS NOT NULL FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "accepted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "cdbdbf3fbb41edd41b45a7fa12d443934a597c7f0563c76d0ae7d4353c61d99d"
+}

@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use veyndo_core::Failure;
 
-/// The state an order can only reach without open obligations.
+/// The state an order can only reach without open obligations. Final states a shop or an app adds follow the same rule.
 pub const COMPLETED: &str = "completed";
 /// The reason code of a refused completion; the obligations follow after a colon.
 pub const REASON: &str = "openObligations";
@@ -28,6 +28,27 @@ pub struct OpenObligation {
     pub state: String,
     /// Whether the step was already done and only waits for an earlier one.
     pub recorded: bool,
+    /// How the order screen records the step, when no payment, parcel or return does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub confirm: Option<Confirmation>,
+}
+
+/// What a merchant confirms to settle a step that is ready.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Confirmation {
+    /// Nothing in the shop records the step, so the word of the merchant settles it (`commerce.agreements.settle`).
+    Word,
+    /// The rental behind the step moves on (`commerce.rentals.transition`).
+    Rental {
+        id: String,
+        action: &'static str,
+        revision: i64,
+    },
 }
 
 /// The refusal that names every open obligation, the same for HTTP, flows and agents.
@@ -39,7 +60,7 @@ pub fn refusal(open: &[OpenObligation]) -> Failure {
     )
 }
 
-/// Add the open obligations to the action catalogue, and disable completing while one of them still has to be done.
+/// Add the open obligations to the action catalogue, and disable finishing while one of them still has to be done.
 /// `settles_payment`: completing the order captures its authorized payment.
 pub fn describe(workflow: &mut Value, open: &[OpenObligation], settles_payment: bool) {
     let blocked = open
@@ -48,13 +69,25 @@ pub fn describe(workflow: &mut Value, open: &[OpenObligation], settles_payment: 
     let Some(fields) = workflow.as_object_mut() else {
         return;
     };
+    let last: Vec<Value> = fields
+        .get("states")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|state| state.get("terminal") == Some(&json!(true)))
+        .filter_map(|state| state.get("id").cloned())
+        .filter(|id| id != "cancelled")
+        .chain([json!(COMPLETED)])
+        .collect();
     if blocked && let Some(actions) = fields.get_mut("actions").and_then(Value::as_array_mut) {
         for action in actions
             .iter_mut()
             .filter_map(Value::as_object_mut)
             .filter(|action| {
                 action.get("kind") == Some(&json!("order"))
-                    && action.get("state") == Some(&json!(COMPLETED))
+                    && action
+                        .get("state")
+                        .is_some_and(|state| last.contains(state))
                     && (action.get("enabled") == Some(&json!(true))
                         || action
                             .get("reason")
@@ -82,15 +115,20 @@ mod tests {
             line: None,
             state: "pending".into(),
             recorded,
+            confirm: None,
         }
     }
 
     fn workflow() -> Value {
-        json!({"actions":[
+        json!({"states":[
+            {"id":"in_progress","terminal":false},{"id":"completed","terminal":true},
+            {"id":"cancelled","terminal":true},{"id":"archived","terminal":true}],"actions":[
             {"id":"approve","kind":"order","state":"completed","enabled":true,"reason":null},
             {"id":"cancel","kind":"order","state":"cancelled","enabled":true,"reason":null},
             {"id":"stop","kind":"order","state":"completed","enabled":false,"reason":"lifecyclePermission"},
-            {"id":"later","kind":"order","state":"completed","enabled":false,"reason":"paymentFirst"}]})
+            {"id":"later","kind":"order","state":"completed","enabled":false,"reason":"paymentFirst"},
+            {"id":"archive","kind":"order","state":"archived","enabled":true,"reason":null},
+            {"id":"hold","kind":"order","state":"in_progress","enabled":true,"reason":null}]})
     }
 
     #[test]
@@ -121,6 +159,9 @@ mod tests {
         // The screen gives the reason the refused request gives.
         assert_eq!(blocked["actions"][3]["reason"], "openObligations");
         assert_eq!(blocked["openObligations"][0]["nodeKey"], "ship_parcel");
+        // Any other final state is reached under the same rule; a state on the way there is not.
+        assert_eq!(blocked["actions"][4]["reason"], "openObligations");
+        assert_eq!(blocked["actions"][5], workflow()["actions"][5]);
 
         // A delivered order with an authorized payment is captured by completing it.
         let waiting = [

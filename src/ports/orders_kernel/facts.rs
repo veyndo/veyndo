@@ -10,12 +10,9 @@ use veyndo_kernel::effects::{Attestation, AttestationMode};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_kernel::traits::canonical_sha256;
-use veyndo_orders::domain::kernel_steps::{LineKind, line_of};
+use veyndo_orders::domain::kernel_steps::{LINE_CLAIMED, LineKind, line_of};
 use veyndo_orders::ports::{OrderAttestation, OrderFact, OrderRecord, mirror_of, order_of};
 use veyndo_orders::store::commerce_models::project_open_obligations;
-
-/// Evidence that binds a record of the shop to a line of the agreement.
-const LINE_CLAIMED: &str = "line.claimed";
 
 pub(crate) type Obligation = (String, ObligationNode);
 
