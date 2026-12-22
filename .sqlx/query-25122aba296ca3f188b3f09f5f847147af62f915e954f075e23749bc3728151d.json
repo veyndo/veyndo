@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH line AS (\n                SELECT * FROM unnest($2::text[], $3::bigint[]) AS line(id, quantity) WHERE quantity > 0\n            ), held AS MATERIALIZED (\n                SELECT a.id, a.quantity, LEAST(a.quantity, line.quantity) AS part\n                FROM public.kernel_allocations a JOIN line ON line.id = a.id\n                WHERE a.tenant = $1 AND a.state <> 'released' ORDER BY a.id FOR UPDATE OF a\n            )\n            UPDATE public.kernel_allocations a\n            SET quantity = CASE WHEN held.part < held.quantity THEN held.quantity - held.part ELSE a.quantity END,\n                state = CASE WHEN held.part < held.quantity THEN a.state ELSE 'released' END,\n                revision = a.revision + 1\n            FROM held\n            WHERE a.tenant = $1 AND a.id = held.id\n            RETURNING a.id AS \"id!\", a.pool_id AS \"pool!\", held.part AS \"quantity!\", a.state = 'released' AS \"whole!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pool!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "pool_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "whole!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "25122aba296ca3f188b3f09f5f847147af62f915e954f075e23749bc3728151d"
+}

@@ -505,7 +505,7 @@ with artifact_path('business-simulator.log').open('w') as log:
                 assert blocker.poll() is None
             mode['hold'].set()
             mode['hold'] = None
-            waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FOR UPDATE OF p%'"
+            waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%UPDATE OF p%'"
             for _ in range(200):
                 if sql(waiting) != '0':
                     break

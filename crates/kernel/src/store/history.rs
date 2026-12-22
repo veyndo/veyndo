@@ -128,11 +128,12 @@ async fn offered(
     tenant: &str,
     ids: &[String],
     event: &str,
+    actor: Option<&str>,
 ) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
     sqlx::query!(
         r#"
-            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
-            SELECT t.tenant, 'offer', n.name, NULL::text, $3,
+            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, actor, payload)
+            SELECT t.tenant, 'offer', n.name, NULL::text, $3, $4,
                    CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e
                                      WHERE e.tenant = t.tenant AND e.entity_kind = 'offer' AND e.entity_id = n.name)
                         THEN jsonb_build_object('active', t.active) ELSE to_jsonb(t) END
@@ -142,7 +143,8 @@ async fn offered(
             "#,
         tenant,
         ids,
-        event
+        event,
+        actor
     )
     .execute(conn)
     .await
@@ -218,7 +220,7 @@ pub(super) async fn record_by(
             "allocation",
             "kernel_allocations",
             "t.agreement_id",
-            "'agreement_id', t.agreement_id, 'state', t.state, 'expires_at', t.expires_at, 'revision', t.revision"
+            "'agreement_id', t.agreement_id, 'state', t.state, 'quantity', t.quantity, 'expires_at', t.expires_at, 'revision', t.revision"
         ),
         EntityKind::Evaluator => append!(
             conn,
@@ -242,7 +244,7 @@ pub(super) async fn record_by(
             "NULL::text",
             "'status', t.status"
         ),
-        EntityKind::Offer => offered(conn, tenant, ids, event).await,
+        EntityKind::Offer => offered(conn, tenant, ids, event, actor).await,
         EntityKind::Quote => append!(
             conn,
             tenant,

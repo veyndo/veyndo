@@ -83,14 +83,14 @@ def verify_versions(tools):
         assert live('gift_photos') == (number, True), live('gift_photos')
 
         # A price rule a developer wrote stays when a run adds a checklist, and it stops with the version that brought it.
-        priced = {**package('gift_prices'), 'id': 'gift_prices'}
+        priced = {**package('tenth_prices'), 'id': 'tenth_prices'}
         call('/api/developer/import', {'environment': workspace, 'prompt': 'Every tenth piece is free', 'summary': priced['name'], 'manifest': priced}, owner)
-        listed = version('gift_prices', 2)
-        assert price_rules('gift_prices') == {}, price_rules('gift_prices')
+        listed = version('tenth_prices', 2)
+        assert price_rules('tenth_prices') == {}, price_rules('tenth_prices')
         priced_run, _ = release(listed)
-        assert price_rules('gift_prices') == {'1.0.0': 'active'}, price_rules('gift_prices')
-        assert 'restoredVersion' not in take_back(priced_run) and live('gift_prices')[1] is False, live('gift_prices')
-        assert price_rules('gift_prices') == {'1.0.0': 'retired'}, price_rules('gift_prices')
+        assert price_rules('tenth_prices') == {'1.0.0': 'active'}, price_rules('tenth_prices')
+        assert 'restoredVersion' not in take_back(priced_run) and live('tenth_prices')[1] is False, live('tenth_prices')
+        assert price_rules('tenth_prices') == {'1.0.0': 'retired'}, price_rules('tenth_prices')
     finally:
         state['extension'] = previous
     tools['passed']('taking back the second of two versions returns to the first with its records, or keeps it when they need it; result and note are saved together; a price rule of the app ends with it')

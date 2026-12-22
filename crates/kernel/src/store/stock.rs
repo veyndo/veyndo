@@ -152,7 +152,8 @@ impl PgKernelStore {
         record(conn, tenant, Kind::Allocation, &ids, event).await
     }
 
-    /// An order gave stock back. What it took before the kernel kept stock has no allocation and counts as newly found.
+    /// An order gave stock back: an allocation it needs no more is released, and one it gave a part of keeps the rest. What
+    /// it took before the kernel kept stock has no allocation and counts as newly found.
     pub async fn return_stock_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
@@ -163,31 +164,43 @@ impl PgKernelStore {
             .iter()
             .map(|line| stock_allocation(order, &line.product))
             .collect::<Result<Vec<_>, KernelError>>()?;
-        let released = sqlx::query!(
+        let quantities: Vec<i64> = lines.iter().map(|line| line.quantity).collect();
+        let returned = sqlx::query!(
             r#"
-            UPDATE public.kernel_allocations SET state = 'released', revision = revision + 1
-            WHERE tenant = $1 AND id = ANY($2) AND state <> 'released'
-            RETURNING id AS "id!", pool_id AS "pool!", quantity AS "quantity!"
+            WITH line AS (
+                SELECT * FROM unnest($2::text[], $3::bigint[]) AS line(id, quantity) WHERE quantity > 0
+            ), held AS MATERIALIZED (
+                SELECT a.id, a.quantity, LEAST(a.quantity, line.quantity) AS part
+                FROM public.kernel_allocations a JOIN line ON line.id = a.id
+                WHERE a.tenant = $1 AND a.state <> 'released' ORDER BY a.id FOR UPDATE OF a
+            )
+            UPDATE public.kernel_allocations a
+            SET quantity = CASE WHEN held.part < held.quantity THEN held.quantity - held.part ELSE a.quantity END,
+                state = CASE WHEN held.part < held.quantity THEN a.state ELSE 'released' END,
+                revision = a.revision + 1
+            FROM held
+            WHERE a.tenant = $1 AND a.id = held.id
+            RETURNING a.id AS "id!", a.pool_id AS "pool!", held.part AS "quantity!", a.state = 'released' AS "whole!"
             "#,
             tenant,
-            &ids
+            &ids,
+            &quantities
         )
         .fetch_all(&mut *conn)
         .await
         .map_err(|e| failed("release stock", e))?;
-        let freed: Vec<String> = released.iter().map(|row| row.id.clone()).collect();
-        record(
-            &mut *conn,
-            tenant,
-            Kind::Allocation,
-            &freed,
-            "allocation.released",
-        )
-        .await?;
+        for (whole, event) in [(true, "allocation.released"), (false, "allocation.reduced")] {
+            let changed: Vec<String> = returned
+                .iter()
+                .filter(|row| row.whole == whole)
+                .map(|row| row.id.clone())
+                .collect();
+            record(&mut *conn, tenant, Kind::Allocation, &changed, event).await?;
+        }
         let mut moved = lines.to_vec();
         for line in &mut moved {
             let pool = pool_of(&line.product)?;
-            line.quantity = released
+            line.quantity = returned
                 .iter()
                 .find(|row| row.pool == pool)
                 .map_or(0, |row| row.quantity);
