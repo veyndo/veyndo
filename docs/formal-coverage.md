@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
 | payments | 137 | 3 | 134 |
-| orders | 87 | 4 | 83 |
-| **all** | **387** | **20** | **367** |
+| orders | 89 | 4 | 85 |
+| **all** | **389** | **20** | **369** |
 
 ## Functions that bind proved rules
 
@@ -136,7 +136,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (92)
+### decision-outside-subset (94)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -146,11 +146,11 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
-- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`, `delivery_lines`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`, `delivery_lines`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
-- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `settles_payment`, `terminal`
+- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `finishes`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
@@ -232,6 +232,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/inventory/src/domain/lines.rs::InventoryLines::new`: The new order holds nothing yet (held = 0); the reservation run theorems cover any later reserve/release sequence gated by the same rule.
 - `components/orders/src/domain/order_machine.rs::OrderMachine::validate`: Graph validation of a configured machine (identifiers, labels, no edge out of a terminal state, reachability). The order run theorems do not rely on it: admitted_edge rechecks the listed target and the terminal source.
 - `components/orders/src/domain/order_transitions.rs::delivery`: Delivery state strings; terminal orders are refused before it runs by guard (order_edit_admissible).
+- `components/orders/src/domain/order_workflow.rs::finishes`: String membership; it selects the targets the proved completion_admissible decides.
 - `components/orders/src/domain/order_workflow.rs::terminal`: String membership; its result is the terminal input of the proved order_edit_admissible and order_transition_admissible.
 - `components/pricing/src/domain/decimal.rs::Decimal::from_wire`: The one boundary conversion from a JSON number: the shortest decimal that reads back as the number (Rust f64 display digits); unit and property tested.
 - `components/pricing/src/domain/decimal.rs::quotient`: Refuses operands outside the rule's range instead of letting it saturate; Ratio::rounded rounds every exact amount into minor units through it.

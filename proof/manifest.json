@@ -4532,8 +4532,8 @@
     },
     "components/orders/src/domain/kernel_steps.rs": {
       "status": "unproved",
-      "sha256": "cdd923872c62f9e5c6b57d1d306110e7c443eae9a3273da9817193efa993cd86",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "ee98266147232b9bead653b8a73c4a70390bbc1e6eff611f91d8437c813e23ca",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/domain/logo_image.rs": {
       "status": "unproved",
@@ -4547,8 +4547,8 @@
     },
     "components/orders/src/domain/open_obligations.rs": {
       "status": "unproved",
-      "sha256": "cba4e63d88e0d6a8e9e310d490f2899c8f13d2601a71373a9e77d7abcdac1828",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "732ad8aa6a7a746cb2c678131adefe0c17d5d2005bd92738ffdd2a2d2eb24406",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/domain/order_fields.rs": {
       "status": "unproved",
@@ -4572,8 +4572,8 @@
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "a859f5fc852a1a0cd679854bb6e20cda3154e1f1ad2b26b0e8e4791a1fa9a85d",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "d826ac6c07d1ce18f0f017dacca111bbd924835133e0f88c1efc91785837fe36",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -4662,8 +4662,13 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "8ffebce6a59b30ac53f74c93dfda9cdc87621d377778c242dce3a8eee1c7113c",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "3c8236483b7a0d4c841f35e35022986e6f501ccc871c6103aa036bbb6e226254",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+    },
+    "components/orders/src/service/order_stage.rs": {
+      "status": "unproved",
+      "sha256": "37cce2dadae26dfeb8fcef8616ceea16ee556c8fed04fcb412a139c5d004b2b6",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4672,18 +4677,18 @@
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "c664755b36dfd8c505e554f0191b627bca801b3bb5b191d527befa5d09c77ede",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "4b2e745f05e95491c3d59533d00b22d63c1a6608f90b680e419b8aa0725dff00",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
-      "sha256": "7d7ef0e8997e81220b61c51ef428023b5788048c0e5c817fb63ea8ece496ec11",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "99b58d8853b93fa59862fe60d555f0c70ef55cb9c83fbb4e9e25e020bb79027b",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
-      "sha256": "3855b30b5627b1d4a9275e9811af38046144eb1a7cfd2db10b460deaf159aea9",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "5c805dc89bf1edd731ee9d2324fe0f16c7135b813912cefae1cdc23978565596",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -5882,8 +5887,8 @@
     },
     "components/shop/src/store/consumer_requests.rs": {
       "status": "unproved",
-      "sha256": "128e1dc978cdf91637d695b82e3157a3e4ebc9f5477d9b2d0b9e8fc117f7dd6b",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "e8e1dddbe6de562689db0a5392b0e841242613abf59fa196ea29450d45eca5f3",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/shop/src/store/group_usage.rs": {
       "status": "unproved",
@@ -10422,13 +10427,13 @@
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "ff8b428b21ce40af72ca8f719da300af4b39d903d9358b23ccd02e8c720439c9",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "83e1ee3b423fa3ebd9ba3593c3e90117e76ac4851b004026af4614598fab9c01",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "dfcd1d15b49ea343fba734521135a320f0f74cbaab2165e298e190fca3f0174f",
-      "review": "Agent review: the store API refuses to book a window for an existing order; no extracted rule changed"
+      "sha256": "5b705641394559535d33c27dbb44ab954ce3af4defab9315e965e4a2758cad67",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10912,8 +10917,8 @@
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "2cb862feaf5519eea9bfc9b195bbba40dd2024ecda325990df6e855f71efc4a1",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "9fa5258def7696c56242f5fe0306cca654a8c27b393f4a78c15efe4674e3547b",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -11832,8 +11837,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "de60d069cf6f969bd0860c9873038bd6ae2fbd50bea906d151bbf8be605cb8b9",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "7fa9e08c207556d19c5fa1808b2d066df1f221bf62ea4ff8ff5bb01243486650",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11916,8 +11921,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "80079a2944479141fbeca0b39dbdaafc7e70d37f8d6735f8dcf9fde0608494f8",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "07a662ed1279f23df58c52cc6f0f88e40519ca6d45bdf4690a1f0263c58d309a",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
