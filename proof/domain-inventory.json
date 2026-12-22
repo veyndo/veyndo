@@ -483,6 +483,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/record_steps.rs::is_valid_at": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/record_steps.rs::rental_after": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -738,6 +742,10 @@
     "components/payments/src/domain/payouts.rs::Payout::validate": {
       "status": "unproved",
       "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::refunded_parts": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/payments/src/domain/payouts.rs::SettlementSplit::release_payout": {
       "status": "unproved",
