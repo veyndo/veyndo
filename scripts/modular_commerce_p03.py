@@ -773,6 +773,12 @@ def main():
         headers=auth,
     )
     check("B03 PostgreSQL FOR UPDATE prevents concurrent window overbooking (6 threads -> exact 2 admitted)")
+    # A shopper books a window for the cart. Naming an order is the merchant's action and leaves no booking behind.
+    window = {"resourceKey": "sensor-kit", "startsAt": 3000, "endsAt": 4000, "quantity": 1}
+    req("/store-api/commerce/capacity/reserve", {**window, "id": "shopper-named", "orderId": "ord-adj"}, headers=public, expected=400)
+    held = req("/store-api/commerce/capacity/reserve", {**window, "quantity": 2}, headers=public)
+    assert held["orderId"] is None and "kernelAgreementId" not in held, held
+    check("A shopper books windows for the cart only, never for an existing order")
 
     # 3. C01 & C03 Entitlements + Subscription Cycle Directives
     ent = req(
