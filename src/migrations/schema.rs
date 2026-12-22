@@ -284,4 +284,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "intelligence/0026-paused-agent-runs",
         include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
     ),
+    (
+        "apps/0028-release-evidence",
+        include_str!("../../components/apps/migrations/0028-release-evidence.sql"),
+    ),
 ];
