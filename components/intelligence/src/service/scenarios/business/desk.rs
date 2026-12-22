@@ -55,6 +55,11 @@ impl Problem {
         }
     }
 
+    /// Whether the answer leaves open what the shop did.
+    pub fn tells_nothing(&self) -> bool {
+        self.status == 0 || self.status >= 500
+    }
+
     /// Whether the shop turned the caller away because of who it is.
     pub fn denies_access(&self) -> bool {
         matches!(self.status, 401 | 403)
@@ -68,6 +73,7 @@ pub type Answer = std::result::Result<Value, Problem>;
 pub struct Desk<'a> {
     door: Box<dyn ShopDoor>,
     shop: &'a Shop,
+    run: &'a str,
     keys: BTreeMap<&'static str, String>,
     calls: Vec<Call>,
 }
@@ -78,12 +84,18 @@ impl<'a> Desk<'a> {
         host: &H,
         starter: &RequestContext,
         shop: &'a Shop,
-        run: &str,
+        run: &'a str,
         roles: &[Role],
         seconds: i64,
     ) -> Result<Desk<'a>> {
         let a: &State = host.models().core;
-        let mut keys = BTreeMap::new();
+        let mut desk = Desk {
+            door: host.door(),
+            shop,
+            run,
+            keys: BTreeMap::new(),
+            calls: Vec::new(),
+        };
         let staff = roles.iter().map(|role| (role.name(), role.rights()));
         let reader: (&'static str, Option<&'static [&'static str]>) =
             (READER, Some(&["orders.read"]));
@@ -94,17 +106,31 @@ impl<'a> Desk<'a> {
                 rights,
                 seconds,
             };
-            keys.insert(
-                role,
-                members::issue(a, starter, &shop.tenant, assignment).await?,
+            match members::issue(a, starter, &shop.tenant, assignment).await {
+                Ok(key) => desk.keys.insert(role, key),
+                Err(error) => {
+                    desk.close(a).await;
+                    return Err(error);
+                }
+            };
+        }
+        Ok(desk)
+    }
+
+    /// Ends the credentials of this desk. Another worker that took the run over has its own, which stay.
+    /// Should this fail, they expire shortly after the run.
+    pub async fn close(&self, a: &State) {
+        let keys = self.keys.values().map(String::as_str);
+        if members::withdraw(a, &self.shop.tenant, self.run, keys)
+            .await
+            .is_err()
+        {
+            tracing::warn!(
+                tenant = self.shop.tenant,
+                run = self.run,
+                "Simulated identities left to expire"
             );
         }
-        Ok(Desk {
-            door: host.door(),
-            shop,
-            keys,
-            calls: Vec::new(),
-        })
     }
 
     /// The shop the run plays in.

@@ -348,6 +348,22 @@ struct ScenarioCheckpoint {
 #[serde(default)]
 struct ScenarioSteps {
     steps: Value,
+    /// The step under way; a simulated business saves it before the step begins.
+    active: Value,
+}
+
+impl ScenarioSteps {
+    /// The steps to show. The shop may have carried out a step that was under way when the run ended or
+    /// broke off, so it is part of the record.
+    fn shown(self, over: bool) -> Value {
+        match (self.steps, self.active) {
+            (Value::Array(mut steps), active @ Value::Object(_)) if over => {
+                steps.push(active);
+                Value::Array(steps)
+            }
+            (steps, _) => steps,
+        }
+    }
 }
 
 /// What a caller may see of a run; checkpoints and credentials stay inside.
@@ -365,7 +381,7 @@ pub fn project(row: &TaskRun) -> Value {
         let mut result = s.clone();
         merge(
             &mut result,
-            json!({ "steps": view::<ScenarioCheckpoint>(cp).scenario_state.steps }),
+            json!({ "steps": view::<ScenarioCheckpoint>(cp).scenario_state.shown(!["queued", "running"].contains(&state.as_str())) }),
         )
         .ok()?;
         Some(result)
@@ -613,4 +629,39 @@ pub async fn step_pending(a: &State, r: Lease<'_>, step: &str) -> Result<bool> {
 pub async fn complete_scenario(a: &State, r: Lease<'_>, report: &Value) -> Result<bool> {
     Ok(sqlx::query!("UPDATE tasks SET proposal=$4,applied=true,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
         r.tenant, r.id, r.lease, report).execute(&a.db).await?.rows_affected() == 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_run_that_ended_shows_the_step_that_was_under_way() {
+        let run = |state: &str, active: Value| TaskRun {
+            id: "r".into(),
+            proposal: Value::Null,
+            applied: false,
+            run_state: state.into(),
+            run_request: json!({"scenario":{"kind":"business"}}),
+            run_actor: "a".into(),
+            run_fingerprint: None,
+            run_scopes: Value::Null,
+            run_personal: true,
+            run_checkpoint: json!({"scenario-state":{"steps":[{"index":0}],"active":active}}),
+            run_revision: 1,
+            run_error: None,
+            conversation_id: None,
+            updated_text: String::new(),
+        };
+        let shown = |state, active| project(&run(state, active))["scenario"]["steps"].clone();
+        let under_way = json!({"index":1,"result":"unknown"});
+        for over in ["cancelled", "failed", "uncertain"] {
+            assert_eq!(
+                shown(over, under_way.clone()),
+                json!([{"index":0}, under_way])
+            );
+        }
+        assert_eq!(shown("running", under_way), json!([{"index":0}]));
+        assert_eq!(shown("cancelled", Value::Null), json!([{"index":0}]));
+    }
 }

@@ -172,10 +172,10 @@ const words = {
   failed: ["Not done", "Nicht ausgeführt", "Non effectué", "No realizado"],
   cancelled: ["Stopped", "Angehalten", "Arrêtée", "Detenida"],
   interrupted: [
-    "The server stopped in the middle of a step. If you continue, this step is marked and the run goes on after it.",
-    "Der Server brach mitten in einem Schritt ab. Wenn du fortsetzt, wird dieser Schritt markiert und der Lauf geht danach weiter.",
-    "Le serveur s’est arrêté au milieu d’une étape. Si vous continuez, elle est signalée et la simulation reprend après elle.",
-    "El servidor se detuvo en medio de un paso. Si continúas, ese paso queda marcado y la simulación sigue después.",
+    "The server stopped in the middle of a step. If you continue, the run first looks up what came of this step and then goes on.",
+    "Der Server brach mitten in einem Schritt ab. Wenn du fortsetzt, sieht der Lauf zuerst nach, was aus diesem Schritt wurde, und geht dann weiter.",
+    "Le serveur s’est arrêté au milieu d’une étape. Si vous continuez, la simulation vérifie d’abord ce qu’est devenue cette étape, puis reprend.",
+    "El servidor se detuvo en medio de un paso. Si continúas, la simulación comprueba primero qué pasó con ese paso y después sigue.",
   ],
   completed: [
     "Finished: nobody has anything left to do.",
@@ -249,6 +249,12 @@ const words = {
     "Prüfung der Rechte: Das gehört zu einer anderen Rolle und muss abgelehnt werden.",
     "Contrôle des droits : cela appartient à un autre rôle et doit être refusé.",
     "Control de permisos: esto corresponde a otro rol y debe rechazarse.",
+  ],
+  lookedUp: [
+    "No clear answer came to this step. The run then looked in the shop to see what had happened.",
+    "Auf diesen Schritt kam keine klare Antwort. Der Lauf hat danach im Shop nachgesehen, was geschehen ist.",
+    "Cette étape est restée sans réponse claire. La simulation a ensuite vérifié dans la boutique ce qui s’était passé.",
+    "Este paso quedó sin respuesta clara. Después, la simulación comprobó en la tienda qué había ocurrido.",
   ],
   answered: [
     "The shop answered:",

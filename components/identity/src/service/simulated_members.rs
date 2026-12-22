@@ -21,6 +21,33 @@ pub fn actor_id(run: &str, role: &str) -> String {
     format!("simulated-{run}-{role}")
 }
 
+/// How the ID of every record begins that a run lists or opens in its sandbox.
+pub fn record_prefix(run: &str) -> String {
+    format!("sim_{}", &hash(run)[..12])
+}
+
+/// Whether a record was made by a simulated business. Such a record is no work of the merchant: it stays in
+/// the sandbox and never enters a release.
+pub fn is_simulated_record(id: &str) -> bool {
+    let run = id
+        .strip_prefix("sim_")
+        .and_then(|rest| rest.split_once('_'));
+    run.is_some_and(|(run, _)| {
+        run.len() == 12 && run.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    })
+}
+
+/// Ends exactly these credentials of a run.
+pub async fn withdraw(
+    a: &State,
+    tenant: &str,
+    run: &str,
+    tokens: impl Iterator<Item = &str>,
+) -> Result<()> {
+    let digests: Vec<String> = tokens.map(hash).collect();
+    store::withdraw(a, tenant, run, &digests).await
+}
+
 /// Issues the bearer credential of a role. The starter cannot hand on a right it does not hold.
 pub async fn issue(
     a: &State,
@@ -64,5 +91,20 @@ mod tests {
             "simulated-0f8fad5b-d9cb-469f-a165-70867728950e-procurement"
         );
         assert!(veyndo_runtime::database_scope::identifier(&name));
+    }
+
+    #[test]
+    fn only_records_of_a_run_count_as_simulated() {
+        let prefix = record_prefix("0f8fad5b-d9cb-469f-a165-70867728950e");
+        assert!(is_simulated_record(&format!("{prefix}_offer_1")));
+        for own in [
+            "sim_card",
+            "sim_card_prepaid",
+            "sim_0123456789ab",
+            "offer_1",
+            "sim_0123456789AB_x",
+        ] {
+            assert!(!is_simulated_record(own), "{own}");
+        }
     }
 }

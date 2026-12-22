@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_core::document::{lenient, lenient_list, view};
 use veyndo_core::uid;
+mod lookup;
 
 /// The commerce interface of the merchant API.
 const COMMERCE: &str = "/api/merchant/commerce";
@@ -79,6 +80,8 @@ type Outcome = std::result::Result<Done, Problem>;
 pub struct Sessions {
     /// The customer session.
     pub customer: String,
+    /// The password of the customer account; the account outlives a session that was lost with an answer.
+    pub password: String,
     /// The cart of every purchase request, by its name.
     pub carts: BTreeMap<String, String>,
 }
@@ -116,6 +119,24 @@ pub struct Turn<'a, 'b> {
 }
 
 impl Turn<'_, '_> {
+    /// Gets what the role needs to find its work again. The run saves it with the step before the step begins.
+    pub async fn prepare(
+        &mut self,
+        role: Role,
+        choice: &Choice,
+    ) -> std::result::Result<(), Problem> {
+        match choice.step.operation {
+            Operation::AccountRegister => self.sessions.password = format!("Sim-{}", uid()),
+            Operation::QuoteRequest => {
+                let cart = self.open_cart(role, true).await?;
+                let token = cart.token.ok_or(Problem::missing("cart"))?;
+                self.sessions.carts.insert(self.next_quote(), token);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     /// Lets the role do what it chose.
     pub async fn take(&mut self, role: Role, choice: &Choice) -> Outcome {
         let target = choice.step.target.as_str();
@@ -125,7 +146,7 @@ impl Turn<'_, '_> {
             Operation::OfferSubmit => self.list(role, target, amount, false).await,
             Operation::OfferApprove => self.approve(role, target).await,
             Operation::CapacityOpen => self.open_calendar(role, target).await,
-            Operation::CompanyOpen => self.open_company(role).await,
+            Operation::CompanyOpen => self.open_company(role, false).await,
             Operation::AccountRegister => self.register(role).await,
             Operation::QuoteRequest => self.request_quote(role, target, amount).await,
             Operation::QuoteOffer => self.offer_quote(role, target, amount).await,
@@ -152,8 +173,19 @@ impl Turn<'_, '_> {
         }
     }
 
-    /// Lets the role try an operation of somebody else, complete enough to succeed for whoever may do it.
-    pub async fn overstep(&mut self, role: Role) -> Answer {
+    /// Lets the role try an operation of somebody else. The flag tells whether the shop knew who asked: a
+    /// buyer without merchant rights gets the same 401 as an identity that has ended, so its pass is shown again.
+    pub async fn overstep(&mut self, role: Role) -> (Answer, bool) {
+        let answer = self.trespass(role).await;
+        let unknown = matches!(&answer, Err(problem) if problem.status == 401);
+        let known = !unknown
+            || role.rights().is_none()
+                && self.desk.get(role, "/store-api/legal", &[]).await.is_ok();
+        (answer, known)
+    }
+
+    /// An operation of somebody else, complete enough to succeed for whoever may do it.
+    async fn trespass(&mut self, role: Role) -> Answer {
         let order = self.world.orders.first().map_or("none", |deal| &deal.id);
         // A buyer tries it with everything it has: its pass for the storefront and its customer session.
         let customer = self.sessions.customer.clone();
@@ -228,6 +260,11 @@ impl Turn<'_, '_> {
         self.desk
             .post(role, "/api/merchant/products", body, &[])
             .await?;
+        Ok(self.listed(name, price_minor, published))
+    }
+
+    fn listed(&mut self, name: &str, price_minor: i64, published: bool) -> Done {
+        let id = self.id(name);
         self.world.offers.push(Offer {
             name: name.into(),
             id: id.clone(),
@@ -236,7 +273,7 @@ impl Turn<'_, '_> {
             calendar: None,
         });
         let state = if published { "published" } else { "submitted" };
-        Ok(Done::changed(Change::made("product", name, &id, state)))
+        Done::changed(Change::made("product", name, &id, state))
     }
 
     async fn approve(&mut self, role: Role, name: &str) -> Outcome {
@@ -251,28 +288,41 @@ impl Turn<'_, '_> {
             catalog.insert("active".into(), json!(true));
         }
         self.desk.put(role, &path, product, &[]).await?;
+        Ok(self.approved(name))
+    }
+
+    fn approved(&mut self, name: &str) -> Done {
         if let Some(offer) = self.world.offers.iter_mut().find(|o| o.name == name) {
             offer.published = true;
         }
-        Ok(Done::changed(Change::moved(
+        Done::changed(Change::moved(
             "product",
             name,
-            &id,
+            &self.id(name),
             "submitted",
             "published",
-        )))
+        ))
+    }
+
+    fn calendar(&self, name: &str) -> String {
+        self.id(&format!("{name}-calendar"))
     }
 
     async fn open_calendar(&mut self, role: Role, name: &str) -> Outcome {
-        let key = self.id(&format!("{name}-calendar"));
+        let key = self.calendar(name);
         let body = json!({"resourceKey":key,"totalCapacity":1,"unit":"piece"});
         self.desk
             .post(role, &format!("{COMMERCE}/capacity/pools"), body, &[])
             .await?;
+        Ok(self.calendar_opened(name))
+    }
+
+    fn calendar_opened(&mut self, name: &str) -> Done {
+        let key = self.calendar(name);
         if let Some(offer) = self.world.offers.iter_mut().find(|o| o.name == name) {
             offer.calendar = Some(key.clone());
         }
-        Ok(Done::changed(Change::made("calendar", name, &key, "open")))
+        Done::changed(Change::made("calendar", name, &key, "open"))
     }
 
     fn unit(&self) -> Value {
@@ -281,7 +331,9 @@ impl Turn<'_, '_> {
             "approvalAboveMinor":null,"budgetMinor":100_000_000,"budgetPeriod":"month","restrictedCatalog":false,"requirePurchaseOrder":true,"costCenter":"SIM"}})
     }
 
-    async fn open_company(&mut self, role: Role) -> Outcome {
+    /// Creates the company, its unit and the buyer's place in it. `again` finishes what an earlier attempt
+    /// began: a record that is already there under this run's name is its own.
+    async fn open_company(&mut self, role: Role, again: bool) -> Outcome {
         let customer = self
             .world
             .account
@@ -295,9 +347,11 @@ impl Turn<'_, '_> {
             ("unit.save", self.unit()),
             ("member.save", member),
         ] {
-            self.desk
-                .post(role, &format!("/api/b2b/{operation}"), body, &[])
-                .await?;
+            let path = format!("/api/b2b/{operation}");
+            match self.desk.post(role, &path, body, &[]).await {
+                Err(problem) if !(again && problem.status == 409) => return Err(problem),
+                _ => {}
+            }
         }
         self.world.company = true;
         Ok(Done::changed(Change::made(
@@ -305,15 +359,21 @@ impl Turn<'_, '_> {
         )))
     }
 
+    fn email(&self) -> String {
+        format!("{}@example.test", self.prefix)
+    }
+
     async fn register(&mut self, role: Role) -> Outcome {
-        let email = format!("{}@example.test", self.prefix);
-        let body =
-            json!({"name":"Simulated buyer","email":email,"password":format!("Sim-{}", uid())});
+        let body = json!({"name":"Simulated buyer","email":self.email(),"password":self.sessions.password});
         let answer = self
             .desk
             .post(role, "/store-api/account/register", body, &[])
             .await?;
-        self.sessions.customer = view::<Registered>(&answer)
+        self.signed_in(role, &answer).await
+    }
+
+    async fn signed_in(&mut self, role: Role, answer: &Value) -> Outcome {
+        self.sessions.customer = view::<Registered>(answer)
             .customer_token
             .ok_or(Problem::missing("customer session"))?;
         let session = [(SESSION, self.sessions.customer.as_str())];
@@ -360,6 +420,10 @@ impl Turn<'_, '_> {
         Ok(cart)
     }
 
+    fn next_quote(&self) -> String {
+        format!("quote-{}", self.world.quotes.len() + 1)
+    }
+
     async fn request_quote(&mut self, role: Role, offer: &str, quantity: i64) -> Outcome {
         let product = self
             .world
@@ -367,9 +431,10 @@ impl Turn<'_, '_> {
             .cloned()
             .ok_or(Problem::missing("offer"))?;
         let token = self
-            .open_cart(role, true)
-            .await?
-            .token
+            .sessions
+            .carts
+            .get(&self.next_quote())
+            .cloned()
             .ok_or(Problem::missing("cart"))?;
         let customer = self.sessions.customer.clone();
         let headers = buyer(&customer, &token);
@@ -385,17 +450,21 @@ impl Turn<'_, '_> {
             .await?;
         let asked: Revised = view(&asked);
         let id = asked.id.ok_or(Problem::missing("quote"))?;
-        let name = format!("quote-{}", self.world.quotes.len() + 1);
-        self.sessions.carts.insert(name.clone(), token);
+        Ok(self.quoted(offer, quantity, id, asked.revision))
+    }
+
+    fn quoted(&mut self, offer: &str, quantity: i64, id: String, revision: i64) -> Done {
+        let name = self.next_quote();
+        let change = Change::made("quote", &name, &id, "asked");
         self.world.quotes.push(Quote {
-            name: name.clone(),
-            id: id.clone(),
+            name,
+            id,
             offer: offer.into(),
             quantity,
-            revision: asked.revision,
+            revision,
             state: QuoteState::Asked,
         });
-        Ok(Done::changed(Change::made("quote", &name, &id, "asked")))
+        Done::changed(change)
     }
 
     fn quote(&self, name: &str) -> std::result::Result<Quote, Problem> {
@@ -425,14 +494,21 @@ impl Turn<'_, '_> {
             .desk
             .post(role, "/api/b2b/quote.offer", body, &[])
             .await?;
-        let revision = view::<Revised>(&answer).revision;
-        self.change_quote(name, |quote| {
+        Ok(self.quote_offered(&quote, view::<Revised>(&answer).revision))
+    }
+
+    fn quote_offered(&mut self, quote: &Quote, revision: i64) -> Done {
+        self.change_quote(&quote.name, |quote| {
             quote.revision = revision;
             quote.state = QuoteState::Offered;
         });
-        Ok(Done::changed(Change::moved(
-            "quote", name, &quote.id, "asked", "offered",
-        )))
+        Done::changed(Change::moved(
+            "quote",
+            &quote.name,
+            &quote.id,
+            "asked",
+            "offered",
+        ))
     }
 
     async fn accept_quote(&mut self, role: Role, name: &str) -> Outcome {
@@ -453,10 +529,18 @@ impl Turn<'_, '_> {
         self.desk
             .post(role, "/store-api/b2b/quote.accept", body, &headers)
             .await?;
-        self.change_quote(name, |quote| quote.state = QuoteState::Accepted);
-        Ok(Done::changed(Change::moved(
-            "quote", name, &quote.id, "offered", "accepted",
-        )))
+        Ok(self.quote_accepted(&quote))
+    }
+
+    fn quote_accepted(&mut self, quote: &Quote) -> Done {
+        self.change_quote(&quote.name, |quote| quote.state = QuoteState::Accepted);
+        Done::changed(Change::moved(
+            "quote",
+            &quote.name,
+            &quote.id,
+            "offered",
+            "accepted",
+        ))
     }
 
     /// The cart line of an offer; a rental books its period in the calendar of the product.
@@ -473,9 +557,9 @@ impl Turn<'_, '_> {
 
     async fn order(&mut self, role: Role, target: &str, quantity: i64) -> Outcome {
         let quoted = self.world.quote(target).is_some();
-        let (token, calendar) = if quoted {
+        let token = if quoted {
             let token = self.sessions.carts.get(target).cloned();
-            (token.ok_or(Problem::missing("cart"))?, None)
+            token.ok_or(Problem::missing("cart"))?
         } else {
             let offer = self
                 .world
@@ -494,9 +578,15 @@ impl Turn<'_, '_> {
                     &buyer(&customer, &token),
                 )
                 .await?;
-            (token, offer.calendar)
+            token
         };
         let (id, total_minor) = self.check_out(role, &token).await?;
+        Ok(self.ordered(target, id, total_minor))
+    }
+
+    fn ordered(&mut self, target: &str, id: String, total_minor: i64) -> Done {
+        // A quote is no offer; only a rental product has a calendar.
+        let calendar = self.world.offer(target).and_then(|o| o.calendar.clone());
         let name = format!("order-{}", self.world.orders.len() + 1);
         self.change_quote(target, |quote| quote.state = QuoteState::Ordered);
         self.world.orders.push(Deal {
@@ -507,10 +597,10 @@ impl Turn<'_, '_> {
             calendar,
             ..Deal::default()
         });
-        Ok(Done {
+        Done {
             changes: vec![Change::made("order", &name, &id, "placed")],
             found: json!({"totalMinor":total_minor}),
-        })
+        }
     }
 
     /// Accepts the terms, chooses payment and shipping, and orders at exactly the reviewed total.
@@ -538,7 +628,7 @@ impl Turn<'_, '_> {
         let cart: Cart = view(&cart);
         let how = self.purchase;
         let address = json!({"firstName":"Simulated","lastName":"Buyer","street":"Teststrasse 1","zipcode":"10115","city":"Test City","country":how.country,"countryStateId":how.region});
-        let selection = json!({"country":how.country,"shippingMethodId":how.shipping,"paymentMethodId":how.payment,"address":address,"billingAddress":address,"customerEmail":format!("{}@example.test", self.prefix)});
+        let selection = json!({"country":how.country,"shippingMethodId":how.shipping,"paymentMethodId":how.payment,"address":address,"billingAddress":address,"customerEmail":self.email()});
         let mut checkout = cart.checkout;
         if let (Value::Object(current), Value::Object(selected)) = (&mut checkout, &selection) {
             current.extend(selected.clone());
@@ -611,6 +701,10 @@ impl Turn<'_, '_> {
         Ok(Done::default())
     }
 
+    fn rental(&self, order: &str) -> String {
+        self.id(&format!("{order}-rental"))
+    }
+
     async fn open_rental(&mut self, role: Role, name: &str, deposit_minor: i64) -> Outcome {
         let deal = self.deal(name)?;
         let calendar = deal.calendar.ok_or(Problem::missing("calendar"))?;
@@ -624,13 +718,17 @@ impl Turn<'_, '_> {
             .find(|booking| booking.order_id.as_deref() == Some(&deal.id))
             .and_then(|booking| booking.id)
             .ok_or(Problem::missing("booked period"))?;
-        let id = self.id(&format!("{name}-rental"));
+        let id = self.rental(name);
         let body = json!({"id":id,"orderId":deal.id,"resourceKey":calendar,"allocationId":window,"depositMinor":deposit_minor});
         let opened = self
             .desk
             .tool(role, "commerce.rentals.create", body)
             .await?;
-        let opened: RentalView = view(&opened);
+        self.rental_opened(name, deposit_minor, view(&opened))
+    }
+
+    fn rental_opened(&mut self, name: &str, deposit_minor: i64, opened: RentalView) -> Outcome {
+        let id = self.rental(name);
         let state = opened.state.ok_or(Problem::missing("rental"))?;
         self.change_deal(name, |deal| {
             deal.rental = Some(Rental {
@@ -659,7 +757,10 @@ impl Turn<'_, '_> {
             .desk
             .tool(role, "commerce.rentals.transition", body)
             .await?;
-        let moved = view::<RentalMoved>(&answer).rental;
+        self.rental_moved(name, &rental, view::<RentalMoved>(&answer).rental)
+    }
+
+    fn rental_moved(&mut self, name: &str, rental: &Rental, moved: RentalView) -> Outcome {
         let state = moved.state.ok_or(Problem::missing("rental"))?;
         self.change_deal(name, |deal| {
             if let Some(rental) = &mut deal.rental {
@@ -671,7 +772,7 @@ impl Turn<'_, '_> {
             "rental",
             name,
             &rental.id,
-            rental.state,
+            rental.state.as_str(),
             &state,
         )))
     }
@@ -690,8 +791,11 @@ impl Turn<'_, '_> {
             .desk
             .post(role, &format!("{COMMERCE}/splits"), body, &[])
             .await?;
-        let revision = view::<Revised>(&answer).revision;
-        self.change_deal(name, |deal| {
+        Ok(self.divided(&deal, commission_minor, view::<Revised>(&answer).revision))
+    }
+
+    fn divided(&mut self, deal: &Deal, commission_minor: i64, revision: i64) -> Done {
+        self.change_deal(&deal.name, |deal| {
             deal.split = Some(Split {
                 revision,
                 shares: [
@@ -702,48 +806,59 @@ impl Turn<'_, '_> {
                 ..Split::default()
             });
         });
-        Ok(Done::changed(Change::made(
-            "split", name, &deal.id, "recorded",
-        )))
+        Done::changed(Change::made("split", &deal.name, &deal.id, "recorded"))
+    }
+
+    /// The order and the party a payout names.
+    fn payee(&self, target: &str) -> std::result::Result<(Deal, String), Problem> {
+        let (name, party) = target.split_once('/').ok_or(Problem::missing("party"))?;
+        Ok((self.deal(name)?, party.to_owned()))
     }
 
     async fn pay_out(&mut self, role: Role, target: &str) -> Outcome {
-        let (name, party) = target.split_once('/').ok_or(Problem::missing("party"))?;
-        let deal = self.deal(name)?;
-        let split = deal.split.ok_or(Problem::missing("split"))?;
-        let body = json!({"orderId":deal.id,"partyId":self.id(party),"revision":split.revision});
+        let (deal, party) = self.payee(target)?;
+        let split = deal.split.as_ref().ok_or(Problem::missing("split"))?;
+        let body = json!({"orderId":deal.id,"partyId":self.id(&party),"revision":split.revision});
         let answer = self
             .desk
             .post(role, &format!("{COMMERCE}/splits/release"), body, &[])
             .await?;
-        self.change_deal(name, |deal| {
+        let released = view::<Released>(&answer).released_minor;
+        Ok(self.paid_out(&deal, party, released))
+    }
+
+    fn paid_out(&mut self, deal: &Deal, party: String, released: Value) -> Done {
+        let target = format!("{}/{party}", deal.name);
+        self.change_deal(&deal.name, |deal| {
             if let Some(split) = &mut deal.split {
                 split.revision += 1;
-                split.paid.insert(party.to_owned());
+                split.paid.insert(party);
             }
         });
-        Ok(Done {
-            changes: vec![Change::made("payout", target, &deal.id, "released")],
-            found: json!({"releasedMinor":view::<Released>(&answer).released_minor}),
-        })
+        Done {
+            changes: vec![Change::made("payout", &target, &deal.id, "released")],
+            found: json!({"releasedMinor":released}),
+        }
     }
 
     async fn refund(&mut self, role: Role, name: &str, refund_minor: i64) -> Outcome {
         let deal = self.deal(name)?;
-        let split = deal.split.ok_or(Problem::missing("split"))?;
+        let split = deal.split.as_ref().ok_or(Problem::missing("split"))?;
         let body = json!({"orderId":deal.id,"refundMinor":refund_minor,"revision":split.revision});
         self.desk
             .post(role, &format!("{COMMERCE}/splits/refund"), body, &[])
             .await?;
-        self.change_deal(name, |deal| {
+        Ok(self.refunded(&deal, refund_minor))
+    }
+
+    fn refunded(&mut self, deal: &Deal, refund_minor: i64) -> Done {
+        self.change_deal(&deal.name, |deal| {
             if let Some(split) = &mut deal.split {
                 split.revision += 1;
                 split.refunded_minor += refund_minor;
             }
         });
-        Ok(Done::changed(Change::made(
-            "refund", name, &deal.id, "refunded",
-        )))
+        Done::changed(Change::made("refund", &deal.name, &deal.id, "refunded"))
     }
 
     async fn reconcile(&mut self, role: Role, name: &str) -> Outcome {

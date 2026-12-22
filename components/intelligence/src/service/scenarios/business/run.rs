@@ -5,8 +5,8 @@ use super::super::super::models::choice;
 use super::super::super::run_journal as checkpoint;
 use super::super::admit;
 use super::decide::{self, Decided, Decision};
-use super::desk::{Call, Desk, Problem, Shop};
-use super::moves::{Change, Purchase, Sessions, Turn};
+use super::desk::{Answer, Call, Desk, Problem, Shop};
+use super::moves::{Change, Done, Purchase, Sessions, Turn};
 use super::plan::Plan;
 use crate::domain::actors::roles::{Operation, Role};
 use crate::domain::actors::rules::{Choice, Draw};
@@ -16,7 +16,7 @@ use crate::store::agent_runs::{Lease, complete_scenario, step_pending};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use veyndo_core::document::{lenient, lenient_list, view};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, hash};
 use veyndo_identity::service::simulated_members as members;
@@ -125,6 +125,25 @@ pub struct Step {
     /// What a reading step found.
     #[serde(skip_serializing_if = "Value::is_null", default)]
     pub found: Value,
+    /// Whether the shop's answer never came and the shop was asked afterwards what it had done.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub looked_up: bool,
+}
+
+impl Step {
+    /// What the role chose, as far as it is needed to look for the work.
+    fn choice(&self) -> Choice {
+        Choice {
+            step: Move::on(self.operation, &self.input.target),
+            amount: self.input.amount_minor.or(self.input.quantity),
+        }
+    }
+
+    fn did(&mut self, done: Done) {
+        self.result = Outcome::Done;
+        self.changes.extend(done.changes);
+        self.found = done.found;
+    }
 }
 
 /// The durable state of a run, saved after every step.
@@ -195,6 +214,24 @@ impl RunState {
         able
     }
 
+    /// The turn of a role with everything it may read and change.
+    fn turn<'a, 'b>(
+        &'a mut self,
+        desk: &'a mut Desk<'b>,
+        prefix: &'a str,
+        index: usize,
+    ) -> Turn<'a, 'b> {
+        Turn {
+            desk,
+            world: &mut self.world,
+            sessions: &mut self.sessions,
+            purchase: &self.purchase,
+            prefix,
+            calendar_start: self.calendar_start,
+            index,
+        }
+    }
+
     fn resting(&self) -> Ending {
         let waiting = |role: &Role| self.waits(*role) && !self.world.moves(*role).is_empty();
         if self.world.roles.iter().any(waiting) {
@@ -216,11 +253,23 @@ pub async fn execute<H: AgentHost>(
     let a = host.models().core;
     admit(a, h).await?;
     let plan = Plan::saved(request)?;
-    let played = play(host, t, id, h, request, &plan).await;
-    // The credentials end on every way out; should this fail too, they expire shortly after the run.
-    if members::end(a, t, id).await.is_err() {
-        tracing::warn!(tenant = t, run = id, "Simulated identities left to expire");
-    }
+    let state = match checkpoint::load(host, STATE).await? {
+        Some(saved) => {
+            serde_json::from_value(saved).map_err(|_| bad("Invalid simulation journal"))?
+        }
+        None => begin(host, t, &plan).await?,
+    };
+    let shop = Shop {
+        tenant: t.into(),
+        channel: plan.channel.clone(),
+        locale: plan.locale.clone(),
+        currency: plan.currency.clone(),
+        scale: plan.scale,
+    };
+    let seconds = plan.left(state.spent_ms).as_secs() as i64 + GRACE_SECONDS;
+    let mut desk = Desk::open(host, h, &shop, id, &plan.roles, seconds).await?;
+    let played = play(host, (t, id), h, request, &plan, state, &mut desk).await;
+    desk.close(a).await;
     let report = played?;
     checkpoint::authorize(host).await?;
     let run = CURRENT
@@ -239,36 +288,19 @@ pub async fn execute<H: AgentHost>(
 
 async fn play<H: AgentHost>(
     host: &H,
-    t: &str,
-    id: &str,
+    (t, id): (&str, &str),
     h: &RequestContext,
     request: &Value,
     plan: &Plan,
+    mut state: RunState,
+    desk: &mut Desk<'_>,
 ) -> Result<Value> {
     let a = host.models().core;
     let clock = Instant::now();
-    let mut state = match checkpoint::load(host, STATE).await? {
-        Some(saved) => {
-            serde_json::from_value(saved).map_err(|_| bad("Invalid simulation journal"))?
-        }
-        None => begin(host, t, plan).await?,
-    };
     let before = state.spent_ms;
-    let budget = u64::from(plan.seconds) * 1000;
-    let left = |spent: u64| Duration::from_millis(budget.saturating_sub(spent));
-    let shop = Shop {
-        tenant: t.into(),
-        channel: plan.channel.clone(),
-        locale: plan.locale.clone(),
-        currency: plan.currency.clone(),
-        scale: plan.scale,
-    };
-    let seconds = left(before).as_secs() as i64 + GRACE_SECONDS;
-    let mut desk = Desk::open(host, h, &shop, id, &plan.roles, seconds).await?;
-    let prefix = format!("sim_{}", &hash(id)[..12]);
+    let prefix = members::record_prefix(id);
     if let Some(mut broken) = state.active.take() {
-        broken.result = Outcome::Unknown;
-        broken.changes = observe(&desk, &mut state.world, &prefix).await?;
+        find_out(desk, &mut state, &prefix, &mut broken).await?;
         state.steps.push(broken);
     }
     let ending = loop {
@@ -282,7 +314,7 @@ async fn play<H: AgentHost>(
         if state.steps.len() >= plan.step_limit {
             break Ending::StepLimit;
         }
-        if left(state.spent_ms).is_zero() {
+        if plan.left(state.spent_ms).is_zero() {
             break Ending::TimeLimit;
         }
         let index = state.steps.len();
@@ -296,18 +328,19 @@ async fn play<H: AgentHost>(
             let step = Move::on(role.forbidden(), "boundary");
             (Some(Choice { step, amount: None }), Decision::check())
         } else if plan.by_model() {
-            state.ai_calls += 1;
-            if state.ai_calls > plan.ai_calls {
-                state.ai_calls -= 1;
+            if state.ai_calls >= plan.ai_call_limit {
                 break Ending::AiBudget;
             }
+            // The call counts before it is made: a run that breaks off meanwhile does not get it back.
+            state.ai_calls += 1;
+            checkpoint::save(host, STATE, &json!(state)).await?;
             let asked = decide::Asked {
                 plan,
                 role,
                 moves: &moves,
                 steps: &state.steps,
                 choice: choice(request)?,
-                patience: left(state.spent_ms),
+                patience: plan.left(state.spent_ms),
             };
             match decide::by_model(host, h, t, asked).await? {
                 Decided::Move(choice, decision) => (Some(choice), decision),
@@ -339,34 +372,31 @@ async fn play<H: AgentHost>(
             check,
             ..idle(index, role, decision, Outcome::Unknown)
         };
+        let prepared = if check {
+            Ok(())
+        } else {
+            state
+                .turn(desk, &prefix, index)
+                .prepare(role, &choice)
+                .await
+        };
         state.active = Some(step.clone());
         checkpoint::save(host, STATE, &json!(state)).await?;
         fence(host, t, id, index).await?;
-        let RunState {
-            world,
-            sessions,
-            purchase,
-            calendar_start,
-            ..
-        } = &mut state;
-        let mut turn = Turn {
-            desk: &mut desk,
-            world,
-            sessions,
-            purchase,
-            prefix: &prefix,
-            calendar_start: *calendar_start,
-            index,
-        };
+        let mut turn = state.turn(desk, &prefix, index);
         if check {
-            (step.result, step.problem) = judged(turn.overstep(role).await);
+            let (answer, known) = turn.overstep(role).await;
+            (step.result, step.problem) = judged(answer, known);
         } else {
-            match turn.take(role, &choice).await {
-                Ok(done) => {
-                    step.result = Outcome::Done;
-                    step.changes = done.changes;
-                    step.found = done.found;
-                }
+            let answer = match prepared {
+                Ok(()) => turn.take(role, &choice).await,
+                Err(problem) => Err(problem),
+            };
+            match answer {
+                Ok(done) => step.did(done),
+                Err(problem)
+                    if problem.tells_nothing()
+                        && find_out(desk, &mut state, &prefix, &mut step).await? => {}
                 Err(problem) => {
                     step.result = Outcome::Failed;
                     step.problem = Some(problem);
@@ -374,14 +404,50 @@ async fn play<H: AgentHost>(
                 }
             }
         }
-        step.calls = desk.take_calls();
+        step.calls.extend(desk.take_calls());
         step.changes
-            .extend(observe(&desk, &mut state.world, &prefix).await?);
+            .extend(observe(desk, &mut state.world, &prefix).await?);
         state.active = None;
         state.steps.push(step);
     };
-    observe(&desk, &mut state.world, &prefix).await?;
+    observe(desk, &mut state.world, &prefix).await?;
     Ok(report(plan, &state, ending))
+}
+
+/// Asks the shop what came of a step without an answer. False when the shop did not do it. A check of
+/// rights is made again: whoever is refused changed nothing.
+async fn find_out(
+    desk: &mut Desk<'_>,
+    state: &mut RunState,
+    prefix: &str,
+    step: &mut Step,
+) -> Result<bool> {
+    let seen = observe(desk, &mut state.world, prefix).await?;
+    let mut turn = state.turn(desk, prefix, step.index);
+    let done = if step.check {
+        let (answer, known) = turn.overstep(step.role).await;
+        (step.result, step.problem) = judged(answer, known);
+        true
+    } else {
+        let found = turn.look_up(step.role, &step.choice(), &seen).await;
+        let found = found.map_err(|problem| {
+            Error(
+                StatusCode::BAD_GATEWAY,
+                format!(
+                    "The run cannot find out what came of step {}: {}",
+                    step.index + 1,
+                    problem.detail
+                ),
+            )
+        })?;
+        found.map(|done| step.did(done)).is_some()
+    };
+    step.calls.extend(desk.take_calls());
+    step.looked_up = true;
+    step.changes.extend(seen);
+    step.changes
+        .extend(observe(desk, &mut state.world, prefix).await?);
+    Ok(done)
 }
 
 /// Marks the step as under way, so that a crash is not mistaken for a step that never happened.
@@ -455,15 +521,19 @@ fn idle(index: usize, role: Role, decision: Decision, result: Outcome) -> Step {
         calls: Vec::new(),
         changes: Vec::new(),
         found: Value::Null,
+        looked_up: false,
     }
 }
 
 /// Only a refusal for lack of rights is the right answer to a check. An answer about the content of the
-/// request means that the shop looked at it, and a shop that is out of order says nothing about rights.
-fn judged(answer: std::result::Result<Value, Problem>) -> (Outcome, Option<Problem>) {
+/// request means that the shop looked at it. A shop that is out of order, or that did not know who asked,
+/// says nothing about rights.
+fn judged(answer: Answer, known: bool) -> (Outcome, Option<Problem>) {
     match answer {
-        Err(problem) if problem.denies_access() => (Outcome::Refused, Some(problem)),
-        Err(problem) if problem.status == 429 || problem.status >= 500 || problem.status == 0 => {
+        Err(problem) if known && problem.denies_access() => (Outcome::Refused, Some(problem)),
+        Err(problem)
+            if problem.denies_access() || problem.status == 429 || problem.tells_nothing() =>
+        {
             (Outcome::Failed, Some(problem))
         }
         Err(problem) => (Outcome::Breached, Some(problem)),
@@ -576,7 +646,8 @@ fn report(plan: &Plan, state: &RunState, ending: Ending) -> Value {
         .collect();
     let prompt = plan.by_model().then(decide::evidence);
     json!({"scenario":{"kind":"business","title":plan.title,"group":plan.group,"business":plan.business,"roles":plan.roles,
-        "decision":plan.decision,"seed":plan.seed,"stepLimit":plan.step_limit,"seconds":plan.seconds,"aiCallLimit":plan.ai_calls,
+        "decision":plan.decision,"seed":plan.seed,"stepLimit":plan.step_limit,"seconds":plan.seconds,"aiCallLimit":plan.ai_call_limit,
+        "instruction":plan.instruction,"inference":plan.inference,
         "currency":plan.currency,"scale":plan.scale,"inputDigest":plan.input_digest,"steps":state.steps,"outcome":ending,
         "orders":orders,"summary":roles,"accounts":state.world.accounts,"ledgerBalanced":state.world.accounts.values().sum::<i64>() == 0,"sequenceDigest":sequence(&state.steps),
         "aiCalls":state.ai_calls,"elapsedSeconds":state.spent_ms.div_ceil(1000),"synthetic":true,"execution":"shop-interfaces","prompt":prompt}})
@@ -718,22 +789,39 @@ mod tests {
 
     #[test]
     fn only_a_refusal_for_lack_of_rights_passes_a_check() {
-        let answer = |status| {
-            judged(Err(Problem {
-                status,
-                detail: String::new(),
-            }))
-            .0
+        let given = |status, known| {
+            let detail = String::new();
+            judged(Err(Problem { status, detail }), known).0
         };
+        let answer = |status| given(status, true);
         assert_eq!(answer(401), Outcome::Refused);
         assert_eq!(answer(403), Outcome::Refused);
+        assert_eq!(
+            given(401, false),
+            Outcome::Failed,
+            "an identity that has ended says nothing about rights"
+        );
         for looked_at in [400, 404, 409, 422] {
             assert_eq!(answer(looked_at), Outcome::Breached, "{looked_at}");
         }
         for no_answer in [0, 429, 500, 503] {
             assert_eq!(answer(no_answer), Outcome::Failed, "{no_answer}");
         }
-        assert_eq!(judged(Ok(Value::Null)).0, Outcome::Breached);
+        assert_eq!(judged(Ok(Value::Null), true).0, Outcome::Breached);
+    }
+
+    #[test]
+    fn a_step_names_what_to_look_for() {
+        let mut asked = step(Role::Employee, Outcome::Unknown, false);
+        asked.operation = Operation::RentalOpen;
+        asked.input = Input {
+            target: "order-1".into(),
+            amount_minor: Some(2_000),
+            quantity: None,
+        };
+        let choice = asked.choice();
+        assert_eq!(choice.step, Move::on(Operation::RentalOpen, "order-1"));
+        assert_eq!(choice.amount, Some(2_000));
     }
 
     #[test]

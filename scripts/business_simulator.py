@@ -37,9 +37,10 @@ class Model(BaseHTTPRequestHandler):
         question = json.loads(body['input'])
         asked.append(question)
         orders = [option for option in question['options'] if option['operation'] == 'order.place']
-        if mode['hold'] and (orders or not mode['when']):
+        hold = mode['hold']
+        if hold and (orders or not mode['when']):
             mode['entered'].set()
-            mode['hold'].wait(timeout=30)
+            hold.wait(timeout=60)
         option = (orders if mode['answer'] == 'order' and orders else question['options'])[0]
         amount = option['amount'] and option['amount']['max']
         value = {'option': option['id'], 'amount': amount, 'reason': 'Synthetic decision'}
@@ -117,7 +118,7 @@ def ended(report):
     """The result of a run that came to its end."""
     run = report['runs'][0]
     assert run['state'] == 'ready', report
-    return run['preview']['scenario']
+    return {**run['preview']['scenario'], 'run': run['taskId']}
 
 
 def play(headers, request):
@@ -230,10 +231,35 @@ def stored(tenant, result):
     return totals, duties, {name: balance for name, balance in ledger.items() if balance}
 
 
+def recorded(result):
+    """How many records of each kind the recorded steps made."""
+    done = lambda *operations: sum(step['result'] == 'done' and step['operation'] in operations for step in result['steps'])
+    return {'customer': done('account.register'), 'product': done('offer.create', 'offer.submit'), 'published': done('offer.create', 'offer.approve'), 'calendar': done('capacity.open'),
+            'member': done('company.open'), 'quote': done('quote.request'), 'order': done('order.place'), 'rental': done('rental.open'), 'split': done('split.record')}
+
+
+def made(tenant, prefix):
+    """How many records of each kind the shop holds from a run, whether its report names them or not."""
+    tables = {'customer': f"customers WHERE email='{prefix}@example.test'", 'product': f"products WHERE id LIKE '{prefix}%'", 'published': f"products WHERE active AND id LIKE '{prefix}%'", 'calendar': f"capacity_pools WHERE resource_key LIKE '{prefix}%'",
+              'member': f"b2b_members WHERE unit_id LIKE '{prefix}%'", 'quote': f"b2b_quotes WHERE unit_id LIKE '{prefix}%'", 'order': f"orders WHERE data::text LIKE '%{prefix}@example.test%'", 'rental': f"order_rentals WHERE id LIKE '{prefix}%'", 'split': f"order_settlement_splits WHERE shares::text LIKE '%{prefix}%'"}
+    parts = [f"SELECT '{kind}' AS kind,(SELECT count(*) FROM {rest} AND tenant='{tenant}') AS number" for kind, rest in tables.items()]
+    return json.loads(sql('SELECT json_object_agg(kind,number) FROM (' + ' UNION ALL '.join(parts) + ') s'))
+
+
+def prefix_of(run):
+    """How the ID of every record of a run begins."""
+    return 'sim_' + sha256(run.encode()).hexdigest()[:12]
+
+
 def differences(result, tenant):
-    """Where the shop's books differ from the count of the recorded steps."""
-    counted, held = count(result), stored(tenant, result)
-    return [(kind, left, right) for kind, left, right in zip(('totals', 'obligations', 'ledger'), counted, held) if left != right]
+    """Where the shop's books and records differ from the count of the recorded steps."""
+    counted, held = [*count(result), recorded(result)], [*stored(tenant, result), made(tenant, prefix_of(result['run']))]
+    return [(kind, left, right) for kind, left, right in zip(('totals', 'obligations', 'ledger', 'records'), counted, held) if left != right]
+
+
+def written(step):
+    """A recorded step without IDs and without the requests behind it."""
+    return step['role'], step['check'], step['operation'], step['input'], step['result'], sorted(json.dumps([change[key] for key in ('record', 'name', 'from', 'to')]) for change in step['changes']), step.get('found')
 
 with artifact_path('business-simulator.log').open('w') as log:
     server = serve(env, base, log)
@@ -325,7 +351,7 @@ with artifact_path('business-simulator.log').open('w') as log:
         ways = {(step['role'], call_['via']) for result in results.values() for step in result['steps'] if step['result'] == 'done' for call_ in step['calls']}
         assert {('employee', 'mcp'), ('accounting', 'eis'), ('accounting', 'http'), ('partner', 'http'), ('partner', 'mcp'), ('supplier', 'mcp'), ('procurement', 'http')} <= ways, ways
         attempt = next(step for step in results['rental']['steps'] if step['role'] == 'customer' and step['check'])
-        assert attempt['operation'] == 'offer.create' and attempt['calls'] == [{'via': 'http', 'name': 'POST /api/merchant/products', 'status': 401}], attempt
+        assert attempt['operation'] == 'offer.create' and attempt['calls'] == [{'via': 'http', 'name': 'POST /api/merchant/products', 'status': 401}, {'via': 'http', 'name': 'GET /store-api/legal', 'status': 200}], attempt
         assert sql(f"SELECT count(*) FROM products WHERE tenant='{stage}' AND id LIKE 'sim\\_%\\_no\\_%'") == '0'
         assert int(sql(f"SELECT count(*) FROM products WHERE tenant='{stage}' AND id LIKE 'sim\\_%'")) == 6
         print('PASS a merchant action tried by the simulated customer is refused and leaves no product', flush=True)
@@ -433,45 +459,149 @@ with artifact_path('business-simulator.log').open('w') as log:
         time.sleep(1)
         assert call(f"/api/agent/scenarios/{request['requestId']}/stop", {}, first) == halted
         assert finished(request['requestId'], first)['runs'][0]['state'] == 'cancelled'
-        assert sql(f"SELECT count(*) FROM products WHERE tenant='{stage}' AND id LIKE 'sim\\_{sha256(run.encode()).hexdigest()[:12]}%'") == '0'
+        assert sql(f"SELECT count(*) FROM products WHERE tenant='{stage}' AND id LIKE '{prefix_of(run)}%'") == '0'
         print('PASS steps, time and a stop by its owner end a run; a stopped run has no identities left and does nothing with a late answer', flush=True)
 
+        def expire(run):
+            """Lets the lease of a run end, as it does some minutes after its server is gone."""
+            sql(f"UPDATE tasks SET run_until=now()-interval '1 second' WHERE id='{run}'")
+
+        def resume(request, headers):
+            """A person lets a run go on whose last step has no answer."""
+            broken = finished(request['requestId'], headers)['runs'][0]
+            assert broken['state'] == 'uncertain', broken
+            call(f"/api/agent/runs/{broken['taskId']}/resume", {'revision': broken['revision'], 'approve': True}, headers)
+            return broken
+
+        def restarted():
+            """A new server in place of one that died with its share of the database connections."""
+            sql('DELETE FROM resource_leases')
+            return serve(env, base, log)
+
+        def order_in_the_middle():
+            """Starts a run and holds its first order at a locked product. Returns the request, the run and what opens the lock."""
+            mode.update(answer='order', when='order.place', hold=threading.Event(), entered=threading.Event())
+            request = wish('marketplace', 5, **thinking)
+            run = call(start, request, first)['runs'][0]['taskId']
+            assert mode['entered'].wait(timeout=60)
+            blocker = subprocess.Popen(psql(env['DB_CONTAINER'], 'commerce', env['TEST_DATABASE'], '-XqAt', '-v', 'ON_ERROR_STOP=1'), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            blocker.stdin.write(f"BEGIN; SELECT set_config('rac.system','on',true); SELECT id FROM products WHERE tenant='{stage}' AND id LIKE 'sim%' FOR UPDATE; SELECT 'locked';\n")
+            blocker.stdin.flush()
+            while blocker.stdout.readline().strip() != 'locked':
+                assert blocker.poll() is None
+            mode['hold'].set()
+            mode['hold'] = None
+            waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FOR UPDATE OF p%'"
+            for _ in range(200):
+                if sql(waiting) != '0':
+                    break
+                time.sleep(.05)
+            assert sql(waiting) != '0', 'The order did not reach the locked product'
+
+            def unlock():
+                blocker.stdin.write('ROLLBACK;\n\\q\n')
+                blocker.stdin.flush()
+                blocker.communicate(timeout=10)
+            return request, run, unlock
+
         # The server dies while an order waits for a locked product.
+        request, run, unlock = order_in_the_middle()
+        server.kill()
+        server.wait()
+        unlock()
+        expire(run)
+        server = restarted()
+        assert resume(request, first)['scenario']['steps'][-1]['operation'] == 'order.place'
+        resumed = ended(finished(request['requestId'], first))
+        lost = [step for step in resumed['steps'] if step['result'] == 'unknown']
+        assert [(step['operation'], step['role'], step['lookedUp']) for step in lost] == [('order.place', 'customer', True)], lost
+        assert resumed['outcome'] == 'completed' and len(resumed['orders']) == 3 and not differences(resumed, stage), (resumed['outcome'], differences(resumed, stage))
+        assert sql('SELECT count(*) FROM simulated_members') == '0'
+        print('PASS a run whose server died in the middle of an order names that step and goes on after a person resumed it', flush=True)
+
+        # A stop comes while the shop works on an order. The order is carried out, so the record has to name it.
+        request, run, unlock = order_in_the_middle()
+        assert call(f"/api/agent/scenarios/{request['requestId']}/stop", {}, first)['runs'][0]['state'] == 'cancelled'
+        unlock()
+        for _ in range(100):
+            if made(stage, prefix_of(run))['order']:
+                break
+            time.sleep(.1)
+        halted = finished(request['requestId'], first)['runs'][0]
+        last = halted['scenario']['steps'][-1]
+        assert made(stage, prefix_of(run))['order'] == 1 and (halted['state'], last['operation'], last['result']) == ('cancelled', 'order.place', 'unknown'), halted
+        print('PASS a stopped run names the step that was under way', flush=True)
+
+        # Another worker takes a run over while the first one still waits for the model.
         mode.update(answer='order', when='order.place', hold=threading.Event(), entered=threading.Event())
+        questions = len(asked)
         request = wish('marketplace', 5, **thinking)
         run = call(start, request, first)['runs'][0]['taskId']
         assert mode['entered'].wait(timeout=60)
-        blocker = subprocess.Popen(psql(env['DB_CONTAINER'], 'commerce', env['TEST_DATABASE'], '-XqAt', '-v', 'ON_ERROR_STOP=1'), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        blocker.stdin.write(f"BEGIN; SELECT set_config('rac.system','on',true); SELECT id FROM products WHERE tenant='{stage}' AND id LIKE 'sim%' FOR UPDATE; SELECT 'locked';\n")
-        blocker.stdin.flush()
-        while blocker.stdout.readline().strip() != 'locked':
-            assert blocker.poll() is None
+        late = mode['hold']
+        mode.update(hold=threading.Event(), entered=threading.Event())
+        expire(run)
+        resume(request, first)
+        assert mode['entered'].wait(timeout=60)
+        late.set()
+        time.sleep(3)
+        assert sql(f"SELECT count(*) FROM simulated_members WHERE run_id='{run}'") == '5', 'The identities belong to the worker that took over'
         mode['hold'].set()
-        mode['hold'] = None
-        waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FOR UPDATE OF p%'"
-        for _ in range(200):
-            if sql(waiting) != '0':
-                break
-            time.sleep(.05)
-        assert sql(waiting) != '0', 'The order did not reach the locked product'
-        server.kill()
-        server.wait()
-        blocker.stdin.write('ROLLBACK;\n\\q\n')
-        blocker.stdin.flush()
-        blocker.communicate(timeout=10)
-        sql(f"UPDATE tasks SET run_until=now()-interval '1 second' WHERE tenant='{stage}' AND id='{run}'")
-        server = serve(env, base, log)
-        broken = finished(request['requestId'], first)['runs'][0]
-        assert broken['state'] == 'uncertain', broken
-        call(f'/api/agent/runs/{run}/resume', {'revision': broken['revision'], 'approve': True}, first)
-        resumed = ended(finished(request['requestId'], first))
-        lost = [step for step in resumed['steps'] if step['result'] == 'unknown']
-        assert [(step['operation'], step['role']) for step in lost] == [('order.place', 'customer')], lost
-        assert resumed['outcome'] == 'completed' and len(resumed['orders']) == 3 and not differences(resumed, stage), resumed['outcome']
+        mode.update(hold=None, when=None, answer='first')
+        taken = ended(finished(request['requestId'], first))
+        assert taken['outcome'] == 'completed' and {step['result'] for step in taken['steps']} == {'done', 'refused'} and not differences(taken, stage), (taken['outcome'], differences(taken, stage))
+        assert all(step['problem']['status'] == (401 if step['role'] == 'customer' else 403) for step in taken['steps'] if step['check']), taken
+        assert taken['aiCalls'] == len(asked) - questions, (taken['aiCalls'], len(asked) - questions)
+        print('PASS a run that changes its worker keeps its identities and counts every model call', flush=True)
+
+        # The server dies after the shop did a step and before the run wrote it down.
+        sql("""CREATE TABLE synthetic_crash(operation text, checked boolean); GRANT ALL ON synthetic_crash TO public;
+            CREATE FUNCTION synthetic_crash() RETURNS trigger LANGUAGE plpgsql AS $$
+            DECLARE step jsonb := NEW.run_checkpoint->'scenario-state'->'steps'->-1;
+            BEGIN
+              IF NEW.run_checkpoint->'scenario-state'->'steps' IS DISTINCT FROM OLD.run_checkpoint->'scenario-state'->'steps'
+                AND EXISTS(SELECT 1 FROM synthetic_crash c WHERE c.operation=step->>'operation' AND c.checked=(step->>'check')::boolean) THEN PERFORM pg_sleep(120); END IF;
+              RETURN NEW;
+            END $$;
+            CREATE TRIGGER synthetic_crash BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION synthetic_crash()""")
+        sleeping = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'"
+        for business, crashes in (('rental', ('account.register', 'offer.create!', 'order.place', 'rental.open')), ('marketplace', ('offer.submit', 'split.record', 'payout.release')), ('supply', ('company.open', 'quote.request', 'quote.accept'))):
+            request = wish(business, 7)
+            sql(f"INSERT INTO synthetic_crash VALUES('{crashes[0].rstrip('!')}',{crashes[0].endswith('!')})")
+            run = call(start, request, second)['runs'][0]['taskId']
+            for crash, following in zip(crashes, [*crashes[1:], None]):
+                for _ in range(1200):
+                    if sql(sleeping) != '0':
+                        break
+                    time.sleep(.1)
+                assert sql(sleeping) != '0', (business, crash)
+                server.kill()
+                server.wait()
+                sql(sleeping.replace('count(*)', 'count(pg_terminate_backend(pid))'))
+                sql('DELETE FROM synthetic_crash')
+                if following:
+                    sql(f"INSERT INTO synthetic_crash VALUES('{following.rstrip('!')}',{following.endswith('!')})")
+                expire(run)
+                server = restarted()
+                last = resume(request, second)['scenario']['steps'][-1]
+                assert (last['operation'], last['check'], last['result']) == (crash.rstrip('!'), crash.endswith('!'), 'unknown'), last
+            crashed = ended(finished(request['requestId'], second))
+            assert [written(step) for step in crashed['steps']] == [written(step) for step in results[business]['steps']], [pair for pair in zip(map(written, crashed['steps']), map(written, results[business]['steps'])) if pair[0] != pair[1]]
+            looked = [step['operation'] for step in crashed['steps'] if step.get('lookedUp')]
+            assert sorted(looked) == sorted(crash.rstrip('!') for crash in crashes), looked
+            assert crashed['outcome'] == 'completed' and not differences(crashed, second['x-tenant']), (business, differences(crashed, second['x-tenant']))
+        sql('DROP TRIGGER synthetic_crash ON tasks; DROP FUNCTION synthetic_crash; DROP TABLE synthetic_crash')
         assert sql('SELECT count(*) FROM simulated_members') == '0'
-        print('PASS a run whose server died in the middle of an order names that step and goes on after a person resumed it', flush=True)
+        print('PASS a step the shop did before its server died is found and recorded; the run ends as if nothing had happened', flush=True)
         after = changed(before, rows('workshop'))
         assert set(after) <= INDEX | {'tenant_ai_usage', 'tenant_resource_limits', 'memberships'}, after
+
+        # What a run listed stays in its sandbox: a release neither offers nor takes it.
+        listed = sql(f"SELECT id FROM products WHERE tenant='{stage}' AND id LIKE 'sim\\_%' ORDER BY id LIMIT 1")
+        assert call(f'/api/environments/{stage}/diff', headers=live)['changes'] == []
+        unknown = call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [{'key': f'product:{listed}', 'digest': '0' * 64}]}, live, 400)
+        assert 'Unknown change' in json.dumps(unknown), unknown
+        print('PASS nothing a simulated business listed or opened can be released to the live shop', flush=True)
     finally:
         stop(server)
         provider.shutdown()

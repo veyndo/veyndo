@@ -30,6 +30,8 @@ export type Step = {
   problem?: { status: number; detail: string };
   calls: { via: string; name: string; status: number }[];
   changes: Change[];
+  /** No clear answer came, so the run looked in the shop what had happened. */
+  lookedUp?: boolean;
 };
 /** The settings of a run, as they were chosen when it started. */
 export type Settings = {
@@ -42,14 +44,16 @@ export type Settings = {
   seconds: number;
   currency: string;
   scale: number;
+  /** The most model calls; zero for fixed rules. */
+  aiCallLimit: number;
   instruction?: string | null;
+  inference?: Wish["inference"] | null;
   steps?: Step[] | null;
 };
 export type Result = Settings & {
   steps: Step[];
   outcome: string;
   aiCalls: number;
-  aiCallLimit: number;
   ledgerBalanced: boolean;
   sequenceDigest: string;
   orders: {

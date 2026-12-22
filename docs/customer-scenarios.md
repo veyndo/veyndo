@@ -265,7 +265,8 @@ real person or agent.
 4. Set the most steps (up to 120), the most minutes (up to 30) and, with a model,
    the most AI calls. Every AI call also counts against the shop's daily AI budget.
 5. Start. The steps appear while the business runs. **Stop** ends the run at once;
-   what has been recorded stays readable.
+   what has been recorded stays readable. A step that was under way is listed as
+   **Broken off**: the shop may still have carried it out.
 
 Every step records the role, the operation, what it was about, the requests with
 their status, the shop's answer and the records that changed with their old and
@@ -275,13 +276,18 @@ see the orders, their obligations and the balances of the ledger.
 
 A run ends when nobody has anything left to do, when everybody who could act chose
 to wait, or at the first limit it reaches. If the server stops in the middle of a
-step, the run is marked **Interrupted**; **Continue** marks that step as broken off
-and goes on after it, without sending it again.
+step, the run is marked **Interrupted**. After **Continue** the role first looks up
+in the shop what came of that step. If the shop did it, the step is recorded with
+its records like any other and nothing is done twice. If not, the step stays marked
+as broken off and can be chosen again. The same happens when the shop answers a step
+with an error of its own.
 
 The identities are valid only in this sandbox and only for the time of the run.
 They reach the interfaces of a business (`/mcp`, `/store-api/`, `/api/merchant/`,
 `/api/b2b/`) and nothing else. Payments are recorded, never collected. In the live
 shop a run changes nothing except, with a model, the count of AI calls used today.
+What a run lists or opens stays in the sandbox: its products and companies are not
+among the changes a release offers.
 
 ## Shared contract and isolation
 
@@ -329,7 +335,9 @@ The same native path is also checked with separate restricted database connectio
 counts obligations and ledger balances again from the recorded steps and compares
 them with the database, repeats a start value in a second sandbox without a model
 call, checks every refusal, limit, stop and restart, and compares the live shop's
-rows before and after.
+rows before and after. It stops the server right after the shop carried out a step
+and expects the continued run to equal one that was never interrupted, and it lets a
+second worker take a run over while the first still waits for the model.
 
 Browser acceptance and actual-model observations are recorded separately in
 [the scenario evidence](evidence/customer-scenarios-2026-10-22.md).

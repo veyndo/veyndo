@@ -2,6 +2,7 @@
 use crate::domain::actors::roles::{Business, Role};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::time::Duration;
 use veyndo_core::{Error, Result, StatusCode, bad};
 
 /// The most steps of one run.
@@ -161,9 +162,11 @@ pub struct Plan {
     /// The most seconds.
     pub seconds: u32,
     /// The most model calls; zero for fixed rules.
-    pub ai_calls: u32,
+    pub ai_call_limit: u32,
     /// What a model should pay attention to.
     pub instruction: Option<String>,
+    /// The model the merchant chose; null for the shop's own choice.
+    pub inference: Value,
     /// The sales channel.
     pub channel: String,
     /// The language of the simulated people.
@@ -188,6 +191,11 @@ impl Plan {
         Saved::deserialize(request)
             .map(|saved| saved.scenario)
             .map_err(|_| bad("Invalid simulation request"))
+    }
+
+    /// The time that is left after so many milliseconds.
+    pub fn left(&self, spent_ms: u64) -> Duration {
+        Duration::from_millis((u64::from(self.seconds) * 1000).saturating_sub(spent_ms))
     }
 
     /// Whether a model decides for the roles.

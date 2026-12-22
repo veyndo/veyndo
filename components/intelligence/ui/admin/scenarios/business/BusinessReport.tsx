@@ -141,6 +141,7 @@ function StepLine({ step, settings }: { step: Step; settings: Settings }) {
           {t("answered")} <q>{step.problem.detail}</q> ({step.problem.status})
         </p>
       )}
+      {step.lookedUp && <p>{t("lookedUp")}</p>}
       {!!(step.calls.length + step.changes.length) && (
         <details>
           <summary>

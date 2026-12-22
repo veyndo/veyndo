@@ -152,8 +152,9 @@ export default function BusinessSimulator({
       seconds,
       ...(decision === "model"
         ? {
-            aiCallLimit: stepLimit,
+            aiCallLimit: settings.aiCallLimit,
             instruction: settings.instruction ?? undefined,
+            inference: settings.inference ?? undefined,
           }
         : {}),
     });

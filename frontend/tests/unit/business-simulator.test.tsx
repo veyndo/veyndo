@@ -65,6 +65,7 @@ const settings = {
   seed: 7,
   stepLimit: 40,
   seconds: 300,
+  aiCallLimit: 0,
   currency: "EUR",
   scale: 2,
 };
@@ -128,7 +129,6 @@ const finished = {
           steps,
           outcome: "completed",
           aiCalls: 0,
-          aiCallLimit: 0,
           ledgerBalanced: true,
           sequenceDigest: "abcdef0123456789",
           orders: [
@@ -328,6 +328,52 @@ it("shows what each role did, what was refused, what changed and what is left in
   );
   expect(screen.getByLabelText("Start value")).toHaveValue(7);
   expect(screen.getByLabelText("Employee")).not.toBeChecked();
+});
+
+it("starts a run with a model again with the same provider and the same limit of calls", async () => {
+  const { scenario } = finished.runs[0].preview!;
+  const chosen = {
+    ...scenario,
+    decision: "model" as const,
+    aiCalls: 9,
+    aiCallLimit: 12,
+    inference: { provider: "openai", model: "small-1" },
+  };
+  report = {
+    id: "g1",
+    runs: [{ ...finished.runs[0], preview: { scenario: chosen } }],
+  };
+  const user = await show();
+  await user.selectOptions(screen.getByLabelText("Earlier simulations"), "g1");
+  await user.click(
+    await screen.findByRole("button", { name: "Use these settings again" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Start simulation" }));
+  expect(started()).toMatchObject({
+    decision: "model",
+    stepLimit: 40,
+    aiCallLimit: 12,
+    inference: { provider: "openai", model: "small-1" },
+  });
+});
+
+it("says when the shop was asked afterwards what had come of a step", async () => {
+  const { scenario } = finished.runs[0].preview!;
+  const found = [{ ...scenario.steps[0], lookedUp: true }, scenario.steps[1]];
+  report = {
+    id: "g1",
+    runs: [
+      {
+        ...finished.runs[0],
+        preview: { scenario: { ...scenario, steps: found } },
+      },
+    ],
+  };
+  const user = await show();
+  await user.selectOptions(screen.getByLabelText("Earlier simulations"), "g1");
+  const said = await screen.findAllByText(/No clear answer came to this step/);
+  expect(said).toHaveLength(1);
+  expect(said[0].closest("li")).toHaveTextContent("Order 1");
 });
 
 it.each([

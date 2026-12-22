@@ -54,3 +54,16 @@ pub async fn end(a: &State, tenant: &str, run: &str) -> Result<()> {
     .await?;
     Ok(())
 }
+
+/// Ends the credentials with these digests; one that was issued since for the same role stays.
+pub async fn withdraw(a: &State, tenant: &str, run: &str, digests: &[String]) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM simulated_members WHERE tenant=$1 AND run_id=$2 AND digest=ANY($3)",
+        tenant,
+        run,
+        digests
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
+}

@@ -50,7 +50,7 @@ pub async fn create<H: AgentHost>(host: &H, h: &RequestContext, v: &Value) -> Re
     let group = &wish.request_id;
     let request = json!({"instruction":instruction,"requestId":format!("{group}-0"),"locale":locale,"channel":channel_id(h),"inference":wish.inference,
         "scenario":{"kind":"business","group":group,"title":wish.title,"business":wish.business,"roles":wish.roles,"decision":wish.decision,"seed":wish.seed,
-            "stepLimit":wish.step_limit,"seconds":wish.seconds,"aiCalls":wish.ai_call_limit.unwrap_or(0),"instruction":wish.instruction,"channel":channel_id(h),
+            "stepLimit":wish.step_limit,"seconds":wish.seconds,"aiCallLimit":wish.ai_call_limit.unwrap_or(0),"instruction":wish.instruction,"inference":wish.inference,"channel":channel_id(h),
             "locale":locale,"currency":currency.code,"scale":currency.scale,"inputDigest":hash(&v.to_string()),"members":1,"index":0}});
     let run = enqueue(a, h, request, None).await?;
     Ok(json!({"id":group,"runs":[run],"private":true,"synthetic":true}))
