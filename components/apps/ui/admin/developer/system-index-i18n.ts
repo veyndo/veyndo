@@ -97,6 +97,24 @@ const words = {
     "Que doit pouvoir faire la boutique ?",
     "¿Qué debe poder hacer la tienda?",
   ],
+  shared: [
+    "Offered by other shops ({count})",
+    "Von anderen Shops angeboten ({count})",
+    "Proposé par d’autres boutiques ({count})",
+    "Ofrecido por otras tiendas ({count})",
+  ],
+  sharedHint: [
+    "Built and reviewed by other shops of this installation. You can take over a private copy.",
+    "Von anderen Shops dieser Installation gebaut und geprüft. Du kannst eine private Kopie übernehmen.",
+    "Créé et contrôlé par d’autres boutiques de cette installation. Vous pouvez en reprendre une copie privée.",
+    "Creado y revisado por otras tiendas de esta instalación. Puedes adoptar una copia privada.",
+  ],
+  needShared: [
+    "Nothing in this shop meets the need, but another shop offers it below.",
+    "Nichts in diesem Shop erfüllt den Bedarf, aber ein anderer Shop bietet es unten an.",
+    "Rien dans cette boutique ne répond au besoin, mais une autre boutique le propose ci-dessous.",
+    "Nada en esta tienda cubre la necesidad, pero otra tienda lo ofrece abajo.",
+  ],
   needExample: [
     "Tell the team about large orders",
     "Das Team bei großen Bestellungen benachrichtigen",

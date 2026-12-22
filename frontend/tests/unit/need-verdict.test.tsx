@@ -126,6 +126,20 @@ it("leads every verdict to its own place and offers nothing for a refusal", () =
       { nextStep: { kind: "workspace" } },
       "Repeat this in a private workspace, where the draft can be prepared",
     ],
+    [
+      {
+        kind: "reuse",
+        entries: [
+          {
+            id: "shared.offer1",
+            availability: "shared",
+            title: "Gift checklist",
+          },
+        ],
+        nextStep: { kind: "reuse", capability: "offer1" },
+      },
+      "Look at the offer and take over a private copy",
+    ],
     [{ kind: "combine", nextStep: { kind: "review" } }, undefined],
     [
       { kind: "refuse", refusal: "missingRight", nextStep: { kind: "none" } },
@@ -138,6 +152,12 @@ it("leads every verdict to its own place and offers nothing for a refusal", () =
       fireEvent.click(screen.getByRole("button", { name }));
       expect(open).toHaveBeenLastCalledWith(patch.nextStep);
     } else expect(screen.queryByRole("button")).toBeNull();
+    // The offer is named by its words, not by an id nobody knows.
+    if (patch.kind === "reuse") {
+      expect(screen.getByText("Gift checklist")).toBeInTheDocument();
+      expect(screen.getByText("Offered by another shop")).toBeInTheDocument();
+      expect(screen.queryByText("shared.offer1")).toBeNull();
+    }
     if (patch.refusal)
       expect(
         screen.getByText(
@@ -146,7 +166,7 @@ it("leads every verdict to its own place and offers nothing for a refusal", () =
       ).toBeInTheDocument();
     unmount();
   }
-  expect(open).toHaveBeenCalledTimes(3);
+  expect(open).toHaveBeenCalledTimes(4);
 });
 
 it("builds only with the right, in a chosen private workspace and once", async () => {

@@ -1,9 +1,11 @@
 /** How a merchant need ended, as the server admitted it, and what a run spent: typed for every Studio card that shows it. */
-type VerdictKind = "use" | "combine" | "install" | "build" | "refuse";
+type VerdictKind = "use" | "combine" | "install" | "reuse" | "build" | "refuse";
 export type VerdictEntry = {
-  /** A module (`orders`, `app.slack`) or an operation of the system index. */
+  /** A module (`orders`, `app.slack`), an operation or an offer of another shop (`shared.…`) of the system index. */
   id: string;
-  availability: "native" | "active" | "inactive" | "installable";
+  availability: "native" | "active" | "inactive" | "installable" | "shared";
+  /** The words of another shop for what it offers. */
+  title?: string;
   app?: string;
   view?: string;
 };
@@ -11,7 +13,8 @@ export type VerdictEntry = {
 export type NextStep =
   | { kind: "review" | "workspace" | "none" }
   | { kind: "open"; view: string }
-  | { kind: "install" | "activate" | "develop"; app: string };
+  | { kind: "install" | "activate" | "develop"; app: string }
+  | { kind: "reuse"; capability: string };
 export type Verdict = {
   kind: VerdictKind;
   /** Model text: shown as such, never followed. */
@@ -49,7 +52,10 @@ export type TakenBack = {
   restoredVersion?: string;
 };
 /** Opens an area by its address, where that area reads one of its own records from it. */
-export function rememberTarget(key: "app" | "build", value: string) {
+export function rememberTarget(
+  key: "app" | "build" | "capability",
+  value: string,
+) {
   const url = new URL(location.href);
   url.searchParams.set(key, value);
   history.replaceState(null, "", url);

@@ -374,6 +374,48 @@ const findings: Record<string, Words> = {
     "Le modèle déconseille la publication",
     "El modelo desaconseja publicar",
   ],
+  app_needed: [
+    "Needs an app",
+    "Braucht eine App",
+    "Nécessite une app",
+    "Necesita una app",
+  ],
+  step_irreversible: [
+    "This step cannot be undone",
+    "Dieser Schritt lässt sich nicht zurücknehmen",
+    "Cette étape est irréversible",
+    "Este paso no se puede deshacer",
+  ],
+  flow_without_effect: [
+    "No path of the flow does anything",
+    "Kein Weg des Ablaufs bewirkt etwas",
+    "Aucun chemin de l’automatisation n’a d’effet",
+    "Ningún camino del flujo tiene efecto",
+  ],
+  money_unconditional: [
+    "Moves money without a condition",
+    "Bewegt Geld ohne Bedingung",
+    "Déplace de l’argent sans condition",
+    "Mueve dinero sin condición",
+  ],
+  model_without_promise: [
+    "The model promises nothing to a customer",
+    "Das Modell verspricht Kunden nichts",
+    "Le modèle ne promet rien aux clients",
+    "El modelo no promete nada a los clientes",
+  ],
+  task_unbound: [
+    "Nothing in this shop fulfils this task yet",
+    "Für diese Aufgabe gibt es in diesem Shop noch nichts",
+    "Rien ne remplit encore cette tâche dans cette boutique",
+    "Nada cumple todavía esta tarea en esta tienda",
+  ],
+  price_unpublishable: [
+    "The price rules cannot be published",
+    "Die Preisregeln lassen sich nicht veröffentlichen",
+    "Les règles de prix ne peuvent pas être publiées",
+    "Las reglas de precio no se pueden publicar",
+  ],
 };
 const column = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 } as const;
 

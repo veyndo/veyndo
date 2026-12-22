@@ -27,6 +27,24 @@ const words = {
     "Elle peut être installée sous Apps.",
     "Se puede instalar en Apps.",
   ],
+  offered: [
+    "Another shop already built this",
+    "Ein anderer Shop hat das schon gebaut",
+    "Une autre boutique l’a déjà créé",
+    "Otra tienda ya lo ha creado",
+  ],
+  sharedHint: [
+    "It was reviewed and is offered to the shops of this installation. You can take over a private copy.",
+    "Es wurde geprüft und wird den Shops dieser Installation angeboten. Du kannst eine private Kopie übernehmen.",
+    "Elle a été contrôlée et est proposée aux boutiques de cette installation. Vous pouvez en reprendre une copie privée.",
+    "Ha sido revisado y se ofrece a las tiendas de esta instalación. Puedes adoptar una copia privada.",
+  ],
+  openOffer: [
+    "Look at the offer",
+    "Angebot ansehen",
+    "Examiner l’offre",
+    "Examinar la oferta",
+  ],
   regardless: [
     "Build an own app anyway",
     "Trotzdem eine eigene App bauen",

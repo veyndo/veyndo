@@ -132,6 +132,95 @@ it("shows what exists for a need, how far it is from being used and who vouches 
   expect(await screen.findByText("app.engraving")).toBeTruthy();
 });
 
+it("names what another shop offers for a need and opens that offer in its own tab", async () => {
+  const offer = {
+    name: "shared.offer1",
+    id: "offer1",
+    version: "1.0.0",
+    kind: "app",
+    availability: "shared",
+    title: { "en-GB": "Gift checklist" },
+    description: {},
+    publisher: "Workshop North",
+    license: "MIT",
+    digest: "d".repeat(64),
+  };
+  const request = vi.fn(async (path: string) => {
+    if (path.startsWith("/api/apps/system-index"))
+      return path.includes("need=")
+        ? { ...capabilities.index, modules: [], shared: [offer] }
+        : capabilities.index;
+    if (path === "/api/shared-capabilities") return { offers: [], taken: [] };
+    if (path === "/api/shared-capabilities/offer1")
+      return {
+        offer: { ...offer, inputs: {}, languages: null, offeredAt: "" },
+        document: {},
+      };
+    return {};
+  }) as RequestFn;
+  render(
+    <LocaleProvider>
+      <DeveloperWorkspace
+        workspace="demo"
+        request={request}
+        environments={[]}
+        role="editor"
+        rights={["apps.read"]}
+        sandboxRequest={() => request}
+        onRefresh={async () => {}}
+        onFlows={() => {}}
+      />
+    </LocaleProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "System" }));
+  fireEvent.change(
+    await screen.findByLabelText("What should the shop be able to do?"),
+    { target: { value: "Pack gifts" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Find what exists" }));
+  expect(
+    await screen.findByRole("heading", { name: "Offered by other shops (1)" }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Nothing in this shop meets the need/)).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Look at it: Gift checklist" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Gift checklist" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Shared" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+});
+
+it("opens the offer a verdict named in the address and forgets the address", async () => {
+  history.replaceState(null, "", "?capability=offer1#merchant");
+  const request = vi.fn(async (path: string) =>
+    path === "/api/shared-capabilities"
+      ? { offers: [], taken: [] }
+      : Promise.reject(new Error("This capability is not offered")),
+  ) as RequestFn;
+  render(
+    <LocaleProvider>
+      <DeveloperWorkspace
+        workspace="demo"
+        request={request}
+        environments={[]}
+        role="editor"
+        rights={["apps.read"]}
+        sandboxRequest={() => request}
+        onRefresh={async () => {}}
+        onFlows={() => {}}
+      />
+    </LocaleProvider>,
+  );
+  expect(
+    await screen.findByText("This capability is not offered"),
+  ).toBeTruthy();
+  expect(location.search).toBe("");
+  history.replaceState(null, "", "/");
+});
+
 it("opens from the developer area for whoever may read apps", async () => {
   const request = vi.fn(async (path: string) =>
     path === "/api/apps/system-index" ? capabilities.index : {},
