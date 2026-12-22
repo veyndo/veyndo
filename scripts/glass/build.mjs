@@ -8,9 +8,9 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { networkProbe } from "./network.mjs";
 
 const WORK = "/w";
 const MODULES = "/deps/node_modules";
@@ -164,19 +164,6 @@ function assemble(code, custom) {
     ["operations", inlineData(source("src/operations.json"))],
     ["actions", inlineData(source("src/actions.json"))],
   ]);
-}
-
-/** Proves the isolation from inside: no interface but loopback, and a connection attempt is refused by the kernel. */
-async function networkProbe() {
-  const interfaces = Object.keys(os.networkInterfaces()).filter((name) => name !== "lo");
-  const outcome = await new Promise((resolve) => {
-    // 192.0.2.1 is reserved for documentation and belongs to nobody.
-    const socket = net.connect({ host: "192.0.2.1", port: 80, timeout: 3000 });
-    socket.once("connect", () => resolve("connected"));
-    socket.once("timeout", () => resolve("timeout"));
-    socket.once("error", (error) => resolve(error.code ?? "error"));
-  });
-  return { externalInterfaces: interfaces, connectOutcome: outcome, denied: interfaces.length === 0 && outcome === "ENETUNREACH" };
 }
 
 function components(used) {

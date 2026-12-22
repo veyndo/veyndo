@@ -1,0 +1,11 @@
+{
+  "typescript": "5.9.3",
+  "digest": "fd66411e14a07c1d20b88af37f0e33abfcf118de1d9c877ec3cb990b98d92e29",
+  "files": {
+    "scripts/hooks/compile.mjs": "c98346cd1e3beaa850ae192a85b2349b35916e747a7bada12d1fd7e332b8cff7",
+    "scripts/hooks/emitter.mjs": "c76e4887285db1933eb071c735826a3879874ccfa46b523dbebb89769c6efd47",
+    "scripts/hooks/hook.d.ts": "6fea4424f7cbca6f1273bc8c29acabcd97c191d04826c80bb6267ea66d11aba6",
+    "scripts/hooks/runtime.mjs": "0b83159ab29e7bb85ea88336850b0e7eed3d6025b9bbd5d8deecd7cca12e437d",
+    "scripts/locked/network.mjs": "36e489c92d3ece04d5b66b6a67fd3fd17af9462757c30e8ada980702aca77919"
+  }
+}
