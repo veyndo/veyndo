@@ -3823,8 +3823,8 @@
     },
     "components/intelligence/src/service/experiment_watch.rs": {
       "status": "unproved",
-      "sha256": "51a88c2b17c173d6b22174e4624148c974927f76bf6de86a5f130bde1e7699ab",
-      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
+      "sha256": "c50d5b44f7b02b53de8193526a287f9c29a0e744b567d92826c7db0993fbcce5",
+      "review": "Agent review: the end of a run and its event now share one transaction in an asynchronous SQL adapter outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
@@ -12393,8 +12393,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d919ccb6b160a2201cf59b5591a70ac7f4d394857cc9ab2feda6665626b7797f",
-      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
+      "sha256": "e28d9b421a3376ed5d0e0807afe7684c723d08743e504b0e84cc02362eeb649f",
+      "review": "Agent review: the end of a run and its event now share one transaction in an asynchronous SQL adapter outside the proved subset; no extracted pure rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
