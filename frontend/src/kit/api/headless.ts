@@ -1,5 +1,6 @@
 /** Thin headless EIS v1 client for host/storefront/embed surfaces (wraps strictly the 14 EIS verbs, ActionSpace, OperationReceipts, auth headers, and minor-unit display formatting; zero pricing/availability math or secrets). */
 import type { JsonValue } from "./generated/operations/value";
+import { withQuery, type ApiPath } from "./routes";
 
 export const HEADLESS_SDK_VERSION = "1.0.0";
 
@@ -23,7 +24,7 @@ export const EIS_VERBS = [
 export type EisVerb = (typeof EIS_VERBS)[number];
 
 export type HeadlessRequest = (
-  path: string,
+  path: ApiPath,
   body?: unknown,
   method?: string,
 ) => Promise<unknown>;
@@ -108,7 +109,9 @@ export function formatMinorUnits(
 
 export function createHeadlessEisBridge(
   request: HeadlessRequest,
-  basePath = "/api/merchant/commerce/eis",
+  basePath:
+    | "/api/merchant/commerce/eis"
+    | "/store-api/commerce/eis" = "/api/merchant/commerce/eis",
 ) {
   return {
     async inspectActionSpace(opts?: {
@@ -120,9 +123,8 @@ export function createHeadlessEisBridge(
       if (opts?.agreementId) q.set("agreementId", opts.agreementId);
       if (opts?.principalId) q.set("principalId", opts.principalId);
       if (opts?.role) q.set("role", opts.role);
-      const qs = q.toString();
       return (await request(
-        `${basePath}/action-space${qs ? `?${qs}` : ""}`,
+        withQuery(`${basePath}/action-space`, q),
         undefined,
         "GET",
       )) as HeadlessActionSpace;
@@ -134,7 +136,9 @@ export function createHeadlessEisBridge(
       principalId?: string,
     ): Promise<HeadlessOperationReceipt> {
       return (await request(
-        `${basePath}/query`,
+        basePath === "/api/merchant/commerce/eis"
+          ? `${basePath}/query`
+          : `${basePath}/execute`,
         { verb, args, principalId },
         "POST",
       )) as HeadlessOperationReceipt;

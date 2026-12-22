@@ -23,6 +23,7 @@ mod attestations;
 mod history;
 mod ledger_posting;
 mod metering;
+mod parties;
 mod replay;
 use crate::replay::EntityKind as Kind;
 pub use attestations::AttestationReceipt;

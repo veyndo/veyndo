@@ -4658,7 +4658,7 @@
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
       "sha256": "3f376f44f4d79c746f58f289dd4f431c56c275679b317762e5f66b04e7e6ba94",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6762,8 +6762,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "751841cf52f863e21d6815679a5987965c133b34d7ba5dbcbb1458fef43defd5",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2b52988714665760dde4cca77cda82f500852a0a8e85213ee26d2b533539b8d9",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6828,7 +6828,7 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "a0650c46fa217c480abae986130cf96883dfee103d689bfe2e6de7d635c01b44",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged.; Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -10067,8 +10067,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "91f7c332defe8eff1e98e16da8c40ca96ac75af014c39bac59da657d1c164cc7",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "b5a4929f2ab2e2f1eb161e459981eefddf7cdc9a351688d756ef33a85279018f",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10157,8 +10157,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "bfd8cffc50bf2905b3819fb02f2c52fa9dc98738755bc646362450c73652fd3c",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "be1c289c553d8f6e1dac6ea32016a3f082ce8db56dd4a647a5b76514fc5f6ed2",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10343,7 +10343,7 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "e8653fa7224959b765524ba1dd28bf70a9e8fdd0ff3adc84cb6145d6bdaf0316",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged.; Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11184,6 +11184,21 @@
       "status": "unproved",
       "sha256": "8511a3cc06b11e837e05b8e0c0d2127f489112fa7639227c9920810ab76c9f01",
       "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+    },
+    "crates/kernel/src/eis/buyer.rs": {
+      "status": "unproved",
+      "sha256": "06f19f6323f3f92152801b682c8307bbd02537cd31d13688a8503ec535d03f43",
+      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
+    },
+    "crates/kernel/src/store/parties.rs": {
+      "status": "unproved",
+      "sha256": "f43f345eeeb681064f4ebf7f89ab5ab497ce47e09c0a52ded021ed64eeb22ff1",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+    },
+    "src/eis_access.rs": {
+      "status": "unproved",
+      "sha256": "e499ab13d90b737a4cc6a8a1af3f8599d18f44c8129fd7afc1bc7f8e8f1a9af1",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     }
   },
   "inputs": {
@@ -11457,7 +11472,7 @@
     },
     "components.json": {
       "sha256": "2711e387016e89df874b8a04389b25172aac729257f378cdf3f74cfdb5f640a6",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11609,7 +11624,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "2b44502b7f65eb96cb39c5f7d3be72242abfa4f1910adf284b622fc6950c3a55",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged.; The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11829,7 +11844,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "feb32586ec5b63c047a0f1b1b3c848cbdaeb0f80d16c7c8d898808d0d4fde125",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed; P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean.; Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged.; The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

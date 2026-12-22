@@ -350,6 +350,25 @@ pub async fn list_entitlements_for_order(
     .await?)
 }
 
+/// The entitlements of the order placed from `cart_id`.
+pub async fn list_entitlements_for_cart(
+    tx: &mut PgConnection,
+    tenant: &str,
+    cart_id: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"SELECT id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision
+           FROM order_entitlements
+           WHERE tenant=$1 AND order_id=(SELECT id FROM orders WHERE tenant=$1 AND cart_id=$2)
+           ORDER BY created_at ASC LIMIT 200"#,
+        tenant,
+        cart_id
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// Create a rental lifecycle record bound to an allocation & security deposit (C02).
 pub async fn create_rental(
     tx: &mut PgConnection,

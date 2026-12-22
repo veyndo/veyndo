@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\", party_ref AS \"party_ref!\" FROM public.kernel_principals\n               WHERE tenant = $1 AND (party_ref = $2 OR id = 'principal:' || $2::text)\n               ORDER BY party_ref = $2 DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "party_ref!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "party_ref"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7a9dc96d35023d0fd61776f3628ba2f563e523db80cddb2f712e382d2f9d0fad"
+}

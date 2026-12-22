@@ -36,9 +36,13 @@ export type HeadlessTransport = (
 
 export interface AuthSession {
   tenant: string;
+  /** Act for this principal: needs a merchant `bearerToken`. A customer always acts as their own principal. */
   principalId?: string;
   role?: string;
+  /** Merchant credential. */
   bearerToken?: string;
+  /** Session of the signed-in customer, for `surfaceMode: "storefront"`. */
+  customerToken?: string;
 }
 
 export interface ActionSpaceEntry {
@@ -137,6 +141,7 @@ export function createHeadlessClient(config: {
     const h: Record<string, string> = { "x-tenant": config.session.tenant };
     if (config.session.principalId) h["x-principal-id"] = config.session.principalId;
     if (config.session.bearerToken) h.Authorization = `Bearer ${config.session.bearerToken}`;
+    if (config.session.customerToken) h["x-customer-token"] = config.session.customerToken;
     return h;
   };
 

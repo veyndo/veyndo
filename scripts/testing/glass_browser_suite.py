@@ -60,7 +60,7 @@ def main() -> int:
     try:
         proc, base, log_path, log_handle = start_veyndo(scratch_url)
 
-        def create_browser_tenant(prefix: str, extra_models=None, evaluators=None):
+        def create_browser_tenant(prefix: str, extra_models, evaluators=None):
             suffix = uuid.uuid4().hex[:8]
             ws_id = f"{prefix}-{suffix}"
             email = f"{prefix}-{suffix}@example.test"
@@ -80,6 +80,11 @@ def main() -> int:
             token = ws["token"]
             tenant = ws["workspace"]
             hdrs = {"Authorization": f"Bearer {token}", "x-tenant": tenant}
+            pins = {}
+            for ev in (evaluators or []):
+                _, made = http_req(base, "/api/merchant/commerce/eis/evaluators", ev, headers=hdrs, expected=200)
+                pins["valuation"] = {"portId": ev["portId"], "version": ev["version"], "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
+            extra_models = {**extra_models, "blueprints": [{**bp, "pinnedPorts": {**bp.get("pinnedPorts", {}), **pins}} for bp in extra_models["blueprints"]]}
             setup_payload = {
                 "principals": [
                     {"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True},
@@ -93,11 +98,9 @@ def main() -> int:
                     {"id": "mandate-buyer", "principalId": "buyer", "role": "buyer", "allowedActions": ["*"], "active": True},
                     {"id": "mandate-buyer-revoke", "principalId": "buyer-revoke", "role": "buyer", "allowedActions": ["*"], "active": True},
                 ],
-                **(extra_models or {}),
+                **extra_models,
             }
             _, setup = http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=hdrs, expected=200)
-            for ev in (evaluators or []):
-                http_req(base, "/api/merchant/commerce/eis/evaluators", ev, headers=hdrs, expected=200)
             return {
                 "id": tenant,
                 "email": email,
@@ -106,6 +109,24 @@ def main() -> int:
                 "modelId": setup["modelLocks"][0]["id"],
                 "offerId": extra_models["offers"][0]["id"],
             }
+
+        def register_shopper(shop):
+            """A signed-in shopper whose kernel principal the shop gave a buyer mandate."""
+            email, password = f"shopper-{uuid.uuid4().hex[:8]}@example.test", "Synthetic-glass-shopper-2026!"
+            address = {"firstName": "Glass", "lastName": "Shopper", "name": "Glass Shopper", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+            http_req(
+                base, "/store-api/account/register",
+                {"name": "Glass Shopper", "firstName": "Glass", "lastName": "Shopper", "email": email, "password": password, "billingAddress": address, "shippingAddress": address},
+                headers={"x-tenant": shop["id"]}, expected=200,
+            )
+            account = psql_query(psql_bin, scratch_url, f"SELECT id FROM customers WHERE tenant='{shop['id']}' AND email='{email}'").strip()
+            http_req(
+                base, "/api/merchant/commerce/eis/setup",
+                {"principals": [{"id": f"principal:{account}", "partyRef": account, "displayKind": "customer", "active": True}],
+                 "mandates": [{"id": f"mandate-{account}", "principalId": f"principal:{account}", "role": "buyer", "allowedActions": ["*"], "active": True}]},
+                headers={"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}, expected=200,
+            )
+            return {"email": email, "password": password}
 
         dtc_tenant = create_browser_tenant(
             "g4dtc",
@@ -164,6 +185,9 @@ def main() -> int:
                 "unitSchema": {"inputUnit": "kWh", "outputUnit": "EUR"},
             }],
         )
+
+        for shop in (dtc_tenant, fleet_tenant, holdout_tenant):
+            shop["shopper"] = register_shopper(shop)
 
         with tempfile.TemporaryDirectory(prefix="veyndo_glass_spec_") as tmpd:
             tmp_path = Path(tmpd)
@@ -234,7 +258,8 @@ def main() -> int:
                 f"SELECT count(*) FROM public.products WHERE tenant = '{holdout_tenant['id']}';",
             )
         )
-        assert fleet_products == 0 and fleet_customers == 0 and holdout_products == 0, (
+        # The only customer is the shopper who signed in to commit; no product exists in either world
+        assert fleet_products == 0 and fleet_customers == 1 and holdout_products == 0, (
             fleet_products,
             fleet_customers,
             holdout_products,

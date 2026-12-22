@@ -479,6 +479,69 @@ def check_active_business_models(auth, tenant, other_auth, suffix):
     check("Active business models persist as revisioned settings, resolve pinned versions and reach every member")
 
 
+def register_customer(shop, email, address):
+    """A signed-in customer's request headers."""
+    made = req(
+        "/store-api/account/register",
+        {"name": address["name"], "firstName": address["firstName"], "lastName": address["lastName"], "email": email,
+         "password": "Synthetic-p03-password-2026!", "billingAddress": address, "shippingAddress": address},
+        headers=shop,
+    )
+    return {**shop, "x-customer-token": made["customerToken"]}
+
+
+def place_order(shopper, items, email, address, key):
+    """Cart, consent, address and order of one shopper; returns the shopper's cart headers, the cart and the order."""
+    cart = req("/store-api/checkout/cart", {}, headers=shopper)
+    buyer = {**shopper, "sw-context-token": cart["token"]}
+    policy = req("/store-api/legal", headers=buyer)
+    req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=buyer, method="PUT")
+    cart = req("/store-api/checkout/cart/line-item", {"items": items}, headers=buyer)
+    chosen = {**cart["checkout"], "customerEmail": email, "address": address, "billingAddress": address}
+    cart = req("/store-api/checkout/context", {"revision": cart["revision"], "checkout": chosen}, headers=buyer, method="PUT")
+    order = req("/store-api/checkout/order", {}, headers={
+        **buyer, "Idempotency-Key": key, "x-commerce-cart-revision": str(cart["revision"]),
+        "x-commerce-total-minor": str(int(Decimal(str(cart["price"]["totalPrice"])) * 100)), "x-commerce-currency": "EUR"})
+    return buyer, cart, order
+
+
+def check_entitlement_access(public, other_shop, auth, guest, other_guest, cart, order, items, address, suffix):
+    """Access rights are read by their owner, by the holder of the cart token and by the merchant; everyone else gets the answer for an unknown ID."""
+    def read(holder, headers, expected=200):
+        return req(f"/store-api/commerce/entitlements/{holder}", headers=headers, expected=expected)
+
+    def ids(answer):
+        return [e["id"] for e in answer["entitlements"]]
+
+    unknown = uuid.uuid4().hex
+    # A guest proves the cart, or the order placed from it, with the cart token
+    owned = ids(read(cart["id"], guest))
+    assert len(owned) == 1 and ids(read(order["id"], guest)) == owned
+    for holder in (cart["id"], order["id"]):
+        assert read(holder, other_guest, 404) == read(unknown, other_guest, 404)
+        read(holder, public, 401)
+        read(holder, {**guest, **other_shop}, 404)
+    # A signed-in customer reads the own holder ID and own orders
+    email = f"holder-{suffix}@example.test"
+    customer = register_customer(public, email, address)
+    bought, own_cart, own_order = place_order(customer, items, email, address, f"holder-{suffix}")
+    rows = read(own_order["id"], customer)["entitlements"]
+    account = rows[0]["holderId"]
+    assert len(rows) == 1 and account != own_order["id"], rows
+    assert read(account, customer)["entitlements"] == rows and read(own_cart["id"], bought)["entitlements"] == rows
+    # Another customer, a guest and a customer of another shop learn nothing, not even that the ID exists
+    stranger = register_customer(public, f"stranger-{suffix}@example.test", address)
+    elsewhere = register_customer(other_shop, email, address)
+    for holder in (account, own_order["id"], own_cart["id"], order["id"], cart["id"]):
+        assert read(holder, stranger, 404) == read(unknown, stranger, 404)
+        assert read(holder, other_guest, 404) == read(unknown, other_guest, 404)
+        read(holder, elsewhere, 404)
+        read(holder, {**elsewhere, **public}, 401)
+        read(holder, public, 401)
+    assert read(account, auth)["entitlements"] == rows
+    check("Entitlements are read by the signed-in owner, the cart token holder and the merchant only")
+
+
 def main():
     suffix = uuid.uuid4().hex[:10]
     ws = req(
@@ -756,11 +819,15 @@ def main():
         headers=auth,
         expected=409,
     )
-    # Public holder read respects tenant isolation
-    listed_own = req("/store-api/commerce/entitlements/ord-mess-1", headers=public)
+    # A merchant with orders.read reads any holder of the own shop; without a credential nobody reads one
+    holder = "/store-api/commerce/entitlements/ord-mess-1"
+    listed_own = req(holder, headers=auth)
     assert len(listed_own["entitlements"]) == 1 and listed_own["entitlements"][0]["usedCount"] == 2
-    listed_foreign = req("/store-api/commerce/entitlements/ord-mess-1", headers={"x-tenant": other_ws["workspace"]})
-    assert listed_foreign["entitlements"] == []
+    assert req(holder, headers=other_auth)["entitlements"] == []
+    req(holder, headers={**other_auth, "x-tenant": tenant}, expected=(401, 403))
+    key = req("/api/workspace/integrations", {"name": "catalog", "permissions": ["catalog.read"], "expiresInDays": 1}, headers=auth)["key"]
+    req(holder, headers={"x-tenant": tenant, "Authorization": "Bearer " + key}, expected=403)
+    req(holder, headers=public, expected=401)
     # Declined payment suspends; cancelled revokes
     cy2 = req(
         "/api/merchant/commerce/entitlements/cycle",
@@ -1128,6 +1195,7 @@ def main():
         },
         expected=409,
     )
+    check_entitlement_access(public, {"x-tenant": other_ws["workspace"]}, auth, buyer, b2, cart, order, [mixed_items[1]], addr, suffix)
     # Reconcile mixed order reads PostgreSQL rental + entitlement obligations
     rec_mixed = req("/api/merchant/commerce/reconcile", {"orderId": order["id"], "openBalanceMinor": 0}, headers=auth)
     assert rec_mixed["openObligations"] == 2 and rec_mixed["settled"] is False, rec_mixed
