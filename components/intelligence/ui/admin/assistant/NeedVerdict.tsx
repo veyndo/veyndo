@@ -36,14 +36,16 @@ export function CostLine({ cost }: { cost?: RunCost | null }) {
   const { word, count } = useNeedVerdictText();
   if (!cost?.modelCalls) return null;
   return (
-    <small>
-      {word("cost", {
-        calls: count(cost.modelCalls),
-        input: count(cost.inputTokens),
-        output: count(cost.outputTokens),
-      })}
-      {cost.models.length > 0 && ` · ${cost.models.join(", ")}`}
-    </small>
+    <p>
+      <small>
+        {word("cost", {
+          calls: count(cost.modelCalls),
+          input: count(cost.inputTokens),
+          output: count(cost.outputTokens),
+        })}
+        {cost.models.length > 0 && ` · ${cost.models.join(", ")}`}
+      </small>
+    </p>
   );
 }
 

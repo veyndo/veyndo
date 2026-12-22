@@ -1231,6 +1231,66 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
   }
 });
 
+// 15b. A need ends with a verdict: its next step opens the installation review, or builds a version for App Studio.
+await journey("need-verdict", "de-DE", async (page) => {
+  const shop = shops.needs;
+  await api(page, shop, "/api/environments", {
+    method: "POST",
+    data: { name: "Werkstatt" },
+  });
+  await signIn(page, shop, "assistant");
+  const ask = async (need, kind) => {
+    await page
+      .getByPlaceholder("Frage zu deinem Shop oder beschreibe eine Änderung …")
+      .fill(need);
+    await page.getByRole("button", { name: "Senden" }).click();
+    const card = page.locator(`[data-verdict="${kind}"]`);
+    await card.waitFor();
+    return card;
+  };
+  const install = await ask("Käufer sollen einen Gravurtext eingeben", "install");
+  await install.getByText("App installieren", { exact: true }).waitFor();
+  await install.getByText("Die App fragt Käufer nach einem Text.").waitFor();
+  await install.locator('[data-entry="app.engraving"]').waitFor();
+  await install.getByText(/2 Modellaufrufe/).waitFor();
+  await install
+    .getByRole("button", { name: "Installation von engraving prüfen" })
+    .click();
+  const review = page.getByRole("dialog", {
+    name: "App-Berechtigungen prüfen",
+  });
+  await review
+    .getByRole("heading", { name: "Bereit zur Installation" })
+    .waitFor();
+  await openArea(page, shop, "assistant");
+  const build = await ask(
+    "Die Packstation braucht eine Checkliste für Geschenkbestellungen",
+    "build",
+  );
+  await build.getByText("Bestellungen haben keine Checkliste.").waitFor();
+  await build.scrollIntoViewIfNeeded();
+  await capture(page, "need-verdict");
+  await build
+    .getByRole("combobox", { name: "Private Arbeitsumgebung" })
+    .selectOption({ label: "Werkstatt" });
+  await build
+    .getByRole("button", {
+      name: "gift_station in einer privaten Arbeitsumgebung bauen",
+    })
+    .click();
+  await page.locator('[data-development="build"]').waitFor();
+  await capture(page, "need-development");
+  await page.getByRole("button", { name: "Im App Studio prüfen" }).click();
+  await page
+    .getByRole("heading", { name: "Geschenk-Checkliste" })
+    .first()
+    .waitFor();
+  await page.getByText(/gift_station · 0\.1\.0/).waitFor();
+  const { builds } = await api(page, shop, "/api/developer");
+  assert.equal(builds.length, 1, JSON.stringify(builds.map((b) => b.app)));
+  assert.equal(builds[0].state, "draft", "Nothing is staged by the run");
+});
+
 // 16. Operator: the platform AI settings save with hosted providers disabled; the
 //     default provider stays active and must be usable (needs operator console #524).
 await journey("operator-platform-ai", "de-DE", async (page) => {

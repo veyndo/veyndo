@@ -67,11 +67,13 @@ export default function AgentRunCard({
         )}
       </div>
       {value.development && (
-        <DevelopmentProgress
-          value={value.development}
-          active={active}
-          actions={development}
-        />
+        <section>
+          <DevelopmentProgress
+            value={value.development}
+            active={active}
+            actions={development}
+          />
+        </section>
       )}
       <p>
         {value.development
