@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use veyndo_core::document::view;
 use veyndo_core::shop_scope::{channel as channel_id, header, session_digest, tenant};
-use veyndo_core::{RequestContext, Result, State, bad, uid};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, uid};
 use veyndo_shop::domain::checkout_selection::resolve_selection;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings as scoped;
@@ -129,8 +129,16 @@ pub async fn new_cart_context(
         &c.data.group,
         &settings,
     ));
+    // The account stays as it is until its data stands in the cart.
+    let mut tx = a.db.begin().await?;
     if let Some(email) = identity {
-        let r = accounts()?.cart_defaults(a, &t, &email).await?;
+        let r = accounts()?
+            .cart_defaults(&mut tx, &t, &email)
+            .await?
+            .ok_or(Error(
+                StatusCode::UNAUTHORIZED,
+                "Customer login required".into(),
+            ))?;
         c.data.email = Some(email.clone());
         c.data.customer_id = Some(r.id);
         c.data.group = r.group_name;
@@ -139,16 +147,15 @@ pub async fn new_cart_context(
             checkout.customer_email = Some(email.clone());
             checkout.billing_address_id = r.default_billing_address_id;
             checkout.shipping_address_id = r.default_shipping_address_id;
-            let mut conn = a.db.begin().await?;
             if let Some(id) = &checkout.billing_address_id {
                 checkout.billing_address =
-                    Some(accounts()?.address(&mut conn, &t, &email, id).await?);
+                    Some(accounts()?.address(&mut tx, &t, &email, id).await?);
             }
             if let Some(id) = &checkout.shipping_address_id {
-                checkout.address = Some(accounts()?.address(&mut conn, &t, &email, id).await?);
-                checkout.country = checkout.address.as_ref().unwrap().country.clone();
+                let address = accounts()?.address(&mut tx, &t, &email, id).await?;
+                checkout.country = address.country.clone();
+                checkout.address = Some(address);
             }
-            drop(conn);
             let p: Value = r.profile;
             if let Some(id) = view::<ProfileDefaults>(&p)
                 .default_payment_method_id
@@ -156,13 +163,12 @@ pub async fn new_cart_context(
             {
                 checkout.payment_method_id = id.into();
             }
-            let (settings, _) = scoped(a, &t, channel).await?;
-            c.data.currency = settings.currencies.selected(&c.data.currency)?.code.clone();
             *checkout = resolve_selection(checkout.clone(), &c.data.group, &settings);
         }
     }
     sqlx::query!("UPDATE carts SET data=$1 WHERE id=$2", json!(c.data), c.id)
-        .execute(&a.db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(c)
 }

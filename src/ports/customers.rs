@@ -7,6 +7,7 @@ use veyndo_core::PortFuture;
 use veyndo_customers::ports::{Erased, Purchases};
 use veyndo_customers::store::customers::OrderTotals;
 use veyndo_shop::types::cart::StoredCart;
+use veyndo_studio::store::history;
 
 struct Server(veyndo_core::State);
 
@@ -43,6 +44,19 @@ impl Purchases for Server {
             conn, t, email, salt,
         ))
     }
+    fn hold_carts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        t: &'a str,
+        person: Erased<'a>,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(veyndo_checkout::store::customer_carts::hold(
+            conn,
+            t,
+            person.id,
+            person.email,
+        ))
+    }
     fn forget<'a>(
         &'a self,
         conn: &'a mut PgConnection,
@@ -53,7 +67,12 @@ impl Purchases for Server {
             veyndo_payments::store::saved_instruments::revoke_all(&mut *conn, t, person.id).await?;
             #[cfg(feature = "b2b")]
             if !crate::migrations::procurement_absent(&mut *conn).await? {
-                veyndo_b2b::store::organization::leave(&mut *conn, t, person.id).await?;
+                use veyndo_b2b::store::{approvals, organization, quotes};
+                organization::leave(&mut *conn, t, person.id).await?;
+                let quotes = quotes::forget_buyer(&mut *conn, t, person.id).await?;
+                history::forget_records(&mut *conn, t, "b2bQuote", &quotes).await?;
+                let approvals = approvals::forget_buyer(&mut *conn, t, person.id).await?;
+                history::forget_records(&mut *conn, t, "b2bApproval", &approvals).await?;
             }
             let carts = veyndo_checkout::store::customer_carts::forget(
                 &mut *conn,
@@ -63,11 +82,13 @@ impl Purchases for Server {
                 &veyndo_core::uid(),
             )
             .await?;
+            veyndo_catalog::store::reviews::forget_reviewer(&mut *conn, t, person.id, &carts)
+                .await?;
             veyndo_intelligence::store::preferences::forget_many(&mut *conn, t, &carts).await?;
             veyndo_intelligence::store::behavior::forget_customer(&mut *conn, t, person.id).await?;
-            crate::outbox::retention::forget(&mut *conn, t, person.email).await?;
+            crate::outbox::retention::forget(&mut *conn, t, person.id, Some(person.email)).await?;
             // Last: every change above, and the account's own, has just written another version of the person.
-            veyndo_studio::store::history::forget_customer(conn, t, person.id, person.email).await
+            history::forget_customer(conn, t, person.id, person.email).await
         })
     }
     fn order_totals<'a>(

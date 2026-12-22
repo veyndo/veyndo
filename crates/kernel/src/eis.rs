@@ -2360,6 +2360,9 @@ async fn eis_exec_submit_attestation(
         )
         .await?;
     stated_proof("evidence", &parsed.evidence)?;
+    if let Some(effect) = &parsed.outbox_effect {
+        PgKernelStore::admit_effect(&effect.adapter_id, &effect.action, &effect.payload)?;
+    }
     let att_id = format!(
         "att-{}",
         &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, idem_str))

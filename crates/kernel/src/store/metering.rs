@@ -111,6 +111,7 @@ impl PgKernelStore {
         for (field, value) in [
             ("periodKey", &reading.period_key),
             ("meterKey", &reading.meter_key),
+            ("unit", &reading.unit),
             ("idempotencyKey", &reading.idempotency_key),
         ] {
             impersonal(field, value)?;

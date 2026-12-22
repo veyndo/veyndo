@@ -171,12 +171,15 @@ In one transaction the shop
 
 - empties the account and deletes its addresses, sessions, linked agents and change history,
 - removes the person from their carts, private preferences and observations,
-- ends company memberships and revokes saved payment methods,
-- ends waiting flows for the person and drops what finished flows and delivered events held about them.
+- deletes their product reviews,
+- ends company memberships and revokes saved payment methods; quotes and approvals they asked for keep items, prices and decisions, without contact data, addresses and messages,
+- ends waiting and running flows for the person and drops what finished flows and delivered events held about them.
 
 The account ID stays, without a person behind it. Orders, agreements, balances and
 obligations refer to that ID, so they stay complete and verifiable. The event
-`customer.erased` carries the ID only.
+`customer.erased` carries the ID only. Flows that events from before the erasure start
+later end when it is delivered. A step that was running at that moment may have taken
+effect; its job says so.
 
 The call is refused with 409 while a subscription still runs, and for an outdated
 revision or an unknown customer.

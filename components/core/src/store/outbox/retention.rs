@@ -146,18 +146,40 @@ async fn drop_payloads(conn: &mut PgConnection, events: &[i64]) -> Result<()> {
     Ok(())
 }
 
-/// Retires at once every delivered payload of a shop that mentions a text, for a person whose data must go before
+/// The pattern that finds a person in stored documents: their account by its ID and their address as a whole, so that
+/// `ann@shop.test` is not found in `joann@shop.test`. Without an address it finds the account only.
+pub fn person_pattern(account: &str, email: Option<&str>) -> String {
+    let literal = |text: &str| {
+        text.chars().fold(String::new(), |mut out, c| {
+            if !c.is_alphanumeric() {
+                out.push('\\');
+            }
+            out.push(c);
+            out
+        })
+    };
+    let account = format!(r#""customer_?id": "{}""#, literal(account));
+    // A line break before an address is written `\n` in the text of a document.
+    email.map_or(account.clone(), |email| {
+        format!(
+            r"{account}|((?<![[:alnum:]._%+-])|\\[nrt]){}(?![[:alnum:]-]|\.[[:alnum:]])",
+            literal(email)
+        )
+    })
+}
+
+/// Retires at once every delivered payload of a shop that `pattern` finds a person in, whose data must go before
 /// the retention ends. Events with unsettled work keep their payload until the retention retires them.
 pub async fn retire_mentions(
     conn: &mut PgConnection,
     tenant: &str,
-    text: &str,
+    pattern: &str,
     guards: &[&dyn RetentionGuard],
 ) -> Result<()> {
     let mut events = sqlx::query_scalar!(
-        "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND strpos(data::text, $2) > 0 ORDER BY id FOR UPDATE",
+        "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND data::text ~* $2 ORDER BY id FOR UPDATE",
         tenant,
-        text
+        pattern
     )
     .fetch_all(&mut *conn)
     .await?;

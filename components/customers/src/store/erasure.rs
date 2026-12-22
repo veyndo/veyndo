@@ -1,5 +1,6 @@
 //! Erasure of a customer: the account becomes an empty shell that keeps its ID, so orders, agreements and balances that refer to it stay valid while nothing in the account says who it was.
 use crate::ports::Erased;
+use crate::store::purchase_customers;
 use crate::types::events::CustomerErased;
 use serde_json::{Value, json};
 use veyndo_core::shop_scope::header;
@@ -21,6 +22,14 @@ pub async fn erase(
 ) -> Result<Value> {
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, h, "erasure").await?;
+    let changed = || conflict("Customer changed or unavailable");
+    let id = purchase_customers::id_by_email(&mut *tx, t, email)
+        .await?
+        .ok_or_else(changed)?;
+    let person = Erased { id: &id, email };
+    crate::ports::purchases()?
+        .hold_carts(&mut tx, t, person)
+        .await?;
     let row = sqlx::query!(
         "SELECT id,revision FROM customers WHERE tenant=$1 AND email=$2 FOR UPDATE",
         t,
@@ -28,8 +37,8 @@ pub async fn erase(
     )
     .fetch_optional(&mut *tx)
     .await?
-    .filter(|row| row.revision == revision)
-    .ok_or(conflict("Customer changed or unavailable"))?;
+    .filter(|row| row.revision == revision && row.id == id)
+    .ok_or_else(changed)?;
     sqlx::query!(
         "DELETE FROM customer_sessions WHERE tenant=$1 AND email=$2",
         t,
@@ -59,9 +68,8 @@ pub async fn erase(
     )
     .execute(&mut *tx)
     .await?;
-    let erased = Erased { id: &row.id, email };
     crate::ports::purchases()?
-        .forget(&mut tx, t, erased)
+        .forget(&mut tx, t, person)
         .await?;
     let event = CustomerErased {
         customer_id: &row.id,

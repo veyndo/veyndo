@@ -60,12 +60,13 @@ pub trait BuyerAccounts: Send + Sync {
         tenant: &'a str,
         id: &'a str,
     ) -> PortFuture<'a, Option<BuyerSnapshot>>;
+    /// The defaults of an account, held for the transaction that writes them into a cart; `None` when it is gone.
     fn cart_defaults<'a>(
         &'a self,
-        a: &'a State,
+        conn: &'a mut PgConnection,
         tenant: &'a str,
         email: &'a str,
-    ) -> PortFuture<'a, CartDefaults>;
+    ) -> PortFuture<'a, Option<CartDefaults>>;
 }
 static ACCOUNTS: OnceLock<Box<dyn BuyerAccounts>> = OnceLock::new();
 pub fn install_accounts(provider: Box<dyn BuyerAccounts>) {

@@ -42,8 +42,16 @@ pub trait Purchases: Send + Sync {
         email: &'a str,
         salt: &'a str,
     ) -> PortFuture<'a, ()>;
+    /// Locks every cart of the account. A purchase and a sign-in take the cart before the account; so does an erasure.
+    fn hold_carts<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        person: Erased<'a>,
+    ) -> PortFuture<'a, ()>;
     /// Removes the person from what the components above keep about an account: contact data and choices of its carts,
-    /// observations, company memberships, saved payment methods and the change history. Refuses while a subscription runs.
+    /// reviews, observations, company memberships with their quotes and approvals, saved payment methods and the change
+    /// history. Refuses while a subscription runs.
     fn forget<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,

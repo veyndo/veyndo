@@ -3,7 +3,7 @@ use super::history::record;
 use super::{PgKernelStore, parse_obligation_state};
 use crate::effects::{Attestation, AttestationMode, RecordedAttestation};
 use crate::obligation_dag::ObligationState;
-use crate::references::{impersonal, proof};
+use crate::references::{proof, reference};
 use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
@@ -130,7 +130,8 @@ impl PgKernelStore {
         mode: AttestationMode,
     ) -> Result<AttestationReceipt, KernelError> {
         let tenant = attestation.tenant.as_str();
-        impersonal("attestationType", &attestation.attestation_type)?;
+        reference("attestationType", &attestation.attestation_type)?;
+        reference("proofDigest", &attestation.proof_digest)?;
         proof("evidence", &attestation.evidence)?;
         Self::lock_agreement_in_conn(&mut *conn, tenant, &attestation.agreement_id).await?;
         let state = Self::obligation_state(

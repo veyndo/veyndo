@@ -72,19 +72,20 @@ pub struct CartDefaults {
     pub profile: Value,
 }
 
-/// The cart defaults of the account with this email; a missing account is a database error.
-pub async fn cart_defaults<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+/// The cart defaults of the account with this email, which keeps its address until the caller's transaction ends;
+/// `None` when the account no longer exists.
+pub async fn cart_defaults(
+    conn: &mut PgConnection,
     tenant: &str,
     email: &str,
-) -> Result<CartDefaults> {
+) -> Result<Option<CartDefaults>> {
     Ok(sqlx::query_as!(
         CartDefaults,
-        "SELECT id,group_name,company,default_billing_address_id,default_shipping_address_id,profile FROM customers WHERE tenant=$1 AND email=$2",
+        "SELECT id,group_name,company,default_billing_address_id,default_shipping_address_id,profile FROM customers WHERE tenant=$1 AND email=$2 FOR KEY SHARE",
         tenant,
         email
     )
-    .fetch_one(db)
+    .fetch_optional(conn)
     .await?)
 }
 

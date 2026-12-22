@@ -1,11 +1,20 @@
 //! Durable outbox and audit projection worker.
 use crate::foundation::App;
 use crate::{apps, cognition, marketing};
+use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::Result;
+use veyndo_core::document::view;
 pub(crate) mod retention;
 
 pub(crate) use veyndo_core::store::outbox::SUBSCRIBERS;
+
+/// The account an erasure event names; what earlier events started about it ends with this event.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ErasedCustomer {
+    customer_id: String,
+}
 
 /// The subscribers that live outside the core crate.
 struct Components;
@@ -35,7 +44,13 @@ impl veyndo_core::store::outbox::Projector for Components {
                     )
                     .await
                 }
-                "flows" => marketing::project_flows(tx, tenant, event, kind, data).await,
+                "flows" => {
+                    if kind == "customer.erased" {
+                        let erased: ErasedCustomer = view(data);
+                        retention::forget(&mut **tx, tenant, &erased.customer_id, None).await?;
+                    }
+                    marketing::project_flows(tx, tenant, event, kind, data).await
+                }
                 _ => unreachable!(),
             }
         })

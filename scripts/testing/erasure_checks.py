@@ -57,13 +57,39 @@ def saved_method(tenant, customer, order):
       VALUES('{tenant}','subscription','{customer}','instrument','consent','{order}','{attempt}','mug','{{}}',100,'EUR',2,'month',1,now(),now()+interval '30 days');""")
 
 
-def buy(call, public, session, product="mug"):
+def fill(call, session, product="mug", unit=None):
+    """A cart ready to be ordered; the answer is its buyer's headers."""
     cart = call("/store-api/checkout/cart", {}, session)
     buyer = {**session, "sw-context-token": cart["token"]}
     policy = call("/store-api/legal", h=buyer)["policyVersion"]
     call("/store-api/privacy/consent", {"policyVersion": policy, "choices": {"analytics": True, "personalization": True}}, buyer, method="PUT")
+    if unit:
+        call("/store-api/b2b/select", {"unitId": unit, "revision": call("/store-api/checkout/cart", h=buyer)["revision"]}, buyer)
     call("/store-api/checkout/cart/line-item", {"items": [{"referencedId": product, "quantity": 1}]}, buyer)
-    return call("/store-api/checkout/order", {}, {**buyer, "Idempotency-Key": uuid.uuid4().hex})
+    return buyer
+
+
+def buy(call, session):
+    return call("/store-api/checkout/order", {}, {**fill(call, session), "Idempotency-Key": uuid.uuid4().hex})
+
+
+def person(call, public, name):
+    """A registered customer: their address, a pattern for each word that names them, the registration and the session."""
+    mark = uuid.uuid4().hex[:8]
+    email, surname, company = f"{name}-{mark}@example.test", f"Lovelace{mark}", f"Engine{mark}"
+    address = {"firstName": "Ada", "lastName": surname, "name": f"Ada {surname}", "company": company, "street": f"Lane{mark} 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+    registration = {"name": f"Ada {surname}", "firstName": "Ada", "lastName": surname, "company": company, "email": email, "password": PASSWORD, "billingAddress": address, "shippingAddress": address}
+    session = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}
+    return email, (email, surname, company, f"Lane{mark}"), registration, session
+
+
+def company_requests(call, session, words):
+    """A quote and an approval the customer asked for as an employee, and a review of a product."""
+    for route in ("quote.request", "approval.request"):
+        buyer = fill(call, session, unit="works")
+        revision = call("/store-api/checkout/cart", h=buyer)["revision"]
+        call(f"/store-api/b2b/{route}", {"revision": revision, "message": f"Please ask {words[1]}"}, buyer)
+    call("/store-api/product/mug/reviews", {"author": f"Ada {words[1]}", "rating": 5, "title": "Good", "content": f"Greetings from {words[2]}"}, buyer)
 
 
 def standing(call, merchant, order):
@@ -80,19 +106,15 @@ def check(call, shop):
     made, merchant = shop("erasure-")
     _, foreign = shop("erasure-other-")
     tenant, public = made["workspace"], {"x-tenant": made["workspace"], "x-commerce-locale": "de-DE"}
-    mark = uuid.uuid4().hex[:8]
-    email, surname, company = f"ada-{mark}@example.test", f"Lovelace{mark}", f"Engine{mark}"
-    words = (email, surname, company, f"Lane{mark}")
-    address = {"firstName": "Ada", "lastName": surname, "name": f"Ada {surname}", "company": company, "street": f"Lane{mark} 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
-    registration = {"name": f"Ada {surname}", "firstName": "Ada", "lastName": surname, "company": company, "email": email, "password": PASSWORD, "billingAddress": address, "shippingAddress": address}
-    session = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}
+    email, words, registration, session = person(call, public, "ada")
     customer = call("/store-api/account/profile", h=session)["id"]
-    order, later = (buy(call, public, session)["id"] for _ in range(2))
+    order, later = (buy(call, session)["id"] for _ in range(2))
     basket = {**session, "sw-context-token": call("/store-api/checkout/cart", {}, session)["token"]}
-    unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR"}
+    unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR", "approvalAboveMinor": 0}
     call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
     call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
-    call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy"]}}, merchant)
+    call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy", "quotes"]}}, merchant)
+    company_requests(call, session, words)
     saved_method(tenant, customer, order)
     settle(tenant)
     waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND definition->>'orderId'='{later}' RETURNING id")
@@ -105,7 +127,7 @@ def check(call, shop):
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
-    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders"} <= known, known
+    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews"} <= known, known
     path = f"/api/merchant/customers/{email}"
     revision = call(path, h=merchant)["revision"]
     call(path, {"revision": revision}, public, method="DELETE", expected=401)
@@ -123,6 +145,9 @@ def check(call, shop):
     settle(tenant)
     left = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert left <= BUSINESS_RECORDS, left
+    for asked in ("quotes", "approvals"):
+        kept = sql(f"SELECT (data->'quote'->'lineItems'->0->>'id')||':'||(data->'quote'->'price'->>'currency') FROM b2b_{asked} WHERE tenant='{tenant}' AND buyer_id='{customer}'")
+        assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
     call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)

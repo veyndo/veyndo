@@ -57,6 +57,15 @@ pub fn is_contact_data(text: &str) -> bool {
         || is_telephone_number(text.trim())
 }
 
+/// The text of an outside system for the record: as it came, or a note when it holds contact data.
+pub fn without_contact_data(text: String) -> String {
+    if is_contact_data(&text) {
+        "left out: the text of the adapter held contact data".into()
+    } else {
+        text
+    }
+}
+
 fn personal(field: &str) -> KernelError {
     KernelError::validation(format!(
         "{field} describes a person; the kernel keeps references only, so store the data in the shop and pass its ID"
@@ -183,6 +192,13 @@ mod tests {
             "Rated with eval.linear@1.0.0 at 3+4 units"
         ));
         assert!(!is_contact_data("+12"));
+    }
+
+    #[test]
+    fn an_outside_text_is_kept_unless_it_holds_contact_data() {
+        assert_eq!(without_contact_data("HTTP 503".into()), "HTTP 503");
+        let left_out = without_contact_data("card of vera@example.test declined".into());
+        assert!(!left_out.contains("vera"), "{left_out}");
     }
 
     #[test]

@@ -89,7 +89,7 @@ pub(super) async fn of_visitor(
     )
 }
 
-/// Proves the order behind an agreement to a signed-in customer: one of their account, one they placed as a visitor and send the cart token of, or one of a company unit whose orders they may see. An order bought for a company stays with its current employees.
+/// Proves the order behind an agreement to a signed-in customer: one of their account, one they placed as a visitor and send the cart token of, or one of a company unit whose orders they may see. An order bought for a company stays with its current employees, and a linked agent sees only what the shopper it acts for ordered.
 pub(super) async fn of_customer(
     a: &App,
     h: &RequestContext,
@@ -109,7 +109,9 @@ pub(super) async fn of_customer(
                 .is_none_or(|company| seats.of(company))
         }));
     }
-    if let Some(data) = seats.unit_order(a, t, &order).await? {
+    if h.agent_link.is_none()
+        && let Some(data) = seats.unit_order(a, t, &order).await?
+    {
         return Ok(seen(&data, |placed| {
             placed
                 .company_id

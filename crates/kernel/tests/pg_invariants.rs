@@ -899,6 +899,13 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         .await
         .unwrap();
     assert_eq!(marked.state, EffectState::Unknown);
+    let noted = store
+        .mark_effect_unknown(&tenant, &effect_id, "no answer for vera@example.test")
+        .await
+        .unwrap()
+        .last_error
+        .unwrap();
+    assert!(!noted.contains("vera"), "the record names nobody: {noted}");
 
     let reconciled = store
         .reconcile_effect_outside_tx(&tenant, &effect_id, &recovery_adapter)
@@ -939,4 +946,63 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         1
     );
     server_handle.abort();
+}
+
+/// The shop deactivates a buyer in the moment they first trade: the first purchase waits for that decision and keeps it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_first_purchase_keeps_a_principal_deactivated_meanwhile() {
+    let store = connect_store().await;
+    let tenant = format!("t-meanwhile-{}", uuid::Uuid::new_v4());
+    // The shop may use the name the checkout would give, or one of its own.
+    for (party, name) in [("acct-1", "principal:acct-1"), ("acct-2", "crm-2")] {
+        let mut shop = scoped(&store, &tenant).await;
+        PgKernelStore::upsert_principal_in_conn(
+            &mut shop,
+            &Principal {
+                tenant: tenant.clone(),
+                id: name.into(),
+                party_ref: party.into(),
+                display_kind: "customer".into(),
+                active: false,
+                revision: 1,
+            },
+        )
+        .await
+        .unwrap();
+        let mut purchase = scoped(&store, &tenant).await;
+        let trading = tokio::spawn({
+            let tenant = tenant.clone();
+            async move {
+                let found = PgKernelStore::party_principal_in_conn(
+                    &mut purchase,
+                    &tenant,
+                    party,
+                    "customer",
+                )
+                .await;
+                purchase.commit().await.unwrap();
+                found
+            }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        assert!(!trading.is_finished(), "the purchase waits for the shop");
+        shop.commit().await.unwrap();
+        let principal = trading.await.unwrap().expect("the party has a principal");
+        assert_eq!(
+            (principal.id.as_str(), principal.active),
+            (name, false),
+            "{party}"
+        );
+    }
+}
+
+/// A transaction that sees and writes the rows of one shop.
+async fn scoped(store: &PgKernelStore, tenant: &str) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = store.pool().begin().await.unwrap();
+    sqlx::query("SELECT set_config('rac.tenant', $1, true)")
+        .bind(tenant)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx
 }

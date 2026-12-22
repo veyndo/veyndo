@@ -167,7 +167,7 @@ A caller may ask to hold capacity for at most 24 hours and for a quote of at mos
 
 ### References, not people
 
-Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A party, holder, resource, period or idempotency key that contains whitespace, an e-mail address or a phone number is refused with 400. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A single name inside a free text cannot be recognised. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
+Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A principal, party, holder, quote selection, amendment ID, attestation type or proof digest that contains whitespace, an e-mail address or a phone number is refused with 400. An e-mail address or phone number is refused in every other text too: resources, pools, units, periods, idempotency keys, mandates, effects, offers and models. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A model that another shop exported passes the same check when it is imported. A single name inside a free text cannot be recognised. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
 
 ---
 

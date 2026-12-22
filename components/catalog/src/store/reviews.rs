@@ -31,6 +31,24 @@ pub async fn insert(
         == 1)
 }
 
+/// Deletes the reviews an account wrote, also those written in one of its carts before signing in.
+pub async fn forget_reviewer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    customer: &str,
+    carts: &[String],
+) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM product_reviews WHERE tenant=$1 AND (session='customer:'||$2::text OR session IN (SELECT 'cart:'||id FROM unnest($3::text[]) id))",
+        tenant,
+        customer,
+        carts
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Publishes or hides a review; `false` when the shop has no such review.
 pub async fn set_approved(a: &State, tenant: &str, id: &str, approved: bool) -> Result<bool> {
     Ok(sqlx::query!(

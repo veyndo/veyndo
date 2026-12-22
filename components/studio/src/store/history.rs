@@ -20,6 +20,24 @@ pub async fn versions(
     Ok((elements, rows.len() > PAGE))
 }
 
+/// Removes the recorded versions of some records of one kind; the versions of a document still hold what was taken out of it.
+pub async fn forget_records(
+    conn: &mut PgConnection,
+    t: &str,
+    entity: &str,
+    ids: &[String],
+) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM entity_history WHERE tenant=$1 AND entity=$2 AND entity_id=ANY($3)",
+        t,
+        entity,
+        ids
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Removes the recorded versions of a customer, who is filed under the email, and names them by account ID as the
 /// actor of the versions other records keep.
 pub async fn forget_customer(

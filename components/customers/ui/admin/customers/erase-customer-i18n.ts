@@ -15,10 +15,10 @@ export const eraseCustomerWords = {
     "¿Borrar este cliente?",
   ],
   what: [
-    "The account, addresses, carts, company memberships, saved payment methods and change history of {customer} are erased. This cannot be undone.",
-    "Konto, Adressen, Warenkörbe, Firmenzugehörigkeiten, gespeicherte Zahlungsarten und Änderungsverlauf von {customer} werden gelöscht. Das lässt sich nicht rückgängig machen.",
-    "Le compte, les adresses, les paniers, les rattachements à des entreprises, les moyens de paiement enregistrés et l'historique de {customer} sont effacés. Cette action est irréversible.",
-    "Se borran la cuenta, las direcciones, los carritos, las pertenencias a empresas, los métodos de pago guardados y el historial de {customer}. Esta acción no se puede deshacer.",
+    "The account, addresses, carts, product reviews, company memberships, saved payment methods and change history of {customer} are erased. This cannot be undone.",
+    "Konto, Adressen, Warenkörbe, Produktbewertungen, Firmenzugehörigkeiten, gespeicherte Zahlungsarten und Änderungsverlauf von {customer} werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "Le compte, les adresses, les paniers, les avis sur les produits, les rattachements à des entreprises, les moyens de paiement enregistrés et l'historique de {customer} sont effacés. Cette action est irréversible.",
+    "Se borran la cuenta, las direcciones, los carritos, las reseñas de productos, las pertenencias a empresas, los métodos de pago guardados y el historial de {customer}. Esta acción no se puede deshacer.",
   ],
   stays: [
     "Orders and issued documents stay as business records of your shop, with the contact data of the purchase.",

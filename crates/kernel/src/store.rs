@@ -5,7 +5,7 @@ use crate::effects::{EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
-use crate::references::{proof, reference};
+use crate::references::{impersonal, impersonal_document, proof, reference, without_contact_data};
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
 };
@@ -263,9 +263,7 @@ impl PgKernelStore {
                 "principal id and party_ref required",
             ));
         }
-        reference("principalId", &principal.id)?;
-        reference("partyRef", &principal.party_ref)?;
-        reference("displayKind", &principal.display_kind)?;
+        Self::admit_principal(principal)?;
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
@@ -328,6 +326,12 @@ impl PgKernelStore {
 
     /// Atom 1: Upsert a verifiable Mandate with budget ceiling and approval threshold.
     pub async fn upsert_mandate(&self, mandate: &Mandate) -> Result<(), KernelError> {
+        impersonal("mandateId", &mandate.id)?;
+        impersonal("role", &mandate.role)?;
+        mandate
+            .allowed_actions
+            .iter()
+            .try_for_each(|action| impersonal("allowedActions", action))?;
         let mut tx = self.begin_tenant_tx(&mandate.tenant).await?;
         let scope_json = serde_json::to_value(MandateScopeDoc {
             allowed_actions: mandate.allowed_actions.clone(),
@@ -399,6 +403,7 @@ impl PgKernelStore {
         if approval_digest.trim().is_empty() {
             return Err(KernelError::validation("approval_digest required"));
         }
+        impersonal("approvalDigest", approval_digest)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let row = sqlx::query!(
             r#"
@@ -590,7 +595,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         if pool.capacity < 0 {
             return Err(KernelError::validation(
                 "resource pool capacity must be >= 0",
@@ -636,7 +641,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         let created = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit)
@@ -1242,6 +1247,9 @@ impl PgKernelStore {
             }
             return Ok(());
         }
+        // Every new model passes here, also one that was compiled elsewhere.
+        dag.nodes.iter().try_for_each(ObligationNode::validate)?;
+        impersonal_document("model", &canonical)?;
 
         let published = sqlx::query!(
             r#"
@@ -1317,6 +1325,8 @@ impl PgKernelStore {
         let params = serde_json::to_value(&offer.parameters).map_err(|e| {
             KernelError::internal(format!("serialize offer parameters failed: {e}"))
         })?;
+        impersonal("offerId", &offer.id)?;
+        impersonal_document("offer parameters", &params)?;
         let published = sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -1409,6 +1419,7 @@ impl PgKernelStore {
         input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        reference("selectionKey", &input.selection_key)?;
         let offer_active = sqlx::query_scalar!(
             r#"
             SELECT active AS "active!"
@@ -1763,6 +1774,17 @@ impl PgKernelStore {
     }
 
     /// Insert the effects that are new by idempotency key and record each of them once.
+    /// Refuses an effect that holds contact data, before anything it belongs to is written.
+    pub(crate) fn admit_effect(
+        adapter_id: &str,
+        action: &str,
+        payload: &serde_json::Value,
+    ) -> Result<(), KernelError> {
+        impersonal("adapterId", adapter_id)?;
+        impersonal("action", action)?;
+        proof("payload", payload)
+    }
+
     async fn enqueue_effects(
         conn: &mut PgConnection,
         tenant: &str,
@@ -1770,7 +1792,7 @@ impl PgKernelStore {
         effects: Vec<NewOutboxEffect>,
     ) -> Result<(), KernelError> {
         for eff in effects {
-            proof("payload", &eff.payload)?;
+            Self::admit_effect(&eff.adapter_id, &eff.action, &eff.payload)?;
             let enqueued = sqlx::query_scalar!(
                 r#"
                 INSERT INTO public.kernel_outbox_effects (
@@ -2387,7 +2409,7 @@ impl PgKernelStore {
             "#,
             tenant,
             effect_id,
-            detail
+            without_contact_data(detail.to_owned())
         )
         .fetch_optional(&mut *tx)
         .await
@@ -2461,6 +2483,11 @@ impl PgKernelStore {
             EffectOutcome::Failed { reason, .. } => ("failed", None, Some(reason)),
             EffectOutcome::Unknown { detail } => ("unknown", None, Some(detail)),
         };
+        // An outcome is recorded whatever the adapter wrote; only what names a person is left out.
+        let (ext_ref, err_msg) = (
+            ext_ref.map(without_contact_data),
+            err_msg.map(without_contact_data),
+        );
 
         // Never downgrade a Confirmed effect back to Failed/Unknown during concurrent webhook races
         if current.state != "confirmed" {
@@ -3285,6 +3312,9 @@ impl PgKernelStore {
         amount_minor: Option<i64>,
         unit: Option<&str>,
     ) -> Result<serde_json::Value, KernelError> {
+        impersonal("eventId", event_id)?;
+        impersonal("eventType", event_type)?;
+        impersonal("externalRef", external_ref.unwrap_or_default())?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let wh_idem = format!("psp:webhook:{event_id}");
         let wh_id = format!("wh-{event_id}");

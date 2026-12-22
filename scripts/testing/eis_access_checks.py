@@ -1,6 +1,8 @@
 """Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged."""
+import concurrent.futures
 import hashlib
 import json
+import time
 import uuid
 
 EXECUTE = "/store-api/commerce/eis/execute"
@@ -476,6 +478,16 @@ def visitor_agreement(shop, one, mine):
     shop.holds("the word is the order's buyer's and settles the obligation", attested and attested["result"]["newlySatisfied"] and attested["result"]["attestation"]["attesterPrincipalId"] == made["principal"], attested)
 
 
+def while_the_shop(shop, statement, act):
+    """What `act` answers while a transaction of the shop with this statement is still open."""
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        decided = pool.submit(shop.sql, statement)
+        time.sleep(.3)
+        answer = act()
+        decided.result()
+    return answer
+
+
 def shop_named_principal(shop, person, mapped):
     """A customer keeps the principal the shop gave their account, in the state the shop gave it."""
     own = "cust-" + uuid.uuid4().hex[:8]
@@ -494,6 +506,11 @@ def shop_named_principal(shop, person, mapped):
     shop.holds("a refused order leaves no order", shop.sql(f"SELECT count(*) FROM orders WHERE tenant='{shop.tenant}' AND data->'orderCustomer'->>'customerId'='{person['id']}'") == "1")
     name(own, person["id"])
     shop.holds("a customer the shop admits again can order", place_order(shop, person)[0] == 200)
+    first = shop.customer("first")
+    decision = (f"BEGIN; INSERT INTO kernel_principals(tenant,id,party_ref,display_kind,active,revision) "
+                f"VALUES('{shop.tenant}','{first['principal']}','{first['id']}','customer',false,1); SELECT pg_sleep(3); COMMIT;")
+    status, state = while_the_shop(shop, decision, lambda: place_order(shop, first)[0]), f"SELECT active FROM kernel_principals WHERE tenant='{shop.tenant}' AND id='{first['principal']}'"
+    shop.holds("a customer the shop deactivates during their first order cannot place it", status == 403 and shop.sql(state) == "f", [status, shop.sql(state)])
     name(mapped["principal"], "crm-" + uuid.uuid4().hex[:8])
     _, listed = shop.http(shop.base, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, headers=mapped["headers"])
     tools = [tool["name"] for tool in listed.get("result", {}).get("tools", [])]
@@ -575,6 +592,19 @@ def triggers_are_known(shop):
     shop.holds("no lock is published", shop.sql(f"SELECT count(*) FROM kernel_model_locks WHERE tenant='{shop.tenant}'") == before)
 
 
+def linked_agent(shop, person):
+    """Headers of an agent the customer allowed to read their orders."""
+    key, link, tenant = "val_" + uuid.uuid4().hex * 2, uuid.uuid4().hex, shop.tenant
+    shop.sql(f"""INSERT INTO agent_gateway_settings(tenant,linking,updated_by) VALUES('{tenant}',true,'access') ON CONFLICT DO NOTHING;
+      INSERT INTO personal_agents(tenant,id,name,client_id,redirect_uris,active,created_by)
+        VALUES('{tenant}','agent-access','Agent','https://agent.example.test',jsonb_build_array('https://agent.example.test/cb'),true,'access') ON CONFLICT DO NOTHING;
+      INSERT INTO customer_sessions(digest,tenant,email,expires_at) VALUES('{link}','{tenant}','{person["email"]}',now()+interval '1 hour');
+      INSERT INTO agent_links(tenant,id,agent_id,customer_id,status,requested_scopes,scopes,redirect_uri,code_challenge,access_digest,access_expires_at,session_digest,request_expires_at)
+        VALUES('{tenant}','{link}','agent-access','{person["id"]}','active','{{orders}}','{{orders}}','https://agent.example.test/cb','{"c" * 43}',
+          '{hashlib.sha256(key.encode()).hexdigest()}',now()+interval '1 hour','{link}',now()+interval '1 hour')""")
+    return {**shop.public, "Authorization": "Bearer " + key}
+
+
 def company_rules(shop, stranger):
     """An employee acts as the company's principal within the rights of their purchasing unit; whoever left the company does not."""
     auth = {"Authorization": f"Bearer {shop.owner}", **shop.public}
@@ -599,6 +629,11 @@ def company_rules(shop, stranger):
         shop.holds(f"{name} acts as the company", ledger and ledger["actor"] == company and [str(a["balanceMinor"]) for a in ledger["result"]["accounts"]] == [made["total"]], ledger)
         shop.allowed(f"{name} finds it by the order", lambda p=person: shop.space(p["headers"], f"?orderId={made['order']}"))
         shop.allowed(f"{name} names the company", lambda p=person: shop.execute(p["headers"], *read, principal=company))
+    # An agent acts for the shopper who linked it: their own orders, not those a colleague placed for the employer.
+    private = ordered(shop, reader)
+    agent = linked_agent(shop, reader)
+    shop.allowed("an employee's agent reads the employee's own order", lambda: shop.mcp(agent, "read_ledger_statement", {"agreementId": private["agreement"]}))
+    shop.refused("an employee's agent reads a colleague's company order", 404, lambda: shop.mcp(agent, *read))
     for name, person in (("a colleague of another unit", colleague), ("someone outside the company", stranger)):
         shop.refused(f"{name} reads the company's agreement", 404, lambda p=person: shop.execute(p["headers"], *read))
     shop.refused("a colleague of another unit names the company", 404, lambda: shop.execute(colleague["headers"], *read, principal=company))
@@ -670,8 +705,41 @@ def kernel_names_nobody(shop, one):
     shop.refused("an amendment carries contact data", 400, lambda: shop.execute(shop.admin, "propose_amendment", {"agreementId": made["agreement"], "reason": "vera@example.test asked for it"}, path=f"{MERCHANT}/execute"))
     shop.refused("a merchant repeats under an address", 400, lambda: shop.execute(shop.admin, "request_quote", {**quote_args(**PUBLISHED), "valuationPortId": "eval.linear@1.0.0"}, "vera@example.test", path=f"{MERCHANT}/execute"))
     shop.allowed("a customer repeats under any key", lambda: shop.execute(one["headers"], "request_quote", quote_args(**PUBLISHED), "vera@example.test"))
+    texts_are_references(shop, one, word)
     held = kernel_rows(shop, "@example[.]test|Vera|Visitor|Access Buyer|Hauptstr|firstName|lastName|postalCode")
     shop.holds("no kernel table names a person", held == [], held)
+
+
+def texts_are_references(shop, one, word):
+    """Every text a caller chooses and the kernel keeps: a verb's argument, an effect, a model, an offer, a pool and a mandate."""
+    merchant, address = f"{MERCHANT}/execute", "vera@example.test"
+    port = {"valuationPortId": "eval.linear@1.0.0"}
+    for text in (address, "Vera Visitor"):
+        chosen = quote_args(**PUBLISHED, selectionKey=text)
+        shop.refused(f"a visitor's quote is for {text!r}", 400, lambda a=chosen: shop.execute(shop.public, "request_quote", a))
+        shop.refused(f"a merchant's quote is for {text!r}", 400, lambda a=chosen: shop.execute(shop.admin, "request_quote", {**a, **port}, path=merchant))
+        for field in ("attestationType", "proofDigest"):
+            for name, headers, path in (("a customer", one["headers"], EXECUTE), ("a merchant", shop.admin, merchant)):
+                shop.refused(f"{name} attests with {field} {text!r}", 400, lambda h=headers, p=path, f=field, t=text: shop.execute(h, "submit_attestation", {**word, f: t}, path=p))
+    delivery = attestation(agreement_for(shop, one), "deliver")
+    for field, value in (("adapterId", address), ("action", address), ("payload", {"notify": address})):
+        shop.refused(f"an effect has {field} {value!r}, and the fact it belongs to is not attested", 400, lambda f=field, v=value: shop.execute(
+            shop.admin, "submit_attestation", {**delivery, "outboxEffect": {**EFFECT, f: v}}, path=merchant))
+    reading = {"agreementId": word["agreementId"], "periodKey": "p1", "meterKey": "hours", "quantity": 1, "unit": address}
+    shop.refused("a meter counts in an address", 400, lambda: shop.execute(shop.admin, "record_meter_reading", reading, path=merchant))
+    added = {"agreementId": word["agreementId"], "reason": "inspection", "amendmentId": address, "deltaDag": {"add_nodes": [obligation("again", "buyer", "merchant")]}}
+    shop.refused("an amendment is called by an address", 400, lambda: shop.execute(shop.admin, "propose_amendment", added, path=merchant))
+    mandate = {"id": "m-reference", "principalId": one["principal"], "role": "buyer", "allowedActions": ["request_quote"], "active": True}
+    pool = {"id": "pool-reference", "owner": "access", "kind": "unit", "resourceId": "reference", "rev": 1, "capacity": 1, "unit": "unit"}
+    offer = {"id": "offer-reference", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1, "currency": "USD"}, "active": True}
+    owed = blueprint("access")["obligations"]
+    kept = [("mandates", {**mandate, field: value}) for field, value in (("id", address), ("role", address), ("allowedActions", [address]))]
+    kept += [("pools", {**pool, field: address}) for field in ("id", "owner", "kind", "resourceId", "unit")]
+    kept += [("offers", {**offer, "id": address}), ("offers", {**offer, "parameters": {**offer["parameters"], "note": address}})]
+    kept += [("blueprints", blueprint(address)), ("blueprints", {**blueprint("access-default"), "parameters": {"desk": {"unit": "resource_ref", "default": f"access:unit:{address}"}}})]
+    kept += [("blueprints", {**blueprint("access-" + field), "obligations": [{**owed[0], field: address}, *owed[1:]]}) for field in ("creditorParty", "typeUri")]
+    for part, entry in kept:
+        shop.refused(f"a setup with {address!r} in {part} {json.dumps(entry)[:60]}", 400, lambda p=part, e=entry: shop.http(shop.base, f"{MERCHANT}/setup", {p: [e]}, headers=shop.admin))
 
 
 def check(base, sql, http, register, flat_wat):
