@@ -3,7 +3,7 @@ import copy
 import json
 
 from testing.app_approval import consent
-from testing.need_development import rejected
+from testing.need_development import quoting, rejected
 
 
 def verify_experience(tools, owner, stage, built, need, person):
@@ -90,7 +90,14 @@ def verify_experience(tools, owner, stage, built, need, person):
                                      'inference': {'provider': 'openai', 'model': 'synthetic-model'}}, owner, 400)
     row = json.loads(sql(f"SELECT row_to_json(f) FROM failed_builds f WHERE tenant='{shop}' AND app='studio_labels'"))
     assert row['run_id'] is None and row['cost']['models'] and person not in json.dumps(row), row
-    passed('a rejected version in App Studio is kept the same way')
+    state['extension'] = quoting(person)
+    empty['id'] = 'quoted_labels'
+    call('/api/developer/generate', {'environment': workspace, 'prompt': 'Labels', 'mode': 'compose', 'manifest': empty,
+                                     'inference': {'provider': 'openai', 'model': 'synthetic-model'}}, owner, 400)
+    kept = sql(f"SELECT row_to_json(f) FROM failed_builds f WHERE tenant='{shop}' AND app='quoted_labels'")
+    assert 'expected a boolean' in kept and not any(word in kept for word in person.split()), kept
+    state['extension'] = rejected()
+    passed('a rejected version in App Studio is kept the same way, without a value the model quoted')
 
     # 5. What appeared since the plan is not built again.
     stage_there = call('/api/environments', {'name': 'Elsewhere'}, other)['id']

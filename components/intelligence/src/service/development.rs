@@ -249,8 +249,14 @@ async fn build<H: DevelopmentHost>(
                 status: stopped.0.as_u16(),
                 cost,
             });
-            let run = (run.tenant.as_str(), run.id.as_str(), "cancelled");
-            store::annotate(a, run, ATTEMPTS, &json!(attempts)).await?;
+            let resting = store::Resting {
+                tenant: &run.tenant,
+                id: &run.id,
+                state: "cancelled",
+            };
+            let mut tx = a.db.begin().await?;
+            store::annotate(&mut tx, resting, ATTEMPTS, &json!(attempts)).await?;
+            tx.commit().await?;
             Err(stopped)
         }
     }

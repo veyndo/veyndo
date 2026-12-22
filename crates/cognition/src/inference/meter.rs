@@ -62,6 +62,14 @@ impl Meter {
             outer.add(model, usage);
         }
     }
+    fn join(&self, earlier: &Cost) {
+        if let Ok(mut cost) = self.cost.lock() {
+            cost.join(earlier);
+        }
+        if let Some(outer) = &self.outer {
+            outer.join(earlier);
+        }
+    }
 }
 tokio::task_local! { static METER: Arc<Meter>; }
 
@@ -82,6 +90,10 @@ pub fn spent() -> Cost {
 /// Counts one answered call of the current work.
 pub(super) fn record(model: &str, usage: &Value) {
     let _ = METER.try_with(|m| m.add(model, usage));
+}
+/// Counts what an earlier part of the same work spent without a usable answer.
+pub fn earlier(cost: &Cost) {
+    let _ = METER.try_with(|m| m.join(cost));
 }
 /// Counts a call an earlier part of the same work already paid for and saved.
 pub fn replayed(output: &Output) {
@@ -111,6 +123,12 @@ mod tests {
         // Outside metered work nothing is counted and nothing fails.
         record("a", &json!({"output_tokens":9}));
         assert_eq!(spent(), Cost::default());
+        let ((), again) = metered(async {
+            earlier(&cost);
+            record("a", &json!({"input_tokens":1}));
+        })
+        .await;
+        assert_eq!((again.model_calls, again.input_tokens), (4, 16));
         let mut sum = cost.clone();
         sum.join(&cost);
         assert_eq!((sum.model_calls, sum.output_tokens), (6, 10));

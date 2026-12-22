@@ -7,7 +7,8 @@
   checks it against what exists for the asking person ([details](docs/durable-agent-runs.md#one-entrance-for-every-need)).
 - `POST /api/agent/runs/{id}/develop` approves proposed development. It runs inside the same saved run,
   with pause, continue, shop stop and the daily AI limit, and ends with a version for review.
-- `POST /api/intelligence/autonomy.revert` accepts `taskId` and takes a released result of a run back.
+- `POST /api/intelligence/autonomy.revert` accepts `taskId` and takes a released result of a run back. The
+  earlier version returns with its records, or the version stays when the earlier one cannot take them over.
 - Rejected builds are kept with their cost. With refused and cancelled runs they reach the next plan of the shop.
 - Migration `components/intelligence/migrations/0028-failed-builds.sql` adds one table. After the
   update each shop projects its knowledge once more.

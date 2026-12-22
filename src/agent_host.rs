@@ -14,6 +14,7 @@ use veyndo_intelligence::domain::development::{Outcome, Work};
 use veyndo_intelligence::domain::verdict::NeedIndex;
 use veyndo_intelligence::ports::{AgentHost, DevelopmentHost, PlanContent, TakenBack, WorkSchemas};
 use veyndo_intelligence::service::models::Models;
+use veyndo_intelligence::store::agent_runs::Resting;
 use veyndo_intelligence::store::preferences::AdviceContext;
 use veyndo_pricing::catalog::Product;
 use veyndo_studio::domain::proposal::Proposal;
@@ -164,8 +165,9 @@ impl DevelopmentHost for Host<'_> {
         h: &'a RequestContext,
         live: &'a str,
         build: &'a str,
+        run: Resting<'a>,
     ) -> PortFuture<'a, TakenBack> {
-        Box::pin(run_builds::take_back(self.0, h, live, build))
+        Box::pin(run_builds::take_back(self.0, h, live, build, run))
     }
 }
 impl veyndo_studio::ports::WorkHost for Host<'_> {

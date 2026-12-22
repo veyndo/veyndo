@@ -2,6 +2,7 @@
 use crate::domain::development::{Outcome, Work};
 use crate::domain::verdict::NeedIndex;
 use crate::service::models::Models;
+use crate::store::agent_runs::Resting;
 use crate::store::preferences::AdviceContext;
 use serde_json::Value;
 use veyndo_cognition::inference::Choice;
@@ -129,12 +130,14 @@ pub trait DevelopmentHost: AgentHost {
     ) -> PortFuture<'a, Outcome>;
     /// The build an interrupted attempt of this work already saved.
     fn developed<'a>(&'a self, work: &'a Work) -> PortFuture<'a, Option<Outcome>>;
-    /// Takes a released build out of the live shop again, unless something later replaced it.
+    /// Takes a released build out of the live shop again and notes it with its run in the same transaction, unless
+    /// something later replaced it.
     fn take_back<'a>(
         &'a self,
         h: &'a RequestContext,
         live: &'a str,
         build: &'a str,
+        run: Resting<'a>,
     ) -> PortFuture<'a, TakenBack>;
 }
 /// What taking a released build back did.

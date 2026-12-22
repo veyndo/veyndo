@@ -18,8 +18,9 @@ use veyndo_cognition::inference::meter::metered;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Error, Result, StatusCode, conflict};
-use veyndo_intelligence::domain::development::{Outcome, Work};
+use veyndo_intelligence::domain::development::{Outcome, REVERTED, Work};
 use veyndo_intelligence::ports::TakenBack;
+use veyndo_intelligence::store::agent_runs::{self, Resting};
 use veyndo_intelligence::store::failed_builds;
 
 /// The longest one build may take; its model calls have limits of their own.
@@ -156,20 +157,31 @@ pub(crate) async fn developed(a: &App, work: &Work) -> Result<Option<Outcome>> {
             version: b.version,
         }))
 }
-/// Takes a released build out of the live shop again.
+/// Takes a released build out of the live shop again and notes it with the run that built it, or does neither.
 pub(crate) async fn take_back(
     a: &App,
     h: &RequestContext,
     live: &str,
     build: &str,
+    run: Resting<'_>,
 ) -> Result<TakenBack> {
     let host = platform(a);
-    let taken = released_build::take_back(&host, h, live, build);
-    Ok(match scoped(Scope::System, taken).await? {
-        released_build::TakenBack::Deactivated { app } => TakenBack::Deactivated { app },
-        released_build::TakenBack::Restored { app, version } => {
-            TakenBack::Restored { app, version }
-        }
-        released_build::TakenBack::Kept { app, reason } => TakenBack::Kept { app, reason },
-    })
+    let taken = async {
+        let mut tx = a.db.begin_privileged().await?;
+        let taken = released_build::take_back_tx(&host, &mut tx, h, live, build).await?;
+        let taken = match taken {
+            released_build::TakenBack::Deactivated { app } => TakenBack::Deactivated { app },
+            released_build::TakenBack::Restored { app, version } => {
+                TakenBack::Restored { app, version }
+            }
+            released_build::TakenBack::Kept { app, reason } => {
+                return Ok(TakenBack::Kept { app, reason });
+            }
+        };
+        let at = agent_runs::now(&mut *tx).await?;
+        agent_runs::annotate(&mut tx, run, REVERTED, &json!(at)).await?;
+        tx.commit().await?;
+        Ok(taken)
+    };
+    scoped(Scope::System, taken).await
 }

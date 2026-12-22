@@ -8,12 +8,14 @@ use veyndo_app_model::declarations::identifier;
 use veyndo_core::document::lenient;
 use veyndo_core::{Result, bad};
 
-/// Entries one verdict may name.
+/// Entries one verdict may name beside those its proposal rests on.
 const ENTRIES: usize = 6;
 /// The characters of a reason that are kept.
 const REASON: usize = 600;
 /// The characters a development brief may have.
 pub const BRIEF: usize = 4000;
+/// The bytes a build accepts as its task; a brief in a script of wide characters reaches them first.
+const BRIEF_BYTES: usize = 8000;
 
 /// How a need ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -287,7 +289,7 @@ fn resolve(index: &NeedIndex, carried: &[Entry], ids: &[String]) -> Result<Vec<E
         })?;
         entries.push(entry.clone());
     }
-    if entries.len() > ENTRIES {
+    if entries.len() - carried.len() > ENTRIES {
         return Err(bad("A verdict rests on at most six index entries"));
     }
     Ok(entries)
@@ -307,9 +309,13 @@ fn admit_build(need: &Need<'_>, considered: &[Entry], stated: Option<Brief>) -> 
     }
     let brief = stated.unwrap_or_default();
     let text = brief.brief.trim();
-    if !identifier(&brief.app) || text.is_empty() || text.chars().count() > BRIEF {
+    if !identifier(&brief.app)
+        || text.is_empty()
+        || text.chars().count() > BRIEF
+        || text.len() > BRIEF_BYTES
+    {
         return Err(bad(
-            "The verdict build needs work with a new lower case app identifier and a brief of at most 4000 characters",
+            "The verdict build needs work with a new lower case app identifier and a brief of at most 4000 characters and 8000 bytes",
         ));
     }
     let said = words(&format!("{} {} {text}", need.text, brief.app));

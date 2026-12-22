@@ -2,12 +2,15 @@
 use super::agent_controls::model_authority;
 use super::agent_runs::CURRENT;
 use super::planner::validate_context;
+use crate::domain::development::UNUSABLE;
 use crate::domain::tool_trace::attachment_references;
 use crate::ports::AgentHost;
 use crate::store::agent_runs as store;
 use serde_json::{Value, json};
 use sqlx::Row;
+use veyndo_cognition::inference::meter::Cost;
 use veyndo_cognition::inference::{Choice, Output, budget, meter};
+use veyndo_core::document::view;
 use veyndo_core::{Error, RequestContext, Result, State, bad, conflict, hash};
 use veyndo_identity::assistant_access;
 use veyndo_identity::store::agent_authority::{headers, headers_on};
@@ -125,7 +128,8 @@ pub async fn save<H: AgentHost>(host: &H, key: &str, value: &Value) -> Result<()
     )
     .await
 }
-/// One journaled model call: a completed result is replayed, an unknown outcome stays pending.
+/// One journaled model call: a completed result is replayed, an unknown outcome stays pending. An answer that cannot
+/// be used is not a result, but it was paid for: its cost stays with the run.
 #[tracing::instrument(skip_all,fields(trace_id=%veyndo_runtime::trace::current()))]
 pub async fn model<H: AgentHost>(
     host: &H,
@@ -148,22 +152,17 @@ pub async fn model<H: AgentHost>(
         meter::replayed(&output);
         return Ok(output);
     }
-    if let Ok(run) = CURRENT.try_with(Clone::clone) {
+    let unusable = format!("{UNUSABLE}{key}");
+    let mut wasted: Cost = view(&load(host, &unusable).await?.unwrap_or_default());
+    meter::earlier(&wasted);
+    let run = CURRENT.try_with(Clone::clone).ok();
+    if let Some(run) = &run {
         authorize(host).await?;
-        store::pending(
-            a,
-            store::Lease {
-                tenant: &run.tenant,
-                id: &run.id,
-                lease: &run.lease,
-            },
-            &key,
-        )
-        .await?;
+        store::pending(a, lease(run), &key).await?;
     }
     assistant_access(h).or_else(|e| if public { Ok(()) } else { Err(e) })?;
     let authority = model_authority(h);
-    let output = budget::scoped(
+    let (answer, cost) = meter::metered(budget::scoped(
         authority,
         Box::pin(models.inference.structured_for(
             if public { "concierge" } else { "planner" },
@@ -172,9 +171,15 @@ pub async fn model<H: AgentHost>(
             prompt,
             schema,
         )),
-    )
-    .await
-    .map_err(Error::from)?;
+    ))
+    .await;
+    if let (Err(_), Some(run)) = (&answer, &run)
+        && cost.model_calls > 0
+    {
+        wasted.join(&cost);
+        store::note(a, lease(run), &unusable, &json!(wasted)).await?;
+    }
+    let output = answer.map_err(Error::from)?;
     save(host, &key, &json!(output)).await?;
     Ok(output)
 }

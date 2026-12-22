@@ -23,6 +23,7 @@ from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import verify_development
 from testing.need_experience import verify_experience
+from testing.need_versions import verify_versions
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 PRICE = 'Set the price of the coat to 73.21'
@@ -98,7 +99,7 @@ RECORDED = {
                                           refusal='unsafe')))],
     GREETING: [(lambda seen: True, answer('The shop uses EUR.', verdict('question', 'The merchant asked for the currency.', [])))],
 }
-state = {'recorded': RECORDED, 'stubborn': None, 'extension': None, 'calls': [], 'plans': [],
+state = {'recorded': RECORDED, 'stubborn': None, 'garbled': False, 'extension': None, 'calls': [], 'plans': [],
          'hold': threading.Event(), 'reached': threading.Event()}
 state['hold'].set()
 
@@ -162,6 +163,8 @@ class Provider(BaseHTTPRequestHandler):
         seen = disclosed(prompt, body['instructions'])
         state['calls'].append('repair' if repairs else 'plan')
         state['plans'].append({'need': need, 'seen': seen, 'prompt': prompt})
+        if state['garbled']:
+            return self.respond({**text({}), 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'no answer'}]}]})
         if state['stubborn'] and not repairs:
             return self.respond(text(state['stubborn']))
         return self.respond(text(next(value for fits, value in state['recorded'][need] if fits(seen))))
@@ -378,6 +381,23 @@ def hidden_index(owner):
     passed('with the index hidden the model builds again what exists; the server refuses it and the run fails')
 
 
+def unusable(owner):
+    """A model answer nobody can use was paid for: the stopped run says so, and so does the answer after it."""
+    fresh, _ = account('unusable')
+    state['garbled'] = True
+    try:
+        stopped = ask(fresh, STATION)
+    finally:
+        state['garbled'] = False
+    assert stopped['state'] in ('failed', 'uncertain') and stopped['preview'] is None, stopped
+    assert stopped['cost']['modelCalls'] == 2 and stopped['cost']['inputTokens'] >= 100, stopped['cost']
+    call(f"/api/agent/runs/{stopped['taskId']}/resume", {'revision': stopped['revision'], 'approve': True}, fresh)
+    answered = ended(fresh, stopped['taskId'])
+    decided(answered, 'build', {'kind': 'develop', 'app': 'gift_station'})
+    assert answered['cost']['modelCalls'] == 3, answered['cost']
+    passed('an answer that cannot be used stays in the cost of its run, before and after it is continued')
+
+
 def without_right(owner):
     """An app a person may not install is neither disclosed nor accepted from the model."""
     reader = member(owner, ['assistant.use', 'catalog.read', 'orders.read', 'knowledge.read', 'apps.read'])
@@ -417,6 +437,8 @@ try:
              'verdict': verdict}
     built = verify_development(tools, owner, stage, station, worker, STATION)
     verify_experience(tools, owner, stage, built, LABELS, PERSON)
+    verify_versions(tools)
+    unusable(owner)
     print(json.dumps({'suite': 'need_verdicts', 'liveModel': False, 'paidCalls': 0, 'realPostgreSQL': True}))
 finally:
     state['hold'].set()

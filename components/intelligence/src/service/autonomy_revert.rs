@@ -1,7 +1,7 @@
 //! Takes results of agent runs back: today's automatic price changes to the day's baseline, by request or when the
 //! daily exposure limit is exceeded, and the released build of a development run out of the live shop.
 use super::autonomy::today;
-use crate::domain::development::{self, Outcome, REVERTED, Work};
+use crate::domain::development::{self, Outcome, Work};
 use crate::knowledge;
 use crate::ports::{DevelopmentHost, TakenBack};
 use crate::store::{agent_runs, autonomy as store};
@@ -150,14 +150,18 @@ async fn released<H: DevelopmentHost>(
     work: &Work,
 ) -> Result<Value> {
     permit(h, "apps.manage")?;
-    let a = host.models().core;
     let Some(Outcome::Build { build_id, .. }) =
         development::finished(&run.run_checkpoint).map(|f| f.outcome)
     else {
         return Err(conflict("This run has built nothing to take back"));
     };
     let entry = |app: &str| format!("app.{app}");
-    let taken = host.take_back(h, &work.live, &build_id).await?;
+    let resting = agent_runs::Resting {
+        tenant: t,
+        id: &run.id,
+        state: &run.run_state,
+    };
+    let taken = host.take_back(h, &work.live, &build_id, resting).await?;
     let result = match &taken {
         TakenBack::Kept { app, reason } => {
             return Ok(
@@ -171,8 +175,6 @@ async fn released<H: DevelopmentHost>(
             json!({"taskId":run.id,"reverted":[entry(app)],"skipped":[],"automatic":false,"restoredVersion":version})
         }
     };
-    let at = agent_runs::now(&a.db).await?;
-    agent_runs::annotate(a, (t, &run.id, &run.run_state), REVERTED, &json!(at)).await?;
     Ok(result)
 }
 /// Worker guard: at most every 30 seconds per process, restore shops whose exposure today is above their limit.

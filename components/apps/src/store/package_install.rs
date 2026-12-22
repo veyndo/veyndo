@@ -190,28 +190,35 @@ pub async fn install_package(
 pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
     crate::store::locks::tenant_scope(&mut tx, t).await?;
-    let current = package_contracts::of_app(&mut *tx, t, app).await?;
+    let steps = declared(&mut tx, t, app, version).await?.ok_or(conflict(
+        "The installed version declares no rollback to this version",
+    ))?;
     let (m, contract) = package_contracts::version(&mut tx, t, app, version).await?;
-    let steps = current
-        .as_ref()
-        .and_then(|c| c.rollbacks.iter().find(|r| r.to_version == version))
-        .ok_or(conflict(
-            "The installed version declares no rollback to this version",
-        ))?
-        .clone();
-    let result = install_inner(
-        a.rules,
-        a.commerce,
-        &mut tx,
-        t,
-        m,
-        true,
-        contract.as_ref(),
-        Some(&steps),
-    )
-    .await?;
+    let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps).await?;
     tx.commit().await?;
     Ok(result)
+}
+/// The rollback to `version` that the contract of the installed version declares, if it does.
+pub async fn declared(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+    version: &str,
+) -> Result<Option<Rollback>> {
+    Ok(package_contracts::of_app(tx, t, app)
+        .await?
+        .and_then(|c| c.rollbacks.into_iter().find(|r| r.to_version == version)))
+}
+/// Reinstalls an earlier published version with these data steps inside the transaction of the caller.
+pub async fn restore_tx(
+    a: &Platform,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: Manifest,
+    contract: Option<&Contract>,
+    steps: &Rollback,
+) -> Result<Value> {
+    install_inner(a.rules, a.commerce, tx, t, m, true, contract, Some(steps)).await
 }
 /// Installs or upgrades a package inside the transaction of the caller and keeps its version history.
 pub async fn install_tx(

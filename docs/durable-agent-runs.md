@@ -113,21 +113,29 @@ yet). The server then checks the answer (`components/intelligence/src/domain/ver
   their own count as `use` or `combine` and are marked `derived`.
 
 `preview.verdict` holds kind, reason, entries and next step; `cost` counts the model
-calls and tokens of the run, never money. The explanation of the run lists the entries
+calls and tokens of the run, never money. An answer that could not be used was paid
+for and counts too. The explanation of the run lists the entries
 as sources. The reason is model text and is shown as such.
 
 **Development inside the run.** Approving `develop` queues the same run again, with
 its approval, brief and workspace bound to it. The worker builds one reviewable
-version; staging and release stay separate decisions in App Studio. The shop stop, the
+version; staging and release stay separate decisions in App Studio. The approval of
+proposed changes (`/api/agent/tasks/{id}/apply`) does not cover a build and answers 409. The shop stop, the
 daily AI limit, pause, cancel and continue apply as to planning. A stopped run saves
 no version. A build whose worker died is uncertain; continuing first looks for a
 version that attempt already saved. If the need is met by an entry that appeared since
-the plan, the run ends with it and calls no model.
+the plan, the run ends with it and calls no model. While two releases serve at once,
+only a worker that can build takes such a run.
 
 **Take a released result back.** `knowledge.autonomy.revert` with `taskId` takes a
 version out of the live shop that the run built and a person released. The previous
-version returns, or the app is switched off. It is kept, with a reason, if it was
-never released, was changed since or is already off. This needs `apps.manage`.
+version returns, or the app is switched off. A version from App Studio declares no
+[rollback steps](app-platform.md#signed-packages-versions-and-rollback), so the server
+derives them: it renames back what the upgrade renamed and drops the fields it added,
+after saving the usual recovery snapshot. The version is kept, with a reason, if it was
+never released, was changed since, is already off or holds records the previous one
+cannot take over, such as a new model. Result and note are saved together. This needs
+`apps.manage`.
 
 **What failed is remembered.** `failed_builds` keeps rejected versions, from runs and
 from App Studio: app, status, problem without free text, a digest of the brief and the

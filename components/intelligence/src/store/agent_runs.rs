@@ -281,7 +281,7 @@ pub async fn transition(
     .execute(&mut *tx)
     .await?;
     sqlx::query!(
-        "UPDATE tasks SET run_after=now() WHERE tenant=$1 AND id=$2",
+        "UPDATE tasks SET run_after=CASE WHEN run_request ? 'development' THEN 'infinity'::timestamptz ELSE now() END WHERE tenant=$1 AND id=$2",
         t,
         id
     )
@@ -484,6 +484,21 @@ pub async fn save(a: &State, r: Lease<'_>, key: &str, value: &Value) -> Result<(
     Ok(())
 }
 
+/// Notes a checkpoint of the running task beside its pending call, whose outcome stays as open as it is.
+pub async fn note(a: &State, r: Lease<'_>, key: &str, value: &Value) -> Result<()> {
+    sqlx::query!(
+        "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_lease=$3 AND run_state='running'",
+        r.tenant,
+        r.id,
+        r.lease,
+        key,
+        value
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
+}
+
 /// Marks an inference call as pending before the provider is called, so an ambiguous outcome stays visible.
 pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
     let changed = sqlx::query!(
@@ -508,10 +523,12 @@ pub async fn recover(a: &State) -> Result<()> {
     Ok(())
 }
 /// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
+/// A queued development run is due at once, although its `run_after` never comes: a worker of the previous
+/// release goes by that column alone and would plan the need again instead of building.
 pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     let mut tx = a.db.begin().await?;
     // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND run_after<=now() AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
+    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(None) };
     let t: String = row.get("tenant");
     let id: String = row.get("id");
@@ -672,15 +689,25 @@ pub async fn complete_development(a: &State, r: Lease<'_>, built: bool) -> Resul
     Ok(())
 }
 
+/// A run that no worker holds, in the state its reader saw.
+#[derive(Clone, Copy)]
+pub struct Resting<'a> {
+    pub tenant: &'a str,
+    pub id: &'a str,
+    pub state: &'a str,
+}
 /// Adds a note to a run that rests in this state and asks for its experience once more: the change of state announced
 /// itself before the note was known. A run that moved on meanwhile keeps its own record.
 pub async fn annotate(
-    a: &State,
-    (t, id, state): (&str, &str, &str),
+    tx: &mut PgConnection,
+    Resting {
+        tenant: t,
+        id,
+        state,
+    }: Resting<'_>,
     key: &str,
     value: &Value,
 ) -> Result<()> {
-    let mut tx = a.db.begin().await?;
     let revision = sqlx::query_scalar!(
         "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_state=$3 AND run_lease IS NULL RETURNING run_revision",
         t,
@@ -699,6 +726,5 @@ pub async fn annotate(
         };
         veyndo_core::events::emit(&mut *tx, t, &changed).await?;
     }
-    tx.commit().await?;
     Ok(())
 }

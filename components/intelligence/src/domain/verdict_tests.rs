@@ -281,6 +281,33 @@ fn changes_count_for_a_caller_who_may_only_propose_them() {
 }
 
 #[test]
+fn a_composed_draft_may_rest_on_more_entries_than_a_verdict_may_name() {
+    let active = index(Availability::Active);
+    let long: Vec<String> = (0..9).map(|n| format!("app.gifts.step_{n}")).collect();
+    let mut work = need(ALERT, &active);
+    work.changes = true;
+    work.rests_on = &long;
+    for stated in [verdict("combine", &["automation.save"]), None] {
+        let v = settle(stated, "Nine steps", &work).unwrap().unwrap();
+        assert_eq!(v.kind, VerdictKind::Combine);
+        assert!(v.entries.len() >= long.len(), "{:?}", v.entries);
+    }
+}
+
+#[test]
+fn a_brief_fits_the_build_that_reads_it() {
+    let active = index(Availability::Active);
+    let wrap = need("Wrap presents", &active);
+    let stated = |brief: String| build("gift_wrap", &brief, &["marketing"]);
+    let v = settle(stated("ü".repeat(4000)), "", &wrap)
+        .unwrap()
+        .unwrap();
+    assert_eq!(v.kind, VerdictKind::Build);
+    // 3000 characters of three bytes are more than a build accepts.
+    assert!(refused(stated("包".repeat(3000)), &wrap).contains("8000 bytes"));
+}
+
+#[test]
 fn a_model_must_say_what_a_message_is() {
     let schema = schema();
     assert_eq!(schema["type"], "object", "An empty verdict is no answer");

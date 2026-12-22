@@ -6,7 +6,7 @@ SELECT id AS "id!", run_state AS "state!", run_request AS "request!", run_error,
                           'proposalRepair', proposal->'proposalRepair', 'scenario', proposal->'scenario') AS "proposal!",
        (SELECT jsonb_object_agg(k, CASE WHEN k LIKE 'model-%' THEN jsonb_build_object('model', v->'model', 'usage', v->'usage') ELSE v END)
         FROM jsonb_each(run_checkpoint) AS saved(k, v)
-        WHERE k LIKE 'model-%' OR k LIKE 'development%') AS checkpoint
+        WHERE k LIKE 'model-%' OR k LIKE 'unusable-%' OR k LIKE 'development%') AS checkpoint
 FROM tasks
 WHERE tenant = ANY($1)
   AND ($2::text IS NULL OR id = $2)

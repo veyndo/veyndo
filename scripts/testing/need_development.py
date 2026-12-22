@@ -21,6 +21,13 @@ def rejected():
     return value
 
 
+def quoting(person):
+    """The same answer with a value of the wrong type that repeats what a person said, in quotes."""
+    value = extension()
+    value['manifest']['entities'][0]['fields'][1]['required'] = f'for "{person}" only'
+    return value
+
+
 def verify_development(tools, owner, stage, station, worker, need):
     call, sql, until, ended, run_of = (tools[k] for k in ('call', 'sql', 'until', 'ended', 'run_of'))
     state, passed = tools['state'], tools['passed']
@@ -74,6 +81,8 @@ def verify_development(tools, owner, stage, station, worker, need):
     status = run_of(owner, run)
     assert status['state'] == 'running' and status['development'] == {
         'app': 'gift_station', 'environment': workspace, 'failedAttempts': 0}, status
+    # A worker of the previous release takes queued runs by this column and would answer the need again.
+    assert sql(f"SELECT run_after='infinity' FROM tasks WHERE tenant='{shop}' AND id='{run}'") == 't'
     assert develop(run)['replayed'] is True
     control(run, 'pause')
     state['hold'].set()

@@ -13,6 +13,8 @@ pub const RESULT: &str = "development";
 pub const ATTEMPTS: &str = "development-attempts";
 /// The checkpoint that says the released result was taken back.
 pub const REVERTED: &str = "development-reverted";
+/// The checkpoints of model calls whose answer could not be used start with this; each holds what they cost.
+pub const UNUSABLE: &str = "unusable-";
 
 /// Approved development work, stored with the request of its run.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -172,6 +174,11 @@ pub fn spent(evidence: &Value, checkpoint: &Value) -> Cost {
             let answer: Answered = view(answer);
             planned.add(&answer.model, &answer.usage);
         }
+        for (key, cost) in checkpoint.as_object().into_iter().flatten() {
+            if key.starts_with(UNUSABLE) {
+                planned.join(&view(cost));
+            }
+        }
         planned
     });
     for attempt in attempts(checkpoint) {
@@ -215,6 +222,10 @@ mod tests {
         // Before a turn is published its journaled answers count; afterwards the published cost does.
         let journal = json!({"model-1":call,"model-2":call,"context":{"model":"x"}});
         assert_eq!(spent(&json!({}), &journal).model_calls, 2);
+        // A call whose answer could not be used was paid for as well.
+        let stopped = json!({"model-1":call,"unusable-model-2":{"modelCalls":2,"inputTokens":40,"outputTokens":9,"models":["m"]}});
+        let paid = spent(&json!({}), &stopped);
+        assert_eq!((paid.model_calls, paid.input_tokens), (3, 45));
         let published =
             json!({"cost":{"modelCalls":3,"inputTokens":30,"outputTokens":6,"models":["m"]}});
         assert_eq!(spent(&published, &journal).model_calls, 3);

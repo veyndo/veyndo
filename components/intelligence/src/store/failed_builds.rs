@@ -37,6 +37,7 @@ pub async fn record(a: &State, shop: &str, attempt: &Attempt<'_>) -> Result<()> 
     let id = uid();
     let problem: Problem = view(&attempt.error.problem());
     let detail = redact(&attempt.error.1);
+    let pointer = problem.pointer.as_deref().map(redact);
     let mut tx = a.db.begin().await?;
     sqlx::query!(
         "INSERT INTO failed_builds(tenant,id,run_id,app,brief_digest,status,kind,pointer,detail,cost) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
@@ -47,7 +48,7 @@ pub async fn record(a: &State, shop: &str, attempt: &Attempt<'_>) -> Result<()> 
         hash(attempt.brief.trim()),
         i32::from(attempt.error.0.as_u16()),
         problem.kind,
-        problem.pointer,
+        pointer,
         detail,
         json!(attempt.cost)
     )

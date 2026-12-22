@@ -174,6 +174,12 @@ pub async fn apply_mode<H: WorkHost>(
     let p: Proposal =
         serde_json::from_value(saved.proposal.clone()).map_err(|e| bad(e.to_string()))?;
     admit_proposal(h, &p, autonomous)?;
+    // Development has an approval of its own, for a workspace; there is nothing here to write.
+    if saved.verdict.work.is_object() {
+        return Err(conflict(
+            "This run proposes development work; approve the development of the run instead",
+        ));
+    }
     if r.applied {
         return Ok(
             json!({"taskId":id,"applied":true,"replayed":true,"translationJobId":p.translation.as_ref().map(|_|id)}),
