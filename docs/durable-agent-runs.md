@@ -143,6 +143,7 @@ cost. With refused, cancelled and failed runs they form the
 [experience](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records)
 of the shop. The next plan of the shop and of its private workspaces reads the latest
 twelve as `recentAttempts`. The words of the merchant and the brief are not kept there.
+An attempt names an app of the index only to a reader who may see that app.
 
 **Limits.** Whether a model picks the right verdict is a question of its quality; the
 server only guarantees that a verdict names what exists for this person. The

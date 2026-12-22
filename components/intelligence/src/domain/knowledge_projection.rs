@@ -750,9 +750,16 @@ fn price(cost: &Cost) -> String {
     }
     item
 }
-/// The latest ended attempt as the next plan reads it, when it says what it was about.
-pub fn run_attempt(facts: &RunFacts<'_>) -> Option<Value> {
-    let end = ending(facts)?;
+/// Whether an index entry belongs to an app. Which apps exist is told only to those who may read or install them, so
+/// a text for everyone in the shop leaves such entries out.
+pub fn names_app(entry: &str) -> bool {
+    entry.starts_with("app.")
+}
+/// The latest ended attempt as the next plan reads it, when it says what it was about. `shown` says which entries the
+/// reader may see.
+pub fn run_attempt(facts: &RunFacts<'_>, shown: impl Fn(&str) -> bool) -> Option<Value> {
+    let mut end = ending(facts)?;
+    end.entries.retain(|id| shown(id));
     if end.app.is_none() && end.entries.is_empty() {
         return None;
     }
@@ -994,7 +1001,8 @@ fn ended(
     }
     what.push(format!("{} completed model steps", facts.model_steps()));
     sections.add(if failed { "Failure" } else { "Ending" }, &what);
-    sections.add("Index entries", &end.entries);
+    let entries = end.entries.iter().filter(|id| !names_app(id));
+    sections.add("Index entries", &entries.cloned().collect::<Vec<_>>());
     let steps = request
         .execution
         .iter()
@@ -1233,7 +1241,7 @@ mod tests {
         assert_eq!(cancelled.kind, "attempt");
         assert!(super::tests::text(&cancelled).contains("6 output tokens"));
         // It has no app and no entries: there is nothing the next plan could compare it with.
-        assert!(run_attempt(&facts("cancelled")).is_none());
+        assert!(run_attempt(&facts("cancelled"), |_| true).is_none());
     }
 
     #[test]
@@ -1258,12 +1266,23 @@ mod tests {
         assert!(text(&p).contains("refusal notPossible") && text(&p).contains("orders"));
         assert!(!text(&p).contains("Anna"));
         assert_eq!(
-            run_attempt(&facts).unwrap(),
+            run_attempt(&facts, |_| true).unwrap(),
             json!({"run":"r4","ended":"refused","app":null,"entries":["orders"],"refusal":"notPossible","code":null,"status":null,"modelCalls":1,"outputTokens":9})
+        );
+        // An app is named only to a reader who may see it, and never in the text everyone in the shop can search.
+        let of_app = json!({"verdict":{"kind":"refuse","refusal":"notPossible","entries":[{"id":"app.engraving"},{"id":"orders"}]}});
+        facts.proposal = &of_app;
+        let seen = |shown: fn(&str) -> bool| run_attempt(&facts, shown).unwrap()["entries"].clone();
+        assert_eq!(seen(|_| true), json!(["app.engraving", "orders"]));
+        assert_eq!(seen(|id| !names_app(id)), json!(["orders"]));
+        let searched = text(&run(&facts).unwrap());
+        assert!(
+            searched.contains("orders") && !searched.contains("engraving"),
+            "{searched}"
         );
         let used = json!({"verdict":{"kind":"use","reason":"r","entries":[{"id":"orders"}]}});
         facts.proposal = &used;
-        assert!(run(&facts).is_none() && run_attempt(&facts).is_none());
+        assert!(run(&facts).is_none() && run_attempt(&facts, |_| true).is_none());
 
         let build = json!({"verdict":{"kind":"build","reason":"Anna","entries":[{"id":"orders"}]}});
         let work = json!({"development":{"app":"gift_wrap","brief":"Wrap for Anna","environment":"stage","live":"shop"}});
@@ -1281,7 +1300,7 @@ mod tests {
             (&taken, Some("takenBack")),
         ] {
             facts.checkpoint = checkpoint;
-            let attempt = run_attempt(&facts);
+            let attempt = run_attempt(&facts, |_| true);
             assert_eq!(
                 attempt.as_ref().map(|a| a["ended"].clone()),
                 how.map(|h| json!(h))

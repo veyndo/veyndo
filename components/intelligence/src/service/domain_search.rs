@@ -3,12 +3,13 @@
 use super::models::Models;
 use super::retrieval::{QueryVector, retrieve_domain};
 use crate::domain::knowledge_domain::KnowledgeDomain;
+use crate::domain::knowledge_projection::names_app;
 use crate::store::knowledge_projection::{experiment_results, recent_attempts};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{RequestContext, Result, bad};
-use veyndo_identity::{merchant, permit};
+use veyndo_identity::{allowed, merchant, permit};
 use veyndo_shop::service::language::language_context;
 
 /// The request of a domain search.
@@ -46,7 +47,8 @@ pub async fn search(m: Models<'_>, h: &RequestContext, v: &Value) -> Result<Valu
     let mut found = retrieve_domain(m, &t, domain, query, &locale, &vector).await?;
     if domain == KnowledgeDomain::Experience {
         found.experiment_results = json!(experiment_results(m.core, &t, None).await?);
-        found.recent_attempts = json!(recent_attempts(m.core, &t).await?);
+        let shown = |id: &str| !names_app(id) || allowed(h, "apps.read");
+        found.recent_attempts = json!(recent_attempts(m.core, &t, shown).await?);
     }
     Ok(json!(found))
 }

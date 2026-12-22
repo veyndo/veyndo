@@ -276,8 +276,12 @@ pub async fn builds(tx: &mut Transaction<'_, Postgres>, t: &str, only: Option<&s
 
 /// The latest attempts of a shop that ended without a result, for the next plan: failed builds, and runs that
 /// failed, were cancelled, refused or taken back. A private workspace also reads those of its live shop; nothing
-/// in them is private to a person.
-pub async fn recent_attempts(a: &State, t: &str) -> Result<Vec<Value>> {
+/// in them is private to a person. `shown` says which index entries the reader may see.
+pub async fn recent_attempts(
+    a: &State,
+    t: &str,
+    shown: impl Fn(&str) -> bool + Send,
+) -> Result<Vec<Value>> {
     let mut tx = a.db.begin_privileged().await?;
     let live = live_parent(&mut tx, t)
         .await?
@@ -301,7 +305,7 @@ pub async fn recent_attempts(a: &State, t: &str) -> Result<Vec<Value>> {
     attempts.extend(
         runs.iter()
             .filter(|run| builds.iter().all(|b| b.run_id.as_ref() != Some(&run.id)))
-            .filter_map(|run| projection::run_attempt(&run.facts()))
+            .filter_map(|run| projection::run_attempt(&run.facts(), &shown))
             .take(ATTEMPTS as usize),
     );
     Ok(attempts)

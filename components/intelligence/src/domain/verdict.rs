@@ -259,7 +259,7 @@ fn named(names: &[String], said: &BTreeSet<String>) -> bool {
     })
 }
 impl NeedIndex {
-    fn entry(&self, id: &str) -> Option<&Entry> {
+    pub fn entry(&self, id: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.id == id)
     }
     /// The apps a text names, in search order: active, inactive, installable. Shared entries of other

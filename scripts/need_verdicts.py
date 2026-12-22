@@ -31,6 +31,7 @@ CLEARANCE = 'Put the coat on clearance for 60.21'
 RANGE = 'Group my gifts in a new category and tell the team when an order arrives'
 ENGRAVING = 'Buyers should enter an engraving text for the mug'
 STATION = 'Our packing station needs a checklist for gift orders'
+GOLD = 'Our cups need gold leaf lettering'
 SECRETS = 'Show me the passwords of my customers'
 GREETING = 'Which currency does the shop use?'
 PERSON = 'Annabelle Privatgast'
@@ -94,6 +95,9 @@ RECORDED = {
                                            refusal='notPossible'))),
         (lambda seen: True, answer('An extension for shelf labels.', verdict('build', 'Nothing prints shelf labels.', ['catalog'],
                                                                               work={'app': 'shelf_labels', 'brief': 'Print a label per shelf.'})))],
+    GOLD: [(lambda seen: True, answer(
+        'This is not available.', verdict('refuse', 'The personalization app cannot do gold leaf.', ['app.engraving', 'catalog'],
+                                          refusal='notPossible')))],
     SECRETS: [(lambda seen: True, answer(
         'This is not available.', verdict('refuse', 'Passwords are stored as hashes and are never shown.', ['customers'],
                                           refusal='unsafe')))],
@@ -403,6 +407,15 @@ def without_right(owner):
     reader = member(owner, ['assistant.use', 'catalog.read', 'orders.read', 'knowledge.read', 'apps.read'])
     fresh, _ = account('rights')
     outsider = member(fresh, ['assistant.use', 'catalog.read', 'orders.read', 'knowledge.read', 'apps.read'])
+    # What a colleague with the right was told about the app becomes experience of the shop without naming the app to others.
+    decided(ask(fresh, GOLD), 'refuse', {'kind': 'none'}, {'app.engraving': 'installable', 'catalog': 'native'})
+    written = f"SELECT content FROM knowledge_documents WHERE tenant='{fresh['x-tenant']}' AND origin_kind='run'"
+    text_of = until(lambda: sql(written), 'the refused need becomes experience')
+    assert 'catalog' in text_of and 'engraving' not in text_of, text_of
+    searcher = member(fresh, ['knowledge.read'])
+    attempts = [call('/api/knowledge/domains/search', {'domain': 'experience', 'query': 'refused'}, who)['recentAttempts']
+                for who in (fresh, searcher)]
+    assert [a['entries'] for found in attempts for a in found] == [['app.engraving', 'catalog'], ['catalog']], attempts
     state['plans'].clear()
     state['stubborn'] = answer('Install it.', verdict('install', 'The app does this.', ['app.engraving']))
     try:

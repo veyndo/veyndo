@@ -6,6 +6,7 @@ use super::retrieval::{QueryVector, SourceQuery, retrieve_domain, search_vector}
 use crate::domain::knowledge_domain::{
     DomainContext, KnowledgeDomain, PassageIdentity, read_domains, used_domains,
 };
+use crate::domain::knowledge_projection::names_app;
 use crate::domain::prompt_context::snapshot;
 use crate::ports::AgentHost;
 use crate::store::documents::{guidance, sources_current};
@@ -130,7 +131,9 @@ pub async fn gather<H: AgentHost>(
     let mut experience = domain(m, t, h, KnowledgeDomain::Experience, text, &vector).await?;
     if readable(h, KnowledgeDomain::Experience) {
         experience.experiment_results = json!(experiment_results(a, t, None).await?);
-        experience.recent_attempts = json!(recent_attempts(a, t).await?);
+        let index = host.need_index(t, h).await?;
+        let shown = |id: &str| !names_app(id) || index.entry(id).is_some();
+        experience.recent_attempts = json!(recent_attempts(a, t, shown).await?);
     }
     let mut architecture = domain(
         m,
