@@ -5,7 +5,9 @@ use crate::domain::native_lifecycle::validate_locale;
 use crate::domain::{build_admission, design_context, service_endpoint};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::build_lineage::{self, Author, Lineage};
+use crate::service::hook_builds;
 use crate::service::package_verification::verify_package;
+use crate::store::developer_builds;
 use crate::store::package_install::install_tx;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -146,6 +148,7 @@ pub async fn save(
     let id = uid();
     let retained = design_context::stored(prompt, origin.evidence);
     let mut tx = a.db.begin().await?;
+    hook_builds::admit(&mut tx, t, m.commerce_hooks.as_ref()).await?;
     let digest = shared::save(
         &mut tx,
         &shared::Build {
@@ -374,7 +377,9 @@ pub async fn stage(a: &Platform, h: &RequestContext, id: &str, v: &Value) -> Res
     )
     .await
     .map_err(stage_error)?;
+    let environment = developer_builds::environment(&mut tx, &t, id).await?;
     tx.commit().await?;
+    a.commerce.settle(&a.db, &environment).await?;
     Ok(result)
 }
 

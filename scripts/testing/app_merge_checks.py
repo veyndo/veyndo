@@ -169,7 +169,8 @@ def iterations(call, state, seen, stage, pattern, unique, foreign):
 def quota(call, sql, state, seen, stage, manifest, tenant):
     """The daily AI quota of the shop counts each provider call of the Studio, the repair included."""
     used = lambda: int(sql(f"SELECT coalesce(sum(attempts),0) FROM tenant_ai_usage WHERE tenant='{tenant}'"))
-    assert used() == len(seen), (used(), len(seen))
+    asked = len(seen) + len(state['triages'])
+    assert used() == asked, (used(), asked)
     limit = lambda n: sql(f"INSERT INTO tenant_resource_limits(tenant,daily_ai,revision) VALUES('{tenant}',{n},1) ON CONFLICT(tenant) DO UPDATE SET daily_ai=excluded.daily_ai")
     request = {'environment': stage, 'prompt': 'One more change', 'manifest': manifest,
                'inference': {'provider': 'ollama', 'model': 'synthetic-model'}, 'mode': 'edit'}

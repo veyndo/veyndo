@@ -14,6 +14,11 @@ const AdminHub = lazy(() => import("../platform/AdminHub"));
 const Merchant = lazy(() => import("../admin/shell/Merchant"));
 const Storefront = lazy(() => import("../storefront/shell/Storefront"));
 const PlatformConsole = lazy(() => import("../platform/PlatformConsole"));
+const ReviewPage = lazy(
+  () => import("../../../components/apps/ui/admin/developer/ReviewPage"),
+);
+/** The browser runner of the interface review opens one view of a build on its own. */
+const review = location.hash === "#app-review";
 export default function ApplicationRouter() {
   const { t } = useLocale();
   const canonical = canonicalShopURL(new URL(location.href));
@@ -62,7 +67,9 @@ export default function ApplicationRouter() {
       location.replace(studioAddress(studio, hostnameShop()));
   }, [moving, studio]);
   if (canonical || moving) return <div role="status">…</div>;
-  const content = hub ? (
+  const content = review ? (
+    <ReviewPage />
+  ) : hub ? (
     <AdminHub />
   ) : platform ? (
     <PlatformConsole />

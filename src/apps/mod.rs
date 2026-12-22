@@ -1,5 +1,5 @@
 //! Versioned app packages: managed data, UI slots, agent tools and isolated service calls.
-mod action_index;
+pub(crate) mod action_index;
 mod approval;
 mod capability_binding;
 pub(crate) mod capability_contract_bridge;
@@ -72,6 +72,7 @@ mod ui_documents;
 pub(crate) use ui_documents::SandboxedAppDocument;
 mod observability;
 mod planning;
+mod price_rules;
 pub(crate) use planning::*;
 mod manifest;
 mod manifest_validation;

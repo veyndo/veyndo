@@ -2,6 +2,7 @@
 """Real typed WIT host reads, all four quote hooks and checkout persistence/CAS/tenant negative cases."""
 import copy,json,os,pathlib,urllib.request,urllib.error,uuid
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 base=os.environ['BASE_URL'];t='wit-'+uuid.uuid4().hex[:10]
 def call(path,body=None,h=None,status=200,method=None):
  if path=='/api/apps' and body is not None:body=consent(body)
@@ -73,7 +74,10 @@ assert 'error' not in staging_rpc and not staging_rpc['result'].get('isError'),s
 staged=next(p for p in call('/api/apps',h={**h,'x-tenant':stage})['packages'] if p['id']==m['id'])
 assert staged['manifest']['capability']==expected_contract
 change=next(c for c in call('/api/environments/'+stage+'/diff',h=h)['changes'] if c['key']=='app:'+m['id'])
-call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},h)
+release={'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]}
+held=call('/api/environments/'+stage+'/release',release,h,409);assert 'review' in held['errors'][0]['detail'].lower(),held
+reviewed(base,h,build)
+call('/api/environments/'+stage+'/release',release,h)
 live=next(p for p in call('/api/apps',h=h)['packages'] if p['id']==m['id'])
 assert live['version']=='1.2.0' and live['manifest']['capability']==expected_contract
 assert m['id'] not in [p['id'] for p in call('/api/apps',h={'x-tenant':other,'Authorization':'Bearer '+u2['token']})['packages']]

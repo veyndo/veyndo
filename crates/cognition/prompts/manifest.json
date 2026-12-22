@@ -105,6 +105,51 @@
       "id": "merchant-planner@6",
       "path": "prompts/merchant-planner.v6.txt",
       "sha256": "00ce805b4c5cac4d6b54983f589367653e9a2550b4c937efc93c2a06cd2b4dc3"
+    },
+    {
+      "id": "app-brief-triage@1",
+      "path": "prompts/app-brief-triage.v1.txt",
+      "sha256": "836927c83d50881bdfe8ec6c2493a27f5048303c4ba6d94d9a05b29f4b2b5745"
+    },
+    {
+      "id": "app-hook-contract@1",
+      "path": "prompts/app-hook-contract.v1.txt",
+      "sha256": "1cd8873341440310b356762cd0a5bf5f3e1745b5b1871090dc541892a3ac19d4"
+    },
+    {
+      "id": "app-hook-program@1",
+      "path": "prompts/app-hook-program.v1.txt",
+      "sha256": "17cc8311c4d81b8adb4a926b73bf4752c89d4eddb4c78a70a50faa8349f6f7dc"
+    },
+    {
+      "id": "app-review-architecture@1",
+      "path": "prompts/app-review-architecture.v1.txt",
+      "sha256": "86aac29c5bb785bb47ad9b1e109b20110c2f7fc9d9b979045c2749764a3f12ba"
+    },
+    {
+      "id": "app-review-behaviour@1",
+      "path": "prompts/app-review-behaviour.v1.txt",
+      "sha256": "3d47f3b59c1f6ee4504813145cd1c4fda950da25ad1e3944fd456002a5c0052f"
+    },
+    {
+      "id": "app-review-economics@1",
+      "path": "prompts/app-review-economics.v1.txt",
+      "sha256": "11b213afee8f7f77c6e38abfc7e95e2225a99f01e030a9474234efec45966bb3"
+    },
+    {
+      "id": "app-review-interface@1",
+      "path": "prompts/app-review-interface.v1.txt",
+      "sha256": "844c0fbb3d9afe71dae87a1b07204d095ab24a3ac35c1ec6d930b4338a111a01"
+    },
+    {
+      "id": "app-review-security@1",
+      "path": "prompts/app-review-security.v1.txt",
+      "sha256": "f20f42ef66cfa961d20c93a5a07d02d7fdaedee739be90b4714b954c6daa6bae"
+    },
+    {
+      "id": "native-module-task@1",
+      "path": "prompts/native-module-task.v1.txt",
+      "sha256": "64cbddcd81f330cabb291391f937feb3758529fc78540c8824a4af1e5f1e6ebd"
     }
   ]
 }

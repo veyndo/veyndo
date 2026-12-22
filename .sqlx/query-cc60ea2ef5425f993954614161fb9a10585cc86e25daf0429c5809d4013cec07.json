@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.developer_jobs\n        SET state = 'failed', error = $3, lease_owner = NULL, lease_until = NULL, updated_at = now()\n        WHERE tenant = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc60ea2ef5425f993954614161fb9a10585cc86e25daf0429c5809d4013cec07"
+}

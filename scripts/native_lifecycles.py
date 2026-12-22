@@ -2,6 +2,7 @@
 """Native accepted app lifecycles through real HTTP/PostgreSQL/MCP and selected release. Synthetic shops only."""
 import concurrent.futures, copy, datetime, json, os, time, urllib.request, urllib.error, uuid
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 from testing.runtime import ROOT
 base=os.environ['BASE_URL']; tag=uuid.uuid4().hex[:10]; password='Synthetic-native-lifecycle-2026!'
 def call(path,body=None,h=None,status=200,method=None):
@@ -42,11 +43,13 @@ assert action(o,'approve')['enabled'] is False
 transition(o,'completed',status=409)
 call('/api/merchant/orders/'+o['id']+'/transition',{'revision':0,'kind':'order','state':'completed'},h,status=409)
 call('/api/merchant/orders/'+o['id']+'/transition',{'revision':o['revision'],'kind':'order','state':'cancelled'},other,status=404)
+# A right that an accepted step did not ask for before is a change callers have to know about.
 v2=copy.deepcopy(manifest); v2['version']='1.0.1'; v2['lifecycles'][0]['transitions'][1]['requiredPermissions']=['settings.write']
-call('/api/apps',{'manifest':v2},h)
+call('/api/apps',{'manifest':v2},h,status=409)
+v2['version']='2.0.0';call('/api/apps',{'manifest':v2},h)
 fresh=call('/api/merchant/orders/'+o['id'],h=h)
 assert fresh['nativeLifecycle']==accepted and action(fresh,'approve')['source']['version']=='1.0.0'
-new=order(); assert next(e for e in new['nativeLifecycle']['machine']['transitions'] if e['id'].endswith('_approve'))['policy']['version']=='1.0.1'
+new=order(); assert next(e for e in new['nativeLifecycle']['machine']['transitions'] if e['id'].endswith('_approve'))['policy']['version']=='2.0.0'
 print('PASS accepted definitions survive upgrades; new orders use the new version; invalid completion, stale CAS and foreign writes are rejected',flush=True)
 role={'name':{'en-GB':'Lifecycle operator'},'permissions':['orders.read','orders.write','customers.pii'],'active':True}
 call('/api/workspace/roles/lifecycle_operator',{'revision':0,'data':role},h,method='PUT')
@@ -69,7 +72,7 @@ transition(done,'in_progress',status=409)
 print('PASS native payment/delivery guards, current role changes, MCP and version-bound transition activity share the same path',flush=True)
 # Competing replacements, executable guards and financial quote-state forgery are rejected before installation.
 competing=copy.deepcopy(manifest); competing['id']='other_review'; call('/api/apps',{'manifest':competing},h,status=409)
-invalid=copy.deepcopy(v2); invalid['version']='1.0.2'; invalid['lifecycles'][1]['transitions'][1]['to']='accepted';call('/api/apps',{'manifest':invalid},h,status=400)
+invalid=copy.deepcopy(v2); invalid['version']='2.0.1'; invalid['lifecycles'][1]['transitions'][1]['to']='accepted';call('/api/apps',{'manifest':invalid},h,status=400)
 invalid=copy.deepcopy(v2); invalid['lifecycles'][0]['transitions'][0]['guards']=['exec:provider'];call('/api/apps',{'manifest':invalid},h,status=400)
 # Real buyer/company/original-cart RFQ, not a synthetic mutation of a quote JSON blob.
 buyer=call('/store-api/account/register',{'email':'buyer'+tag+'@example.test','name':'Lifecycle buyer','password':password},pub)
@@ -93,13 +96,13 @@ assert 'nativeLifecycle' not in public_quote['data'] and public_quote['workflow'
 assert all('lifecycle' not in message for message in public_quote['data']['messages'])
 call('/api/b2b/quote.offer',{'id':q['id'],'revision':q['revision'],'data':{}},h,status=409)
 call('/store-api/b2b/quote.accept',{'id':q['id'],'revision':q['revision'],'cartRevision':c['revision']},bh,status=409)
-v3=copy.deepcopy(v2);v3['version']='1.0.2';v3['lifecycles']=[]
+v3=copy.deepcopy(v2);v3['version']='3.0.0';v3['lifecycles']=[]
 stage=call('/api/environments',{'name':'Lifecycle release'},h)['id'];sh={**h,'x-tenant':stage}
 call('/api/apps',{'manifest':v3},sh)
 diff=call('/api/environments/'+stage+'/diff',h=h)['changes']
 selected=next(d for d in diff if d['key']=='app:production_review')
 call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':selected['key'],'digest':selected['digest']}]},h)
-q=inbox();assert q['workflow']['actions'][0]['source']['version']=='1.0.1'
+q=inbox();assert q['workflow']['actions'][0]['source']['version']=='2.0.0'
 q=call('/api/b2b/quote.transition',{'id':q['id'],'revision':q['revision'],'action':q['workflow']['actions'][0]['id']},h)
 assert q['state']=='requested'
 until=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(days=2)).isoformat()
@@ -122,7 +125,7 @@ call('/api/developer/import',build,ih,status=400)
 for contract in italian['lifecycles']:
     for state in contract['states']:state['label']['it-IT']='Controllo di produzione'
     for edge in contract['transitions']:edge['label']['it-IT']='Prosegui con la verifica'
-call('/api/developer/import',build,ih)
+reviewed(base,ih,call('/api/developer/import',build,ih))
 call('/api/apps',{'manifest':italian},ih)
 ic=call('/store-api/checkout/cart',{},ipub);ich={**ipub,'sw-context-token':ic['token']}
 call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'mug','quantity':1}]},ich)

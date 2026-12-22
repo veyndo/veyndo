@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT artifact_digest AS \"artifact_digest!\"\n            FROM public.kernel_evaluator_registry\n            WHERE tenant = $1 AND port_id = $2 AND version = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "artifact_digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_evaluator_registry",
+            "name": "artifact_digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bced2e054ca2befcc4bbcb4cb54d74607dc9c508cd21e6ee7c4b13fdb4acad21"
+}

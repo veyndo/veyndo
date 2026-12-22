@@ -1,4 +1,19 @@
-/** What the Glass quality runner checks on one opened page: layout, accessibility and a walk with the keyboard alone. */
+/** What the quality runner checks on one opened page: layout, accessibility and a walk with the keyboard alone. */
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT } from "../locked/container.mjs";
+
+const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
+export const AXE_VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(AXE), "package.json"), "utf8")).version;
+
+/** Violations axe finds in a page or frame, or in one part of it. */
+export async function accessibility(frame, within = "html") {
+  // The library is run by the driver, not added to the page, so a page that forbids inline scripts is measured too.
+  await frame.evaluate(fs.readFileSync(AXE, "utf8"));
+  return frame.evaluate(async (selector) => (await globalThis.axe.run(document.querySelector(selector))).violations.map(({ id, impact, nodes }) => ({
+    id, impact, targets: nodes.slice(0, 3).map((node) => node.target.join(" ")),
+  })), within);
+}
 
 /** Page on the shop's own origin that hosts the experience the way the storefront does and answers its actions with sample receipts. */
 export const harness = (frameUrl) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Glass quality harness</title>
@@ -75,7 +90,7 @@ function numberControls() {
   window.__plain = new Map();
   const reachable = [...document.querySelectorAll(selector)].filter((node) => {
     const box = node.getBoundingClientRect();
-    return !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
+    return node.id !== "after" && !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
   });
   reachable.forEach((node, at) => {
     node.dataset.walk = String(at);

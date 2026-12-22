@@ -125,6 +125,23 @@ pub(crate) struct VersionRow {
     pub app: Value,
     pub version: Value,
 }
+/// The version of a draft, or the next patch version no stored build of the app has.
+pub fn free_version(draft: &Value, versions: &Value) -> Result<String> {
+    let shell: Shell = view(draft);
+    let mut version = semver::Version::parse(shell.version.as_deref().unwrap_or("0.1.0"))
+        .map_err(|_| bad("Invalid draft version"))?;
+    let stored: Vec<VersionRow> = crate::domain::draft_document::elements(versions);
+    while stored
+        .iter()
+        .any(|v| v.app == shell.id && v.version == version.to_string())
+    {
+        version.patch = version
+            .patch
+            .checked_add(1)
+            .ok_or(bad("App version limit exceeded"))?;
+    }
+    Ok(version.to_string())
+}
 /// Compiles a brief into a complete native manifest; only an empty private draft accepts it.
 pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
     if !empty(old) {
@@ -161,18 +178,7 @@ pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
         ));
     }
     let shell: Shell = view(old);
-    let mut version = semver::Version::parse(shell.version.as_deref().unwrap_or("0.1.0"))
-        .map_err(|_| bad("Invalid draft version"))?;
-    let stored: Vec<VersionRow> = crate::domain::draft_document::elements(versions);
-    while stored
-        .iter()
-        .any(|v| v.app == shell.id && v.version == version.to_string())
-    {
-        version.patch = version
-            .patch
-            .checked_add(1)
-            .ok_or(bad("App version limit exceeded"))?;
-    }
+    let version = free_version(old, versions)?;
     let mut views = Vec::new();
     let mut surfaces = Vec::new();
     for (i, p) in brief.placements.iter().enumerate() {
@@ -221,7 +227,7 @@ pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
         ]}));
         surfaces.push(json!({"id":id,"location":p.location,"label":p.label,"uiPath":format!("native/{id}"),"actions":[read,write]}));
     }
-    let mut manifest = json!({"id":shell.id,"version":version.to_string(),"coreApi":"1","runtime":"declarative","category":"operations","name":brief.name,"permissions":["data.read","data.write","admin.slot"],"entities":brief.entities,"settings":brief.settings,"views":views,"surfaces":surfaces,"slots":[],"apiRoutes":[],"intelligence":{"description":brief.summary,"tools":[],"entities":[]}});
+    let mut manifest = json!({"id":shell.id,"version":version,"coreApi":"1","runtime":"declarative","category":"operations","name":brief.name,"permissions":["data.read","data.write","admin.slot"],"entities":brief.entities,"settings":brief.settings,"views":views,"surfaces":surfaces,"slots":[],"apiRoutes":[],"intelligence":{"description":brief.summary,"tools":[],"entities":[]}});
     app_generation::default_actions(&mut manifest, &[])?;
     generation_bindings::new_app_assets(&mut manifest)?;
     Ok(json!({"summary":brief.summary,"manifest":manifest}))

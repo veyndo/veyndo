@@ -43,7 +43,7 @@ pub fn actor_permissions(h: &RequestContext, m: &Manifest) -> Result<()> {
         if p == "payments.provider" {
             permit(h, "payments.manage")?;
         }
-        if p == "commerce.hooks" {
+        if p == "commerce.hooks" || p == veyndo_app_model::price_rules::PERMISSION {
             permit(h, "catalog.write")?;
             permit(h, "settings.write")?;
         }

@@ -57,7 +57,12 @@ fn not_found() -> Error {
 }
 
 /// Checks the runner's signature over time, shop, path and body, and returns it for the record.
-fn runner_signature(h: &RequestContext, shop: &str, path: &str, body: &[u8]) -> Result<String> {
+pub(crate) fn runner_signature(
+    h: &RequestContext,
+    shop: &str,
+    path: &str,
+    body: &[u8],
+) -> Result<String> {
     let key = require_secret_env(RUNNER_KEY)?;
     let signature = req_header(h, "x-glass-runner-signature").unwrap_or("");
     let message = format!("{shop}.{path}.{}", sha256_bytes(body));
@@ -72,20 +77,30 @@ fn frame_message(shop: &str, digest: &str) -> String {
 /// Address of an artifact that is not public: a candidate for the runner, or a merchant's admin surface in the Studio.
 /// The server signs and checks the pass itself, so nobody else can issue one.
 pub(crate) fn frame_url(a: &App, shop: &str, surface: &str, digest: &str) -> Result<String> {
+    let pass = signed_pass(a, &frame_message(shop, digest))?;
+    Ok(format!(
+        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&pass={pass}"
+    ))
+}
+
+/// A pass the server gives for what `message` names; it runs out after a quarter of an hour.
+pub(crate) fn signed_pass(a: &App, message: &str) -> Result<String> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
     let until = i64::try_from(now + FRAME_SECONDS).map_err(|e| bad(e.to_string()))?;
-    let message = frame_message(shop, digest);
     let mac = sign_timed(&glass_signing_secret(a)?, until, message.as_bytes());
-    Ok(format!(
-        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&pass={until}.{mac}"
-    ))
+    Ok(format!("{until}.{mac}"))
 }
 
 /// Whether a frame request carries a valid pass for exactly this artifact.
 pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) -> bool {
+    pass_valid(a, &frame_message(shop, digest), pass)
+}
+
+/// Whether the server itself issued a pass for `message` and it still holds.
+pub(crate) fn pass_valid(a: &App, message: &str, pass: &str) -> bool {
     let (Ok(secret), Some((until, mac))) = (glass_signing_secret(a), pass.split_once('.')) else {
         return false;
     };
@@ -95,7 +110,7 @@ pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) ->
     ) else {
         return false;
     };
-    let expected = sign_timed(&secret, until, frame_message(shop, digest).as_bytes());
+    let expected = sign_timed(&secret, until, message.as_bytes());
     let same = expected.len() == mac.len()
         && expected
             .bytes()
@@ -141,11 +156,11 @@ struct ClaimReq {
     tenant: Option<String>,
 }
 
-fn parsed<T: serde::de::DeserializeOwned>(raw: &[u8]) -> Result<T> {
+pub(crate) fn parsed<T: serde::de::DeserializeOwned>(raw: &[u8]) -> Result<T> {
     serde_json::from_slice(raw).map_err(|e| bad(format!("invalid runner request: {e}")))
 }
 
-fn check_runner_id(id: &str) -> Result<()> {
+pub(crate) fn check_runner_id(id: &str) -> Result<()> {
     let sound = (1..=64).contains(&id.len())
         && id
             .bytes()

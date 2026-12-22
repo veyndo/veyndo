@@ -163,6 +163,12 @@ export const manifestWords = {
     "Configuration du produit",
     "Configuración del producto",
   ],
+  priceRules: [
+    "Price rules",
+    "Preisregeln",
+    "Règles de prix",
+    "Reglas de precio",
+  ],
   permissions: ["Permissions", "Berechtigungen", "Droits", "Permisos"],
   actions: ["Actions", "Aktionen", "Actions", "Acciones"],
   apiRoutes: ["API routes", "API-Routen", "Routes d’API", "Rutas de API"],

@@ -1,5 +1,6 @@
 //! Developer HTTP transport and coding-agent task export; explicit staging precedes live release.
-use super::{app_generation, builds, design_context, generation};
+use super::builds::Channel;
+use super::{app_generation, brief, builds, design_context};
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
 use crate::{assets, auth, commerce, staging};
@@ -11,8 +12,9 @@ use axum::routing::post;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
+use veyndo_app_model::commerce_hooks::Program;
 use veyndo_app_platform::http::app_studio;
-use veyndo_app_platform::service::app_builds;
+use veyndo_app_platform::service::{app_builds, hook_builds};
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
@@ -22,6 +24,9 @@ const DEFINITIONS: usize = 256 * 1024;
 
 pub(crate) fn router() -> Router<App> {
     Router::new()
+        .merge(super::reviews::router())
+        .merge(super::runner::router())
+        .merge(super::modules::router())
         .secure_route(
             "/api/developer/drafts",
             &[("GET", "developer.manage")],
@@ -56,9 +61,19 @@ pub(crate) fn router() -> Router<App> {
             post(generate).layer(axum::extract::DefaultBodyLimit::max(4 * 1024 * 1024)),
         )
         .secure_route(
+            "/api/developer/briefs",
+            &[("POST", "developer.manage")],
+            post(start_brief),
+        )
+        .secure_route(
             "/api/developer/import",
             &[("POST", "developer.manage")],
             post(import).layer(axum::extract::DefaultBodyLimit::max(DEFINITIONS)),
+        )
+        .secure_route(
+            "/api/developer/hooks/build",
+            &[("POST", "developer.manage")],
+            post(build_hook),
         )
         .secure_route(
             "/api/developer/builds/{id}/merge",
@@ -108,7 +123,18 @@ async fn generate(
 ) -> Result<Json<Value>> {
     auth::permit(&h, "developer.manage")?;
     let t = staging::live(&a, &h).await?;
-    Ok(Json(generation::generate(&a, &t, &h, &v).await?))
+    Ok(Json(brief::answer(&a, &t, &h, &v).await?.response()?))
+}
+/// Starts a new app from a brief alone; the planner hands its steps over the same way.
+async fn start_brief(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    let t = staging::live(&a, &h).await?;
+    let new: brief::Brief = serde_json::from_value(v)
+        .map_err(|_| bad("A brief needs a private environment, a task and a model"))?;
+    Ok(Json(brief::start(&a, &t, &h, &new).await?.response()?))
 }
 
 /// The actions a payment provider package gets when it declares none.
@@ -122,14 +148,35 @@ pub(super) fn actions(m: &mut Value) -> Result<()> {
     app_generation::default_actions(m, &payment_actions())
 }
 
-pub(crate) async fn import(
+async fn import(
     State(a): State<App>,
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     auth::permit(&h, "developer.manage")?;
     let t = staging::live(&a, &h).await?;
-    Ok(Json(builds::import(&a, &t, &v).await?))
+    Ok(Json(builds::import(&a, &t, &v, Channel::Http).await?))
+}
+/// An import over the agent endpoint. Only the visual editor may call a version the work of a person.
+pub(super) async fn import_from_agent(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
+    auth::permit(h, "developer.manage")?;
+    let t = staging::live(a, h).await?;
+    builds::import(a, &t, v, Channel::Agent).await
+}
+/// Compiles the program a person edited in the locked container and returns its component, or what is wrong with it.
+async fn build_hook(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    auth::permit(&h, "developer.manage")?;
+    let t = staging::live(&a, &h).await?;
+    let program: Program = serde_json::from_value(v)
+        .map_err(|_| bad("A hook program needs its language and source"))?;
+    let actor = h.principal.user.as_deref().unwrap_or("credential");
+    Ok(Json(json!(
+        hook_builds::build(&a.core, &t, &program, actor).await?
+    )))
 }
 /// Merges a stored proposal with the current definition again; the reviewer's choices come with it.
 async fn merge_proposal(

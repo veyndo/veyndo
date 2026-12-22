@@ -4,6 +4,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .app_approval import digest
+from .app_reviews import held_by, reviewed
 
 APP = 'example_sandboxed'
 
@@ -42,6 +43,8 @@ class SandboxService:
             m = copy.deepcopy(base_manifest)
             m['id'], m['version'] = APP, version
             m['settings'] = [{'key': 'api_token', 'label': {'en': 'Token', 'de': 'Token', 'fr': 'Jeton', 'es': 'Token'}, 'kind': 'secret', 'required': True}]
+            # Its own data shape: an app that repeats another one of the shop would not pass its architecture review.
+            m['entities'][0]['fields'].append({'name': 'account', 'kind': 'string', 'label': m['settings'][0]['label']})
             self.versions[version] = m
 
     def config(self):
@@ -55,10 +58,12 @@ class SandboxService:
         self.live.server.shutdown()
         self.sandbox.server.shutdown()
 
-    def verify(self, call, headers, stage):
+    def verify(self, call, headers, stage, base):
         """Runs the whole life of the app: only for the sandbox, for both, for the live service only, for neither."""
         private = {**headers, 'x-tenant': stage}
         action = f'/api/apps/{APP}/actions/synchronize'
+
+        built = []
 
         def build(version, expected=200):
             m = self.versions[version]
@@ -66,6 +71,7 @@ class SandboxService:
             call(f"/api/developer/builds/{saved['id']}/stage", {'approve': True, 'digest': saved['digest']}, headers, expected)
             listed = next(b for b in call('/api/developer', headers=headers)['builds'] if b['id'] == saved['id'])
             assert listed['service'] == saved['service'] and listed['service']['digest'] == digest(m), listed['service']
+            built.append(saved)
             return {side: listed['service'][side]['approved'] for side in ['live', 'sandbox']}
 
         # Approved for the sandbox only: it runs in the stage and cannot become live.
@@ -80,11 +86,13 @@ class SandboxService:
         call('/api/apps', {'manifest': self.versions['0.1.0']}, headers, 403)
         change = next(c for c in call(f'/api/environments/{stage}/diff', headers=headers)['changes'] if c['key'] == 'app:' + APP)
         call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, headers, 400)
+        assert held_by(base, headers, built[-1], 'security') == ['service_unapproved']
         assert not self.live.seen
 
         # Approved for both: the same package answers from the sandbox in the stage and from the live service after release.
         assert build('0.2.0') == {'live': True, 'sandbox': True}
         assert call(action, {'payload': {}}, private) == {'answeredBy': 'sandbox'}
+        reviewed(base, headers, built[-1])
         change = next(c for c in call(f'/api/environments/{stage}/diff', headers=headers)['changes'] if c['key'] == 'app:' + APP)
         call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, headers)
         settings = f'/api/apps/{APP}/settings'

@@ -11,6 +11,7 @@ use veyndo_app_platform::ports::{
     HostedInstall, RecordRules, RuleFuture,
 };
 use veyndo_core::{PortFuture, RequestContext, Result, bad};
+use veyndo_runtime::scoped_pool::ScopedPool;
 
 type Tx<'a, 'c> = &'a mut sqlx::Transaction<'c, sqlx::Postgres>;
 
@@ -73,6 +74,9 @@ impl CommerceInstall for NoCommerce {
         Box::pin(async { Ok(()) })
     }
     fn install<'a, 'c: 'a>(&'a self, _: Tx<'a, 'c>, _: &'a str, _: &'a Manifest) -> RuleFuture<'a> {
+        Box::pin(async { Ok(()) })
+    }
+    fn settle<'a>(&'a self, _: &'a ScopedPool, _: &'a str) -> RuleFuture<'a> {
         Box::pin(async { Ok(()) })
     }
     fn swap_changes(&self, _: &Offer<'_>, _: &Offer<'_>) -> Vec<Change> {

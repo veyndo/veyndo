@@ -1,0 +1,8 @@
+[prompt:app-review-interface@1]
+The host measures the native views of one Veyndo app package in Chromium before it may go live; no model judges here. The runner sees the package and nothing else.
+What is measured, for every view, in English, German, Spanish and French, at 390, 820 and 1440 pixels:
+- The view renders without a script error and shows text in the requested language.
+- axe reports no serious or critical violation of WCAG 2.2 A and AA.
+- Nothing is cut off horizontally and no text covers other text.
+- Every control can be reached with the Tab key, shows its focus and can be left again.
+A view that misses one of these fails the review. The screenshot and the counts are the evidence.

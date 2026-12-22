@@ -38,6 +38,7 @@ pub(crate) const BINDING_ONLY: &[&str] = &[
     "distribution",
     "presentation",
     "configuration",
+    "priceRules",
     "settings",
     "entities",
     "slots",
@@ -87,6 +88,7 @@ pub fn classify_substrate(manifest: &Manifest) -> &'static str {
             .commerce_hooks
             .as_ref()
             .is_some_and(|c| component(&c.source))
+        || manifest.price_rules.iter().any(|r| component(&r.source))
     {
         "wasm"
     } else {
@@ -954,6 +956,7 @@ pub(crate) fn derive(
         configuration,
         settings,
         commerce_hooks,
+        price_rules,
         payment_provider,
         entities,
         slots,
@@ -992,6 +995,7 @@ pub(crate) fn derive(
                 .map(|hook| issuer.hook(hook, &component))
                 .collect(),
             source: hooks.source,
+            program: hooks.program,
             records: hooks.records,
         }
     });
@@ -1043,6 +1047,7 @@ pub(crate) fn derive(
                 presentation,
                 capability,
                 configuration,
+                price_rules,
                 settings,
                 slots,
                 event_filters,

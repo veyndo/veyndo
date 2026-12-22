@@ -3,6 +3,7 @@
 from testing.native_tools import response as native_response
 from testing.app_approval import consent
 from testing.app_approval import pin
+from testing.app_reviews import reviewed
 from testing.app_mcp_views import verify as verify_mcp_views
 from testing.app_mcp_views import verify_cart_review, verify_read_budget, verify_shopper_stream, verify_studio_progress
 import concurrent.futures
@@ -162,14 +163,15 @@ def run():
         m["actions"].append({"name":"settings_probe","description":"Configured private service","handler":"service","public":False,"permission":"apps.manage","mcp":False,"inputSchema":{"type":"object","properties":{"invalidResult":{"type":"boolean"},"padding":{"type":"array","items":{"type":"string"}}},"additionalProperties":False},"outputSchema":{"type":"object","properties":{"configured":{"type":"boolean"}},"required":["configured"],"additionalProperties":False}})
         busy = copy.deepcopy(m)
         busy.pop("settings")
-        busy["version"] = "1.2.0"
+        busy["version"] = "2.1.0"
         busy["actions"].append({"name": "slow", "description": "Local slow fixture", "handler": "service", "entity": None, "readOnly": True, "permission": "catalog.read", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}})
         config[app_id]["uiDigests"] = {"v1/index.html": hashlib.sha256(module.UI).hexdigest()}
         allowed = copy.deepcopy(m)
         allowed["version"] = "1.1.1"
         next(a for a in allowed["actions"] if a["name"] == "save_entry")["mcp"] = True
         blocked = copy.deepcopy(m)
-        blocked["version"] = "1.1.2"
+        # An operation agents may no longer call is an incompatible change.
+        blocked["version"] = "2.0.0"
         for manifest in (m, allowed, blocked, busy):
             pin(config,app_id,manifest)
         # This provider fixture owns both HTTP and queued planning; unrelated test workers must not claim its jobs.
@@ -373,7 +375,7 @@ def run():
                 x['apiRoutes'][0].update(method='GET',action='support_received')
             for mutate in (lambda x: x["surfaces"][1]["actions"].append("save_entry"), lambda x: x["surfaces"][0].update(uiPath="../other"), lambda x: x["apiRoutes"][0].update(method="GET", action="support_received"), fake_readonly_get):
                 broken = copy.deepcopy(m)
-                broken["version"] = "2.0.0"
+                broken["version"] = "2.0.1"
                 mutate(broken)
                 call("/api/apps", {"manifest": broken}, h, expected=400)
             passed("Unsafe paths, private tools on public surfaces and mutating GET contracts are rejected")
@@ -390,6 +392,8 @@ def run():
             call(f"/api/apps/{app_id}/actions/recommend", args, sh, expected=400)
             call(settings_path,settings_body,sh,expected=403,method="PUT")
             passed("Reviewed external app manifests can be staged; a private sandbox without its own service cannot execute service actions")
+            slow_build = call("/api/developer/import", {"environment": stage, "prompt": "Slow action", "summary": busy["name"], "manifest": busy}, h)
+            reviewed(base, h, slow_build)
             call("/api/apps", {"manifest": busy}, h)
             with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
                 tasks = [pool.submit(call, f"/api/apps/{app_id}/actions/slow", {}, h) for _ in range(8)]

@@ -16,7 +16,9 @@ if (built.typecheckExitCode !== 0 || !built.component || !built.network?.denied)
   process.exit(1);
 }
 const { digest, files } = toolchain();
-const content = `${JSON.stringify({ typescript: built.tools.typescript, digest, files }, null, 2)}\n`;
+// The server tells an author exactly what the compiler knows; it has no access to the scripts at run time.
+const host = fs.readFileSync(path.join(ROOT, "scripts/hooks/hook.d.ts"), "utf8");
+const content = `${JSON.stringify({ typescript: built.tools.typescript, digest, files, host }, null, 2)}\n`;
 if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== content) {
   if (!process.argv.includes("--write")) {
     console.error("Stale components/apps/src/domain/hook_toolchain.json; run node scripts/hooks/toolchain.mjs --write");

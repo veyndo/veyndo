@@ -10,8 +10,9 @@ pub async fn admit(a: &State, h: &RequestContext, path: &str, method: &str) -> R
         || path.starts_with("/api/platform/")
         || path.starts_with("/api/identity/")
         || path == "/api/capabilities"
-        // Serves every shop; its handler checks the signature of the quality runner.
+        // Serve every shop; their handlers check the signature of the runner.
         || path == "/api/glass/quality/claim"
+        || path == "/api/developer/runner/claim"
         || path == "/api/workspaces"
         || path == "/health"
         || path.starts_with("/assets/")

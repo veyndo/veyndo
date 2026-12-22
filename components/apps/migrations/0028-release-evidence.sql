@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS public.developer_jobs (
 );
 CREATE INDEX IF NOT EXISTS developer_jobs_waiting_idx ON public.developer_jobs USING btree (created_at, id) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
+-- A review belongs to a build of the same shop.
+CREATE UNIQUE INDEX IF NOT EXISTS developer_builds_tenant_id_key ON public.developer_builds USING btree (tenant, id);
 -- * `developer_reviews`: the separate reviews of one build. Every run adds a row; the latest of a role for exactly
 --   this digest counts. The reviewer is never the author of the build.
 CREATE TABLE IF NOT EXISTS public.developer_reviews (
@@ -49,14 +51,14 @@ CREATE TABLE IF NOT EXISTS public.developer_reviews (
     requested_by text NOT NULL,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     CONSTRAINT developer_reviews_pkey PRIMARY KEY (tenant, id),
-    CONSTRAINT developer_reviews_build_fkey FOREIGN KEY (build_id) REFERENCES public.developer_builds(id) ON DELETE CASCADE,
+    CONSTRAINT developer_reviews_build_fkey FOREIGN KEY (tenant, build_id) REFERENCES public.developer_builds(tenant, id) ON DELETE CASCADE,
     CONSTRAINT developer_reviews_role_check CHECK ((role = ANY (ARRAY['architecture'::text, 'security'::text, 'behaviour'::text, 'interface'::text, 'economics'::text]))),
     CONSTRAINT developer_reviews_outcome_check CHECK ((outcome = ANY (ARRAY['passed'::text, 'failed'::text, 'not_applicable'::text]))),
     CONSTRAINT developer_reviews_judge_check CHECK ((judged_by = ANY (ARRAY['rules'::text, 'browser'::text, 'model'::text]))),
     CONSTRAINT developer_reviews_reviewer_check CHECK ((reviewer <> author))
 );
 CREATE INDEX IF NOT EXISTS developer_reviews_latest_idx ON public.developer_reviews USING btree (tenant, build_digest, role, created_at DESC, id DESC);
-CREATE INDEX IF NOT EXISTS developer_reviews_build_idx ON public.developer_reviews USING btree (build_id);
+CREATE INDEX IF NOT EXISTS developer_reviews_build_idx ON public.developer_reviews USING btree (tenant, build_id);
 
 -- * `developer_modules`: descriptors of native Rust modules handed in by a developer or coding agent. A descriptor
 --   installs nothing: it counts as installed only while its source hash equals the module of the running server.

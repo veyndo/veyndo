@@ -5,7 +5,12 @@ import type { Manifest } from "../../../../../frontend/src/shared/apps/native/ty
 import { useAppBenchText } from "../../../../../frontend/src/shared/i18n/app-bench-i18n";
 import AppCommerceExamples from "./AppCommerceExamples";
 import AppConfigurationExamples from "./AppConfigurationExamples";
-import type { CommerceResult, ConfigurationResult } from "./app-examples";
+import AppPriceRules from "./AppPriceRules";
+import type {
+  CommerceResult,
+  ConfigurationResult,
+  PriceResult,
+} from "./app-examples";
 import { useExampleRun } from "./useExampleRun";
 export default function AppExampleBench({
   manifest,
@@ -20,7 +25,8 @@ export default function AppExampleBench({
     bench = useExampleRun(manifest, request);
   const count =
     (manifest.capability?.examples.length ?? 0) +
-    (manifest.configuration?.inputs?.examples?.length ?? 0);
+    (manifest.configuration?.inputs?.examples?.length ?? 0) +
+    (manifest.priceRules ?? []).flatMap((rule) => rule.examples).length;
   const failed = bench.report?.examples.filter((r) => !r.passed).length ?? 0;
   return (
     <Stack gap="4">
@@ -71,6 +77,12 @@ export default function AppExampleBench({
         onChange={onChange}
         results={bench.report?.examples.filter(
           (r): r is ConfigurationResult => r.kind === "configuration",
+        )}
+      />
+      <AppPriceRules
+        rules={manifest.priceRules}
+        results={bench.report?.examples.filter(
+          (r): r is PriceResult => r.kind === "price",
         )}
       />
     </Stack>

@@ -14,6 +14,10 @@ pub(crate) async fn install_package(
 ) -> Result<Value> {
     package_install::install_package(&service_limits::platform(a), t, m, contract).await
 }
+/// Registers and retires what the active apps bring besides their package, after a committed change.
+pub(crate) async fn settle(a: &App, t: &str) -> Result<()> {
+    super::price_rules::settle(&a.core.db, t).await
+}
 pub(crate) async fn install_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,

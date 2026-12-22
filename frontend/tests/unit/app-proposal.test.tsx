@@ -75,6 +75,7 @@ const changed: Record<ManifestMember, unknown> = {
   webhooks: [{ id: "inbound", action: "save_entries" }],
   commerceHooks: { source: "(module)", hooks: ["price"] },
   configuration: { entity: "entries", wasmSource: "(module)" },
+  priceRules: [{ name: "tier", version: "1.0.0", source: "(component)" }],
   permissions: ["data.read"],
   actions: [{ name: "extra", handler: "list", public: true }],
   apiRoutes: [{ method: "GET", path: "extra", action: "extra" }],

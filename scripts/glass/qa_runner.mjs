@@ -1,13 +1,10 @@
-/** Quality runner for Glass experiences: takes queued runs, builds them without network, opens the exact digest in Chromium and sends a signed measurement. Started by scripts/glass_qa_runner.py. */
+/** Quality runner for Glass experiences and App Studio builds: takes queued work, builds it without network, opens the exact digest in Chromium and sends a signed measurement. Started by scripts/glass_qa_runner.py. */
 import { createHmac } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { buildInContainer, ROOT, sha256 } from "./container.mjs";
-import { harness, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
+import { doAppWork } from "./app_work.mjs";
+import { buildInContainer, sha256 } from "./container.mjs";
+import { accessibility, AXE_VERSION, harness, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
 
 const RUNNER = "glass-qa-runner/1";
-const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
-const AXE_VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(AXE), "package.json"), "utf8")).version;
 const HEIGHTS = { desktop: 800, tablet: 1024, mobile: 812 };
 const MAX_HEIGHT = 8000;
 
@@ -58,14 +55,6 @@ function digestOf(tenant, artifact) {
 function checkIdentity({ tenant, artifact }) {
   const digest = digestOf(tenant, artifact);
   if (digest !== artifact.digest) throw new Error(`the files yield digest ${digest}, not ${artifact.digest}`);
-}
-
-async function accessibility(frame) {
-  await frame.addScriptTag({ content: fs.readFileSync(AXE, "utf8") });
-  const violations = await frame.evaluate(async () => (await globalThis.axe.run(document)).violations.map(({ id, impact, nodes }) => ({
-    id, impact, targets: nodes.slice(0, 3).map((node) => node.target.join(" ")),
-  })));
-  return violations;
 }
 
 /** Opens the experience at one size, as a buyer sees it and once more as the merchant preview shows it. */
@@ -210,16 +199,47 @@ async function handle(work) {
   say({ event: "measured", tenant: current.tenant, runId: current.runId, digest: answer.artifactDigest, passed: answer.passed, auditId: answer.auditId, findings: answer.findings });
 }
 
+/** Takes one job of App Studio from its lease to the stored result. */
+async function handleApp(work) {
+  // What cannot be done here is told at once, so nobody waits for a lease to run out.
+  const outcome = await doAppWork(work, { base, chromium }).then(
+    (result) => ({ result }),
+    (error) => ({ failure: String(error.message ?? error) }),
+  );
+  const answer = await send(`/api/developer/runner/${work.id}/result`, work.tenant, { lease: work.lease, runnerId, ...outcome });
+  say({ event: work.kind, tenant: work.tenant, runId: work.id, state: answer.state, reason: answer.reason ?? null });
+}
+
+/** The next work and who does it: experiences first, then App Studio. */
+async function next() {
+  const claim = { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) };
+  const { work: glass } = await send("/api/glass/quality/claim", "", claim);
+  if (glass) return { work: glass, id: glass.runId, run: handle };
+  const { work } = await send("/api/developer/runner/claim", "", claim);
+  return work && { work, id: work.id, run: handleApp };
+}
+
+/** A watching runner outlives a server that restarts; a single run says that it found no server. */
+async function asked() {
+  try {
+    return await next();
+  } catch (error) {
+    if (!watchSeconds) throw error;
+    say({ event: "unreachable", message: String(error.cause?.code ?? error.message ?? error).slice(0, 400) });
+    return null;
+  }
+}
+
 let failures = 0;
 for (;;) {
-  const { work } = await send("/api/glass/quality/claim", "", { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) });
-  if (work) {
+  const found = await asked();
+  if (found) {
     try {
-      await handle(work);
+      await found.run(found.work);
     } catch (error) {
       // The lease runs out and another attempt follows; the server gives up after a few.
       failures += 1;
-      say({ event: "failed", tenant: work.tenant, runId: work.runId, error: String(error.message ?? error) });
+      say({ event: "failed", tenant: found.work.tenant, runId: found.id, error: String(error.message ?? error) });
       if (!watchSeconds) break;
     }
   } else if (watchSeconds) {
