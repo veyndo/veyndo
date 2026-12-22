@@ -3,7 +3,9 @@ export { ControlledWorkspaceRenderer } from "./ControlledWorkspaceRenderer";
 export {
   derivePatternsFromTasks,
   PATTERN_IDS,
-  PatternSurfaceRenderer,
+  type DerivedPatterns,
   type UniversalPatternId,
-} from "./PatternSurfaceRenderer";
+} from "./pattern-catalog";
+export { PatternSurfaceRenderer } from "./PatternSurfaceRenderer";
+export type { ActionOutcome } from "./pattern-view";
 export { TrustedHostShell, type StudioProposal } from "./TrustedHostShell";

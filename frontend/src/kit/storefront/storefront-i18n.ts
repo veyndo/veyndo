@@ -493,6 +493,33 @@ export function storefrontText(locale: string) {
       String(values[name] ?? ""),
     );
 }
+type StorefrontText = ReturnType<typeof storefrontText>;
+const commitmentWords = {
+  deliver: "physicalKind",
+  grant_access: "digitalKind",
+  loan_and_return: "rentalKind",
+  reserve_window: "rentalKind",
+  meter_usage: "meteredKind",
+  process_usage: "meteredKind",
+  provide_service: "serviceKind",
+  split_settlement: "splitKind",
+  quote_agreement: "quoteKind",
+} as const satisfies Record<string, StorefrontWord>;
+/** What an offer line promises, in the reader's language. */
+export const commitmentText = (
+  t: StorefrontText,
+  kind: keyof typeof commitmentWords,
+) => t(commitmentWords[kind]);
+const chargeWords = {
+  once: "oneTime",
+  recurring: "recurring",
+  metered: "meteredKind",
+  usage: "meteredKind",
+  milestone: "milestoneCharge",
+} as const satisfies Record<string, StorefrontWord>;
+/** How an offer line is charged, in the reader's language. */
+export const chargeText = (t: StorefrontText, kind: keyof typeof chargeWords) =>
+  t(chargeWords[kind]);
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);

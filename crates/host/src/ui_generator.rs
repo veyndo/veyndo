@@ -1,4 +1,4 @@
-//! Semantic task contracts (UI1), 36-pattern domain-agnostic interaction library (UI2), full 4-surface app generator (UI3), and manual-preserving incremental adaptation (UI7).
+//! Semantic task contracts (UI1), domain-agnostic interaction library (UI2), full 4-surface app generator (UI3), and manual-preserving incremental adaptation (UI7).
 use crate::Check;
 use crate::capability_contract::CapabilityContract;
 use crate::tasks::{SurfaceChannel, SurfaceRevision};
@@ -100,7 +100,8 @@ pub struct InteractionPattern {
     pub label_es: &'static str,
 }
 
-/// 36 domain-agnostic interaction patterns across 12 categories (3 per category).
+/// The domain-agnostic interaction patterns in 12 categories. Each has records of the product to show; a picker for the
+/// person in charge is not among them because no record names one.
 pub const UNIVERSAL_PATTERNS: &[InteractionPattern] = &[
     pat(
         "search_bar",
@@ -407,15 +408,6 @@ pub const UNIVERSAL_PATTERNS: &[InteractionPattern] = &[
         "Comments",
         "Kommentare",
         "Comentarios",
-    ),
-    pat(
-        "assignee_picker",
-        "collaboration",
-        "combobox",
-        "bottom-sheet",
-        "Assignee",
-        "Zuweisung",
-        "Asignado",
     ),
     pat(
         "audit_history",
@@ -924,8 +916,9 @@ mod tests {
     }
 
     #[test]
-    fn ui1_and_ui2_pattern_library_covers_36_patterns_and_derives_semantic_dependencies() {
-        assert_eq!(UNIVERSAL_PATTERNS.len(), 36);
+    fn ui1_and_ui2_pattern_library_names_each_pattern_once_and_derives_semantic_dependencies() {
+        let ids: BTreeSet<&str> = UNIVERSAL_PATTERNS.iter().map(|p| p.id).collect();
+        assert_eq!((ids.len(), UNIVERSAL_PATTERNS.len()), (35, 35));
         let categories: BTreeSet<&str> = UNIVERSAL_PATTERNS.iter().map(|p| p.category).collect();
         assert_eq!(categories.len(), 12);
 

@@ -1,0 +1,299 @@
+/** Loads the records the shown interface patterns name, from the endpoints that own them, and keeps every missing answer apart from an empty one. */
+import { useQuery, useQueryCache, type QueryKey } from "../../kit/query";
+import {
+  createHeadlessEisBridge,
+  minorUnitDigits,
+  withQuery,
+  type ApiPath,
+  type HeadlessApproval,
+  type HeadlessRequest,
+} from "../../kit/api";
+import { summarizeOffer, type Amount } from "../commerce/offer-summary";
+import { useOfferList, type OfferProduct } from "../commerce/offer-session";
+import { optionText } from "../content/option-labels";
+import {
+  PATTERNS,
+  type PatternSource,
+  type UniversalPatternId,
+} from "./pattern-catalog";
+import {
+  readAgreement,
+  readOrder,
+  readRecords,
+  readStatement,
+  readUsage,
+  ready,
+  type AgreementView,
+  type CountedKind,
+  type OrderHistory,
+  type PatternData,
+  type PoolWindows,
+  type ProductDetail,
+  type Quote,
+  type RecordKind,
+  type RecordList,
+  type Source,
+  type Statement,
+  type UsageRow,
+} from "./pattern-data";
+
+const ROOT = "patterns";
+/** More pools than this are not laid out side by side. */
+const POOLS = 12;
+const statusOf = (error: unknown) => (error as { status?: number })?.status;
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+type Json = Record<string, any>;
+
+function useSource<T>(
+  key: QueryKey,
+  wanted: boolean,
+  load: () => Promise<T>,
+): Source<T> {
+  const query = useQuery<T>([ROOT, ...key], load, {
+    enabled: wanted,
+    staleMs: 5_000,
+  });
+  if (query.status === "error")
+    return statusOf(query.error) === 403
+      ? { state: "withheld" }
+      : { state: "failed", reason: messageOf(query.error) };
+  return query.data === undefined ? { state: "loading" } : ready(query.data);
+}
+
+const major = (price: number, unit: string): Amount => ({
+  minor: Math.round(price * 10 ** minorUnitDigits(unit)),
+  unit,
+});
+
+/** The answer of `/store-api/product/{id}` as variants and quantity prices. */
+function readProduct(detail: Json): ProductDetail {
+  const product = detail.product as Json;
+  const unit: string =
+    detail.currencyContext?.code ?? product.currency ?? "EUR";
+  return {
+    id: product.id,
+    name: product.name,
+    variants: ((detail.variants ?? []) as Json[]).map((variant) => ({
+      id: variant.id,
+      label: optionText(variant) || variant.name,
+      price: major(variant.calculated_price?.unitPrice ?? variant.price, unit),
+      stock: variant.stock,
+    })),
+    tiers: ((detail.calculatedPrices ?? []) as Json[]).map((tier) => ({
+      quantity: tier.quantity,
+      price: major(tier.price.unitPrice, unit),
+      discountPercent: tier.discountPercent ?? 0,
+    })),
+  };
+}
+
+export type PatternLoad = {
+  data: PatternData;
+  /** Reads every shown source again, after something was carried out. */
+  refresh: () => void;
+  /** The agreement behind a record, under the ID its actions and ledger use. */
+  findAgreement: (id: string) => Promise<AgreementView>;
+  /** Adds a comment to the order of the agreement; fails with the reason of the shop. */
+  addComment: (text: string) => Promise<void>;
+};
+
+/**
+ * `agreementId` is the agreement in view. `modelId` is the business in view: its offer counts even while the shop has
+ * not published an own model. The approvals and the latest quote belong to the workspace, which acts for the person.
+ */
+export function usePatternData({
+  patterns,
+  request,
+  principalId,
+  agreementId,
+  modelId = "",
+  offerId,
+  productId,
+  recordKind,
+  approvals,
+  quote,
+}: {
+  patterns: readonly UniversalPatternId[];
+  request: HeadlessRequest;
+  principalId?: string;
+  agreementId: string;
+  modelId?: string;
+  offerId: string;
+  productId: string;
+  recordKind: RecordKind;
+  approvals: readonly HeadlessApproval[];
+  quote: Quote | null;
+}): PatternLoad {
+  const cache = useQueryCache();
+  const needs = new Set<PatternSource>(
+    patterns.flatMap((id) => PATTERNS[id].sources),
+  );
+  const get = (path: ApiPath) =>
+    request(path, undefined, "GET") as Promise<any>;
+  const list = (kind: RecordKind | "usage" | "pools", limit = 100) =>
+    get(withQuery(`/api/merchant/commerce/records/${kind}`, { limit }));
+
+  const active = useSource<string[]>(
+    ["active"],
+    needs.has("offers"),
+    async () =>
+      (
+        ((await get("/api/merchant/commerce/models/active")) as Json).models ??
+        []
+      ).map((model: Json) => model.id),
+  );
+  const running = active.state === "ready" ? active.value : [];
+  const published = useOfferList(
+    (model) =>
+      model.source !== "builtin" ||
+      model.id === modelId ||
+      running.includes(model.id),
+    needs.has("offers"),
+  );
+  const offers = published.offers.map((model) =>
+    summarizeOffer(
+      model,
+      published.products,
+      model.id === offerId ? productId : "",
+    ),
+  );
+  const offer = offers.find((one) => one.id === offerId) ?? offers[0];
+  const shownProduct =
+    (offer?.openProduct && productId) || offer?.productId || "";
+  const product = useSource<ProductDetail>(
+    ["product", shownProduct],
+    needs.has("product") && !!shownProduct,
+    async () =>
+      readProduct(
+        await get(`/store-api/product/${encodeURIComponent(shownProduct)}`),
+      ),
+  );
+  const choices = useSource<{ id: string; name: string }[]>(
+    ["choices"],
+    needs.has("product") && !!offer?.openProduct,
+    async () =>
+      (
+        ((await request("/store-api/product", { limit: 50 }, "POST")) as Json)
+          .elements ?? []
+      ).map((one: OfferProduct) => ({ id: one.id, name: one.name })),
+  );
+  const windows = useSource<PoolWindows[]>(
+    ["windows"],
+    needs.has("windows"),
+    async () => {
+      const pools = ((await list("pools", POOLS)) as Json).elements as Json[];
+      return Promise.all(
+        pools.map(async (pool) => {
+          const held = (await get(
+            `/store-api/commerce/capacity/${encodeURIComponent(pool.resourceKey)}`,
+          )) as Json;
+          return {
+            resourceKey: pool.resourceKey,
+            total: held.pool?.totalCapacity ?? pool.totalCapacity,
+            unit: pool.unit,
+            windows: held.allocations ?? [],
+          };
+        }),
+      );
+    },
+  );
+  const useRecords = (kind: RecordKind, wanted: boolean) =>
+    useSource<RecordList>(["records", kind], wanted, async () =>
+      readRecords(kind, await list(kind)),
+    );
+  const findAgreement = async (id: string) =>
+    readAgreement(
+      await get(`/api/merchant/commerce/agreements/${encodeURIComponent(id)}`),
+    );
+  const agreement = useSource<AgreementView>(
+    ["agreement", agreementId],
+    (needs.has("agreement") || needs.has("order")) && !!agreementId,
+    () => findAgreement(agreementId),
+  );
+  const statement = useSource<Statement>(
+    ["statement", agreementId, principalId ?? ""],
+    needs.has("statement") && !!agreementId,
+    async () =>
+      readStatement(
+        (
+          await createHeadlessEisBridge(request).queryVerb(
+            "read_ledger_statement",
+            { agreementId },
+            principalId,
+          )
+        ).result,
+      ),
+  );
+  const orderId =
+    agreement.state === "ready" ? (agreement.value.orderId ?? "") : "";
+  const order = useSource<OrderHistory | null>(
+    ["order", orderId],
+    needs.has("order") && !!orderId,
+    async () => {
+      try {
+        return readOrder(
+          await get(`/api/merchant/orders/${encodeURIComponent(orderId)}`),
+        );
+      } catch (error) {
+        // An agreement made without an order names its own record; there is no order to show.
+        if (statusOf(error) === 404) return null;
+        throw error;
+      }
+    },
+  );
+  const usage = useSource<UsageRow[]>(["usage"], needs.has("usage"), async () =>
+    readUsage(await list("usage")),
+  );
+  const totals = useSource<Partial<Record<CountedKind, number>>>(
+    ["totals"],
+    needs.has("totals"),
+    async () =>
+      ((await get("/api/merchant/commerce/overview")) as Json).totals ?? {},
+  );
+  const chosen = <T>(source: Source<T>): Source<T> =>
+    agreementId ? source : { state: "unchosen" };
+  const refresh = () => {
+    cache.invalidate([ROOT]);
+    cache.invalidate(["offers"]);
+  };
+  return {
+    data: {
+      offers: published.error
+        ? { state: "failed", reason: "" }
+        : published.loading || active.state === "loading"
+          ? { state: "loading" }
+          : ready(offers),
+      product: published.loading
+        ? { state: "loading" }
+        : shownProduct
+          ? product
+          : ready(null),
+      choices: choices.state === "ready" ? choices.value : [],
+      windows,
+      reservations: useRecords("reservations", needs.has("reservations")),
+      records: useRecords(recordKind, needs.has("records")),
+      agreements: useRecords("agreements", needs.has("agreements")),
+      agreement: chosen(agreement),
+      statement: chosen(statement),
+      order: chosen(
+        agreement.state !== "ready" ? agreement : orderId ? order : ready(null),
+      ),
+      usage,
+      totals,
+      approvals: ready(approvals),
+      quote: ready(quote),
+    },
+    refresh,
+    findAgreement,
+    addComment: async (text) => {
+      if (order.state !== "ready" || !order.value) return;
+      await request(
+        `/api/merchant/orders/${encodeURIComponent(order.value.id)}/notes`,
+        { revision: order.value.revision, text },
+        "POST",
+      );
+      cache.invalidate([ROOT, "order"]);
+    },
+  };
+}

@@ -9,7 +9,12 @@ import {
   modelId,
   productId,
 } from "./contract";
-import { money, storefrontText } from "./storefront-i18n";
+import {
+  chargeText,
+  commitmentText,
+  money,
+  storefrontText,
+} from "./storefront-i18n";
 
 const offerLine = z.object({
   id: z.string().min(1).max(200),
@@ -66,25 +71,6 @@ export const offerBundle = definePart({
     onOpen,
   }) {
     const t = storefrontText(language);
-    const commitmentLabel = (c: z.infer<typeof offerLine>["commitment"]) => {
-      if (c === "grant_access") return t("digitalKind");
-      if (c === "loan_and_return" || c === "reserve_window")
-        return t("rentalKind");
-      if (c === "process_usage" || c === "meter_usage") return t("meteredKind");
-      if (c === "provide_service") return t("serviceKind");
-      if (c === "split_settlement") return t("splitKind");
-      if (c === "quote_agreement") return t("quoteKind");
-      return t("physicalKind");
-    };
-    const chargeLabel = (ch: z.infer<typeof offerLine>["charge"]) =>
-      ch === "recurring"
-        ? t("recurring")
-        : ch === "metered" || ch === "usage"
-          ? t("meteredKind")
-          : ch === "milestone"
-            ? t("milestoneCharge")
-            : t("oneTime");
-
     return (
       <section className="vy-sf-bundle" aria-label={title}>
         <div className="vy-sf-bundle-head">
@@ -109,7 +95,8 @@ export const offerBundle = definePart({
                 <span>{line.label}</span>
               )}
               <span className="vy-sf-badge">
-                {commitmentLabel(line.commitment)} · {chargeLabel(line.charge)}
+                {commitmentText(t, line.commitment)} ·{" "}
+                {chargeText(t, line.charge)}
               </span>
               {line.price !== undefined && (
                 <strong>{money(language, line.currency, line.price)}</strong>

@@ -13,7 +13,13 @@ import { usageMeter } from "./UsageMeter";
 export { CommerceFlow } from "./CommerceFlow";
 export { definePart } from "./contract";
 export type { AnyPart, Part, PartDefinition, PartEvents } from "./contract";
-export { storefrontText, money, day } from "./storefront-i18n";
+export {
+  storefrontText,
+  commitmentText,
+  chargeText,
+  money,
+  day,
+} from "./storefront-i18n";
 export {
   registerPartElements,
   registerFlowElement,

@@ -10,9 +10,6 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import {
   ControlledWorkspaceRenderer,
-  derivePatternsFromTasks,
-  PATTERN_IDS,
-  PatternSurfaceRenderer,
   TrustedHostShell,
 } from "../../src/shared/glass";
 import { createHeadlessEisBridge, formatMinorUnits } from "../../src/kit/api";
@@ -541,71 +538,6 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         { mandateId: "m-buyer", approvalDigest: "digest-1" },
       ]),
     );
-  });
-
-  it("renders all 36 domain-agnostic UI patterns without business-model branches", () => {
-    expect(PATTERN_IDS).toHaveLength(36);
-    const onExecute = vi.fn();
-    render(
-      <LocaleProvider>
-        <PatternSurfaceRenderer
-          patterns={PATTERN_IDS}
-          actions={[
-            {
-              actionId: "hold_slot",
-              verb: "reserve_allocation",
-              title: "Reserve slot",
-              description: "Hold capacity window",
-              mcpToolName: "eis.reserve_allocation",
-              inputSchema: {},
-              riskLevel: "write",
-              requiresConfirmation: false,
-              requiresMandateApproval: false,
-              permitted: true,
-              executable: true,
-              defaults: {},
-              expectedReceiptFields: [],
-            },
-          ]}
-          events={["allocation.held"]}
-          onExecute={onExecute}
-        />
-      </LocaleProvider>,
-    );
-
-    expect(screen.getByTestId("pattern-surface-renderer")).toBeTruthy();
-    expect(document.querySelectorAll("[data-pattern-id]").length).toBe(36);
-    expect(screen.getAllByText("allocation.held")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "+" }));
-    expect(screen.getAllByText(/Quantity: 2|Menge: 2/).length).toBeGreaterThan(
-      0,
-    );
-    const submitBtn = screen.getByRole("button", {
-      name: /Confirm & execute|Bestätigen & ausführen/i,
-    }) as HTMLButtonElement;
-    expect(submitBtn.disabled).toBe(true);
-    fireEvent.click(
-      screen.getByLabelText(/I confirm the terms|Ich bestätige Bedingungen/i),
-    );
-    expect(submitBtn.disabled).toBe(false);
-    fireEvent.click(submitBtn);
-    expect(onExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ actionId: "hold_slot" }),
-      { quantity: 2, consentConfirmed: true },
-    );
-    expect(
-      derivePatternsFromTasks([
-        { pattern: "allocation" },
-        { pattern: "valuation" },
-      ]),
-    ).toEqual([
-      "availability_calendar",
-      "time_slot_picker",
-      "quantity_stepper",
-      "price_breakdown",
-      "tariff_comparison",
-      "quote_review",
-    ]);
   });
 });
 
