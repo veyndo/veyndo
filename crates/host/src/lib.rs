@@ -25,6 +25,7 @@ pub mod process;
 pub mod profile;
 #[cfg(feature = "kernel")]
 pub mod registry;
+pub mod resolved_plan;
 pub mod surface_channels;
 pub mod tasks;
 pub mod templates;
@@ -89,6 +90,9 @@ pub struct ModuleCapability {
     pub initial_state: String,
     pub primary_operation: String,
     pub transitions: Vec<ModuleTransition>,
+    /// The agreement verb (`commerce.eis.<verb>`) through which a buyer or merchant uses this capability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agreement_verb: Option<String>,
 }
 
 /// One state change and the module operation that performs it.

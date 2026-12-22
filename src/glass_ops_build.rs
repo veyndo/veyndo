@@ -21,6 +21,7 @@ use veyndo_host::glass::{
 };
 use veyndo_host::glass_operations::required_operations;
 use veyndo_host::glass_regions::{RegionKind, carried_regions, locked_entries, region_id};
+use veyndo_host::profile::owning_capability;
 use veyndo_identity::permit;
 use veyndo_identity::route_policy::SecureRoutes;
 use veyndo_kernel::binding::ModelLock;
@@ -170,7 +171,10 @@ pub(crate) async fn build_context(
     let definition = &model_lock.definition;
     let required = required_operations(
         scope.surface,
-        definition.required_capabilities.iter().map(String::as_str),
+        definition
+            .required_capabilities
+            .iter()
+            .filter_map(|id| crate::project::agreement_verb(owning_capability(id))),
         !definition.obligations.is_empty(),
     );
     let mut tx = a.core.db.begin().await?;

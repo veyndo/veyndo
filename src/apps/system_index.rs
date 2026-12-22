@@ -171,6 +171,12 @@ pub(crate) struct Service {
     digest_pinned: bool,
     health: &'static str,
 }
+impl Service {
+    /// Whether the actions of this app reach a service the operator bound and approved.
+    pub(crate) fn serves(&self, app: &str) -> bool {
+        self.id == app && self.state == ServiceState::Configured
+    }
+}
 /// Binding states of the connector and of every package that runs as a service.
 pub(crate) fn services(packages: &[Package], apps: &Value, payments: &Value) -> Vec<Service> {
     let entry = |id: &str, module: String, state: ServiceState, digest_pinned: bool| Service {

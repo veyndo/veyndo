@@ -53,7 +53,7 @@ pub(super) fn package(manifest: Value, contract: Option<Value>) -> Package {
         contract: contract.map(|c| serde_json::from_value(c).unwrap()),
     }
 }
-pub(super) fn bundled(directory: &str) -> Package {
+pub(crate) fn bundled(directory: &str) -> Package {
     let path = extensions().join(directory);
     let contract = path.join("contract.json");
     package(
@@ -91,7 +91,7 @@ pub(super) fn shipped() -> Vec<Package> {
     all
 }
 /// The fixture that uses every manifest field, signed by a test publisher, with that publisher's key.
-pub(super) fn every_field() -> (Package, Value) {
+pub(crate) fn every_field() -> (Package, Value) {
     let fixture =
         json_file(&Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/app-every-field.json"));
     let mut package = package(

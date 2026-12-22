@@ -12,7 +12,9 @@ mod schema;
 
 pub(crate) use installed::{Listed, Package, inspect, packages, tenant_catalog};
 mod native_contracts;
-pub(crate) use native_contracts::{module_of, native_report};
+pub(crate) use native_contracts::{
+    agreement_verb, declared_contracts, module_of, native_report, shopper_operation,
+};
 pub(crate) use schema::{input_schema, output_schema};
 pub(crate) const RESOLVE: &str = "merchant.project.resolve";
 
@@ -148,6 +150,7 @@ pub(crate) fn start_process() -> bool {
     veyndo_host::process::enter_application(
         catalog,
         local,
+        crate::modular_commerce::plan_of_build,
         &args,
         runtime::optional,
         runtime::preflight,

@@ -913,10 +913,22 @@ pub fn check_swap_compatibility(
     }
 }
 
+/// A version of something contracts depend on that has no contract of its own: an installed package, or a port of one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Release {
+    pub provider_id: String,
+    pub version: String,
+    /// The digest of an installed package. A port has none: it is listed only to say which versions
+    /// exist, because a port that fits is already wired to the capability that serves it.
+    pub digest: Option<String>,
+    pub dependencies: Vec<CapabilityDependency>,
+}
+
 /// Multi-provider registry storing validated `CapabilityContract` implementations for swapping and resolution.
 #[derive(Default)]
 pub struct CapabilityRegistry {
     contracts: BTreeMap<String, Vec<CapabilityContract>>,
+    releases: BTreeMap<String, Vec<Release>>,
 }
 
 impl CapabilityRegistry {
@@ -940,6 +952,19 @@ impl CapabilityRegistry {
         }
         list.push(contract);
         Ok(digest)
+    }
+
+    /// Names a version contracts may depend on although it is no capability itself.
+    pub fn register_release(&mut self, id: impl Into<String>, release: Release) {
+        self.releases.entry(id.into()).or_default().push(release);
+    }
+
+    /// The contract whose transitions run `operation`, so a plan can name the capability behind it.
+    pub fn serving(&self, operation: &str) -> Option<&CapabilityContract> {
+        self.contracts
+            .values()
+            .flatten()
+            .find(|c| c.transitions.iter().any(|t| t.operation == operation))
     }
 
     /// All registered implementations for `capability_id`.
@@ -1013,6 +1038,20 @@ pub struct ResolutionConflict {
     pub code: String,
     pub capability_id: String,
     pub message: String,
+    /// The capability whose declaration asks for this one; a requirement of the model itself has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_by: Option<String>,
+}
+
+impl ResolutionConflict {
+    pub fn new(code: &str, capability_id: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            capability_id: capability_id.into(),
+            message: message.into(),
+            required_by: None,
+        }
+    }
 }
 
 /// One selected provider pinned inside a resolved capability configuration.
@@ -1034,31 +1073,37 @@ pub struct ResolvedCapabilityPlan {
     pub roots: Vec<String>,
     pub order: Vec<String>,
     pub selected: BTreeMap<String, SelectedProvider>,
+    /// The installed package versions that selected capabilities depend on.
+    pub packages: BTreeMap<String, String>,
     pub optional_skipped: Vec<String>,
     pub project_spec: ProjectSpec,
     pub task_specs: Vec<TaskSpec>,
     pub plan_digest: String,
 }
 
+/// The versions of `offered` as `provider@version`, for a reader who has to pick another one.
+fn available<'a>(offered: impl Iterator<Item = (&'a String, &'a String)>) -> String {
+    offered
+        .map(|(provider, version)| format!("{provider}@{version}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Deterministic provider selection respecting `preferred_providers`, highest SemVer, then runtime order.
 fn pick_provider<'a>(
     registry: &'a CapabilityRegistry,
     cap_id: &str,
-    version_req: &str,
+    range: &VersionReq,
     preferred: &BTreeMap<String, String>,
 ) -> Result<&'a CapabilityContract, ResolutionConflict> {
-    let range = VersionReq::parse(version_req).map_err(|e| ResolutionConflict {
-        code: "invalid_version_req".into(),
-        capability_id: cap_id.into(),
-        message: format!("invalid SemVer requirement '{version_req}' for '{cap_id}': {e}"),
-    })?;
     let all = registry.providers_for(cap_id);
+    let offered = || available(all.iter().map(|c| (&c.provider_id, &c.version)));
     if all.is_empty() {
-        return Err(ResolutionConflict {
-            code: "missing_capability".into(),
-            capability_id: cap_id.into(),
-            message: format!("no registered provider offers capability '{cap_id}'"),
-        });
+        return Err(ResolutionConflict::new(
+            "missing_capability",
+            cap_id,
+            format!("no active provider offers capability '{cap_id}'"),
+        ));
     }
     let mut matching: Vec<(&CapabilityContract, Version)> = all
         .iter()
@@ -1067,36 +1112,28 @@ fn pick_provider<'a>(
             range.matches(&v).then_some((c, v))
         })
         .collect();
+    if matching.is_empty() {
+        return Err(ResolutionConflict::new(
+            "version_conflict",
+            cap_id,
+            format!(
+                "no provider satisfies '{cap_id} {range}'; available: {}",
+                offered()
+            ),
+        ));
+    }
     if let Some(pref) = preferred.get(cap_id) {
         matching.retain(|(c, _)| &c.provider_id == pref);
         if matching.is_empty() {
-            let available: Vec<String> = all
-                .iter()
-                .map(|c| format!("{}@{}", c.provider_id, c.version))
-                .collect();
-            return Err(ResolutionConflict {
-                code: "preferred_provider_unavailable".into(),
-                capability_id: cap_id.into(),
-                message: format!(
-                    "preferred provider '{pref}' does not satisfy '{cap_id} {version_req}'; available: {}",
-                    available.join(", ")
+            return Err(ResolutionConflict::new(
+                "preferred_provider_unavailable",
+                cap_id,
+                format!(
+                    "preferred provider '{pref}' does not satisfy '{cap_id} {range}'; available: {}",
+                    offered()
                 ),
-            });
+            ));
         }
-    }
-    if matching.is_empty() {
-        let available: Vec<String> = all
-            .iter()
-            .map(|c| format!("{}@{}", c.provider_id, c.version))
-            .collect();
-        return Err(ResolutionConflict {
-            code: "version_conflict".into(),
-            capability_id: cap_id.into(),
-            message: format!(
-                "no provider satisfies '{cap_id} {version_req}'; available: {}",
-                available.join(", ")
-            ),
-        });
     }
     matching.sort_by(|(ca, va), (cb, vb)| {
         vb.cmp(va)
@@ -1106,90 +1143,161 @@ fn pick_provider<'a>(
     Ok(matching[0].0)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn expand_node<'a>(
+/// One walk through the declared dependencies of a set of roots.
+struct Resolver<'a> {
     registry: &'a CapabilityRegistry,
-    cap_id: &str,
-    version_req: &str,
-    preferred: &BTreeMap<String, String>,
-    stack: &mut Vec<String>,
-    chosen: &mut BTreeMap<String, &'a CapabilityContract>,
-    order: &mut Vec<String>,
-    optional_skipped: &mut Vec<String>,
-    conflicts: &mut Vec<ResolutionConflict>,
-) {
-    if stack.iter().any(|s| s == cap_id) {
-        let mut cycle = stack.clone();
-        cycle.push(cap_id.into());
-        conflicts.push(ResolutionConflict {
-            code: "dependency_cycle".into(),
-            capability_id: cap_id.into(),
-            message: format!("dependency cycle detected: {}", cycle.join(" -> ")),
+    preferred: &'a BTreeMap<String, String>,
+    stack: Vec<String>,
+    chosen: BTreeMap<String, &'a CapabilityContract>,
+    packages: BTreeMap<String, &'a Release>,
+    order: Vec<String>,
+    conflicts: Vec<ResolutionConflict>,
+}
+
+impl<'a> Resolver<'a> {
+    fn refuse(&mut self, conflict: ResolutionConflict) {
+        self.conflicts.push(ResolutionConflict {
+            required_by: self.stack.last().cloned(),
+            ..conflict
         });
-        return;
     }
-    if let Some(existing) = chosen.get(cap_id) {
-        if let (Ok(range), Ok(ver)) = (
-            VersionReq::parse(version_req),
-            Version::parse(&existing.version),
-        ) && !range.matches(&ver)
-        {
-            conflicts.push(ResolutionConflict {
-                code: "version_conflict".into(),
-                capability_id: cap_id.into(),
-                message: format!(
-                    "already selected {}@{} ({}) does not satisfy '{version_req}'",
-                    existing.id, existing.version, existing.provider_id
+
+    /// Whether an earlier choice fits a further range; `None` when nothing was chosen yet.
+    fn fits(&self, cap_id: &str, range: &VersionReq) -> Option<Result<(), ResolutionConflict>> {
+        let (provider, version) = match (self.chosen.get(cap_id), self.packages.get(cap_id)) {
+            (Some(c), _) => (&c.provider_id, &c.version),
+            (None, Some(r)) => (&r.provider_id, &r.version),
+            (None, None) => return None,
+        };
+        let matches = Version::parse(version).is_ok_and(|v| range.matches(&v));
+        Some(if matches {
+            Ok(())
+        } else {
+            Err(ResolutionConflict::new(
+                "version_conflict",
+                cap_id,
+                format!(
+                    "already selected {cap_id}@{version} ({provider}) does not satisfy '{range}'"
                 ),
-            });
-        }
-        return;
+            ))
+        })
     }
-    let contract = match pick_provider(registry, cap_id, version_req, preferred) {
-        Ok(c) => c,
-        Err(conflict) => {
-            conflicts.push(conflict);
+
+    /// A dependency on an installed package, or on a port that no active package serves in a fitting version.
+    fn release(&mut self, id: &str, range: &VersionReq, releases: &'a [Release]) {
+        let found = releases
+            .iter()
+            .filter(|r| r.digest.is_some())
+            .filter_map(|r| Some((Version::parse(&r.version).ok()?, r)))
+            .filter(|(version, _)| range.matches(version))
+            .max_by(|a, b| a.0.cmp(&b.0));
+        let Some((_, release)) = found else {
+            let offered = available(releases.iter().map(|r| (&r.provider_id, &r.version)));
+            return self.refuse(ResolutionConflict::new(
+                "version_conflict",
+                id,
+                format!("no provider satisfies '{id} {range}'; available: {offered}"),
+            ));
+        };
+        self.stack.push(id.into());
+        for dependency in &release.dependencies {
+            self.expand(&dependency.capability_id, &dependency.version_req);
+        }
+        self.stack.pop();
+        self.packages.insert(id.into(), release);
+    }
+
+    fn expand(&mut self, cap_id: &str, version_req: &str) {
+        if self.stack.iter().any(|s| s == cap_id) {
+            let path = [self.stack.join(" -> "), cap_id.into()].join(" -> ");
+            return self.refuse(ResolutionConflict::new(
+                "dependency_cycle",
+                cap_id,
+                format!("dependency cycle detected: {path}"),
+            ));
+        }
+        let range = match VersionReq::parse(version_req) {
+            Ok(range) => range,
+            Err(e) => {
+                return self.refuse(ResolutionConflict::new(
+                    "invalid_version_req",
+                    cap_id,
+                    format!("invalid SemVer requirement '{version_req}' for '{cap_id}': {e}"),
+                ));
+            }
+        };
+        match self.fits(cap_id, &range) {
+            Some(Ok(())) => return,
+            Some(Err(conflict)) => return self.refuse(conflict),
+            None => {}
+        }
+        let registry = self.registry;
+        if registry.providers_for(cap_id).is_empty()
+            && let Some(releases) = registry.releases.get(cap_id)
+        {
+            return self.release(cap_id, &range, releases);
+        }
+        let contract = match pick_provider(registry, cap_id, &range, self.preferred) {
+            Ok(contract) => contract,
+            Err(conflict) => return self.refuse(conflict),
+        };
+        self.stack.push(cap_id.into());
+        for dependency in contract.dependencies.iter().filter(|d| !d.optional) {
+            self.expand(&dependency.capability_id, &dependency.version_req);
+            self.check_ring(contract, &dependency.capability_id);
+        }
+        self.stack.pop();
+        self.chosen.insert(cap_id.into(), contract);
+        self.order.push(cap_id.into());
+    }
+
+    fn check_ring(&mut self, contract: &CapabilityContract, dependency: &str) {
+        let Some(chosen) = self.chosen.get(dependency) else {
             return;
-        }
-    };
-    let parent_ring = CompositionRing::from_label(&contract.ring);
-    stack.push(cap_id.into());
-    for dep in &contract.dependencies {
-        if dep.optional && registry.providers_for(&dep.capability_id).is_empty() {
-            optional_skipped.push(dep.capability_id.clone());
-            continue;
-        }
-        expand_node(
-            registry,
-            &dep.capability_id,
-            &dep.version_req,
-            preferred,
-            stack,
-            chosen,
-            order,
-            optional_skipped,
-            conflicts,
+        };
+        let rings = (
+            CompositionRing::from_label(&contract.ring),
+            CompositionRing::from_label(&chosen.ring),
         );
-        if !dep.optional
-            && let (Some(pr), Some(dep_c)) = (parent_ring, chosen.get(&dep.capability_id))
-            && let Some(dr) = CompositionRing::from_label(&dep_c.ring)
-            && dr > pr
+        if let (Some(ring), Some(below)) = rings
+            && below > ring
         {
-            conflicts.push(ResolutionConflict {
-                code: "ring_violation".into(),
-                capability_id: cap_id.into(),
-                message: format!(
-                    "{cap_id} ({}) may not depend on higher-ring capability {} ({})",
-                    pr.label(),
-                    dep.capability_id,
-                    dr.label()
+            self.conflicts.push(ResolutionConflict::new(
+                "ring_violation",
+                &contract.id,
+                format!(
+                    "{} ({}) may not depend on higher-ring capability {dependency} ({})",
+                    contract.id,
+                    ring.label(),
+                    below.label()
                 ),
-            });
+            ));
         }
     }
-    stack.pop();
-    chosen.insert(cap_id.into(), contract);
-    order.push(cap_id.into());
+
+    /// An optional dependency never adds a capability. One that another declaration selected has to fit;
+    /// the others are named as left out.
+    fn optional(&mut self) -> Vec<String> {
+        let mut skipped = BTreeSet::new();
+        let mut unfit = Vec::new();
+        for contract in self.chosen.values() {
+            for dependency in contract.dependencies.iter().filter(|d| d.optional) {
+                let id = &dependency.capability_id;
+                match VersionReq::parse(&dependency.version_req).map(|r| self.fits(id, &r)) {
+                    Ok(None) => {
+                        skipped.insert(id.clone());
+                    }
+                    Ok(Some(Err(conflict))) => unfit.push(ResolutionConflict {
+                        required_by: Some(contract.id.clone()),
+                        ..conflict
+                    }),
+                    Ok(Some(Ok(()))) | Err(_) => {}
+                }
+            }
+        }
+        self.conflicts.append(&mut unfit);
+        skipped.into_iter().collect()
+    }
 }
 
 /// M3: Automatically resolve transitive dependencies, verify ring order, explain conflicts, and emit an executable plan.
@@ -1198,27 +1306,33 @@ pub fn resolve_capabilities(
     requested: &[(&str, &str)],
     preferred_providers: &BTreeMap<String, String>,
 ) -> Result<ResolvedCapabilityPlan, Vec<ResolutionConflict>> {
-    let mut stack = Vec::new();
-    let mut chosen: BTreeMap<String, &CapabilityContract> = BTreeMap::new();
-    let mut order = Vec::new();
-    let mut optional_skipped = Vec::new();
-    let mut conflicts = Vec::new();
+    let mut resolver = Resolver {
+        registry,
+        preferred: preferred_providers,
+        stack: Vec::new(),
+        chosen: BTreeMap::new(),
+        packages: BTreeMap::new(),
+        order: Vec::new(),
+        conflicts: Vec::new(),
+    };
     for (cap_id, version_req) in requested {
-        expand_node(
-            registry,
-            cap_id,
-            version_req,
-            preferred_providers,
-            &mut stack,
-            &mut chosen,
-            &mut order,
-            &mut optional_skipped,
-            &mut conflicts,
-        );
+        resolver.expand(cap_id, version_req);
     }
+    let optional_skipped = resolver.optional();
+    let Resolver {
+        chosen,
+        packages,
+        order,
+        conflicts,
+        ..
+    } = resolver;
     if !conflicts.is_empty() {
         return Err(conflicts);
     }
+    let packages: BTreeMap<String, String> = packages
+        .into_iter()
+        .map(|(id, release)| (id, release.version.clone()))
+        .collect();
     let mut selected = BTreeMap::new();
     let mut task_specs = Vec::new();
     let mut reqs = Vec::new();
@@ -1243,20 +1357,21 @@ pub fn resolve_capabilities(
         match c.to_task_spec() {
             Ok(spec) => task_specs.push(spec),
             Err(err) => {
-                return Err(vec![ResolutionConflict {
-                    code: "invalid_task_spec".into(),
-                    capability_id: c.id.clone(),
-                    message: err,
-                }]);
+                return Err(vec![ResolutionConflict::new(
+                    "invalid_task_spec",
+                    &c.id,
+                    err,
+                )]);
             }
         }
     }
     let roots: Vec<String> = requested.iter().map(|(id, _)| (*id).to_string()).collect();
-    let digest = plan::digest(&(&roots, &order, &selected));
+    let digest = plan::digest(&(&roots, &order, &selected, &packages));
     Ok(ResolvedCapabilityPlan {
         roots,
         order,
         selected,
+        packages,
         optional_skipped,
         project_spec: ProjectSpec {
             format: 1,
@@ -1623,15 +1738,6 @@ mod tests {
         assert_eq!(resolved.optional_skipped, vec!["deposit.hold"]);
         assert_eq!(resolved.project_spec.capabilities.len(), 5);
         assert_eq!(resolved.task_specs.len(), 5);
-        let plan = crate::tasks::compile_surface_plan_from_contracts(
-            "generic-loan",
-            "1.0.0",
-            SurfaceChannel::Storefront,
-            &[reg.get("allocation.loan", "native-loan").unwrap().clone()],
-            &[],
-        )
-        .unwrap();
-        assert_eq!(plan.tasks.len(), 1);
     }
 
     #[test]

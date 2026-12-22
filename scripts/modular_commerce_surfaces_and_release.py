@@ -9,6 +9,9 @@ import urllib.error
 import urllib.request
 import uuid
 
+from testing.database import psql, target
+from testing.model_plans import Offers, bundle_digest, model_digest
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 CLI_BIN = ROOT / "sdks" / "cli" / "target" / "debug" / "veyndo"
@@ -59,15 +62,36 @@ def req(path, body=None, headers=None, method=None, expected=200):
     return payload
 
 
-def run_cli(*args):
-    assert CLI_BIN.exists(), f"Build CLI binary first: cargo build --manifest-path sdks/cli/Cargo.toml"
-    out = subprocess.check_output(
-        [str(CLI_BIN), *args],
-        cwd=ROOT,
-        text=True,
-        stderr=subprocess.STDOUT,
-    )
-    return out
+def mcp(name, arguments, headers):
+    message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+    return req("/mcp", message, headers=headers)["result"]
+
+
+def plan_digests(profile, auth, public):
+    """The digest under which every route, tool and bundle names the plan of one model."""
+    commerce = "/api/merchant/commerce"
+    found = {}
+    for channel in [*CHANNELS, "embed"]:
+        found[f"tasks/{channel}"] = req(f"{commerce}/tasks/{profile}/{channel}", headers=auth)["planDigest"]
+        planned = mcp("commerce.tasks.plan", {"profileId": profile, "channel": channel}, auth)
+        assert not planned.get("isError"), planned
+        found[f"mcp/{channel}"] = planned["structuredContent"]["planDigest"]
+    found["storefront"] = req(f"/store-api/commerce/tasks/{profile}", headers=public)["planDigest"]
+    design = {"profileId": profile, "brandName": "Plan"}
+    found["design/plan"] = req(f"{commerce}/design/plan", design, headers=auth)["planDigest"]
+    published = req(f"{commerce}/design/publish", {**design, "directionId": "editorial"}, headers=auth)
+    found["design/publish"] = published["planDigest"]
+    assert published["published"]["planDigest"] == published["planDigest"], published
+    exported = req(f"{commerce}/handover/export", {"profileId": profile, "operatorApproved": True}, headers=auth)
+    found["handover/export"] = exported["planDigest"]
+    return found
+
+
+def stored(tenant, model):
+    """The published rows of a model as the database holds them."""
+    query = "SELECT jsonb_agg(to_jsonb(d) ORDER BY version) FROM business_model_definitions d WHERE tenant=:'shop' AND model_id=:'model';"
+    command = psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}", "-v", f"model={model}")
+    return json.loads(subprocess.run(command, input=query, text=True, capture_output=True, check=True).stdout or "null")
 
 
 def main():
@@ -117,18 +141,15 @@ def main():
         assert tag in el_src, f"Built bundle missing web component {tag}"
     check("P1.1a Catalog parity and built embeddable Web Components verified")
 
+    offers = Offers()
     # 2. P1.1a: All 18 core traces (6 core profiles x 3 channels) + zero-AI storefront bundles + MCP
     core_traces = 0
     for prof in CORE_PROFILES:
         for ch in CHANNELS:
             tp = req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth_a)
-            assert tp["profileId"] == prof and len(tp["tasks"]) >= 3, tp
-            mcp_tp = req(
-                "/mcp",
-                {"jsonrpc": "2.0", "id": core_traces + 1, "method": "tools/call", "params": {"name": "commerce.tasks.plan", "arguments": {"profileId": prof, "channel": ch}}},
-                headers=auth_a,
-            )["result"]
-            assert not mcp_tp.get("isError") and len(mcp_tp["structuredContent"]["tasks"]) == len(tp["tasks"])
+            offers.check(tp, prof, ch)
+            mcp_tp = mcp("commerce.tasks.plan", {"profileId": prof, "channel": ch}, auth_a)
+            assert not mcp_tp.get("isError") and mcp_tp["structuredContent"] == tp
             core_traces += 1
         sf = req(f"/store-api/commerce/tasks/{prof}", headers=public_a)
         assert sf["requiresAiSession"] is False and sf["preservesHostChrome"] is True
@@ -170,12 +191,18 @@ def main():
     for prof in DERIVED_PROFILES:
         for ch in CHANNELS:
             tp = req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth_a)
-            assert tp["profileId"] == prof and len(tp["tasks"]) >= 3, tp
+            offers.check(tp, prof, ch)
             derived_traces += 1
         sf = req(f"/store-api/commerce/tasks/{prof}", headers=public_a)
         assert sf["requiresAiSession"] is False and sf["preservesHostChrome"] is True
     assert core_traces + derived_traces == 36
     check("P1.2 All 18 derived traces (36/36 total traces across all 12 models x 3 channels) verified")
+    for prof in CORE_PROFILES + DERIVED_PROFILES:
+        names = plan_digests(prof, auth_a, public_a)
+        assert len(set(names.values())) == 1, (prof, names)
+        # Two shops with the same modules and no app get the same plan.
+        assert req(f"/api/merchant/commerce/tasks/{prof}/agent", headers=auth_b)["planDigest"] == names["storefront"]
+    check(f"INV2 Each of 12 models has one plan digest on {len(names)} routes, tools and bundles, equal in a second shop")
 
     # 5. P1.2: Live Portable Handover between Tenant A and clean Tenant B (secrets stripped + PG persisted)
     profile_payload = {
@@ -191,35 +218,49 @@ def main():
         ],
     }
     # Compile two recursive models in Tenant A BEFORE handover export
-    req(
-        "/api/merchant/commerce/models/compile",
+    money = {"valueType": "money", "unit": "EUR", "required": True}
+    definitions = [
         {
-            "rootId": "handover-custom-bundle",
-            "versionReq": "^1.0.0",
-            "definitions": [
-                {
-                    "id": "handover-sub-usage",
-                    "version": "1.0.0",
-                    "parameters": {},
-                    "entries": [
-                        {"kind": "capability", "entryId": "meter", "capability": "pricing.metering", "version": "^1.0.0"}
-                    ],
-                    "exports": ["meter"],
-                },
-                {
-                    "id": "handover-custom-bundle",
-                    "version": "1.0.0",
-                    "parameters": {},
-                    "entries": [
-                        {"kind": "capability", "entryId": "fulfil", "capability": "orders.fulfilment", "version": "^1.0.0"},
-                        {"kind": "sub_model", "instanceId": "u", "modelId": "handover-sub-usage", "version": "^1.0.0", "bindings": {}},
-                    ],
-                    "exports": ["fulfil", "u::meter"],
-                },
+            "id": "handover-sub-usage",
+            "version": "1.0.0",
+            "parameters": {"included": {"valueType": "integer", "required": False, "default": 100}},
+            "entries": [
+                {"kind": "capability", "entryId": "meter", "capability": "pricing.metering", "version": "^1.0.0"}
             ],
+            "exports": ["meter"],
         },
-        headers=auth_a,
-    )
+        {
+            "id": "handover-custom-bundle",
+            "version": "1.0.0",
+            "parameters": {"monthly": money},
+            "values": {"monthly": {"amountMinor": 1900, "unit": "EUR"}},
+            "entries": [
+                {"kind": "capability", "entryId": "fulfil", "capability": "orders.fulfilment", "version": "^1.0.0"},
+                {"kind": "sub_model", "instanceId": "u", "modelId": "handover-sub-usage", "version": "^1.0.0", "bindings": {}},
+            ],
+            "exports": ["fulfil", "u::meter"],
+        },
+    ]
+    compile_path = "/api/merchant/commerce/models/compile"
+    request = {"rootId": "handover-custom-bundle", "versionReq": "^1.0.0", "definitions": definitions}
+    published = req(compile_path, request, headers=auth_a)
+    assert published["digest"] == model_digest(definitions, "handover-custom-bundle", "1.0.0"), published
+    rows = stored(tenant_a, "handover-custom-bundle")
+    assert [row["compiled_digest"] for row in rows] == [published["digest"]], rows
+    # A part is bound to the version it was compiled with, so its next release leaves the sold model alone.
+    assert rows[0]["definition"]["entries"][1]["version"] == "=1.0.0", rows
+    part = {**definitions[0], "version": "1.1.0", "entries": [{**definitions[0]["entries"][0], "entryId": "other"}], "exports": []}
+    req(compile_path, {"rootId": "handover-sub-usage", "versionReq": "=1.1.0", "definitions": [part]}, headers=auth_a)
+    # The same content may be sent again; other content under a published version is refused over HTTP and MCP.
+    assert req(compile_path, request, headers=auth_a)["digest"] == published["digest"]
+    dearer = json.loads(json.dumps(request))
+    dearer["definitions"][1]["values"]["monthly"]["amountMinor"] = 2900
+    refused = req(compile_path, dearer, headers=auth_a, expected=409)
+    assert "already published" in refused["errors"][0]["detail"], refused
+    again = mcp("commerce.models.compile", dearer, auth_a)
+    assert again["isError"] and again["structuredContent"]["errors"][0]["status"] == 409, again
+    assert stored(tenant_a, "handover-custom-bundle") == rows
+    check("INV3 A published version keeps its row, its parts and its digest; changed content is refused over HTTP and MCP")
     # Tenant A can execute TaskSpec & Storefront surface immediately on its newly compiled custom model
     custom_sf = req("/store-api/commerce/tasks/handover-custom-bundle", headers=public_a)
     assert custom_sf["profileId"] == "handover-custom-bundle" and len(custom_sf["blocks"]) >= 1, custom_sf
@@ -256,6 +297,50 @@ def main():
     assert imported["importedDefinitions"] == len(exported["definitions"])
     custom_sf_b = req("/store-api/commerce/tasks/handover-custom-bundle", headers={"x-tenant": tenant_b})
     assert custom_sf_b["profileId"] == "handover-custom-bundle" and len(custom_sf_b["blocks"]) >= 1
+    # Shop B computed every digest itself and resolved the same plan; the same bundle may be sent again.
+    digests = {f"{d['id']}@{d['version']}": model_digest(exported["definitions"], d["id"], d["version"]) for d in exported["definitions"]}
+    assert exported["modelDigests"] == digests and exported["digest"] == bundle_digest(exported), exported
+    names = plan_digests("handover-custom-bundle", auth_a, public_a)
+    names |= {f"shop b {name}": value for name, value in plan_digests("handover-custom-bundle", auth_b, {"x-tenant": tenant_b}).items()}
+    assert set(names.values()) == {exported["planDigest"], published["planDigest"], imported["planDigest"]}, names
+    assert len(set(names.values())) == 1, names
+    kept = stored(tenant_b, "handover-custom-bundle")
+    assert [(row["compiled_digest"], row["definition"]) for row in kept] == [(row["compiled_digest"], row["definition"]) for row in rows]
+    req("/api/merchant/commerce/handover/import", exported, headers=auth_b)
+    assert stored(tenant_b, "handover-custom-bundle") == kept
+
+    def sealed(bundle):
+        """A bundle whose digests are correct for whatever it contains."""
+        bundle["modelDigests"] = {f"{d['id']}@{d['version']}": model_digest(bundle["definitions"], d["id"], d["version"])
+                                  for d in bundle["definitions"]}
+        bundle["digest"] = bundle_digest(bundle)
+        return bundle
+
+    changed = json.loads(json.dumps(exported))
+    root = next(d for d in changed["definitions"] if d["id"] == "handover-custom-bundle")
+    root["values"]["monthly"]["amountMinor"] = 2900
+    # One changed value: the bundle digest, then the model digest, then the profile name the difference.
+    for reseal, reason in [(lambda b: b, "digest of the bundle"), (lambda b: {**b, "digest": bundle_digest(b)}, "handover-custom-bundle@1.0.0")]:
+        answer = req("/api/merchant/commerce/handover/import", reseal(changed), headers=auth_b, expected=409)
+        assert reason in answer["errors"][0]["detail"], answer
+    # With every digest computed by the written rule it is a well-formed bundle of an existing version.
+    changed["profile"]["parameters"]["monthly"] = root["values"]["monthly"]
+    changed["profile"]["parameters"]["bindings"][""]["monthly"] = root["values"]["monthly"]
+    changed["profile"]["parameters"]["compiledDigest"] = model_digest(changed["definitions"], root["id"], root["version"])
+    answer = req("/api/merchant/commerce/handover/import", sealed(changed), headers=auth_b, expected=409)
+    assert "already published" in answer["errors"][0]["detail"], answer
+    assert stored(tenant_b, "handover-custom-bundle") == kept, "a refused import changed the published version"
+    # The same content under a new version is a new model.
+    root["version"] = changed["profile"]["version"] = "1.1.0"
+    changed["profile"]["parameters"]["compiledDigest"] = model_digest(changed["definitions"], root["id"], root["version"])
+    req("/api/merchant/commerce/handover/import", sealed(changed), headers=auth_b)
+    assert [row["definition"]["version"] for row in stored(tenant_b, "handover-custom-bundle")] == ["1.0.0", "1.1.0"]
+    assert stored(tenant_b, "handover-custom-bundle")[0] == kept[0]
+    # A profile without its definition is no model of this shop.
+    stray = sealed({**exported, "definitions": []})
+    answer = req("/api/merchant/commerce/handover/import", stray, headers=auth_b, expected=409)
+    assert "does not contain the model" in answer["errors"][0]["detail"], answer
+    check("INV3 Shop B recomputes each digest by the written rule; a changed parameter under a published version gives 409 and leaves the row unchanged")
     check("P1.2 Live portable handover export/import across clean PostgreSQL tenants verified")
 
     # 6. P1.2: Real veyndo-cli binary against running server using generated Rust SDK
@@ -280,7 +365,8 @@ def main():
                 env=env,
             )
         )
-        assert plan_json["profileId"] == "combined-messdienst" and len(plan_json["tasks"]) >= 3
+        offers.check(plan_json, "combined-messdienst", "storefront")
+        assert plan_json == req("/api/merchant/commerce/tasks/combined-messdienst/storefront", headers=auth_a)
         disc_json = json.loads(
             subprocess.check_output(
                 [str(CLI_BIN), "--server", BASE, "--shop", tenant_a, "--json", "model", "discover", "entitlement"],

@@ -132,26 +132,6 @@ impl BusinessModelProfile {
     }
 
     #[cfg(test)]
-    pub(crate) fn physical_goods() -> Self {
-        Self::builtin("physical-goods").expect("embedded physical-goods profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn digital_access() -> Self {
-        Self::builtin("digital-access").expect("embedded digital-access profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn rental() -> Self {
-        Self::builtin("rental").expect("embedded rental profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn subscription() -> Self {
-        Self::builtin("subscription").expect("embedded subscription profile")
-    }
-
-    #[cfg(test)]
     pub(crate) fn usage_billing() -> Self {
         Self::builtin("usage-billing").expect("embedded usage-billing profile")
     }
@@ -241,11 +221,7 @@ impl BusinessModelProfile {
         let mut seen = BTreeSet::new();
         let mut normalized = Vec::new();
         for req in &self.capabilities {
-            // Map finer semantic sub-capabilities (like metered tariffs) onto their owning module capability.
-            let mapped = match req.id.as_str() {
-                "pricing.metering" => "pricing.quote",
-                other => other,
-            };
+            let mapped = owning_capability(&req.id);
             if seen.insert(mapped.to_string()) {
                 normalized.push(Requirement {
                     id: mapped.to_string(),
@@ -274,6 +250,14 @@ impl BusinessModelProfile {
     pub fn freeze(&self, catalog: &Catalog) -> Check<Frozen> {
         let desired = self.to_project_spec()?;
         plan::freeze(catalog, desired)
+    }
+}
+
+/// The module capability behind a finer one a model may name, such as metered tariffs.
+pub fn owning_capability(id: &str) -> &str {
+    match id {
+        "pricing.metering" => "pricing.quote",
+        other => other,
     }
 }
 

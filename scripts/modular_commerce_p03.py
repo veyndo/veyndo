@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
+from testing.model_plans import Offers
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 checks = []
@@ -1065,10 +1066,10 @@ def main():
     check("C10 cross-model PostgreSQL reconciliation closes cleanly when obligations and money settle")
 
     # 8. Live server endpoints for profiles, TaskSpecs, tool discovery, design, handover and release status
+    offers = Offers()
     for prof in ["physical-goods", "digital-access", "rental", "subscription", "usage-billing", "combined-messdienst"]:
         for ch in ["agent", "storefront", "admin"]:
-            tp = req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth)
-            assert tp["profileId"] == prof and len(tp["tasks"]) >= 3
+            offers.check(req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth), prof, ch)
         sf = req(f"/store-api/commerce/tasks/{prof}", headers=public)
         assert sf["requiresAiSession"] is False and sf["preservesHostChrome"] is True
     tools = req("/api/merchant/commerce/tools/discover?q=orders", headers=auth)

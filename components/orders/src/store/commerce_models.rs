@@ -48,7 +48,8 @@ pub struct StoredRental {
 }
 
 /// Persist a compiled versioned business-model definition (N05) and announce it, so the knowledge
-/// projection of the model follows in the same shop's outbox order.
+/// projection of the model follows in the same shop's outbox order. A version is published once: the
+/// same content again changes nothing, other content under the same version is refused.
 pub async fn save_model_definition(
     tx: &mut PgConnection,
     tenant: &str,
@@ -60,12 +61,7 @@ pub async fn save_model_definition(
     let saved = sqlx::query!(
         r#"INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition)
            VALUES($1, $2, $3, $4, $5)
-           ON CONFLICT (tenant, model_id, version) DO UPDATE
-           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition
-           WHERE (business_model_definitions.definition = EXCLUDED.definition
-                  AND business_model_definitions.compiled_digest = EXCLUDED.compiled_digest)
-              OR (business_model_definitions.definition #> '{values,composedOf}' IS NULL
-                  AND EXCLUDED.definition #> '{values,composedOf}' IS NULL)"#,
+           ON CONFLICT (tenant, model_id, version) DO NOTHING"#,
         tenant,
         model_id,
         version,
@@ -75,9 +71,24 @@ pub async fn save_model_definition(
     .execute(&mut *tx)
     .await?;
     if saved.rows_affected() == 0 {
-        return Err(conflict(
-            "published composition changed; choose a new version",
-        ));
+        let published = sqlx::query!(
+            r#"SELECT compiled_digest, definition FROM business_model_definitions
+               WHERE tenant=$1 AND model_id=$2 AND version=$3"#,
+            tenant,
+            model_id,
+            version
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        return if published.compiled_digest == compiled_digest
+            || published.definition == *definition
+        {
+            Ok(())
+        } else {
+            Err(conflict(&format!(
+                "{model_id}@{version} is already published with other content; choose a new version"
+            )))
+        };
     }
     let compiled = ModelCompiled {
         model_id,

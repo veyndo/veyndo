@@ -130,6 +130,21 @@ impl ModelRegistry {
         Ok(matches[0].0)
     }
 
+    /// The definition with every nested model bound to the exact version it compiles with here. A
+    /// published model keeps its content only if no later version of a part can replace that part.
+    pub fn pinned(&self, def: &ModelDefinition) -> Check<ModelDefinition> {
+        let mut pinned = def.clone();
+        for entry in &mut pinned.entries {
+            if let ModelEntry::SubModel {
+                model_id, version, ..
+            } = entry
+            {
+                *version = format!("={}", self.resolve(model_id, version)?.version);
+            }
+        }
+        Ok(pinned)
+    }
+
     /// Recursively compile `root_id` matching `version_req`, isolating state and parameter values per instance and rejecting cycles.
     pub fn compile(&self, root_id: &str, version_req: &str) -> Check<CompiledModel> {
         let root = self.resolve(root_id, version_req)?;
@@ -532,6 +547,54 @@ mod tests {
         .unwrap();
         let err = reg.compile("a", "^1.0.0").unwrap_err();
         assert!(err.contains("cyclic model composition"));
+    }
+
+    #[test]
+    fn a_pinned_model_keeps_its_digest_when_a_later_part_appears() {
+        let part = |version: &str, capability: &str| ModelDefinition {
+            id: "access".into(),
+            version: version.into(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            entries: vec![ModelEntry::Capability {
+                entry_id: "main".into(),
+                capability: capability.into(),
+                version: "^1.0.0".into(),
+                unit: None,
+            }],
+            exports: vec![],
+        };
+        let offer = |id: &str, version: &str| ModelDefinition {
+            id: id.into(),
+            entries: vec![ModelEntry::SubModel {
+                instance_id: "part".into(),
+                model_id: "access".into(),
+                version: version.into(),
+                bindings: BTreeMap::new(),
+            }],
+            ..part("1.0.0", "unused")
+        };
+        let ranged = offer("ranged", "^1.0.0");
+        let mut reg = ModelRegistry::default();
+        reg.register(part("1.0.0", "orders.fulfilment")).unwrap();
+        reg.register(ranged.clone()).unwrap();
+        let pinned = reg.pinned(&ranged).unwrap();
+        assert_eq!(pinned.entries, offer("ranged", "=1.0.0").entries);
+        let published = reg.compile("ranged", "=1.0.0").unwrap().digest;
+
+        let digest = |stored: ModelDefinition| {
+            let mut later = ModelRegistry::default();
+            for def in [
+                part("1.0.0", "orders.fulfilment"),
+                part("1.1.0", "payments.settlement"),
+                stored,
+            ] {
+                later.register(def).unwrap();
+            }
+            later.compile("ranged", "=1.0.0").unwrap().digest
+        };
+        assert_eq!(digest(pinned), published);
+        assert_ne!(digest(ranged), published);
     }
 
     #[test]

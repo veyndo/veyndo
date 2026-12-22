@@ -14,7 +14,6 @@ use veyndo_app_model::payment_provider::ProviderMethod;
 use veyndo_app_model::{Action, Entity, business_capability, native_lifecycle as native};
 use veyndo_app_platform::domain::package_contract::{self, Contract as SignedContract};
 use veyndo_app_platform::domain::port_wiring::{self, Installed};
-use veyndo_core::Result;
 use veyndo_host::capability_contract::{
     CapabilityContract, CapabilityDependency, CapabilityTestSuite, CompensationContract,
     ContractExample, CostModel, ImplementationRef, REQUIRED_LOCALES, RuntimeKind, StateTransition,
@@ -293,6 +292,18 @@ pub(crate) fn resolution(package: &Package, packages: &[Package]) -> Resolution 
     resolved
 }
 
+/// The name under which contracts depend on an installed package: its publisher and its app id.
+pub(crate) fn package_key(publisher: &str, app: &str) -> String {
+    format!("package.{publisher}.{app}")
+}
+/// The packages a signed package requires, with the versions it accepts.
+pub(crate) fn package_dependencies(m: &Manifest) -> impl Iterator<Item = (String, String)> + '_ {
+    m.distribution
+        .iter()
+        .flat_map(|d| &d.dependencies)
+        .map(|d| (package_key(&d.publisher, &d.app), d.version.clone()))
+}
+
 /// Issues the contracts of one package and collects what cannot be issued.
 struct Issuer<'a> {
     manifest: &'a Manifest,
@@ -357,9 +368,9 @@ impl<'a> Issuer<'a> {
             .cloned()
             .unwrap_or_else(|| self.manifest.id.clone())
     }
-    /// Ports belong to the package, required operations to the call; both name the capability that serves them.
+    /// Packages and ports belong to the package, required operations to the call; each names what serves it.
     fn dependencies(&mut self, requires: &[String]) -> Vec<CapabilityDependency> {
-        let mut found = BTreeMap::new();
+        let mut found: BTreeMap<_, _> = package_dependencies(self.manifest).collect();
         let mut open = Vec::new();
         for port in self.signed.map(|c| c.consumes.as_slice()).unwrap_or(&[]) {
             let provider = self.resolution.ports.get(&port.name).cloned();
@@ -505,7 +516,7 @@ impl<'a> Issuer<'a> {
         };
         let mut channels = Vec::new();
         if action.public || named(false) {
-            channels.push(SurfaceChannel::Storefront);
+            channels.extend([SurfaceChannel::Storefront, SurfaceChannel::Embed]);
         }
         if !action.public || named(true) {
             channels.push(SurfaceChannel::Admin);
@@ -743,7 +754,11 @@ impl<'a> Issuer<'a> {
             }));
         contract.compensation = without_compensation();
         contract.ui_requirements.channels = if facts.shopper() {
-            vec![SurfaceChannel::Storefront, SurfaceChannel::Agent]
+            vec![
+                SurfaceChannel::Storefront,
+                SurfaceChannel::Embed,
+                SurfaceChannel::Agent,
+            ]
         } else {
             vec![SurfaceChannel::Admin, SurfaceChannel::Agent]
         };
@@ -1089,42 +1104,6 @@ pub(crate) fn package_report(package: &Package, packages: &[Package]) -> Manifes
     )
 }
 
-/// The contracts of the active apps as the surface planner registers them.
-pub(crate) struct PlanningInventory {
-    pub(crate) apps: Vec<ManifestContractReport>,
-}
-/// Contracts a planner may register: complete interface languages, and native modules as optional dependencies because its registry holds app contracts only.
-pub(crate) fn build_inventory(packages: &[Package]) -> PlanningInventory {
-    let native: BTreeSet<_> = crate::project::compiled_catalog()
-        .values()
-        .map(|module| module.id.as_str())
-        .collect();
-    let apps = packages
-        .iter()
-        .map(|package| {
-            let mut report = package_report(package, packages);
-            report.contracts.retain(|c| c.validate().is_ok());
-            for dependency in report
-                .contracts
-                .iter_mut()
-                .flat_map(|c| &mut c.dependencies)
-            {
-                dependency.optional |= native.contains(dependency.capability_id.as_str());
-            }
-            report
-        })
-        .collect();
-    PlanningInventory { apps }
-}
-/// The enabled packages of a shop; planning never sees an inactive one.
-pub(crate) async fn load_active_tenant_manifests(
-    a: &crate::foundation::App,
-    t: &str,
-) -> Result<Vec<Package>> {
-    let mut packages = crate::project::packages(a, t).await?;
-    packages.retain(|p| p.active);
-    Ok(packages)
-}
 /// A report of one manifest without a signed contract or neighbours, as the swap check compares two packages.
 pub(crate) fn manifest_to_capability_report_with_state(
     manifest: &Manifest,

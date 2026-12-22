@@ -1005,33 +1005,21 @@ mod tests {
         let sf_lists: BTreeSet<Vec<String>> = profiles
             .iter()
             .map(|p| {
-                crate::action_space::task_specs_for_profile(
-                    p,
-                    crate::tasks::SurfaceChannel::Storefront,
-                )
-                .unwrap()
-                .into_iter()
-                .map(|t| t.id)
-                .collect()
+                crate::resolved_plan::tests::resolve(p)
+                    .surface(crate::tasks::SurfaceChannel::Storefront)
+                    .tasks
+                    .into_iter()
+                    .map(|t| t.id)
+                    .collect()
             })
             .collect();
         assert_eq!(sf_lists.len(), 12);
 
-        let per_channel: BTreeSet<Vec<String>> = [
-            crate::tasks::SurfaceChannel::Storefront,
-            crate::tasks::SurfaceChannel::Admin,
-            crate::tasks::SurfaceChannel::Agent,
-            crate::tasks::SurfaceChannel::Embed,
-        ]
-        .into_iter()
-        .map(|ch| {
-            crate::action_space::task_specs_for_profile(&rental, ch)
-                .unwrap()
-                .into_iter()
-                .map(|t| t.id)
-                .collect()
-        })
-        .collect();
+        let plan = crate::resolved_plan::tests::resolve(&rental);
+        let per_channel: BTreeSet<Vec<String>> = crate::tasks::SurfaceChannel::ALL
+            .into_iter()
+            .map(|ch| plan.surface(ch).tasks.into_iter().map(|t| t.id).collect())
+            .collect();
         assert_eq!(per_channel.len(), 4);
     }
 
