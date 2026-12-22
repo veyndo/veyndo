@@ -156,6 +156,11 @@ try:
     assert hidden['sources']==[] and hidden['semantic']=={'state':'unavailable','reason':'vector_index_unavailable'},hidden
     state['outage']=False
     sql("DELETE FROM knowledge_documents WHERE tenant='workshop' AND (id LIKE 'crowd-%' OR origin_kind IS NOT NULL)")
+    # The timed recovery below must measure its own deletion, not the 91 deletions of this case.
+    for _ in range(1200):
+        if sql("SELECT count(*) FROM vector_index_queue WHERE tenant='workshop' AND kind='document'")=='0':break
+        time.sleep(.1)
+    assert sql("SELECT count(*) FROM vector_index_queue WHERE tenant='workshop' AND kind='document'")=='0'
     print('PASS Qdrant filters by the stored knowledge domain before its candidate limit; an unreachable index is reported as unavailable, never as an empty domain')
     result=qdrant('/collections/'+name+'/points/query',{'query':[1.0]+[0.0]*383,'using':'text','filter':{'must':[{'key':'tenant','match':{'value':'workshop'}}]},'limit':100,'with_payload':True})
     assert len(result['points'])==int(sql("SELECT count(*) FROM products WHERE tenant='workshop'")) and all(p['payload']['tenant']=='workshop' for p in result['points'])

@@ -18,6 +18,9 @@ def owner(t):
  v=call('/api/auth/register',{'workspaceId':t,'name':'Schema owner','email':t+'@example.test','password':'Synthetic-schema-password!'});return {'x-tenant':t,'Authorization':'Bearer '+v['token']}
 def sql(query):
  r=subprocess.run(psql(os.environ['TEST_DB_CONTAINER'],'commerce',os.environ['TEST_DATABASE'],'-qAt','-v','ON_ERROR_STOP=1'),input=query,text=True,capture_output=True);assert not r.returncode,r.stderr;return r.stdout.strip()
+def emitted(shop):
+ # Every event a request can write; the indexing worker asks for the shop's knowledge projections at its own time.
+ return sql(f"SELECT count(*) FROM outbox WHERE tenant='{shop}' AND kind<>'projection.knowledge.requested'")
 h=owner(tenant);foreign=owner('other-'+tenant)
 m=json.loads((ROOT/'extensions/apps/assistant-examples/integration.json').read_text());m.update(id='schema_fixture',version='1.0.0',runtime='declarative',permissions=['data.read','data.write'],events=[],surfaces=[],views=[],apiRoutes=[]);m.pop('intelligence',None)
 m['entities']=[{'name':'entries','fields':[{'name':n,'kind':'string','required':False} for n in ['title','count','obsolete']]}]
@@ -66,7 +69,7 @@ call('/api/apps/review',{'manifest':changed,'environment':stage},foreign,404)
 # The ownership metadata belongs to the system pool; signed tenant logins cannot read a child tenant's row.
 stage_candidate=copy.deepcopy(changed);stage_candidate['version']='1.1.1'
 call('/api/apps/schema_fixture/actions/save',{'id':'stage_only','fields':{'caption':'Private stage title','count':7,'active':True}},{**h,'x-tenant':stage})
-before_review=sql(f"SELECT count(*) FROM outbox WHERE tenant='{stage}'")
+before_review=emitted(stage)
 staged=call('/api/apps/review',{'manifest':stage_candidate,'environment':stage},h)
 assert staged['upgrade']['ready'] and staged['upgrade']['models']==[{'name':'entries','records':1}],staged
 assert 'Private stage title' not in json.dumps(staged)
@@ -76,7 +79,7 @@ fresh=call('/api/apps/review',{'manifest':new_stage_app,'environment':stage},h)
 assert fresh['upgrade']['ready'] and fresh['previousVersion'] is None and fresh['upgrade']['models']==[]
 assert sql(f"SELECT count(*) FROM app_packages WHERE id='new_stage_review' AND tenant IN ('{tenant}','{stage}')")=='0'
 assert sql(f"SELECT count(*) FROM app_models WHERE app='new_stage_review' AND tenant='{stage}'")=='0'
-assert sql(f"SELECT count(*) FROM outbox WHERE tenant='{stage}'")==before_review
+assert emitted(stage)==before_review
 call('/api/apps/review',{'manifest':new_stage_app,'environment':'stage-unavailable'},h,404)
 preview_manifest=copy.deepcopy(new_stage_app)
 preview_manifest['entities'][0]['label']={'en-GB':'Review entries'}
@@ -159,7 +162,7 @@ def revision_exhaustion():
  call('/api/apps/revision_exhaustion/actions/save',{'id':'maxed','fields':{'title':'Original','count':'42','obsolete':'retained'}},h)
  sql(f"UPDATE app_records SET revision=9223372036854775807 WHERE tenant='{tenant}' AND app='revision_exhaustion'")
  candidate=copy.deepcopy(changed);candidate['id']='revision_exhaustion'
- before=sql(f"SELECT count(*) FROM outbox WHERE tenant='{tenant}'")
+ before=emitted(tenant)
  report=call('/api/apps/review',{'manifest':candidate},h)['upgrade']
  assert not report['ready'] and report['issue']['status']==409,report
  assert 'revision exhausted' in report['issue']['detail'],report
@@ -168,7 +171,7 @@ def revision_exhaustion():
  assert row['revision']==9223372036854775807 and row['count']=='42' and row['obsolete']=='retained',row
  assert sql(f"SELECT count(*) FROM app_schema_history WHERE tenant='{tenant}' AND app='revision_exhaustion'")=='0'
  assert sql(f"SELECT manifest->>'version' FROM app_packages WHERE tenant='{tenant}' AND id='revision_exhaustion'")=='1.0.0'
- assert sql(f"SELECT count(*) FROM outbox WHERE tenant='{tenant}'")==before
+ assert emitted(tenant)==before
  print('PASS schema revision exhaustion returns a reviewable conflict and leaves package, rows, recovery history and outbox unchanged')
 
 def migration_languages():
@@ -180,13 +183,13 @@ def migration_languages():
  disabled=next(locale for locale in ['ja-JP','nl-NL','pt-BR'] if locale not in locales)
  sql(f"UPDATE app_records SET fields=jsonb_set(fields,'{{title}}',jsonb_build_object('{disabled}','Historical translation')) WHERE tenant='{tenant}' AND app='migration_languages'")
  candidate=copy.deepcopy(changed);candidate['id']='migration_languages';candidate['entities'][0]['fields'][0]['translatable']=True
- before=sql(f"SELECT count(*) FROM outbox WHERE tenant='{tenant}'")
+ before=emitted(tenant)
  report=call('/api/apps/review',{'manifest':candidate},h)['upgrade']
  assert not report['ready'] and report['issue']['status']==400,report
  call('/api/apps',{'manifest':candidate},h,400)
  assert sql(f"SELECT manifest->>'version' FROM app_packages WHERE tenant='{tenant}' AND id='migration_languages'")=='1.0.0'
  assert sql(f"SELECT count(*) FROM app_schema_history WHERE tenant='{tenant}' AND app='migration_languages'")=='0'
- assert sql(f"SELECT count(*) FROM outbox WHERE tenant='{tenant}'")==before
+ assert emitted(tenant)==before
  # Repair the historical value through the actual current writer, then migrate normally.
  call('/api/apps/migration_languages/actions/save',{'id':'translated','revision':1,'fields':{'title':{'en-GB':'Original'},'count':'42','obsolete':'retained'}},h)
  assert call('/api/apps/review',{'manifest':candidate},h)['upgrade']['ready']
