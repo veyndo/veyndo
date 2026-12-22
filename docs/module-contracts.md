@@ -13,7 +13,7 @@ Required, optional, projection and host describe the target installation contrac
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 130 | 12 | 31 | 6 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 130 | 12 | 32 | 6 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 57 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
