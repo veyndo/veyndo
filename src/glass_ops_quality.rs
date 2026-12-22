@@ -14,7 +14,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use base64::Engine;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -36,8 +36,9 @@ use veyndo_studio::store::glass::{
     get_build_run, insert_build_run, queue_build_run, update_artifact_audit,
 };
 use veyndo_studio::store::glass_quality::{
-    NewAudit, NewScreenshot, active_audit_counts, claim_quality_run, held_quality_run,
-    insert_audit, insert_screenshot, latest_audit, promotion_of, record_build, screenshot,
+    NewAudit, NewScreenshot, Promotion, PromotionBlock, active_audit_counts, claim_quality_run,
+    held_quality_run, insert_audit, insert_screenshot, latest_audit, promotion_of, record_build,
+    screenshot, unanswered_since,
 };
 
 /// Shared with the runner process and nobody else; no API user can sign a measurement.
@@ -103,6 +104,58 @@ pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) ->
             .fold(0, |diff, (a, b)| diff | (a ^ b))
             == 0;
     same && u64::try_from(until).is_ok_and(|until| until >= now.as_secs())
+}
+
+/// Whether this installation can measure experiences at all.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Verifier {
+    /// The server has the key it shares with the page verifier.
+    configured: bool,
+    /// Work has waited since then although no verifier took it.
+    unanswered_since: Option<String>,
+}
+
+impl Verifier {
+    pub(crate) async fn state(a: &App) -> Result<Self> {
+        let unanswered_since = scoped(Scope::System, async {
+            let mut tx = a.core.db.begin().await?;
+            let since = unanswered_since(&mut tx).await?;
+            tx.commit().await?;
+            Ok::<_, Error>(since)
+        })
+        .await?;
+        Ok(Self {
+            configured: require_secret_env(RUNNER_KEY).is_ok(),
+            unanswered_since,
+        })
+    }
+
+    /// Why an unmeasured experience stays unmeasured, when the reason is the verifier.
+    fn fault(&self) -> Option<String> {
+        if !self.configured {
+            return Some(format!(
+                "{RUNNER_KEY} is not configured, so no page verifier can measure this experience and it cannot go live"
+            ));
+        }
+        self.unanswered_since.as_ref().map(|since| {
+            format!(
+                "the page verifier has not taken any work since {since}, so this experience is not measured and cannot go live; start the page verifier and the waiting measurement runs"
+            )
+        })
+    }
+}
+
+/// Refuses to publish an experience nobody measured, and names a missing or stopped verifier as the reason.
+/// The store checks the audit itself again when it promotes.
+pub(crate) async fn refuse_unmeasured(a: &App, promotion: Option<&Promotion>) -> Result<()> {
+    if promotion.and_then(|p| p.reason) != Some(PromotionBlock::AuditMissing) {
+        return Ok(());
+    }
+    match Verifier::state(a).await?.fault() {
+        Some(reason) => Err(conflict(&reason)),
+        None => Ok(()),
+    }
 }
 
 /// One step of work for the runner.
@@ -563,6 +616,8 @@ async fn request_audit_http(
             "measurements are accepted only from the signed quality runner; send an empty body to queue one",
         ));
     }
+    // Without the key nobody could ever take the queued work.
+    require_secret_env(RUNNER_KEY)?;
     let mut tx = a.core.db.begin().await?;
     let artifact = get_artifact(&mut tx, &t, &digest)
         .await?
@@ -637,6 +692,7 @@ async fn read_audit_http(
         "audit": audit,
         "promotion": promotion,
         "screenshots": screenshots,
+        "verifier": Verifier::state(&a).await?,
     })))
 }
 

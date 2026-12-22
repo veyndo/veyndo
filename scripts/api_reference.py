@@ -252,7 +252,7 @@ def setup_block(component):
     return ['## Set up a client', '',
             'Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; '
             'keep it on your server.', '',
-            '```sh', 'export VEYNDO_URL=https://api.veyndo.ai', 'export VEYNDO_SHOP=<your-shop-id>',
+            '```sh', 'export VEYNDO_URL=https://your-server.example', 'export VEYNDO_SHOP=<your-shop-id>',
             'export VEYNDO_TOKEN=<personal-session-or-integration-key>', '```', '',
             *example_block({
                 'curl': 'curl -fsS "$VEYNDO_URL/health"',
@@ -437,7 +437,7 @@ def graphql_page():
              'customers, checkout, mutations, mixed queries and any request with a credential bypass it. Merchant '
              'GraphQL reads never drop cached entries; its writes renew them like the REST writes.', '',
              '## Example', '', '```bash',
-             "curl -s https://api.veyndo.ai/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \\",
+             "curl -s https://your-server.example/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \\",
              "  -d '{\"query\":\"{ products(input: {search: \\\"lamp\\\", facets: true}) { total elements { id name price currency } } }\"}'",
              '```', '',
              'A typed TypeScript client is in [`sdks/typescript/examples/graphql.ts`](../../sdks/typescript/examples/graphql.ts).', '']

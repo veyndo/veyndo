@@ -162,6 +162,8 @@ pub async fn apply(
             | "/api/auth/accept"
             | "/api/auth/redeem"
             | "/api/auth/mfa/verify"
+            | "/api/auth/recovery"
+            | "/api/auth/recovery/complete"
             | "/api/identity/session"
     );
     let using_cookie =

@@ -113,6 +113,26 @@ pub async fn require_verified_audit(
     }
 }
 
+/// Since when measurements wait although no verifier works on any; `None` while one works or nothing waits.
+/// The verifier asks every few seconds, so two minutes without a claim mean that it does not run. Needs system scope.
+pub async fn unanswered_since(conn: &mut PgConnection) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"
+        SELECT to_char(min(waiting.updated_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+        FROM public.glass_build_runs waiting
+        WHERE waiting.step_cursor IN ('awaiting_build', 'awaiting_browser_qa')
+          AND ((waiting.state = 'queued' AND waiting.updated_at < now() - interval '2 minutes')
+               OR (waiting.state = 'running' AND waiting.lease_until <= now()))
+          AND NOT EXISTS (
+              SELECT 1 FROM public.glass_build_runs held
+              WHERE held.step_cursor IN ('awaiting_build', 'awaiting_browser_qa')
+                AND held.state = 'running' AND held.lease_until > now())
+        "#
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Leases the oldest waiting run for the quality runner. Runs that were claimed too often fail instead.
 pub async fn claim_quality_run(
     conn: &mut PgConnection,

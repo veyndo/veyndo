@@ -1,3 +1,5 @@
+# Builds the images of a complete installation, starts them with scripts/try.sh, checks the finished
+# files and publishes them. The names come from deploy/images.conf only.
 name: Publish tested local preview image
 on:
   push:
@@ -7,6 +9,17 @@ on:
       - '.github/workflows/preview-image.yml'
       - 'scripts/testing/ci_scope.py'
       - 'scripts/testing/test_ci_scope.py'
+      # What decides which packages ship, what their notices say and how an installation starts.
+      - 'Cargo.lock'
+      - 'frontend/package-lock.json'
+      - 'deploy/**'
+      - 'extensions/services/connectors/Dockerfile'
+      - 'compose.try.yaml'
+      - 'scripts/try.sh'
+      - 'scripts/glass/**'
+      - 'scripts/distribution/**'
+      - 'scripts/distribution_inventory.py'
+      - 'scripts/testing/packaged_install.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,8 +36,35 @@ jobs:
       - name: Check complete change scope before starting image work
         id: scope
         run: python3 scripts/testing/test_ci_scope.py && python3 scripts/testing/ci_scope.py --images
-  image:
+  licences:
+    # Measured from the build graph, the built interface and checksum-verified archives, not from the committed record.
     needs: admission
+    if: needs.admission.outputs.lane != 'docs'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            deploy/verifier/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch the locked packages and build the interface that ships
+        run: |
+          cargo fetch --locked
+          (cd deploy/verifier && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd frontend && npm ci --no-audit --no-fund && npm run build)
+      - name: Decide the licence of every shipped package and compare the notices
+        run: python3 scripts/distribution_inventory.py --shipped
+  image:
+    needs: [admission, licences]
     if: needs.admission.outputs.lane != 'docs'
     runs-on: ubuntu-24.04
     concurrency:
@@ -39,6 +79,8 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Read the published image names
+        run: sed -nE 's/^([A-Z][A-Z0-9_]*)=(.*):[^:]+$/\1_NAME=\2/p' deploy/images.conf >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
@@ -52,9 +94,38 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/veyndo/veyndo
             org.opencontainers.image.revision=${{ github.sha }}
-      - name: Start the actual packaged local tour and verify HTTP readiness
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: extensions/services/connectors/Dockerfile
+          load: true
+          tags: veyndo-connectors:test
+          cache-from: type=gha,scope=connectors
+          cache-to: type=gha,scope=connectors,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/veyndo/veyndo
+            org.opencontainers.image.revision=${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.verifier
+          load: true
+          tags: veyndo-page-verifier:test
+          cache-from: type=gha,scope=page-verifier
+          cache-to: type=gha,scope=page-verifier,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/veyndo/veyndo
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Check the finished images for every notice and for packages without one
+        run: |
+          python3 scripts/distribution_inventory.py --image veyndo-preview:test commerce
+          python3 scripts/distribution_inventory.py --image veyndo-connectors:test connectors
+          python3 scripts/distribution_inventory.py --image veyndo-page-verifier:test verifier
+      - name: Start the complete packaged installation and verify HTTP readiness
         env:
           VEYNDO_IMAGE: veyndo-preview:test
+          VEYNDO_CONNECTORS_IMAGE: veyndo-connectors:test
+          VEYNDO_VERIFIER_IMAGE: veyndo-page-verifier:test
           TRY_PORT: 8788
         run: |
           ./scripts/try.sh
@@ -85,7 +156,7 @@ jobs:
           state.write_text(json.dumps(session)); state.chmod(0o600)
           print('PASS packaged personal signup, seeded products and private sandbox baseline')
           PYTEST
-          docker compose --env-file .run/try.env -p veyndo-try -f compose.try.yaml restart commerce
+          docker compose -p veyndo-try restart commerce
           curl --fail --retry 12 --retry-delay 5 --retry-connrefused --retry-all-errors http://127.0.0.1:8788/health
           python3 - <<'PYTEST'
           import json, urllib.request, pathlib
@@ -95,26 +166,42 @@ jobs:
               assert response.status == 200
           print('PASS personal session retained after packaged runtime restart')
           PYTEST
+      - name: Publish a generated page through the packaged verifier, then without it
+        run: python3 scripts/testing/packaged_install.py http://127.0.0.1:8788 veyndo-try
       - name: Preserve diagnostics
         if: failure()
-        run: docker compose --env-file .run/try.env -p veyndo-try -f compose.try.yaml logs --no-color
+        run: docker compose -p veyndo-try logs --no-color
       - uses: docker/login-action@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish the smoke-tested image with an immutable source tag
+      - name: Publish the smoke-tested images with an immutable source tag
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           SOURCE_SHA: ${{ github.sha }}
         run: |
-          docker tag veyndo-preview:test "ghcr.io/veyndo/veyndo:sha-$SOURCE_SHA"
-          docker push "ghcr.io/veyndo/veyndo:sha-$SOURCE_SHA"
+          publish() {
+            docker tag veyndo-preview:test "$VEYNDO_IMAGE_NAME:$1"
+            docker tag veyndo-connectors:test "$VEYNDO_CONNECTORS_IMAGE_NAME:$1"
+            docker tag veyndo-page-verifier:test "$VEYNDO_VERIFIER_IMAGE_NAME:$1"
+            for name in "$VEYNDO_IMAGE_NAME" "$VEYNDO_CONNECTORS_IMAGE_NAME" "$VEYNDO_VERIFIER_IMAGE_NAME"; do docker push "$name:$1"; done
+          }
+          publish "sha-$SOURCE_SHA"
           git fetch --no-tags origin main
           main_sha=$(git rev-parse FETCH_HEAD)
-          if python3 scripts/testing/ci_scope.py --promote-preview "$SOURCE_SHA" "$main_sha"; then
-            docker tag veyndo-preview:test ghcr.io/veyndo/veyndo:preview
-            docker push ghcr.io/veyndo/veyndo:preview
-          fi
+          if python3 scripts/testing/ci_scope.py --promote-preview "$SOURCE_SHA" "$main_sha"; then publish preview; fi
           echo "Published source $SOURCE_SHA; Linux amd64. Use the sha tag to pin an installation." >> "$GITHUB_STEP_SUMMARY"
+  anonymous:
+    # Whether everyone can load the images is a setting of the registry that only the owner can change.
+    # Until all three are public this job fails and names each image; no pull request depends on it.
+    needs: image
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load the manifest of every published image without signing in
+        run: python3 scripts/distribution_inventory.py --anonymous

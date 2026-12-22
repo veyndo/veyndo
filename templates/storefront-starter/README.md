@@ -22,7 +22,7 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> npm start
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> npm start
 ```
 
 Open http://localhost:3000. Use your live shop ID: private sandboxes refuse

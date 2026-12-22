@@ -25,7 +25,7 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
 ```
 
 The deploy also saves `flows/tag_large_orders.json` as the flow

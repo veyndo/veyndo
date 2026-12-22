@@ -6,6 +6,7 @@ import {
   Card,
   Field,
   Notice,
+  Select,
   Stack,
   TextInput,
 } from "../../kit/ui";
@@ -15,6 +16,7 @@ import {
   type HeadlessRequest,
 } from "../../kit/api";
 import { useGlassText } from "../i18n/glass-i18n";
+import { useLocale } from "../i18n/i18n";
 import "./glass.css";
 
 /** Reviewable design edit proposal emitted by an isolated Glass iframe before explicit Site Builder handoff. */
@@ -42,12 +44,16 @@ const QUALITY_POLL_MS = 5000;
 /** Whether the server lets an experience go live. It decides from the browser audit of exactly this digest. */
 type Promotion = { allowed: boolean; reason?: string | null };
 
+/** Whether a page verifier can measure at all, and since when it has left work waiting. */
+type Verifier = { configured: boolean; unansweredSince?: string | null };
+
 type Candidate = {
   digest: string;
   runId: string;
   state: string;
   error?: string | null;
   promotion: Promotion | null;
+  verifier: Verifier | null;
 };
 
 type RunResponse = {
@@ -58,7 +64,11 @@ type RunResponse = {
     candidateDigest?: string | null;
   } | null;
   promotion?: Promotion | null;
+  verifier?: Verifier | null;
 };
+
+/** The setting both sides of the measurement share; an identifier, not interface text. */
+const VERIFIER_SETTING = "GLASS_QA_SIGNING_KEY";
 
 /** A custom frontend gets its final digest only from the build, so every answer may carry a newer one. */
 function candidateOf(res: RunResponse): Candidate | null {
@@ -69,6 +79,7 @@ function candidateOf(res: RunResponse): Candidate | null {
     state: res.run.state,
     error: res.run.error,
     promotion: res.promotion ?? null,
+    verifier: res.verifier ?? null,
   };
 }
 
@@ -93,20 +104,30 @@ type DeploymentState = {
   } | null;
 };
 
+/** Where a generated experience is shown; the words of the selection. */
+const SURFACE_WORDS = {
+  storefront: "surfaceStorefrontLabel",
+  admin: "surfaceAdminLabel",
+  embed: "surfaceEmbedLabel",
+} as const;
+type Surface = keyof typeof SURFACE_WORDS;
+
 export function TrustedHostShell({
   request: currentRequest,
   tenant,
-  surface = "storefront",
+  surface: firstSurface = "storefront",
   mode = "merchant",
   onStudioProposal,
 }: {
   request: HeadlessRequest;
   tenant: string;
-  surface?: "storefront" | "admin" | "embed";
+  /** Shown first; a merchant can choose another one, because each surface has its own live experience. */
+  surface?: Surface;
   mode?: "merchant" | "storefront";
   onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const t = useGlassText();
+  const { locale } = useLocale();
   // Hosts pass a new function with every render; only a change of shop or surface may load the experience again.
   const requestRef = useRef(currentRequest);
   useEffect(() => {
@@ -119,6 +140,8 @@ export function TrustedHostShell({
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const activeDigestRef = useRef<string | null>(null);
+  const [chosenSurface, setChosenSurface] = useState<Surface | null>(null);
+  const surface = chosenSurface ?? firstSurface;
   const [modelId, setModelId] = useState("");
   const [directionId, setDirectionId] = useState("editorial");
   const [activeState, setActiveState] = useState<DeploymentState | null>(null);
@@ -341,6 +364,14 @@ export function TrustedHostShell({
     return () => clearInterval(timer);
   }, [measuring, refreshCandidate]);
 
+  // What was built, measured or proposed belongs to the surface it was made for.
+  const chooseSurface = (next: Surface) => {
+    setChosenSurface(next);
+    setActiveState(null);
+    setCandidate(null);
+    setPendingProposal(null);
+  };
+
   const buildExperience = async () => {
     setBusy(true);
     setError("");
@@ -406,6 +437,26 @@ export function TrustedHostShell({
       setBusy(false);
     }
   };
+
+  /** What a waiting or running check means for the merchant; a missing or stopped verifier comes first. */
+  const checkText = () => {
+    const verifier = candidate?.verifier;
+    if (verifier && !verifier.configured)
+      return t("verifierMissingText").replace("{setting}", VERIFIER_SETTING);
+    if (verifier?.unansweredSince)
+      return t("verifierSilentText").replace(
+        "{since}",
+        new Date(verifier.unansweredSince).toLocaleString(locale),
+      );
+    return t(
+      candidate?.state === "running"
+        ? "qualityRunningText"
+        : "qualityWaitingText",
+    );
+  };
+  const verifierFault =
+    candidate?.verifier?.configured === false ||
+    Boolean(candidate?.verifier?.unansweredSince);
 
   const activeFrameUrl = activeState?.frameUrl ?? null;
   const activeDigest =
@@ -485,6 +536,19 @@ export function TrustedHostShell({
                   onChange={(e) => setModelId(e.target.value)}
                 />
               </Field>
+              <Field label={t("surfaceSelectLabel")}>
+                <Select
+                  value={surface}
+                  disabled={busy}
+                  onChange={(e) => chooseSurface(e.target.value as Surface)}
+                >
+                  {(Object.keys(SURFACE_WORDS) as Surface[]).map((id) => (
+                    <option key={id} value={id}>
+                      {t(SURFACE_WORDS[id])}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
               <Field label={t("directionSelectLabel")}>
                 <TextInput
                   value={directionId}
@@ -537,7 +601,7 @@ export function TrustedHostShell({
                 tone={
                   candidate.promotion?.allowed
                     ? "positive"
-                    : measuring
+                    : measuring && !verifierFault
                       ? "neutral"
                       : "danger"
                 }
@@ -546,11 +610,7 @@ export function TrustedHostShell({
                   {candidate.promotion?.allowed
                     ? t("qualityPassedText")
                     : measuring
-                      ? t(
-                          candidate.state === "running"
-                            ? "qualityRunningText"
-                            : "qualityWaitingText",
-                        )
+                      ? checkText()
                       : t("qualityFailedText")}
                 </div>
                 {!candidate.promotion?.allowed && candidate.error && (

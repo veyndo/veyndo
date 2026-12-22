@@ -1,8 +1,9 @@
 /** Build of the standalone component gallery (`dist/gallery/`) that the nightly browser check renders for contrast and visual snapshots. */
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { shippedPackages } from "./scripts/shipped-packages";
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), shippedPackages("gallery")],
   // OpenUI's parser carries opt-in Node telemetry whose `ci-info` import reads `process`.
   resolve: {
     alias: {

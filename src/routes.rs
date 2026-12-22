@@ -24,8 +24,8 @@ use crate::studio::track_channels;
 use crate::{
     accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, brand_redirect, categories,
     checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
-    graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
-    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    graphql, history, legal, marketing, mcp, operations, page_shell, payments, performance,
+    platform, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -389,7 +389,7 @@ fn layered(a: App) -> Router {
         .merge(workspace_routes())
         .merge(commerce_routes())
         .merge(assistant_routes())
-        .fallback_service(performance::delivery::assets())
+        .fallback(page_shell::assets)
         .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
         // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.

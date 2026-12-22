@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from veyndo_sdk import VeyndoClient, VeyndoError, paginate  # noqa: E402
 from veyndo_sdk.tools import CatalogSearchInput  # noqa: E402
 
-client = VeyndoClient(os.environ.get('VEYNDO_URL', 'https://api.veyndo.ai'),
-                      tenant=os.environ.get('VEYNDO_SHOP', 'lumen-story-lab-15-o-98aa4751fa'))
+client = VeyndoClient(os.environ.get('VEYNDO_URL', 'http://127.0.0.1:8787'),
+                      tenant=os.environ.get('VEYNDO_SHOP', 'nord-atelier'))
 try:
     pages = paginate(lambda after: client.catalog.post_store_product(body={'limit': 20, **({'after': after} if after else {})}))
     for product in pages:

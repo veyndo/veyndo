@@ -113,6 +113,41 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     }
   });
 
+  it.each([
+    ["no key", { configured: false }, "GLASS_QA_SIGNING_KEY"],
+    [
+      "a stopped verifier",
+      { configured: true, unansweredSince: "2026-12-22T10:00:00Z" },
+      "has not answered since",
+    ],
+  ])("says why a version waits: %s", async (_case, verifier, expected) => {
+    const request = vi.fn(async (path: string) =>
+      path.includes("/glass/runs")
+        ? {
+            run: { id: "g", state: "queued", candidateDigest: "c".repeat(64) },
+            promotion: { allowed: false, reason: "auditMissing" },
+            verifier,
+          }
+        : {},
+    );
+    render(
+      <LocaleProvider>
+        <TrustedHostShell request={request} tenant="demo" mode="merchant" />
+      </LocaleProvider>,
+    );
+    fireEvent.change(screen.getAllByRole("textbox")[0], {
+      target: { value: "retail@1.0.0" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+    );
+    const status = await screen.findByTestId("glass-quality-status");
+    expect(status.textContent).toContain(expected);
+    expect(status.textContent).not.toMatch(/[{}]/);
+    const promote = screen.getByTestId("trusted-promote-btn");
+    expect((promote as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("opens the design dock and takes proposals only in the merchant preview", async () => {
     const request = vi.fn(async (path: string) =>
       path.includes("/glass/active")

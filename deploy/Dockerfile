@@ -41,7 +41,10 @@ COPY --from=rust /build/target/release/veyndo /app/veyndo
 COPY --from=frontend /build/frontend/dist /app/frontend/dist
 COPY frontend/public /app/frontend/public
 COPY LICENSE THIRD_PARTY.md /app/
-COPY fixtures/licenses/ /app/licenses/
+COPY fixtures/licenses/ deploy/notices/THIRD_PARTY_NOTICES.txt /app/licenses/
+# The interface is delivered to browsers, so its notices are readable there too.
+COPY deploy/notices/THIRD_PARTY_NOTICES.txt /app/frontend/dist/licenses/
+COPY --from=rust /usr/local/rustup/toolchains/*/share/doc/rust/COPYRIGHT-library.html /app/licenses/rust-standard-library.html
 ENV BIND_ADDR=0.0.0.0:8787
 USER commerce
 EXPOSE 8787

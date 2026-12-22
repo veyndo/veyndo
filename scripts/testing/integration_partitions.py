@@ -2,12 +2,13 @@
 import re
 
 PARTITIONS = ('core', 'signed', 'pooler')
-# Suites that leave the default core partition. The kernel, EIS, recovery and Glass gates own their
+# Suites that leave the default core partition. The kernel, EIS, recovery, Glass and installation gates own their
 # servers and scratch databases; they balance the shortest partition instead of extending the longest.
 SPECIAL = {
     'signed': ('signed_runtime',),
     'pooler': ('signed_pooler', 'transaction_pooler', 'testing/eis_contract_suite', 'testing/model_algebra',
-               'testing/kernel_invariants', 'testing/recovery_and_release', 'testing/glass_browser_suite'),
+               'testing/kernel_invariants', 'testing/recovery_and_release', 'testing/glass_browser_suite',
+               'testing/vendor_free_install'),
 }
 GROUPS = {'http', 'providers', 'browser_contracts', 'tooling'}
 

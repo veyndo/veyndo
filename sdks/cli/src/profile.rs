@@ -6,9 +6,6 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use veyndo_sdk::{Auth, Client, ClientOptions};
 
-/// The production API origin used when nothing else is configured.
-pub const DEFAULT_SERVER: &str = "https://api.veyndo.ai";
-
 /// How the stored secret authenticates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -166,6 +163,16 @@ pub struct Context {
     pub from_environment: bool,
 }
 
+/// The server a person named now or at sign-in. There is no built-in one: a password or key goes only where its owner said.
+fn chosen_server(named: Option<&str>, stored: Option<&str>) -> Outcome<String> {
+    let server = named.or(stored).ok_or_else(|| {
+        Failure::usage(
+            "No server chosen; pass --server https://your-server or set VEYNDO_SERVER. `veyndo login` stores it",
+        )
+    })?;
+    normalize_server(server)
+}
+
 impl Context {
     /// Resolves flags, `VEYNDO_API_KEY` and the stored profile.
     pub fn resolve(selection: &Selection) -> Outcome<Self> {
@@ -179,13 +186,8 @@ impl Context {
                 email: None,
             });
         let from_environment = environment.is_some();
-        let server = selection
-            .server
-            .clone()
-            .or(stored.server)
-            .unwrap_or_else(|| DEFAULT_SERVER.into());
         Ok(Self {
-            server: normalize_server(&server)?,
+            server: chosen_server(selection.server.as_deref(), stored.server.as_deref())?,
             shop: selection.shop.clone().or(stored.shop),
             credential: environment.or(stored.credential),
             from_environment,
@@ -262,14 +264,30 @@ mod tests {
     #[test]
     fn servers_need_https_except_loopback() {
         assert_eq!(
-            normalize_server("https://api.veyndo.ai/").unwrap(),
-            "https://api.veyndo.ai"
+            normalize_server("https://api.example.test/").unwrap(),
+            "https://api.example.test"
         );
         assert!(normalize_server("http://127.0.0.1:8080").is_ok());
         assert!(normalize_server("http://shop.localhost:3000").is_ok());
-        assert!(normalize_server("http://api.veyndo.ai").is_err());
-        assert!(normalize_server("api.veyndo.ai").is_err());
+        assert!(normalize_server("http://api.example.test").is_err());
+        assert!(normalize_server("api.example.test").is_err());
         assert!(normalize_server("ftp://x").is_err());
+    }
+
+    #[test]
+    fn a_server_is_named_never_assumed() {
+        let refused = chosen_server(None, None).unwrap_err();
+        assert_eq!(refused.exit as u8, Exit::Usage as u8);
+        assert!(refused.to_string().contains("--server"));
+        let stored = Some("https://stored.example.test");
+        assert_eq!(
+            chosen_server(None, stored).unwrap(),
+            "https://stored.example.test"
+        );
+        assert_eq!(
+            chosen_server(Some("https://named.example.test/"), stored).unwrap(),
+            "https://named.example.test"
+        );
     }
 
     #[test]

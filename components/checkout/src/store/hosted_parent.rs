@@ -11,7 +11,8 @@ pub async fn registered_parent(
     origin: &str,
 ) -> Result<()> {
     let url = reqwest::Url::parse(origin).map_err(|_| bad("Invalid checkout parent"))?;
-    let suffix = std::env::var("SHOP_DOMAIN_SUFFIX").unwrap_or_else(|_| "veyndo.ai".into());
+    // Without a configured suffix no hosted storefront address exists, so none is admitted.
+    let suffix = std::env::var("SHOP_DOMAIN_SUFFIX").unwrap_or_default();
     let host = url.host_str().ok_or(bad("Invalid checkout parent"))?;
     let legacy = std::env::var("LEGACY_DOMAINS").unwrap_or_default();
     let alias =

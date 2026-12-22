@@ -1,5 +1,5 @@
 //! Password setup, recovery discovery and session requests from the trusted, verified-email identity broker.
-//! No public reset-by-email endpoint: assertions bind route, identity, shop, action, expiry and one-use nonce.
+//! Its routes admit only broker assertions, which bind route, identity, shop, action, expiry and one-use nonce.
 use crate::domain::credentials::{email, hash_password, password, verify_password};
 use crate::store::broker::{self, Claims, assertion};
 use crate::store::merchant_accounts;

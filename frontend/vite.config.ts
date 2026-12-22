@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { shippedPackages } from "./scripts/shipped-packages";
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), shippedPackages("main")],
   resolve: {
     // Component UI folders (components/*/ui) resolve packages from this frontend.
     dedupe: [

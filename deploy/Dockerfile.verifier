@@ -1,0 +1,27 @@
+# Page verifier: measures generated pages in Chromium. The same image runs the page builder, which gets no network
+# (see compose.try.yaml). It contains no shop code, no database driver and no key; the key is supplied at runtime.
+FROM node:24-bookworm-slim AS tools
+WORKDIR /deps
+COPY deploy/verifier/package.json deploy/verifier/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+FROM mcr.microsoft.com/playwright/python:v1.65.1-noble AS browser
+# Only the headless shell is started. Python and the other browsers are not part of the verifier.
+RUN find /ms-playwright -mindepth 1 -maxdepth 1 ! -name 'chromium_headless_shell-*' -exec rm -rf {} + \
+ && ln -s "$(echo /ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)" /usr/local/bin/page-browser \
+ && dpkg --purge --force-depends $(dpkg-query -W -f '${Package}\n' | grep -E '^(lib)?python3') > /dev/null \
+ && rm -rf /usr/lib/python3* /usr/local/lib/python3* /usr/local/bin/pip* /root/.cache /tmp/*
+COPY --from=tools /usr/local/bin/node /usr/local/bin/node
+FROM scratch
+COPY --from=browser / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin NODE_ENV=production GLASS_QA_BROWSER=/usr/local/bin/page-browser
+WORKDIR /app
+COPY --from=tools /deps/node_modules /app/frontend/node_modules
+COPY deploy/verifier/package-lock.json /app/frontend/package-lock.json
+COPY scripts/glass/ /app/scripts/glass/
+COPY sdks/headless/ /app/sdks/headless/
+COPY LICENSE THIRD_PARTY.md /app/
+COPY fixtures/licenses/ deploy/notices/THIRD_PARTY_NOTICES.txt /app/licenses/
+COPY --from=tools /usr/local/LICENSE /app/licenses/node.txt
+RUN node /app/scripts/glass/install.mjs && install -d -o pwuser -g pwuser /run/glass /w
+USER pwuser
+CMD ["node", "/app/scripts/glass/verifier.mjs"]

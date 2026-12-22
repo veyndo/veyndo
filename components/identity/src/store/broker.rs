@@ -213,6 +213,16 @@ pub async fn lock_by_email(tx: &mut sqlx::PgConnection, email: &str) -> Result<O
     .await?)
 }
 
+/// Locks an account and reads its current credential revision.
+pub async fn lock_revision(tx: &mut sqlx::PgConnection, user: &str) -> Result<Option<i64>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT credential_revision FROM merchant_users WHERE id=$1 FOR UPDATE",
+        user
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
 /// Whether the broker subject is linked to exactly this user.
 pub async fn linked(
     tx: &mut sqlx::PgConnection,

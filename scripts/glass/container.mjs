@@ -1,7 +1,8 @@
-/** Runs scripts/glass/build.mjs in a local container without network and returns what it measured. */
+/** Runs scripts/glass/build.mjs without network, in a local container or in the page builder service, and returns what it measured. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +10,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const DRIVER = "local-docker";
 const IMAGE = process.env.GLASS_BUILD_IMAGE || "node:24-bookworm-slim";
-const DEADLINE_MS = 180_000;
+export const DEADLINE_MS = 180_000;
 const LIBRARIES = ["react", "react-dom", "scheduler"];
 const MODULES = ["typescript", ...LIBRARIES, "csstype", "@types/react", "@types/react-dom"];
 
@@ -44,13 +45,39 @@ function imageId() {
   }
 }
 
-function stage(files, folder) {
+export function stage(files, folder) {
   for (const [name, content] of Object.entries(files)) {
     const target = path.resolve(folder, name);
     if (!target.startsWith(folder + path.sep)) throw new Error(`Invalid source path ${name}`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
   }
+}
+
+/** Hands the sources to the page builder (build_server.mjs), a service without network that is reached only through its socket. */
+function buildInService(files, socketPath) {
+  return new Promise((resolve, reject) => {
+    const refused = (reason) => reject(new Error(`The page builder is not available (${reason}); no page can be measured until it runs`));
+    const request = http.request({ socketPath, path: "/build", method: "POST", timeout: DEADLINE_MS + 10_000 }, (response) => {
+      const parts = [];
+      response.on("data", (part) => parts.push(part));
+      response.on("end", () => {
+        const text = Buffer.concat(parts).toString("utf8");
+        if (response.statusCode !== 200) return refused(`it answered ${response.statusCode}: ${text.slice(0, 200)}`);
+        resolve(JSON.parse(text));
+      });
+      response.on("error", (error) => refused(error.message));
+    });
+    request.on("timeout", () => request.destroy(new Error("no answer in time")));
+    request.on("error", (error) => refused(error.code ?? error.message));
+    request.end(JSON.stringify({ files }));
+  });
+}
+
+/** The isolated build this installation uses: the page builder service when GLASS_BUILD_SOCKET names it, a local container otherwise. */
+export async function buildIsolated(files) {
+  const socket = process.env.GLASS_BUILD_SOCKET;
+  return socket ? buildInService(files, socket) : buildInContainer(files);
 }
 
 /** Builds one set of experience sources. The container gets no network, no capabilities and a read-only file system. */

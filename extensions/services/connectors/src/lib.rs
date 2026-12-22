@@ -9,14 +9,16 @@ mod server;
 mod tests;
 mod worker;
 use serde_json::{Value, json};
-pub use server::run;
+pub use server::{run, serving};
 use std::{env, time::Duration};
+pub use veyndo_connector_runtime::Error as StartError;
 use veyndo_connector_runtime::{
     Call, Error, OAuth, Result, Settings, Store, checked, crypto, identifier, network, oauth,
     queue, secret, text,
 };
 use veyndo_provider_email::{config, email};
-const APPS: [&str; 13] = [
+/// Every app this service hosts; commerce offers exactly these when `CONNECTOR_SERVICE_URL` names the service.
+pub const APPS: [&str; 13] = [
     "email",
     "webhooks",
     "gmail",
