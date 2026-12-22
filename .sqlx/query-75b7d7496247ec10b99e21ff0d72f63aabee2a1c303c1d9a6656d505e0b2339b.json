@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE studio_views SET titles=$4,definition=$5,shared_role=$6,private_to=$7,revision=revision+1,updated_at=now()\n        WHERE tenant=$1 AND id=$2 AND revision=$3 AND (private_to=$8 OR (shared_role IS NOT NULL AND ($9 OR owner_id=$8)))\n        RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "75b7d7496247ec10b99e21ff0d72f63aabee2a1c303c1d9a6656d505e0b2339b"
+}

@@ -273,7 +273,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "1a3587bf6bd9c5d594dcac2b9149ed03b4305efb6371c5381acd36aa8c768a14",
+    "sourceHash": "789f7b63534ad9ff3953504b0befeeb06bf5c730dfd20c7bea2b8f3e5507bca9",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1402,7 +1402,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "b0b4bac0ba87f7e6af0b239f0e9eaf2fe856b8fe60c852ae0048262d7bb156d2",
+    "sourceHash": "bd0f69003276d0bd3e4df603971a511f791704819493a4c4829d577f589ea49d",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2004,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "d52c79b6de24bc2792163e9846b4c72259fe3de78516172985bee966188f6c4f",
+    "sourceHash": "17821f073e3cffb35ad8493bdecf6e8139eb17e8636085aa87711a7bc20901ef",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2205,7 +2205,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "a27cbe0fd6e576ec9dd3d01eb182a3386c92227c789d3aa63f4d2eee2048c78e",
+    "sourceHash": "4533b4c06006fd387afd30b822188e4d83e943c7935c3e01037ea663d7ef3de7",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3645,7 +3645,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "a0c399f7058169f0ff69af45d1c6797a0c4723cce9020defc8dfec140ef7fb49",
+    "sourceHash": "bd1d4a74090934d20e4488b9f9a22431a4c25f559a5f346cf7a57d8bb03362d0",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4517,7 +4517,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "5c5da163476faf6957bd8b5db58e67c1237ff9b2ea5a640012c0b9e70d37c8d8",
+    "sourceHash": "3339d7a33d2e271094a3d80f845e28710dec3667a1d591947576598575dc6eb8",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4851,7 +4851,7 @@
         }
       ]
     },
-    "contractHash": "0a61cc23192f3398a6bec4b90c6ff62dcfc49ff7f24cc45f6bf7005a2e9b3b31",
+    "contractHash": "76a9896ce8a2b1f6a97ea40163fdc1e542b01bc44ae8171e58e6dc491d7e5a18",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -5029,6 +5029,56 @@
         "requiresApproval": false,
         "schemaHash": "13a994048ee83ff9ae9aea7d98b30e78616858e967a11375174cdcd1052bcc95"
       },
+      "studio.workspace.view.delete": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "d8a09a0c04970a858601ef28dd3d28080fb9ae94c02589cf604d06e26584f505"
+      },
+      "studio.workspace.view.preview": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "d5d438310bf8dd5955f0560ac81c65d9f2918b8efd9ced8d36742d8aeb7cc0e6"
+      },
+      "studio.workspace.view.read": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "6dc5a1d74d1223f037e7eb52abe19d3085770e99520189a6cc32c786ebc214b2"
+      },
+      "studio.workspace.view.save": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "1e71d220cf1b1a8ce3d8e5ee5f1947734ad0fc28303b6cf3b05a8ced308e0b9a"
+      },
+      "studio.workspace.view.sources": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "281404d6a4ab30d858d1a01a63989902021ca4474d99ec4186a0390622ef7ade"
+      },
+      "studio.workspace.views": {
+        "hasOutput": true,
+        "permissions": [],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "281404d6a4ab30d858d1a01a63989902021ca4474d99ec4186a0390622ef7ade"
+      },
       "studio.workspace.work.read": {
         "hasOutput": true,
         "permissions": [],
@@ -5084,11 +5134,17 @@
       "POST /api/runtime/outbox/{id}/retry",
       "POST /api/search/order",
       "POST /api/search/product",
+      "GET /api/studio/views",
+      "POST /api/studio/views/preview",
+      "GET /api/studio/views/sources",
+      "DELETE /api/studio/views/{id}",
+      "GET /api/studio/views/{id}",
+      "PUT /api/studio/views/{id}",
       "GET /api/studio/work",
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "4740bad7e34f7424eadbe6239d6ace5baf52854f421752e81c9be0101008425f",
+    "sourceHash": "9642517ec081eb95df4462b817098f8b48c2e2fc31acf75c00e2f8c46cdeaace",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

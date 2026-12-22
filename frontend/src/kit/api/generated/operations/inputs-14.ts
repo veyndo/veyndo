@@ -2,6 +2,97 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs14 {
+  "studio.workspace.view.read": {
+    after?: string;
+    id: string;
+    limit?: number;
+    zone?: string;
+  };
+  "studio.workspace.view.preview": {
+    after?: string;
+    definition: {
+      actions?: Array<string>;
+      columns: Array<string>;
+      filter?: JsonValue;
+      order?: { by: string; direction?: "asc" | "desc" };
+      source: string;
+    };
+    limit?: number;
+    zone?: string;
+  };
+  "studio.workspace.view.save": {
+    definition: {
+      actions?: Array<string>;
+      columns: Array<string>;
+      filter?: JsonValue;
+      order?: { by: string; direction?: "asc" | "desc" };
+      source: string;
+    };
+    id: string;
+    revision: number;
+    sharedRole?: string | null;
+    titles: Record<string, string>;
+  };
+  "studio.workspace.view.delete": { id: string; revision: number };
+  "merchant.import.inspect": {
+    details?: boolean;
+    options: {
+      acknowledgedWarnings?: Array<string>;
+      channelId?: string;
+      customerGroup?: string;
+      destinationDigest?: string;
+      locale?: string;
+      sourcePriceBasis?: "gross" | "net";
+      taxRate?: number;
+    };
+    record: {
+      data: JsonValue;
+      kind:
+        | "products"
+        | "categories"
+        | "pages"
+        | "customers"
+        | "orders"
+        | "assets"
+        | "reviews"
+        | "coupons";
+      source: string;
+      sourceId: string;
+      sourceShop: string;
+      version: 1;
+      warnings: Array<string>;
+    };
+  };
+  "merchant.import.record": {
+    approve: boolean;
+    assetChunks?: Array<string>;
+    options: {
+      acknowledgedWarnings?: Array<string>;
+      channelId?: string;
+      customerGroup?: string;
+      destinationDigest?: string;
+      locale?: string;
+      sourcePriceBasis?: "gross" | "net";
+      taxRate?: number;
+    };
+    record: {
+      data: JsonValue;
+      kind:
+        | "products"
+        | "categories"
+        | "pages"
+        | "customers"
+        | "orders"
+        | "assets"
+        | "reviews"
+        | "coupons";
+      source: string;
+      sourceId: string;
+      sourceShop: string;
+      version: 1;
+      warnings: Array<string>;
+    };
+  };
   "merchant.customer.creation": JsonValue;
   "merchant.customer.create": {
     additionalAddresses?: Array<JsonValue>;
@@ -36,49 +127,4 @@ export interface Inputs14 {
     totalMinor: string;
   };
   "merchant.catalog.context": JsonValue;
-  "merchant.catalog.prepare": {
-    count: number;
-    inference?: {
-      model?: string | null;
-      provider?: "platform" | "ollama" | "openai" | "anthropic";
-    } | null;
-    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
-    shopDomain?: string;
-    source: string;
-  };
-  "merchant.catalog.save": {
-    approve: boolean;
-    currency: string;
-    demo: boolean;
-    draft: {
-      description: string;
-      imageUrl?: string;
-      name: string;
-      price: number;
-      productNumber?: string;
-      source?: {
-        externalId: string;
-        provider: "shopify_csv" | "shop_mcp";
-        url?: string;
-      };
-    };
-    id: string;
-    mainLocale: string;
-    settingsRevision: number;
-    taxRate: number;
-  };
-  "pos.customers": { barcode?: string; channelId: string; query?: string };
-  "pos.customer": {
-    cartToken: string;
-    channelId: string;
-    customerId: string | null;
-    revision: number;
-  };
-  "pos.discount": {
-    cartToken: string;
-    channelId: string;
-    discount: JsonValue;
-    revision: number;
-  };
-  "pos.receipt": { channelId: string; orderId: string; receiptId: string };
 }

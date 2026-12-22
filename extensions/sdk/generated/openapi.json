@@ -11704,6 +11704,456 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "studio.workspace.views"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "studio.workspace.view.sources"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "studio.workspace.view.read"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "after": {
+                                "description": "The nextCursor of the page before.",
+                                "maxLength": 400,
+                                "type": "string"
+                              },
+                              "id": {
+                                "maxLength": 63,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "limit": {
+                                "maximum": 100,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "zone": {
+                                "description": "The IANA time zone whose days the view counts; UTC without one.",
+                                "maxLength": 60,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "studio.workspace.view.preview"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "after": {
+                                "description": "The nextCursor of the page before.",
+                                "maxLength": 400,
+                                "type": "string"
+                              },
+                              "definition": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "actions": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 24,
+                                    "type": "array"
+                                  },
+                                  "columns": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 24,
+                                    "type": "array"
+                                  },
+                                  "filter": {
+                                    "type": "object"
+                                  },
+                                  "order": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "by": {
+                                        "maxLength": 63,
+                                        "type": "string"
+                                      },
+                                      "direction": {
+                                        "enum": [
+                                          "asc",
+                                          "desc"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "by"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "source": {
+                                    "maxLength": 63,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "source",
+                                  "columns"
+                                ],
+                                "type": "object"
+                              },
+                              "limit": {
+                                "maximum": 100,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "zone": {
+                                "description": "The IANA time zone whose days the view counts; UTC without one.",
+                                "maxLength": 60,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "definition"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "studio.workspace.view.save"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "definition": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "actions": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 24,
+                                    "type": "array"
+                                  },
+                                  "columns": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 24,
+                                    "type": "array"
+                                  },
+                                  "filter": {
+                                    "type": "object"
+                                  },
+                                  "order": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "by": {
+                                        "maxLength": 63,
+                                        "type": "string"
+                                      },
+                                      "direction": {
+                                        "enum": [
+                                          "asc",
+                                          "desc"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "by"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "source": {
+                                    "maxLength": 63,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "source",
+                                  "columns"
+                                ],
+                                "type": "object"
+                              },
+                              "id": {
+                                "maxLength": 63,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "description": "0 for a new view, otherwise the revision it was read at.",
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "sharedRole": {
+                                "description": "The role that sees the view too; needs team.manage.",
+                                "maxLength": 63,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "titles": {
+                                "additionalProperties": {
+                                  "maxLength": 120,
+                                  "type": "string"
+                                },
+                                "description": "The title in one or more content languages of the shop.",
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "revision",
+                              "titles",
+                              "definition"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "studio.workspace.view.delete"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "maxLength": 63,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "revision"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.import.inspect"
                           },
                           "arguments": {
@@ -25870,6 +26320,132 @@
             "type": "object"
           },
           "studio.workspace.save": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.views": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.view.sources": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.view.read": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.view.preview": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.view.save": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.view.delete": {
             "properties": {
               "document": {
                 "type": "object"

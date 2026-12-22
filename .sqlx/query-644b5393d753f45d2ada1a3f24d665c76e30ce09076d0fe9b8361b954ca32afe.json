@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,titles,definition,shared_role,coalesce(owner_id=$2,false) AS \"own!\",revision\n        FROM studio_views\n        WHERE tenant=$1 AND (private_to=$2 OR owner_id=$2 OR shared_role=$3 OR ($4 AND shared_role IS NOT NULL))\n        ORDER BY created_at,id LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "titles",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "titles"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "definition",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "definition"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "shared_role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "shared_role"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "own!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "studio_views",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "644b5393d753f45d2ada1a3f24d665c76e30ce09076d0fe9b8361b954ca32afe"
+}
