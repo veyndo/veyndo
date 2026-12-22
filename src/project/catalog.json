@@ -47,11 +47,12 @@
         }
       ]
     },
-    "contractHash": "f64d18870705953b6e4efa581dacfc2b47681911c1895da9d940205f52d17ee1",
+    "contractHash": "de7a5a1bca86179a5d062bf44af9df714190b2fa219a85ec4a27a22a995e1929",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
       "app.configuration.changed.v1.json",
+      "app.deactivated.v1.json",
       "app.replay_requested.v1.json",
       "app.{app}.source_imported.v1.json",
       "app.{app}.submitted.v1.json",
@@ -260,7 +261,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "4e05326b2064ea162ddb272791b0dac1c2c3ee0f2ad5b8bf48f8743fc9921559",
+    "sourceHash": "40793d6d8a1ceb4c9f1bc886af990cbdd8a45b606677ec094baee4e8f2df8b6f",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1381,7 +1382,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "175ec44d361a2c4b4849d59db8567f7d7bcf194a7a21a9b431a6183ab8068b15",
+    "sourceHash": "aabd1608006149a34b5c73ae72d8ae4b93e189dc5a3f4de91f0e7f1b5842b61f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1717,7 +1718,7 @@
         }
       ]
     },
-    "contractHash": "046a53bbffdcb1926d3b89b2ecaeb1ebe2fffde11dadbcabc1c42d456594aa36",
+    "contractHash": "73e358baf6bd28f7fe2258aa3127ac5c4992f2f1f2581fb2a39fc3d79bc31d46",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1915,6 +1916,8 @@
     },
     "ports": [],
     "routes": [
+      "POST /api/glass/quality/runs/{id}/build",
+      "POST /api/glass/quality/runs/{id}/measurement",
       "POST /api/merchant/commerce/design/plan",
       "POST /api/merchant/commerce/design/publish",
       "GET /api/merchant/commerce/eis/action-space",
@@ -1928,9 +1931,11 @@
       "GET /api/merchant/commerce/glass/active",
       "GET /api/merchant/commerce/glass/artifacts",
       "GET /api/merchant/commerce/glass/artifacts/{digest}",
+      "GET /api/merchant/commerce/glass/artifacts/{digest}/audit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/audit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+      "GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}",
       "POST /api/merchant/commerce/glass/custom",
       "POST /api/merchant/commerce/glass/handover/export",
       "POST /api/merchant/commerce/glass/handover/import",
@@ -1973,7 +1978,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "99d957e155eca499d4008c4c677d22c037e33e5aa99b92d6fdfd80a6a4c9ca3d",
+    "sourceHash": "25c63619e1057e7226ebefc1d1ffdf2ee79cc4a359ebb1857425d135fc36a0dc",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2224,7 +2229,7 @@
         }
       ]
     },
-    "contractHash": "21f045c70443ae6de3fe0c77c29931c4cc7fc75514e08b64073365d834d13687",
+    "contractHash": "e15a1ee7636021e54b2ff3e1410ae4789764d203ffabbe3dd30dab0a20d171d4",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2240,12 +2245,15 @@
       "knowledge.document.visibility.v1.json",
       "privacy.consent_changed.v1.json",
       "product.updated.v1.json",
+      "projection.knowledge.requested.v1.json",
       "supply.reorder.approved.v1.json"
     ],
     "id": "intelligence.proposals",
     "migrations": [
       "components/intelligence/migrations/0001-baseline.sql",
-      "components/intelligence/migrations/0007-index-status-deltas.sql"
+      "components/intelligence/migrations/0007-index-status-deltas.sql",
+      "components/intelligence/migrations/0025-knowledge-domains.sql",
+      "components/intelligence/migrations/0026-paused-agent-runs.sql"
     ],
     "operations": {
       "knowledge.autonomy.apply": {
@@ -2342,6 +2350,15 @@
         ],
         "requiresApproval": false,
         "schemaHash": "8eea8953ca869745cff4c8948de0272c6b7bdfb886b413215eb4a01e246f9f3a"
+      },
+      "knowledge.domain.search": {
+        "hasOutput": true,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "46e3a3059c30854727ff04b190c536ac96a3040f8e6d8660db853255694e2e2b"
       },
       "knowledge.experiment.create": {
         "hasOutput": true,
@@ -2622,6 +2639,20 @@
         "requiresApproval": false,
         "schemaHash": "a274634f20cd9fa05d5e4d20b82d7971a068faf6c2021beb2ad6f44dc1425747"
       },
+      "merchant.run.pause": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "81aa9266eae20f9511f4ac810dd64b0088534f82889b0cbf0f3d88d0bb33cea6"
+      },
       "merchant.run.resume": {
         "hasOutput": true,
         "permissions": [
@@ -2786,6 +2817,7 @@
       "GET /api/agent/runs/{id}",
       "POST /api/agent/runs/{id}/cancel",
       "GET /api/agent/runs/{id}/explanation",
+      "POST /api/agent/runs/{id}/pause",
       "POST /api/agent/runs/{id}/resume",
       "GET /api/agent/scenario-probes",
       "POST /api/agent/scenario-probes",
@@ -2812,6 +2844,7 @@
       "PUT /api/knowledge/documents/{id}",
       "POST /api/knowledge/documents/{id}/index",
       "POST /api/knowledge/documents/{id}/lifecycle",
+      "POST /api/knowledge/domains/search",
       "GET /api/knowledge/external",
       "POST /api/knowledge/preview",
       "GET /api/knowledge/product/{id}",
@@ -2831,7 +2864,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "2b8517d033734378dd0416869643c5478e293f619459bd9d6b033cf73ae6bd8a",
+    "sourceHash": "cd8f6ccd4e4f5dd841bc0896c8ea01fead080dd0554768ea01bbec04d30f9f93",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2859,6 +2892,7 @@
       "knowledge_index_status",
       "knowledge_nodes",
       "knowledge_product_lexemes",
+      "knowledge_projections",
       "knowledge_receipts",
       "knowledge_relation_history",
       "knowledge_relations",
@@ -3219,8 +3253,9 @@
         }
       ]
     },
-    "contractHash": "c4743b07d7d12e74656409a141e0febc8c9c3587d1b4f42b52fc90ee11baaf48",
+    "contractHash": "9818bf84640d116a2407a1f7940890da52772bc4cb6e3ce456d9dfdda573ef94",
     "events": [
+      "commerce.model.compiled.v1.json",
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
       "document.created.v1.json",
@@ -3505,7 +3540,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "35001ec8d5bb8db083b855710904727d167acf84dadbf9a55870d0cae7febb47",
+    "sourceHash": "28228376ef9e21561d6150ae33a4fb1fb5ab2b9731bc59068c5372f24fd82f5c",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3788,7 +3823,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "023e710333b88209bd3f8e9231568f9af3d6fdd8dde26b6b5527768f007e4f4f",
+    "sourceHash": "1bdc3d97902cc1c269d6f5d079cfb61ff06e4577edd54c99bc0c5a74853b744a",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4371,7 +4406,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "6bd553e6ff42e76c775b3a60f2c42fbdf943d204cd86306b32f97a9a9605b149",
+    "sourceHash": "0868f45fc3e983fc325f969d335892ee3e4adbd94b0822121e0bab727c55b183",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4629,7 +4664,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "8a4c95910b84fe7400d3b6b9748d394a57064944776024e5bae0c15cc21226f9",
+    "sourceHash": "cff6d2a74157135cf4d20565661ddf6493d202b349dd4b7a4a350aac7c911cdc",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -4704,7 +4739,7 @@
         }
       ]
     },
-    "contractHash": "6bab7fc03252625a1340cda365aa1cc807d59bcb8dfa8a284c56a5e61ec26521",
+    "contractHash": "3bfe963281a02673c0a0d4ad516dfbf139dbb9defc4641d4ba70e393501f391c",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4722,7 +4757,8 @@
       "components/studio/migrations/0007-compact-history.sql",
       "components/studio/migrations/0008-catalog-imports.sql",
       "components/studio/migrations/0013-bulk-exports.sql",
-      "components/studio/migrations/0021-glass-artifacts.sql"
+      "components/studio/migrations/0021-glass-artifacts.sql",
+      "components/studio/migrations/0025-glass-browser-audits.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -4936,7 +4972,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "9f07d3d593dbe95acbdc32eebde6b11ee6ddbcc96d677b44a7f3a3586b5a2884",
+    "sourceHash": "4bbf27900ee7048de507fdbd7b1fb39c6b8a667292178895a82815514bb415d4",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -4956,6 +4992,8 @@
       "catalog_import_rows",
       "catalog_imports",
       "entity_history",
+      "glass_audit_screenshots",
+      "glass_browser_audits",
       "glass_build_runs",
       "glass_deployments",
       "glass_experience_artifacts",

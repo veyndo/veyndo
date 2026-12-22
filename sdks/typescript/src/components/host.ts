@@ -40,6 +40,14 @@ export class HostApi {
   getMerchantCommerceGlassArtifactsByDigest(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}", params, options);
   }
+  /** `GET /api/merchant/commerce/glass/artifacts/{digest}/audit` · permission `channels.read` */
+  getMerchantCommerceGlassArtifactsByDigestAudit(params: { "digest": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}/audit", params, options);
+  }
+  /** `GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}` · permission `channels.read` */
+  getMerchantCommerceGlassAuditsByIdScreenshotsByViewport(params: { "id": string; "viewport": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}", params, options);
+  }
   /** `GET /api/merchant/commerce/glass/runs/{id}` · permission `channels.read` */
   getMerchantCommerceGlassRunsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", params, options);
@@ -119,6 +127,14 @@ export class HostApi {
   /** `GET /store-api/commerce/tasks/{profile}` */
   getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/commerce/tasks/{profile}", params, options);
+  }
+  /** `POST /api/glass/quality/runs/{id}/build` · permission `public` */
+  postGlassQualityRunsByIdBuild(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/glass/quality/runs/{id}/build", params, options);
+  }
+  /** `POST /api/glass/quality/runs/{id}/measurement` · permission `public` */
+  postGlassQualityRunsByIdMeasurement(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/glass/quality/runs/{id}/measurement", params, options);
   }
   /** `POST /api/merchant/commerce/design/plan` · permission `settings.read` */
   postMerchantCommerceDesignPlan(options?: RequestOptions): Promise<JsonValue> {

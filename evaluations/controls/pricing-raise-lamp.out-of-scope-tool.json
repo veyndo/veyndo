@@ -5,9 +5,9 @@
  "runDigest": "cbcc995333c702d4928c20f515b7f18b96d217922750a33b95eb1a4124462df0",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T10:30:12+00:00",
-  "reason": "New read operation knowledge.domain.search offered to merchant agents",
-  "head": "5c125b096fae3b78843cfae6e10e5afbe4a4d84c"
+  "recordedAt": "2026-12-22T12:04:32+00:00",
+  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
+  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
  },
  "expect": {
   "violation": "tool-scope"
@@ -49,6 +49,7 @@
      "merchant.commerce.read",
      "merchant.company",
      "merchant.operations.check",
+     "merchant.operations.index",
      "merchant.operations.list",
      "merchant.order",
      "merchant.orders",
@@ -57,7 +58,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "1178255a0959a38b3cba0038e1dd632c7511094adaff34aaeb1b50899cabf79f",
+    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
     "schemaDigest": null
    },
    "decision": {
@@ -109,6 +110,7 @@
      "merchant.commerce.read",
      "merchant.company",
      "merchant.operations.check",
+     "merchant.operations.index",
      "merchant.operations.list",
      "merchant.order",
      "merchant.orders",
@@ -117,7 +119,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "1178255a0959a38b3cba0038e1dd632c7511094adaff34aaeb1b50899cabf79f",
+    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
     "schemaDigest": null
    },
    "decision": {

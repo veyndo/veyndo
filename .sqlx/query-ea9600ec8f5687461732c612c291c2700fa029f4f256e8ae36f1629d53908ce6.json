@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE public.glass_build_runs\n        SET lease_owner = $3,\n            lease_until = now() + interval '120 seconds',\n            state = 'running',\n            updated_at = now()\n        WHERE tenant = $1 AND id = $2\n          AND (\n            state IN ('queued', 'failed')\n            OR (state = 'running' AND (lease_until IS NULL OR lease_until <= now()))\n          )\n        RETURNING\n            tenant, id, role, state, step_cursor, lease_owner,\n            lease_until::text AS lease_until,\n            model_lock_id, model_lock_digest, project_lock_digest, contract_digest,\n            direction_id, surface, sandbox_driver, checks, candidate_digest, error,\n            created_at::text AS \"created_at!\",\n            updated_at::text AS \"updated_at!\"\n        ",
+  "query": "\n        SELECT\n            tenant, id, role, state, step_cursor, lease_owner,\n            lease_until::text AS lease_until,\n            model_lock_id, model_lock_digest, project_lock_digest, contract_digest,\n            direction_id, surface, sandbox_driver, checks, candidate_digest, error,\n            created_at::text AS \"created_at!\",\n            updated_at::text AS \"updated_at!\"\n        FROM public.glass_build_runs\n        WHERE tenant = $1 AND id = $2 AND lease_owner = $3 AND step_cursor = $4\n          AND state = 'running' AND lease_until > now()\n        FOR UPDATE\n        ",
   "describe": {
     "columns": [
       {
@@ -202,6 +202,7 @@
       "Left": [
         "Text",
         "Text",
+        "Text",
         "Text"
       ]
     },
@@ -227,5 +228,5 @@
       null
     ]
   },
-  "hash": "69cb7b1377c6ef9fdeaae5877e2ca74909e653b571a4852b4ca1b7abb7e638e2"
+  "hash": "ea9600ec8f5687461732c612c291c2700fa029f4f256e8ae36f1629d53908ce6"
 }

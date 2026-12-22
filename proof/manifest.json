@@ -3470,6 +3470,16 @@
       "sha256": "038f971102fb84060bbfb975974e7fc7659901d140ca87827d2757d596b9ec3e",
       "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
+    "components/intelligence/src/domain/knowledge_domain.rs": {
+      "status": "unproved",
+      "sha256": "82df257262916537a996c0a5b508d2c402c9b04ca13276f52e8fdc8b0892f063",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/src/domain/knowledge_projection.rs": {
+      "status": "unproved",
+      "sha256": "234e0904dd9d9a0d8c6c75cf9d3c273100dfb2e9fa740590e7f7bb8465275514",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
       "sha256": "cff714e56437a893854bd93f15f8c796e7242fd8989cb8428b7327f255d2bc5b",
@@ -3700,6 +3710,11 @@
       "sha256": "18f5992dae3fb252275a713f5265c1d65d0154a330afee9541a1afb009dfa37f",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
     },
+    "components/intelligence/src/service/domain_search.rs": {
+      "status": "unproved",
+      "sha256": "3cadc062cadecd3d3fb3b20fb6a6e64a273a847f98cee531368026389a716c60",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
       "sha256": "705d7a6fcf0ff729087c3543b31edbb1015f140ad8ca8f2a9aeb825992d4f973",
@@ -3753,6 +3768,11 @@
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
       "sha256": "54071c6b21955832e6834b69cc31b35f02adb2f12bb46df4beb4228219d699de",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/src/service/planning_knowledge.rs": {
+      "status": "unproved",
+      "sha256": "e0d498b7cbc4cbbcbc7b0ce04c8ec6fee7fb5e2813f18586af966948b050de31",
       "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/platform_ai.rs": {
@@ -3934,6 +3954,11 @@
       "status": "unproved",
       "sha256": "400b078aeecc2336e586004b965eaf7628ba0c35d8d34b5a0a4a405344f4e182",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/intelligence/src/store/knowledge_projection.rs": {
+      "status": "unproved",
+      "sha256": "d6b9b3ebd891603dc90e0aa265b459cc7e2ce65fa70681cb793fa76b8ed0ddec",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
@@ -4682,8 +4707,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "c4c57b9618468524f63bd7d99f20a7a27117686395b179e185822833b7a99048",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "aefbc32af091bbcdfc4dfc89c98c86cb8c08cd535ea7dfc927d1521ab97ac2ee",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5152,8 +5177,8 @@
     },
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
-      "sha256": "23f70c2904c645eb5fb86daab5097bc0d15b041ff40512b50f77e88c47c18877",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0793ccc53a6f323b0c95566a99f0dba48fc3ad18c0b2a454a4315d72fcf4bfbc",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
@@ -5787,8 +5812,8 @@
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
-      "sha256": "2ba6c3da08c2b6bf5e98b54189842f6a63fb954c6080b92ff5dda723b1c2036a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e683bd3aa73b8cc34f5f459fe1716e50e8a9a444aeabee9d53ef751b0aec12fc",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/shop/src/service/container_resources.rs": {
       "status": "unproved",
@@ -6297,8 +6322,13 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "3f49562b58c303819681fd47c9f72f3c60901fabe1319e73fb5abb7abec4bcb8",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "53c77fa07437abc89e94bb778df8350d4a7824bf47f13ed3ff1f6ca445b53361",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "components/studio/src/store/glass_quality.rs": {
+      "status": "unproved",
+      "sha256": "e727a4b588779fef603ee8f5130892048939de0ca1895d6c823e8cc3d69e7ec4",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6407,8 +6437,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "dfd2e1faa81771873bf44904703e4fe762387d16b14131681775e547a83e6aa4",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "aa35148f5981ff87387237d882e05da1f15d25ddfea08f1649dc5710ff0000b4",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -6662,23 +6692,38 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "1f67cb2e9b570b5a21558954135f4477521011d5c2bbaa482e069f2ebb2767bb",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "f2e9b75db79a93769ba5c2d07bea7e1106461385540db18382e0068ae37a1123",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "crates/host/src/glass_operations.rs": {
+      "status": "unproved",
+      "sha256": "7deccb50d205a330e7b2770c2041271820a2bd2f965955b4822529be689dd4f3",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "crates/host/src/glass_regions.rs": {
+      "status": "unproved",
+      "sha256": "f35e296e26699834d95d6a18ae01bf13834b3998d2526d47238fe000d516cd8f",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/glass_render.rs": {
       "status": "unproved",
-      "sha256": "93d4811312f1fc751bf49a8ef2dc383c7dcb33ac05bb24c233f6f8c20659c4db",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "f1e980b022ee4c5154d065eae13f7634893cf65c408949885771583c8e4c72f9",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/glass_studio.rs": {
       "status": "unproved",
-      "sha256": "51c2d793a94fee0d3bd7c1a4d86094d6e08fadb5b908f6237c9e710b882bbe90",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "e41e069db204ccd4472145f3419e13d9315f7901ae7011e86579deacc8f7e9e0",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+    },
+    "crates/host/src/glass_text.rs": {
+      "status": "unproved",
+      "sha256": "012f7277bd147afae4f6aa6daa37f1478c79fe834d61d2893de926dd69a18f28",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "7acf62ed692a4f3639a914418e6f7c6f6ce2e905beaba80c115d5dae1696f141",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "d9346aa1119cf30c017d3302f2e6f5f35477492a4ca60b6a977e7e071a20733a",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6712,8 +6757,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "58a1a0c6c49621db655b526eb74686a5b0c4759d4883679bba019ecf47b6718a",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "89bc10f2f9bdf1fac77f0ae73f91177dfb87f9d508de6971d046e45110fccf55",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -6847,8 +6892,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "7e4695a1985d9adee50f36100404b948d0b394fa76b549159671076ba8bbc75d",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+      "sha256": "a6b2833ef70a88baef5ddee49de1a10053e1bf63b4ac2213efca3645309a8806",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -6934,6 +6979,11 @@
       "status": "unproved",
       "sha256": "035c58fe0f9a2f5c1fd865efb9ad54bce9bd00bcff33f01aafa2989da0bc4e25",
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/load/src/clients.rs": {
+      "status": "unproved",
+      "sha256": "e7bc96569adf96d4d3e1a54754946743cfd791b9954da308a907e30ff7cef6be",
+      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -9587,8 +9637,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "c33e193a91973736e6f8de1b3706cca5af2ea02ea3cdfc5a17d66bf12924e9e5",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "b7f66513de1e02990ecfdd70fcc27dba9d07212da98983fcaab20fada386f9d4",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -9627,8 +9677,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "e9879865565ac7ce751fb45e4c6439550d272a64308991266308a8c4760fa9f9",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted.; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "48d68e8908653873ba127d56a15c1d7c6e4dfc142deb70e7265773bc840ac9c8",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9642,8 +9692,8 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "4ee487a3dccfa96b98f231248e9a81d23e3f9ca9cee7ef0beace57cf903cbe30",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted.; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "da62c30d67ab4280de51b2f517a6ec38f68559f2974b7489e601031bd437dc75",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9789,6 +9839,11 @@
       "status": "unproved",
       "sha256": "b6af1149428496f55459118950719dd10a999d539cc833f95ca5cb20e0dc954a",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+    },
+    "src/cognition/knowledge_origins.rs": {
+      "status": "unproved",
+      "sha256": "3e7fc21c4baba05f3a9fe4f04d063d2d4cf0ab47772ab22b2ed7d6fd09034f75",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/cognition/mod.rs": {
       "status": "unproved",
@@ -10050,6 +10105,11 @@
       "sha256": "dd7f8ad307cad2fe4df717984097dd7b5c50b8057dd68ad160eabf52d1b90ecb",
       "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
+    "src/documents/domain_search.rs": {
+      "status": "unproved",
+      "sha256": "0a92fa938f564143fc2bf8fa2134c5e32bcd114543dc062f6fe7b77edad4b63b",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "src/documents/ingestion.rs": {
       "status": "unproved",
       "sha256": "dbc2a37f16258164fd483f9e1eb0cd981ad9508a39e474d6c36c6dda5d131ca1",
@@ -10142,13 +10202,38 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "9eb70520e6eb7782211887bcc0874d5814c3b86678b2064cf236f21707154fae",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+      "sha256": "a7f896782ff5e2d129228e06fca3287404d5d9bd1a5ca20e545316335f6cc8e1",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+    },
+    "src/glass_ops_build.rs": {
+      "status": "unproved",
+      "sha256": "fd77592bf65c1a49609f2db18f8cee5e69060d29ca47ae023ea988d70becfe40",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+    },
+    "src/glass_ops_checks.rs": {
+      "status": "unproved",
+      "sha256": "90eede71699c11cbc92510bb38ece81a9452042998d5e4da58d319a61c746876",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_handover.rs": {
+      "status": "unproved",
+      "sha256": "7e81def4aac502cfa45a95b5c7b1ac03ffe3897bb5b167c16efd682990747f2b",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_psp.rs": {
+      "status": "unproved",
+      "sha256": "be9ee2c4dc8a4b303d33761a205b318738de564967bd4fc6ca5357e2fb930d85",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_quality.rs": {
+      "status": "unproved",
+      "sha256": "8eba63245ed76f46247d5978566498c0fe5246b0b9afd6613d63b448f870e6f6",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
-      "sha256": "604831512850cf8d37940db1bdfe741e05a36a25d032b16e1c56fbbf2c4dadb0",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "708aee6aaac0e4a7d26b9c9ce6d72f1a38f0d5c9e59ea6756b520ad1225cba63",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10232,8 +10317,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "be1c289c553d8f6e1dac6ea32016a3f082ce8db56dd4a647a5b76514fc5f6ed2",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "d2788ecc98e5eca9d9b4b6d6b899e579aa163c7485b42822d09489ffccd50101",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10387,8 +10472,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "18e257a26ebc84edc7bf766c537f0bc9e0caffd0477d68811c34ab1e4ba87822",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "2384dbc4c3f8ccac4d531bd529d274fc8ab087850964ef77308ba970d5116e78",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10417,8 +10502,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "eb1f1755401b43db1f90eacc249652bb6d0f127e89589a7d98f397bff0debf30",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+      "sha256": "436befdc8c400e37b17a2003202c0f090732c93fb974183fee60223993e802b2",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10952,8 +11037,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "fb76043f9193628fa75f4f1798c33d35040f6a90368da32d1d65f105c171b0ab",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "1b3d554fe17ba96bd994af783354343f06edefcf6b0af67413ee88ef380f9963",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11254,46 +11339,6 @@
       "status": "unproved",
       "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
-    },
-    "crates/load/src/clients.rs": {
-      "status": "unproved",
-      "sha256": "e7bc96569adf96d4d3e1a54754946743cfd791b9954da308a907e30ff7cef6be",
-      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
-    },
-    "components/intelligence/src/domain/knowledge_domain.rs": {
-      "status": "unproved",
-      "sha256": "82df257262916537a996c0a5b508d2c402c9b04ca13276f52e8fdc8b0892f063",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "components/intelligence/src/domain/knowledge_projection.rs": {
-      "status": "unproved",
-      "sha256": "234e0904dd9d9a0d8c6c75cf9d3c273100dfb2e9fa740590e7f7bb8465275514",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "components/intelligence/src/service/domain_search.rs": {
-      "status": "unproved",
-      "sha256": "3cadc062cadecd3d3fb3b20fb6a6e64a273a847f98cee531368026389a716c60",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "components/intelligence/src/service/planning_knowledge.rs": {
-      "status": "unproved",
-      "sha256": "e0d498b7cbc4cbbcbc7b0ce04c8ec6fee7fb5e2813f18586af966948b050de31",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "components/intelligence/src/store/knowledge_projection.rs": {
-      "status": "unproved",
-      "sha256": "d6b9b3ebd891603dc90e0aa265b459cc7e2ce65fa70681cb793fa76b8ed0ddec",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "src/cognition/knowledge_origins.rs": {
-      "status": "unproved",
-      "sha256": "3e7fc21c4baba05f3a9fe4f04d063d2d4cf0ab47772ab22b2ed7d6fd09034f75",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "src/documents/domain_search.rs": {
-      "status": "unproved",
-      "sha256": "0a92fa938f564143fc2bf8fa2134c5e32bcd114543dc062f6fe7b77edad4b63b",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     }
   },
   "inputs": {
@@ -11473,6 +11518,14 @@
       "sha256": "d87dd544408ca9ce6e4b287982d73540de7a05f9599b8f1b8cca564549f79184",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/intelligence/migrations/0025-knowledge-domains.sql": {
+      "sha256": "a8322f25aa22f0d925ea42b922920fa00c82ecb7fa49408b25544cb6f3ba6bcc",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/migrations/0026-paused-agent-runs.sql": {
+      "sha256": "a36005575332d8f7721a05e640154e6d916930ff9c24695b95238403c327f053",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "components/inventory/migrations/0001-baseline.sql": {
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11569,9 +11622,13 @@
       "sha256": "b45009e5ce207052d7743bb43a6ac5c5a9c36ce3bd0918e9dddf654a9dd8ebdb",
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
+    "components/studio/migrations/0025-glass-browser-audits.sql": {
+      "sha256": "e6bb4d3f9541d4bd3d9905478577288d1e1d765718a22736b614be1a7b30cb07",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
     "components.json": {
-      "sha256": "d6754ae5244a5e1be9ff579b186a0a20f82beaa8f9aee955fdf081eeb388721f",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "10d7945de08335b95f3f9adb39f31df3ebe9111e0aa6db25778585f4af6d6c24",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11722,8 +11779,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "0a1d0199ef4804a15c5507c77864f727853893212f0547fe60b59304c763db90",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+      "sha256": "4c1f2673174bf5cd28998dc548e96c6ef559c72285c266002d76ea3b4e29262f",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11786,8 +11843,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "23ecf5a27bfbae4af53a076c063b039b1981d8a91600da0605d2d4c9d5b49cb3",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "bacffd14cf4db9271af04a5286c8ad2c174ceb1d25fa54521a287b8d17b88de6",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "fixtures/app-every-field.json": {
       "sha256": "5a2bbb2941be7ce05e1c3a80d28b171cf42c2de4b8b2f3ff07bd0dfe1c082efa",
@@ -11890,8 +11947,8 @@
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
     "scripts/components.py": {
-      "sha256": "4a0e8c738e051365d12c74eaf7b62cc6cfa3cece2058cc01383d79f640c1e3b9",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "fe29169d4766eb5686f40f3504c90305288f0aea324535a1ff3dba15475002c8",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",
@@ -11954,20 +12011,12 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d3f0b070bb2081cba2492248ab10102a5f1387f6da9e9bcaf612bf2a80d1d7cc",
-      "review": "The swap check compares the operations and workflows of two packages and the places a package appears in; Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged.; V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "458526dd6c1e76f9ce27b79e7710ad08c4ce0313f9aee8cfa19deb295e3083d5",
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
-    },
-    "components/intelligence/migrations/0025-knowledge-domains.sql": {
-      "sha256": "a8322f25aa22f0d925ea42b922920fa00c82ecb7fa49408b25544cb6f3ba6bcc",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
-    },
-    "components/intelligence/migrations/0026-paused-agent-runs.sql": {
-      "sha256": "a36005575332d8f7721a05e640154e6d916930ff9c24695b95238403c327f053",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     }
   }
 }

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO public.glass_browser_audits (\n            tenant, id, artifact_digest, build_run_id, passed, report,\n            payload_sha256, runner_signature, runner_id\n        )\n        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cbc4bbf0f9d34da9c0dc76afb1f2271096582a39909ec40ea17d36afae5b7966"
+}

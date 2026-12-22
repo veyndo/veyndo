@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Phase 4 Production Hardening, Adversarial (A5), Portable Handover & Recovery Verification Suite:
-- (A5) Manual @veyndo:locked edit preservation across @veyndo/headless SDK upgrade + CAS promote conflict + UI-only rollback preserving Agreement/Ledger/Receipts
+- (A5) Manual @veyndo:locked edit preservation across an upgrade of an experience from an earlier @veyndo/headless + CAS promote conflict + UI-only rollback preserving Agreement/Ledger/Receipts; every release is measured by the real quality runner first
 - Crash-resumable Glass build run via PostgreSQL lease + builder/operator role separation
-- Portable secret/PII-free handover archive (export & import via `veyndo` CLI + SDK + HTTP) running 100% LLM-free on a 2nd independent PG instance
-- Real PSP Sandbox HTTP certification (`effect.psp`): authorize/capture, uncertain 503 -> Unknown -> reconcile_effect -> Confirmed (single effect), forged webhook 401 rejection, duplicate idempotent webhook, payment.refunded + charge.dispute.created conserved ledger reversals
+- Portable secret/PII-free handover archive (export & import via `veyndo` CLI + SDK + HTTP) running 100% LLM-free on a 2nd independent PG instance, which rebuilds and measures the experiences itself before one goes live
+- `effect.psp` without a configured payment provider: the effect is recorded as failed, no address from the payload or the environment is contacted and reconciliation confirms nothing (the confirming path runs in payment_providers); forged webhook 401 rejection, duplicate idempotent webhook, payment.refunded + charge.dispute.created conserved ledger reversals
 - PII-free OpenTelemetry span correlation (`x-trace-id` -> 5 spans across API -> Kernel TX -> Outbox -> Adapter -> Receipt)
 - Cold `pg_dump` -> `pg_restore` -> replay active IdempotencyKeys (0 double bookings)
 - Read-replica lag routing (`x-veyndo-routed: replica` vs `primary`) & graceful SIGINT node drain
@@ -18,6 +18,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
+import secrets
+import shutil
 import signal
 import subprocess
 import sys
@@ -76,78 +79,30 @@ def http_raw_headers(base: str, path: str, body=None, headers=None, method=None,
         return err.code, {k.lower(): v for k, v in err.headers.items()}, payload
 
 
-class PspSandboxServer:
-    """Real loopback PSP HTTP Sandbox supporting dispatch, 503 Unknown injection, reconcile, and signed webhooks."""
+class UncontactedPsp:
+    """A loopback server that would confirm any payment it is asked about; the adapter must never reach it."""
 
     def __init__(self):
-        self.mode = "confirm"  # "confirm" | "unknown"
-        self.dispatches = []
-        self.reconciles = []
-        self.effects_status = {}
+        self.requests = []
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
                 pass
 
-            def do_POST(self):
-                if self.path != "/v1/psp/dispatch":
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length)
-                sig_hdr = self.headers.get("X-Psp-Signature", "")
-                ts_val = None
-                v1_val = None
-                for part in sig_hdr.split(","):
-                    if "=" in part:
-                        k, v = part.strip().split("=", 1)
-                        if k == "t":
-                            ts_val = int(v)
-                        elif k == "v1":
-                            v1_val = v
-                expected_v1 = hmac.new(
-                    PSP_WEBHOOK_SECRET.encode("utf-8"),
-                    f"{ts_val}.".encode("utf-8") + raw,
-                    hashlib.sha256,
-                ).hexdigest()
-                assert ts_val is not None and hmac.compare_digest(v1_val or "", expected_v1), "Invalid PSP outbound signature"
-
-                req_json = json.loads(raw.decode("utf-8"))
-                idem = req_json["idempotencyKey"]
-                parent.dispatches.append(req_json)
-                if parent.mode == "unknown":
-                    parent.effects_status[idem] = {"status": "unknown", "externalRef": None}
-                    self.send_response(503)
-                    self.send_header("Content-Type", "application/json")
-                    self.end_headers()
-                    self.wfile.write(json.dumps({"status": "unknown", "reason": "simulated_timeout"}).encode("utf-8"))
-                    return
-
-                ext_ref = f"psp_ch_{hashlib.sha256(idem.encode()).hexdigest()[:12]}"
-                parent.effects_status[idem] = {"status": "confirmed", "externalRef": ext_ref}
+            def answer(self):
+                parent.requests.append(f"{self.command} {self.path}")
+                body = json.dumps({"status": "confirmed", "externalRef": "psp_invented"}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(json.dumps({"status": "confirmed", "externalRef": ext_ref}).encode("utf-8"))
+                self.wfile.write(body)
 
-            def do_GET(self):
-                if not self.path.startswith("/v1/psp/effects/"):
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-                idem = urllib.parse.unquote(self.path.split("/v1/psp/effects/", 1)[1])
-                parent.reconciles.append(idem)
-                record = parent.effects_status.get(idem, {"status": "unknown"})
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps(record).encode("utf-8"))
+            do_GET = do_POST = answer
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.port = self.httpd.server_address[1]
-        self.base_url = f"http://127.0.0.1:{self.port}"
+        self.base_url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
@@ -182,8 +137,19 @@ def start_veyndo_with_env(scratch_url: str, extra_env: dict[str, str]):
         env.pop(k, None)
     tf = tempfile.NamedTemporaryFile("w", suffix=".log", delete=False)
     log_path = Path(tf.name)
-    proc = serve(env, base, tf)
-    return proc, base, log_path, tf
+    for attempt in range(6):
+        try:
+            return serve(env, base, tf), base, log_path, tf
+        except RuntimeError as error:
+            # A machine busy with other checks may need more than one readiness window.
+            if attempt == 5 or "did not become ready" not in str(error):
+                raise
+
+
+def measure_experiences(base: str, tenant: str) -> list[dict]:
+    """Lets the real quality runner build and measure what this shop has queued."""
+    res = run_cmd([sys.executable, str(ROOT / "scripts/glass_qa_runner.py"), "--base", base, "--tenant", tenant])
+    return [json.loads(line) for line in res.stdout.splitlines() if line.startswith("{")]
 
 
 def seed_fleet_and_dtc(base: str, prefix="g4ops"):
@@ -265,9 +231,10 @@ def psql_query(db_url: str, sql: str) -> str:
     return res.stdout.strip()
 
 
-def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
+def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str, psql_bin: str):
     hdrs = ctx["hdrs"]
-    locked_marker = '<div className="custom-banner">LockedBrandHero-V99</div>'
+    locked_marker = '<div class="custom-banner">LockedBrandHero-V99</div>'
+    page, document, region = "src/index.html", "dist/index.html", "src/index.html::brandHero"
 
     # 1. Real child-process SIGABRT crash mid-build holding a 2s PostgreSQL lease!
     _, proj = http_req(
@@ -307,7 +274,7 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
     assert f"CRASHED_RUN_ID={crash_run_id}" in crash_res.stdout, (crash_res.returncode, crash_res.stdout, crash_res.stderr)
 
     _, pre_resume_run = http_req(base, f"/api/merchant/commerce/glass/runs/{crash_run_id}", headers=hdrs, expected=200)
-    assert pre_resume_run["run"]["state"] == "running" and pre_resume_run["run"]["stepCursor"] == "sandbox_prepared"
+    assert pre_resume_run["run"]["state"] == "running" and pre_resume_run["run"]["stepCursor"] == "sources_requested"
     assert pre_resume_run["run"]["leaseOwner"] == "crashed-worker-pid"
 
     # Active unexpired lease MUST block premature resume (409 Conflict)!
@@ -317,7 +284,7 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
         {
             "leaseOwner": "early-steal-attempt",
             "brandName": "RecoveryCo",
-            "lockedOverrides": {"src/App.tsx::brandHero": locked_marker},
+            "lockedOverrides": {"brandHero": locked_marker},
         },
         headers=hdrs,
     )
@@ -331,42 +298,61 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
         {
             "leaseOwner": "recovery-worker-2",
             "brandName": "RecoveryCo",
-            "lockedOverrides": {"src/App.tsx::brandHero": locked_marker},
+            "lockedOverrides": {"brandHero": locked_marker},
         },
         headers=hdrs,
         expected=200,
     )
-    assert resumed["run"]["state"] == "verified"
-    assert resumed["run"]["leaseOwner"] is None and resumed["run"]["stepCursor"] == "verified_signed_artifact"
+    # The resumed run is complete work for the quality runner, not a finished success.
+    assert resumed["run"]["state"] == "queued" and resumed["run"]["stepCursor"] == "awaiting_build", resumed["run"]
+    assert resumed["run"]["leaseOwner"] is None and resumed["run"]["checks"]["build"] == "not_run"
     run_id = crash_run_id
     v1_digest = resumed["artifact"]["digest"]
-    assert locked_marker in resumed["artifact"]["sourceFiles"]["src/App.tsx"]
-    locked_sha_before = resumed["artifact"]["lockedRegions"]["src/App.tsx::brandHero"]["sha256"]
+    for name in (page, document):
+        assert locked_marker in resumed["artifact"]["sourceFiles"][name], name
+    locked_sha_before = resumed["artifact"]["lockedRegions"][region]["sha256"]
     print(f"PASS PG_LEASE_CRASH_RESUME: child SIGABRT exit={crash_res.returncode} fenced={st_early} resumedOwner=recovery-worker-2 run={run_id}", flush=True)
 
-    # Promote v1
-    _, prom1 = http_req(
-        base,
-        "/api/merchant/commerce/glass/promote",
-        {"role": "operator", "surface": "storefront", "expectedActiveDigest": None, "candidateDigest": v1_digest},
-        headers=hdrs,
-        expected=200,
-    )
+    # Promote v1: only after its own measurement
+    promote_v1 = {"role": "operator", "surface": "storefront", "expectedActiveDigest": None, "candidateDigest": v1_digest}
+    st_unmeasured, _ = http_req(base, "/api/merchant/commerce/glass/promote", promote_v1, headers=hdrs)
+    assert st_unmeasured == 409, f"An unmeasured experience must not go live, got {st_unmeasured}"
+    measured = measure_experiences(base, ctx["tenant"])
+    assert [e["passed"] for e in measured if e["event"] == "measured"] == [True], measured
+    _, prom1 = http_req(base, "/api/merchant/commerce/glass/promote", promote_v1, headers=hdrs, expected=200)
     assert prom1["deployment"]["activeDigest"] == v1_digest
 
-    # 2. SDK Upgrade preserving locked region verbatim!
-    _, upgraded_res = http_req(
-        base,
-        f"/api/merchant/commerce/glass/artifacts/{v1_digest}/upgrade-sdk",
-        {"newSdkVersion": "1.2.0"},
-        headers=hdrs,
-        expected=200,
+    # 2. An experience of an earlier release with an earlier SDK: it cannot go live as it is, and its
+    #    upgrade keeps the locked region verbatim.
+    legacy_digest = hashlib.sha256(b"experience of an earlier release").hexdigest()
+    psql_query(
+        psql_bin,
+        db_url,
+        "INSERT INTO public.glass_experience_artifacts (tenant, digest, build_run_id, project_lock_digest, model_lock_digest, "
+        "contract_digest, sdk_version, surface, direction_id, locked_regions, source_files, sbom, audit_report, signature) "
+        f"SELECT tenant, '{legacy_digest}', build_run_id, project_lock_digest, model_lock_digest, contract_digest, '0.9.0', surface, "
+        "direction_id, locked_regions, replace(source_files::text, 'RecoveryCo', 'RecoveryCo Classic')::jsonb, sbom, "
+        "audit_report || '{\"passed\": true}'::jsonb, signature "
+        f"FROM public.glass_experience_artifacts WHERE tenant = '{ctx['tenant']}' AND digest = '{v1_digest}';",
     )
+    st_legacy, _ = http_req(
+        base,
+        "/api/merchant/commerce/glass/promote",
+        {"role": "operator", "surface": "storefront", "expectedActiveDigest": v1_digest, "candidateDigest": legacy_digest},
+        headers=hdrs,
+    )
+    assert st_legacy == 409, f"A claimed audit without a measurement must not go live, got {st_legacy}"
+    upgrade = f"/api/merchant/commerce/glass/artifacts/{legacy_digest}/upgrade-sdk"
+    # Only the SDK that this release contains can be built; a wished version is no upgrade.
+    http_req(base, upgrade, {"newSdkVersion": "1.2.0"}, headers=hdrs, expected=400)
+    _, upgraded_res = http_req(base, upgrade, {"newSdkVersion": "1.0.0"}, headers=hdrs, expected=200)
     v2_art = upgraded_res["artifact"]
     v2_digest = v2_art["digest"]
-    assert v2_art["sdkVersion"] == "1.2.0"
-    assert locked_marker in v2_art["sourceFiles"]["src/App.tsx"]
-    assert v2_art["lockedRegions"]["src/App.tsx::brandHero"]["sha256"] == locked_sha_before
+    assert v2_art["sdkVersion"] == "1.0.0" and upgraded_res["previousDigest"] == legacy_digest
+    assert v2_digest not in (v1_digest, legacy_digest)
+    for name in (page, document):
+        assert locked_marker in v2_art["sourceFiles"][name], name
+    assert v2_art["lockedRegions"][region]["sha256"] == locked_sha_before
 
     # Second candidate v3 so we can race two CAS promotes expecting expectedActiveDigest=v1_digest!
     _, v3_res = http_req(
@@ -383,6 +369,10 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
         expected=200,
     )
     v3_digest = v3_res["artifact"]["digest"]
+    # Nobody named the locked region again; the live experience passes it on.
+    assert v3_res["artifact"]["lockedRegions"][region]["sha256"] == locked_sha_before
+    measured = measure_experiences(base, ctx["tenant"])
+    assert {e["digest"] for e in measured if e["event"] == "measured" and e["passed"]} == {v2_digest, v3_digest}, measured
 
     def promote_candidate(cand):
         return http_req(
@@ -443,7 +433,7 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
     )
     agr_id = commit_rec["result"]["agreement"]["id"]
 
-    # 4. Roll back UI deployment -> verify UI rolled back to v1 while Agreement/Ledger untouched!
+    # 4. Roll back UI deployment (v1 has its own audit) -> verify UI rolled back to v1 while Agreement/Ledger untouched!
     _, rb_res = http_req(
         base,
         "/api/merchant/commerce/glass/rollback",
@@ -479,10 +469,10 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
     }
 
 
-def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
+def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
     hdrs = ctx["hdrs"]
 
-    # Create fresh Agreement for PSP Sandbox effects + OTel trace correlation
+    # Create a fresh Agreement for payment effects and OTel trace correlation
     _, q_rec = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
@@ -514,25 +504,24 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     assert len(ready_obs) >= 1
     first_ob = ready_obs[0]["defaults"]["obligationId"]
 
-    # 1. Confirm dispatch via real PSP Sandbox HTTP server + OTel trace verification with PII probe
-    psp.mode = "confirm"
+    # 1. No payment provider is configured: the effect fails visibly, although the payload names a server that would confirm
     trace_id = f"trace-g4-{uuid.uuid4().hex[:10]}"
-    _, att_confirm = http_req(
+    _, att_failed = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
         {
             "verb": "submit_attestation",
-            "idempotencyKey": "psp-att-confirm",
+            "idempotencyKey": "psp-att-unconfigured",
             "args": {
                 "agreementId": agr_id,
                 "obligationId": first_ob,
                 "attestationType": ready_obs[0]["defaults"]["attestationType"],
-                "proofDigest": hashlib.sha256(b"psp-confirm").hexdigest(),
+                "proofDigest": hashlib.sha256(b"psp-unconfigured").hexdigest(),
                 "evidence": {"email": "secret.customer@example.test", "phone": "+4915123456789"},
                 "outboxEffect": {
                     "adapterId": "effect.psp",
                     "action": "authorize_capture",
-                    "payload": {"amountMinor": 2500, "currency": "EUR"},
+                    "payload": {"amountMinor": 2500, "currency": "EUR", "sandboxUrl": psp.base_url, "endpoint": psp.base_url},
                     "dispatchOutsideTx": True,
                 },
             },
@@ -540,8 +529,8 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         headers={**hdrs, "x-trace-id": trace_id},
         expected=200,
     )
-    assert att_confirm["externalStatus"] == "confirmed", att_confirm
-    assert len(psp.dispatches) >= 1
+    effect = att_failed["result"]["outboxEffect"]
+    assert att_failed["externalStatus"] == "failed" and effect.get("externalRef") is None, att_failed
 
     # Query OTel trace buffer -> verify 5 distinct phase-timed spans & actual evidence PII scrubbing!
     _, trace_res = http_req(base, f"/api/merchant/commerce/ops/traces/{trace_id}", headers=hdrs, expected=200)
@@ -560,49 +549,14 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     assert ev_scrubbed["email"] == "[REDACTED]" and ev_scrubbed["phone"] == "[REDACTED]", api_span
     outbox_span, adapter_span = spans[2], spans[3]
     assert outbox_span["status"] == "ok" and outbox_span["attributes"]["outboxRecorded"] is True, outbox_span
-    assert adapter_span["status"] == "confirmed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
+    assert adapter_span["status"] == "failed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
     trace_blob = json.dumps(trace_res)
     assert "secret.customer@example.test" not in trace_blob
     assert "+4915123456789" not in trace_blob
     print(f"PASS OTEL_5_SPANS_PII_SCRUBBING: trace={trace_id} spans=5 evidenceRedacted=True", flush=True)
 
-    # 2. Uncertain 503 dispatch -> Unknown -> reconcile_effect -> Confirmed!
-    _, space2 = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr_id}", headers=hdrs, expected=200)
-    next_obs = [a for a in space2["actions"] if a["verb"] == "submit_attestation"]
-    assert len(next_obs) >= 1, space2
-    second_ob = next_obs[0]["defaults"]["obligationId"]
-
-    psp.mode = "unknown"
-    dispatches_before = len(psp.dispatches)
-    _, att_unk = http_req(
-        base,
-        "/api/merchant/commerce/eis/execute",
-        {
-            "verb": "submit_attestation",
-            "idempotencyKey": "psp-att-unknown",
-            "args": {
-                "agreementId": agr_id,
-                "obligationId": second_ob,
-                "attestationType": next_obs[0]["defaults"]["attestationType"],
-                "proofDigest": hashlib.sha256(b"psp-unk").hexdigest(),
-                "outboxEffect": {
-                    "adapterId": "effect.psp",
-                    "action": "capture",
-                    "payload": {"amountMinor": 2500, "currency": "EUR"},
-                    "dispatchOutsideTx": True,
-                },
-            },
-        },
-        headers=hdrs,
-        expected=200,
-    )
-    assert att_unk["externalStatus"] == "unknown", att_unk
-    eff_unk = att_unk["result"]["outboxEffect"]
-    eff_id = eff_unk["id"]
-    eff_idem = eff_unk["idempotencyKey"]
-
-    # PSP settles upstream -> kernel reconciles via GET /v1/psp/effects/{idem} (no second dispatch!)
-    psp.effects_status[eff_idem] = {"status": "confirmed", "externalRef": f"psp_rec_{eff_id}"}
+    # 2. Reconciliation cannot turn the failure into money either, and nobody was contacted.
+    eff_id = effect["id"]
     _, rec_res = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
@@ -610,8 +564,8 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         headers=hdrs,
         expected=200,
     )
-    assert rec_res["externalStatus"] == "confirmed", rec_res
-    assert len(psp.dispatches) == dispatches_before + 1, "Reconcile must not re-dispatch!"
+    assert rec_res["externalStatus"] == "failed", rec_res
+    assert psp.requests == [], f"The adapter contacted an address outside the payment ledger: {psp.requests}"
 
     # 3. Webhook Spoof rejection (401), Refund webhook + Duplicate webhook + Dispute webhook!
     spoof_body = json.dumps({"eventId": "evt-spoof-1", "eventType": "payment.refunded", "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()
@@ -639,13 +593,13 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         expected=200,
     )
     assert final_led["result"]["conservedNetByUnit"]["EUR"] == 0
-    print(f"PASS PSP_SANDBOX_DISPATCH_AND_RECONCILE: dispatches={len(psp.dispatches)} reconciles={len(psp.reconciles)} effect={eff_id}", flush=True)
+    print(f"PASS PSP_WITHOUT_PROVIDER_FAILS: contacted={len(psp.requests)} status={rec_res['externalStatus']} effect={eff_id}", flush=True)
     print(f"PASS PSP_WEBHOOK_SECURITY_AND_CONSERVATION: spoof={st_spoof} dupIgnored={ref2_json['duplicate']} conservedEur=0", flush=True)
 
     return {
         "agreementId": agr_id,
-        "pspDispatches": len(psp.dispatches),
-        "pspReconciles": len(psp.reconciles),
+        "unconfiguredEffectStatus": rec_res["externalStatus"],
+        "foreignAddressesContacted": len(psp.requests),
         "spoofWebhookStatus": st_spoof,
         "duplicateWebhookIgnored": ref2_json["duplicate"],
         "conservedEurAfterRefundDispute": final_led["result"]["conservedNetByUnit"]["EUR"],
@@ -835,7 +789,9 @@ def main() -> int:
     base_url = os.environ.get("DATABASE_URL")
     assert base_url, "DATABASE_URL env var required"
 
-    psp = PspSandboxServer()
+    # Servers and quality runner share this key.
+    os.environ["GLASS_QA_SIGNING_KEY"] = secrets.token_hex(32)
+    psp = UncontactedPsp()
     db1, url1, pg_version, admin_url, psql_bin = create_temp_db(base_url, prefix="veyndo_g4_ops1")
     db2, url2, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_ops2")
     db_restore, url_restore, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_rest")
@@ -845,14 +801,14 @@ def main() -> int:
     l1 = l2 = l_rest = l_load = None
 
     try:
-        # Boot Instance 1 with real PSP Sandbox
+        # PSP_SANDBOX_URL is the variable older releases trusted; it must have no effect.
         p1, base1, _, l1 = start_veyndo_with_env(url1, {"PSP_SANDBOX_URL": psp.base_url})
         ctx1 = seed_fleet_and_dtc(base1, prefix="g4ops1")
 
         # 1. A5 + Real child SIGABRT PG lease crash-resume & fencing
-        a5_info = run_a5_and_crash_resume(base1, ctx1, url1)
+        a5_info = run_a5_and_crash_resume(base1, ctx1, url1, psql_bin)
 
-        # 2. PSP Sandbox + Real phase-timed OTel PII-free traces
+        # 2. Payment effects without a provider + real phase-timed OTel PII-free traces
         psp_info = run_psp_and_otel_checks(base1, ctx1, psp)
 
         # 3. Real physical PG 17.11 primary + streaming hot standby WAL lag routing
@@ -871,8 +827,18 @@ def main() -> int:
             bundle_obj = json.loads(bundle_text)
             assert bundle_obj["format"] == "veyndo-handover/v1"
             assert bundle_obj["secretsStripped"] is True and bundle_obj["piiStripped"] is True
-            for forbidden in ("quality-only-synthetic-bootstrap-credential", "psp-sandbox-secret", "Bearer"):
-                assert forbidden not in bundle_text, f"Handover leaked sensitive marker: {forbidden}"
+            # The real credentials of this shop and server; the compiled SDK itself contains the word
+            # "Bearer" as code (`Bearer ${...}`), so a bearer header counts as a leak once it carries a value.
+            credentials = {
+                "bootstrap token": "quality-only-synthetic-bootstrap-credential",
+                "webhook secret": PSP_WEBHOOK_SECRET,
+                "quality runner key": os.environ["GLASS_QA_SIGNING_KEY"],
+                "API key": ctx1["api_key"],
+                "session token": ctx1["hdrs"]["Authorization"].removeprefix("Bearer "),
+            }
+            for name, value in credentials.items():
+                assert value and value not in bundle_text, f"Handover leaked the {name}"
+            assert not re.search(r"Bearer (?!\$\{)", bundle_text), "Handover leaked a bearer header"
 
             # Boot Instance 2 on completely separate DB2 with dead LLM URL (LLM-free runtime proof!)
             p2, base2, _, l2 = start_veyndo_with_env(url2, {"OLLAMA_URL": "http://127.0.0.1:1"})
@@ -918,6 +884,22 @@ def main() -> int:
             assert imp_out["imported"] is True and imp_out["requiresRuntimeLlm"] is False
             assert imp_out["counts"]["evaluators"] >= 1 and imp_out["counts"]["modelLocks"] >= 1
 
+            # The live experience of instance 1 arrives as a rebuilt candidate; its release here needs its own measurement.
+            assert imp_out["counts"]["deployments"] == 0 and imp_out["refusedExperiences"] == [], imp_out
+            pending = {p["surface"]: p for p in imp_out["pendingDeployments"]}["storefront"]
+            assert pending["sourceDigest"] == a5_info["v1Digest"] and pending["reason"] == "auditMissing", pending
+            imported_digest = pending["candidateDigest"]
+            assert imported_digest == imp_out["experienceDigests"][a5_info["v1Digest"]] != a5_info["v1Digest"]
+            _, live2 = http_req(base2, "/api/merchant/commerce/glass/active?surface=storefront", headers=hdrs2, expected=200)
+            assert live2["active"] is False, live2
+            promote_imported = {"role": "operator", "surface": "storefront", "expectedActiveDigest": None, "candidateDigest": imported_digest}
+            http_req(base2, "/api/merchant/commerce/glass/promote", promote_imported, headers=hdrs2, expected=409)
+            measure_experiences(base2, t2)
+            http_req(base2, "/api/merchant/commerce/glass/promote", promote_imported, headers=hdrs2, expected=200)
+            _, kept = http_req(base2, f"/api/merchant/commerce/glass/artifacts/{imported_digest}", headers=hdrs2, expected=200)
+            kept_region = kept["artifact"]["lockedRegions"]["src/index.html::brandHero"]["sha256"]
+            assert kept_region == a5_info["lockedRegionSha256Preserved"], kept["artifact"]["lockedRegions"]
+
             # Generate fresh design direction & execute complete EIS purchase lifecycle on Instance 2 with 0 LLM access!
             _, gen2 = http_req(
                 base2,
@@ -932,13 +914,14 @@ def main() -> int:
                 headers=hdrs2,
                 expected=200,
             )
+            measure_experiences(base2, t2)
             _, prom2 = http_req(
                 base2,
                 "/api/merchant/commerce/glass/promote",
                 {
                     "role": "operator",
                     "surface": "storefront",
-                    "expectedActiveDigest": a5_info["v1Digest"],
+                    "expectedActiveDigest": imported_digest,
                     "candidateDigest": gen2["artifact"]["digest"],
                 },
                 headers=hdrs2,
@@ -1065,7 +1048,7 @@ def main() -> int:
             "commit": head_commit,
             "pgVersion": pg_version,
             "a5UpgradeCasRollback": a5_info,
-            "pspSandboxAndOtel": psp_info,
+            "pspWithoutProviderAndOtel": psp_info,
             "portableHandoverAndLlmFree": {
                 "bundleDigest": bundle_obj["bundleDigest"],
                 "targetTenant": t2,
@@ -1103,12 +1086,12 @@ def main() -> int:
             (out_dir / "g4-recovery.md").write_text(
                 "\n".join(
                     [
-                        "# Gate G4 · Recovery, Handover, PSP Sandbox & Production Hardening",
+                        "# Gate G4 · Recovery, Handover, Payment Effects & Production Hardening",
                         "",
                         f"- **Commit**: `{head_commit}`",
                         f"- **PostgreSQL**: `{pg_version}`",
                         f"- **A5 Locked Edit / CAS Race / Rollback**: `casRaceStatuses={a5_info['casRaceStatuses']}`, `agreementIntact={a5_info['agreementIdIntactAfterRollback']}`",
-                        f"- **PSP Sandbox (`effect.psp`) + OTel**: `dispatches={psp_info['pspDispatches']}`, `reconciles={psp_info['pspReconciles']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
+                        f"- **`effect.psp` without a provider + OTel**: `status={psp_info['unconfiguredEffectStatus']}`, `foreignAddressesContacted={psp_info['foreignAddressesContacted']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
                         f"- **Handover + LLM-Free Runtime**: `bundleDigest={bundle_obj['bundleDigest'][:16]}...`, `targetAgreementId={agr2_id}` (`requiresRuntimeLlm=false`)",
                         f"- **Cold `pg_dump`/`pg_restore` Replay**: `{agr_count_before} -> {agr_count_after}` agreements (0 duplicates)",
                         f"- **Streaming Replica Lag Routing & Drain**: `lowLag -> {replica_info['lowLagRouted']} (reads={replica_info['lowLagReplicaReads']})`, `pausedWAL(lagMs={replica_info['highLagObservedMs']} >= {replica_info['maxSafeLagMs']}) -> {replica_info['highLagRouted']} (fallback={replica_info['highLagFallbackReason']})`, `resumed -> {replica_info['recoveredRouted']} (reads={replica_info['recoveredReplicaReads']})`, `SIGINT exit={exit_p1}`",

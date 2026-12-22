@@ -135,6 +135,8 @@ export const routeSources = {
   "POST /api/experience": "src/routes.rs",
   "GET /api/extensions": "src/routes.rs",
   "POST /api/extensions/activate": "src/routes.rs",
+  "POST /api/glass/quality/runs/{id}/build": "src/glass_ops_quality.rs",
+  "POST /api/glass/quality/runs/{id}/measurement": "src/glass_ops_quality.rs",
   "GET /api/graphql": "src/graphql/mod.rs",
   "POST /api/graphql": "src/graphql/mod.rs",
   "GET /api/graphql/schema.graphql": "src/graphql/mod.rs",
@@ -225,20 +227,27 @@ export const routeSources = {
   "GET /api/merchant/commerce/glass/active": "src/glass_ops.rs",
   "GET /api/merchant/commerce/glass/artifacts": "src/glass_ops.rs",
   "GET /api/merchant/commerce/glass/artifacts/{digest}": "src/glass_ops.rs",
+  "GET /api/merchant/commerce/glass/artifacts/{digest}/audit":
+    "src/glass_ops_quality.rs",
   "POST /api/merchant/commerce/glass/artifacts/{digest}/audit":
-    "src/glass_ops_studio.rs",
+    "src/glass_ops_quality.rs",
   "POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit":
     "src/glass_ops_studio.rs",
   "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk":
-    "src/glass_ops.rs",
+    "src/glass_ops_build.rs",
+  "GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}":
+    "src/glass_ops_quality.rs",
   "POST /api/merchant/commerce/glass/custom": "src/glass_ops_studio.rs",
-  "POST /api/merchant/commerce/glass/handover/export": "src/glass_ops.rs",
-  "POST /api/merchant/commerce/glass/handover/import": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/handover/export":
+    "src/glass_ops_handover.rs",
+  "POST /api/merchant/commerce/glass/handover/import":
+    "src/glass_ops_handover.rs",
   "POST /api/merchant/commerce/glass/promote": "src/glass_ops.rs",
   "POST /api/merchant/commerce/glass/rollback": "src/glass_ops.rs",
-  "POST /api/merchant/commerce/glass/runs": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/runs": "src/glass_ops_build.rs",
   "GET /api/merchant/commerce/glass/runs/{id}": "src/glass_ops.rs",
-  "POST /api/merchant/commerce/glass/runs/{id}/resume": "src/glass_ops.rs",
+  "POST /api/merchant/commerce/glass/runs/{id}/resume":
+    "src/glass_ops_build.rs",
   "POST /api/merchant/commerce/handover/export": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/handover/import": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/metering/rate": "src/modular_commerce.rs",

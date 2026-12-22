@@ -11,6 +11,7 @@ export interface Inputs19 {
   } & Record<string, JsonValue>;
   "commerce.agreements.settle": {
     agreementId: string;
+    obligation?: string;
     revision: number;
   } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {

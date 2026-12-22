@@ -2775,7 +2775,7 @@ async fn evaluate_live_release(
             custom_models_stored,
             open_obligations,
             database_checked: true,
-            design_audits_passed: crate::glass_ops::check_design_audits_passed(a, None).await,
+            design_audits_passed: crate::glass_ops_quality::live_audits_passed(a, None).await,
             current_commit: crate::catalog_routes::build_commit().map(str::to_owned),
             postgres_version: Some(pg_version),
             strict_commit_match,
@@ -3169,7 +3169,7 @@ pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>>
             "payout.webhook",
             "1.0.0",
         )));
-        crate::glass_ops::register_psp_effect_adapter(&mut reg);
+        crate::glass_ops_psp::register(&mut reg);
         Arc::new(RwLock::new(reg))
     })
 }
@@ -3406,6 +3406,7 @@ async fn eis_execute_core(
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
         crate::auth::permit(h, eis_access::permission(canon))?;
     }
+    crate::glass_ops_psp::admit_effect_request(h, &args, enforce_merchant_rbac)?;
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();
     let scope = KernelRequestScope {

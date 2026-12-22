@@ -1,0 +1,231 @@
+/** Quality runner for Glass experiences: takes queued runs, builds them without network, opens the exact digest in Chromium and sends a signed measurement. Started by scripts/glass_qa_runner.py. */
+import { createHmac } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { buildInContainer, ROOT, sha256 } from "./container.mjs";
+import { harness, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
+
+const RUNNER = "glass-qa-runner/1";
+const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
+const AXE_VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(AXE), "package.json"), "utf8")).version;
+const HEIGHTS = { desktop: 800, tablet: 1024, mobile: 812 };
+const MAX_HEIGHT = 8000;
+
+const base = process.env.GLASS_QA_BASE.replace(/\/$/, "");
+const key = process.env.GLASS_QA_SIGNING_KEY;
+const onlyTenant = process.env.GLASS_QA_TENANT || undefined;
+const watchSeconds = Number(process.env.GLASS_QA_WATCH_SECONDS || 0);
+const runnerId = process.env.GLASS_QA_RUNNER_ID || "glass-qa-runner";
+const { chromium } = await import(process.env.BROWSER_MODULE);
+
+const say = (event) => console.log(JSON.stringify(event));
+
+/** Sends one signed request. The signature covers time, shop, path and body. */
+async function send(route, shop, body) {
+  const raw = JSON.stringify(body);
+  const time = Math.floor(Date.now() / 1000);
+  const mac = createHmac("sha256", key).update(`${time}.${shop}.${route}.${sha256(raw)}`).digest("hex");
+  const response = await fetch(base + route, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-glass-runner-signature": `t=${time},v1=${mac}`,
+      ...(shop ? { "x-tenant": shop } : {}),
+    },
+    body: raw,
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${route} answered ${response.status}: ${text.slice(0, 400)}`);
+  return JSON.parse(text);
+}
+
+const sorted = (value) => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map((name) => [name, sorted(value[name])]));
+};
+
+/** The digest the files themselves yield; the runner measures nothing it cannot identify. */
+function digestOf(tenant, artifact) {
+  const { projectLockDigest, modelLockDigest, contractDigest, sdkVersion, surface, directionId } = artifact;
+  return sha256(JSON.stringify(sorted({
+    tenant, projectLockDigest, modelLockDigest, contractDigest, sdkVersion, surface, directionId,
+    sourcesSha: sha256(JSON.stringify(sorted(artifact.sourceFiles))),
+    sbomSha: artifact.sbomSha256,
+  })));
+}
+
+function checkIdentity({ tenant, artifact }) {
+  const digest = digestOf(tenant, artifact);
+  if (digest !== artifact.digest) throw new Error(`the files yield digest ${digest}, not ${artifact.digest}`);
+}
+
+async function accessibility(frame) {
+  await frame.addScriptTag({ content: fs.readFileSync(AXE, "utf8") });
+  const violations = await frame.evaluate(async () => (await globalThis.axe.run(document)).violations.map(({ id, impact, nodes }) => ({
+    id, impact, targets: nodes.slice(0, 3).map((node) => node.target.join(" ")),
+  })));
+  return violations;
+}
+
+/** Opens the experience at one size, as a buyer sees it and once more as the merchant preview shows it. */
+async function measureViewport(browser, work, operations, { name, width }) {
+  const context = await browser.newContext({ viewport: { width, height: HEIGHTS[name] }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error.message ?? error)));
+    const host = `${base}/__glass-quality-harness`;
+    await page.route(host, (route) => route.fulfill({ contentType: "text/html", body: harness(work.frameUrl) }));
+    const served = page.waitForResponse((response) => response.url().includes(work.artifact.digest), { timeout: 30_000 });
+    await page.goto(host, { waitUntil: "load" });
+    const response = await served;
+    if (!response.ok()) throw new Error(`the experience answered ${response.status()}`);
+    const servedSha256 = sha256(await response.body());
+    const frame = page.frames().find((candidate) => candidate !== page.mainFrame());
+    await frame.waitForLoadState("load");
+    const origin = await frame.evaluate(() => globalThis.origin);
+
+    const layout = await frame.evaluate(measureLayout);
+    const violations = await accessibility(frame);
+    const dockVisible = await frame.evaluate(() => {
+      const dock = document.querySelector("[data-studio-prompt]");
+      return Boolean(dock && dock.getBoundingClientRect().height > 0);
+    });
+    const walk = await walkWithKeyboard(page, frame, operations);
+
+    await page.evaluate(() => document.getElementById("experience").contentWindow.postMessage({ type: "veyndo.studio.host", mode: "merchant" }, "*"));
+    await frame.waitForTimeout(100);
+    const merchantViolations = await accessibility(frame);
+    const merchantLayout = await frame.evaluate(measureLayout);
+
+    // The picture shows the buyer's page from top to bottom.
+    await page.goto(host, { waitUntil: "load" });
+    await page.evaluate((height) => {
+      document.getElementById("experience").style.height = `${height}px`;
+    }, Math.min(Math.max(layout.height, HEIGHTS[name]), MAX_HEIGHT));
+    const png = await page.screenshot({ fullPage: true, animations: "disabled" });
+
+    const findings = [
+      ...errors.map((error) => `script error: ${error}`),
+      ...walk.findings,
+      ...(origin === "null" ? [] : [`the experience runs with the origin ${origin}`]),
+      ...(dockVisible ? ["the design dock is visible to buyers"] : []),
+      ...(layout.headings === 1 ? [] : [`the page shows ${layout.headings} main headings instead of one`]),
+    ].map((finding) => `${name}: ${finding}`);
+    return {
+      name, width, png, servedSha256, findings, walk,
+      overflow: [...new Set([...layout.overflow, ...layout.outside, ...merchantLayout.overflow])],
+      overlapping: layout.overlapping,
+      violations: [...violations, ...merchantViolations.map((violation) => ({ ...violation, merchantPreview: true }))],
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+/** Turns three measured sizes into the report the server checks and stores. */
+function report(work, measured, browserVersion) {
+  const tasks = measured.flatMap(({ findings, walk }) => [
+    walk.left,
+    !findings.some((finding) => finding.includes("main headings")),
+    ...walk.operations.map((operation) => operation.byKeyboard),
+  ]);
+  const checks = [
+    ...tasks,
+    ...measured.flatMap(({ overflow, overlapping, violations, walk }) => [
+      !overflow.length, !overlapping.length, !violations.length, !walk.findings.length,
+    ]),
+  ];
+  const problems = measured.flatMap(({ name, overflow, overlapping, violations }) => [
+    ...overflow.map((what) => `${name}: ${what} does not fit`),
+    ...overlapping.map((what) => `${name}: ${what} overlap`),
+    ...violations.map(({ id, targets }) => `${name}: axe ${id} at ${targets.join(", ")}`),
+  ]);
+  const served = [...new Set(measured.map(({ servedSha256 }) => servedSha256))];
+  return {
+    lease: work.lease,
+    runnerId,
+    result: {
+      artifactDigest: work.artifact.digest,
+      buildPassed: true,
+      typescriptPassed: true,
+      viewports: measured.map(({ name, width, png, overflow, overlapping }) => ({
+        viewport: name, widthPx: width, screenshotSha256: sha256(png),
+        overflowDetected: overflow.length > 0, overlapDetected: overlapping.length > 0,
+      })),
+      tasksPassed: tasks.filter(Boolean).length,
+      tasksTotal: tasks.length,
+      axeViolations: measured.reduce((sum, { violations }) => sum + violations.length, 0),
+      keyboardNavPassed: measured.every(({ walk }) => walk.findings.length === 0),
+      independentVisualReviewer: `automated: ${RUNNER}, Chromium ${browserVersion}, axe-core ${AXE_VERSION}`,
+      visualScoreBps: Math.round((checks.filter(Boolean).length / checks.length) * 10_000),
+      findings: [...measured.flatMap(({ findings }) => findings), ...problems],
+    },
+    evidence: {
+      servedSha256: served.length === 1 ? served[0] : served.join(","),
+      operations: measured[0].walk.operations.map(({ operation }) => {
+        const everywhere = measured.map(({ walk }) => walk.operations.find((candidate) => candidate.operation === operation));
+        return {
+          operation,
+          byKeyboard: everywhere.every((found) => found.byKeyboard),
+          available: everywhere.every((found) => found.available),
+        };
+      }),
+      details: {
+        runner: RUNNER, chromium: browserVersion, axe: AXE_VERSION, receipts: "sample",
+        focusOrder: Object.fromEntries(measured.map(({ name, walk }) => [name, walk.order])),
+        violations: measured.flatMap(({ name, violations }) => violations.map((violation) => ({ viewport: name, ...violation }))),
+      },
+    },
+    screenshots: measured.map(({ name, png }) => ({ viewport: name, png: png.toString("base64") })),
+  };
+}
+
+async function measure(work) {
+  const operations = JSON.parse(work.artifact.sourceFiles["src/operations.json"]).map(({ operation }) => operation);
+  const browser = await chromium.launch();
+  try {
+    const measured = [];
+    for (const viewport of work.viewports) measured.push(await measureViewport(browser, work, operations, viewport));
+    return report(work, measured, browser.version());
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Takes one run from its queued step to the stored audit. */
+async function handle(work) {
+  let current = work;
+  checkIdentity(current);
+  if (current.step === "awaiting_build") {
+    const { script: _script, htmlSha256: _hash, kind: _kind, ...build } = buildInContainer(current.artifact.sourceFiles);
+    const answer = await send(`/api/glass/quality/runs/${current.runId}/build`, current.tenant, { lease: current.lease, build });
+    say({ event: "built", tenant: current.tenant, runId: current.runId, digest: answer.work?.artifact.digest ?? null, reason: answer.reason ?? null, durationMs: build.durationMs });
+    if (!answer.work) return;
+    current = answer.work;
+    checkIdentity(current);
+  }
+  const answer = await send(`/api/glass/quality/runs/${current.runId}/measurement`, current.tenant, await measure(current));
+  say({ event: "measured", tenant: current.tenant, runId: current.runId, digest: answer.artifactDigest, passed: answer.passed, auditId: answer.auditId, findings: answer.findings });
+}
+
+let failures = 0;
+for (;;) {
+  const { work } = await send("/api/glass/quality/claim", "", { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) });
+  if (work) {
+    try {
+      await handle(work);
+    } catch (error) {
+      // The lease runs out and another attempt follows; the server gives up after a few.
+      failures += 1;
+      say({ event: "failed", tenant: work.tenant, runId: work.runId, error: String(error.message ?? error) });
+      if (!watchSeconds) break;
+    }
+  } else if (watchSeconds) {
+    await new Promise((resolve) => setTimeout(resolve, watchSeconds * 1000));
+  } else {
+    break;
+  }
+}
+process.exitCode = failures ? 1 : 0;

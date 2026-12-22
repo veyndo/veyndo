@@ -37,12 +37,46 @@ const proposalTarget = (value: unknown) =>
   typeof value === "string" && value.trim()
     ? value.trim().slice(0, MAX_PROPOSAL_REGION)
     : undefined;
+const QUALITY_POLL_MS = 5000;
+
+/** Whether the server lets an experience go live. It decides from the browser audit of exactly this digest. */
+type Promotion = { allowed: boolean; reason?: string | null };
+
+type Candidate = {
+  digest: string;
+  runId: string;
+  state: string;
+  error?: string | null;
+  promotion: Promotion | null;
+};
+
+type RunResponse = {
+  run?: {
+    id: string;
+    state: string;
+    error?: string | null;
+    candidateDigest?: string | null;
+  } | null;
+  promotion?: Promotion | null;
+};
+
+/** A custom frontend gets its final digest only from the build, so every answer may carry a newer one. */
+function candidateOf(res: RunResponse): Candidate | null {
+  if (!res.run?.candidateDigest) return null;
+  return {
+    digest: res.run.candidateDigest,
+    runId: res.run.id,
+    state: res.run.state,
+    error: res.run.error,
+    promotion: res.promotion ?? null,
+  };
+}
 
 type DeploymentState = {
   active: boolean;
   activeDigest?: string | null;
   frameUrl?: string | null;
-  html?: string | null;
+  rollback?: Promotion | null;
   directionId?: string | null;
   sdkVersion?: string | null;
   contractDigest?: string | null;
@@ -56,12 +90,11 @@ type DeploymentState = {
     directionId: string;
     sdkVersion: string;
     contractDigest: string;
-    sourceFiles?: Record<string, string>;
   } | null;
 };
 
 export function TrustedHostShell({
-  request,
+  request: currentRequest,
   tenant,
   surface = "storefront",
   mode = "merchant",
@@ -74,12 +107,22 @@ export function TrustedHostShell({
   onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const t = useGlassText();
+  // Hosts pass a new function with every render; only a change of shop or surface may load the experience again.
+  const requestRef = useRef(currentRequest);
+  useEffect(() => {
+    // shell-effect: keep the newest transport for later calls
+    requestRef.current = currentRequest;
+  }, [currentRequest]);
+  const request = useCallback<HeadlessRequest>(
+    (path, body, method) => requestRef.current(path, body, method),
+    [],
+  );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const activeDigestRef = useRef<string | null>(null);
   const [modelId, setModelId] = useState("");
   const [directionId, setDirectionId] = useState("editorial");
   const [activeState, setActiveState] = useState<DeploymentState | null>(null);
-  const [candidateDigest, setCandidateDigest] = useState("");
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [pendingProposal, setPendingProposal] = useState<StudioProposal | null>(
     null,
   );
@@ -90,6 +133,12 @@ export function TrustedHostShell({
   > | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Design proposals exist only where a merchant can hand them on; a shop page never opens the dock.
+  const acceptsProposals = mode === "merchant" && Boolean(onStudioProposal);
+  const measuring =
+    candidate?.state === "queued" || candidate?.state === "running";
+  const candidateRun = candidate?.runId;
 
   const eisBasePath =
     mode === "storefront"
@@ -225,11 +274,12 @@ export function TrustedHostShell({
       if (msg.type === "veyndo.studio.propose") {
         const rawInstruction =
           typeof msg.instruction === "string" ? msg.instruction.trim() : "";
-        if (!rawInstruction) return;
         const rawRegion =
           typeof msg.region === "string" ? msg.region.trim() : "";
+        // The person selects the region; the shell never guesses one.
+        if (!acceptsProposals || !rawInstruction || !rawRegion) return;
         setPendingProposal({
-          region: (rawRegion || "headline").slice(0, MAX_PROPOSAL_REGION),
+          region: rawRegion.slice(0, MAX_PROPOSAL_REGION),
           page: proposalTarget(msg.page),
           block: proposalTarget(msg.block),
           surface,
@@ -268,7 +318,28 @@ export function TrustedHostShell({
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [request, eisBasePath, saveServerRef, surface]);
+  }, [request, eisBasePath, saveServerRef, acceptsProposals, surface]);
+
+  const refreshCandidate = useCallback(async () => {
+    if (!candidateRun) return;
+    try {
+      const res = (await request(
+        `/api/merchant/commerce/glass/runs/${encodeURIComponent(candidateRun)}`,
+        undefined,
+        "GET",
+      )) as RunResponse;
+      setCandidate((current) => candidateOf(res) ?? current);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [candidateRun, request]);
+
+  useEffect(() => {
+    // shell-effect: follow the quality check of the built experience until it ends
+    if (!measuring) return;
+    const timer = setInterval(() => void refreshCandidate(), QUALITY_POLL_MS);
+    return () => clearInterval(timer);
+  }, [measuring, refreshCandidate]);
 
   const buildExperience = async () => {
     setBusy(true);
@@ -281,13 +352,10 @@ export function TrustedHostShell({
           modelLockId: modelId.trim(),
           directionId: directionId.trim() || "editorial",
           surface,
-          sandboxDriver: "e2b-compatible",
         },
         "POST",
-      )) as { artifact?: { digest?: string } };
-      if (res.artifact?.digest) {
-        setCandidateDigest(res.artifact.digest);
-      }
+      )) as RunResponse;
+      setCandidate(candidateOf(res));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -296,6 +364,7 @@ export function TrustedHostShell({
   };
 
   const promoteCas = async () => {
+    if (!candidate) return;
     setBusy(true);
     setError("");
     try {
@@ -309,7 +378,7 @@ export function TrustedHostShell({
           role: "operator",
           surface,
           expectedActiveDigest: expected,
-          candidateDigest,
+          candidateDigest: candidate.digest,
         },
         "POST",
       );
@@ -339,10 +408,6 @@ export function TrustedHostShell({
   };
 
   const activeFrameUrl = activeState?.frameUrl ?? null;
-  const activeHtml =
-    activeState?.html ??
-    activeState?.artifact?.sourceFiles?.["dist/index.html"] ??
-    null;
   const activeDigest =
     activeState?.deployment?.activeDigest ?? activeState?.activeDigest ?? "";
   const directions = [
@@ -450,7 +515,7 @@ export function TrustedHostShell({
               <Button
                 type="button"
                 tone="secondary"
-                disabled={busy || !candidateDigest}
+                disabled={busy || !candidate?.promotion?.allowed}
                 data-testid="trusted-promote-btn"
                 onClick={() => void promoteCas()}
               >
@@ -459,32 +524,64 @@ export function TrustedHostShell({
               <Button
                 type="button"
                 tone="secondary"
-                disabled={busy || !activeDigest}
+                disabled={busy || !activeState?.rollback?.allowed}
                 data-testid="trusted-rollback-btn"
                 onClick={() => void rollbackUi()}
               >
                 {t("rollbackButton")}
               </Button>
             </div>
+
+            {candidate && (
+              <Notice
+                tone={
+                  candidate.promotion?.allowed
+                    ? "positive"
+                    : measuring
+                      ? "neutral"
+                      : "danger"
+                }
+              >
+                <div data-testid="glass-quality-status">
+                  {candidate.promotion?.allowed
+                    ? t("qualityPassedText")
+                    : measuring
+                      ? t(
+                          candidate.state === "running"
+                            ? "qualityRunningText"
+                            : "qualityWaitingText",
+                        )
+                      : t("qualityFailedText")}
+                </div>
+                {!candidate.promotion?.allowed && candidate.error && (
+                  <pre className="vy-glass-action-desc">{candidate.error}</pre>
+                )}
+              </Notice>
+            )}
+            {activeState?.rollback && !activeState.rollback.allowed && (
+              <div className="vy-glass-action-desc">
+                {t("rollbackBlockedText")}
+              </div>
+            )}
           </Stack>
         )}
 
-        {(activeDigest || candidateDigest) && (
+        {(activeDigest || candidate) && (
           <div className="vy-glass-digests">
             {activeDigest && (
               <span>
                 {t("activeBundleLabel")}: <code>{activeDigest}</code>
               </span>
             )}
-            {candidateDigest && (
+            {candidate && (
               <span>
-                {t("candidateBundleLabel")}: <code>{candidateDigest}</code>
+                {t("candidateBundleLabel")}: <code>{candidate.digest}</code>
               </span>
             )}
           </div>
         )}
 
-        {(activeFrameUrl || activeHtml) && (
+        {activeFrameUrl && (
           <section aria-label={t("isolatedPreviewHeading")}>
             <h3 className="vy-glass-section-heading">
               {t("isolatedPreviewHeading")}
@@ -493,10 +590,15 @@ export function TrustedHostShell({
               ref={iframeRef}
               title={t("iframeTitle")}
               sandbox="allow-scripts allow-forms"
-              src={activeFrameUrl ?? undefined}
-              srcDoc={activeFrameUrl ? undefined : (activeHtml ?? undefined)}
+              src={activeFrameUrl}
               data-testid="isolated-glass-iframe"
               onLoad={() => {
+                if (acceptsProposals) {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    { type: "veyndo.studio.host", mode: "merchant" },
+                    "*",
+                  );
+                }
                 if (reloadPayload && iframeRef.current?.contentWindow) {
                   iframeRef.current.contentWindow.postMessage(
                     reloadPayload,

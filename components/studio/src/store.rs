@@ -4,6 +4,7 @@ pub mod bulk_exports;
 pub mod catalog_imports;
 pub mod customer_directory;
 pub mod glass;
+pub mod glass_quality;
 pub mod history;
 pub mod imports;
 pub mod manual_orders;

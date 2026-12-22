@@ -61,15 +61,6 @@ def browser_driver():
     return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
 
 
-def browser_environment():
-    """The pinned driver as environment, or nothing when it is absent and the browser script looks for a local one."""
-    try:
-        node, module = browser_driver()
-    except SystemExit:
-        return {}
-    return {'BROWSER_NODE': node, 'BROWSER_MODULE': module}
-
-
 def run(args, env):
     label = ' '.join(str(arg) for arg in args[:2])
     started = time.monotonic()

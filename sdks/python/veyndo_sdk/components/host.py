@@ -53,6 +53,16 @@ class HostApi:
         """`GET /api/merchant/commerce/glass/artifacts/{digest}`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}", {"digest": digest}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_glass_artifacts_by_digest_audit(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/artifacts/{digest}/audit`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}/audit", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_glass_audits_by_id_screenshots_by_viewport(self, id: str, viewport: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}", {"id": id, "viewport": viewport}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_glass_runs_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/glass/runs/{id}`. Permission `channels.read`."""
@@ -152,6 +162,16 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/tasks/{profile}`."""
         return self._transport.request("GET", "/store-api/commerce/tasks/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
+
+    def post_glass_quality_runs_by_id_build(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/glass/quality/runs/{id}/build`. Permission `public`."""
+        return self._transport.request("POST", "/api/glass/quality/runs/{id}/build", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_glass_quality_runs_by_id_measurement(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/glass/quality/runs/{id}/measurement`. Permission `public`."""
+        return self._transport.request("POST", "/api/glass/quality/runs/{id}/measurement", {"id": id}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_design_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

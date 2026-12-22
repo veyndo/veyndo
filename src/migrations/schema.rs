@@ -277,6 +277,10 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/apps/migrations/0025-build-lineage.sql"),
     ),
     (
+        "studio/0025-glass-browser-audits",
+        include_str!("../../components/studio/migrations/0025-glass-browser-audits.sql"),
+    ),
+    (
         "intelligence/0026-paused-agent-runs",
         include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
     ),

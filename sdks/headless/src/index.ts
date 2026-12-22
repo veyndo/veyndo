@@ -4,7 +4,9 @@
  * OperationReceipts, auth sessions, minor-unit display formatting, and pending/error state.
  * Prohibited: client-side price calculation, availability inference, or embedded secrets.
  */
-export { formatMinorUnits } from "./money.ts";
+export { currencyDecimals, isCurrency, formatMinorUnits } from "./money.ts";
+export { createFrameBridge, readFrameData } from "./frame.ts";
+export type { FrameAction, FrameBridge, FrameHostHandlers, FrameHostState } from "./frame.ts";
 
 export const HEADLESS_SDK_VERSION = "1.0.0";
 

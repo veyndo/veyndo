@@ -117,6 +117,37 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/glass/artifacts/{digest}/audit` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_artifacts_by_digest_audit(
+        &self,
+        digest: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/artifacts/{digest}/audit",
+                &[("digest", digest)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}` · permission `channels.read`
+    pub async fn get_merchant_commerce_glass_audits_by_id_screenshots_by_viewport(
+        &self,
+        id: &str,
+        viewport: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}",
+                &[("id", id), ("viewport", viewport)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/glass/runs/{id}` · permission `channels.read`
     pub async fn get_merchant_commerce_glass_runs_by_id(
         &self,
@@ -383,6 +414,36 @@ impl HostApi<'_> {
                 Method::GET,
                 "/store-api/commerce/tasks/{profile}",
                 &[("profile", profile)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/glass/quality/runs/{id}/build` · permission `public`
+    pub async fn post_glass_quality_runs_by_id_build(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/glass/quality/runs/{id}/build",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/glass/quality/runs/{id}/measurement` · permission `public`
+    pub async fn post_glass_quality_runs_by_id_measurement(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/glass/quality/runs/{id}/measurement",
+                &[("id", id)],
                 options,
             )
             .await

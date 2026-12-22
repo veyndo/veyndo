@@ -54,18 +54,14 @@ fn glass_lease_fencing_blocks_active_lease_steal_and_allows_expired_crash_recove
         .await
         .expect("set RLS context");
 
-        let checks = json!({
-            "brandName": brand_name,
-            "sandboxDriver": "firecracker-portable",
-            "syntheticTwinPrepared": true,
-        });
+        let checks = json!({ "request": { "brandName": brand_name } });
         insert_build_run(
             &mut tx,
             NewBuildRun {
                 tenant: &tenant,
                 id: &run_id,
                 role: "builder",
-                step_cursor: "sandbox_prepared",
+                step_cursor: "sources_requested",
                 lease_owner: "crashed-worker-pid",
                 lease_ttl_secs,
                 model_lock_id: &model_lock_id,
@@ -74,7 +70,7 @@ fn glass_lease_fencing_blocks_active_lease_steal_and_allows_expired_crash_recove
                 contract_digest: &contract_digest,
                 direction_id: "editorial",
                 surface: "storefront",
-                sandbox_driver: "firecracker-portable",
+                sandbox_driver: "none",
                 checks: &checks,
             },
         )

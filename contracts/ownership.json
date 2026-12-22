@@ -18,6 +18,7 @@
     "/api/environments": "studio",
     "/api/experience": "intelligence",
     "/api/extensions": "apps",
+    "/api/glass": "host",
     "/api/graphql": "protocols",
     "/api/history": "studio",
     "/api/identity": "identity",

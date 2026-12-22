@@ -26,6 +26,7 @@ pub(crate) fn register(a: &App) {
     catalog::register(a);
     customers::register(a);
     shop::register(a);
+    crate::glass_ops_psp::install(a);
 }
 
 /// Registers every process-wide port implementation; repeated calls keep the first registration.
