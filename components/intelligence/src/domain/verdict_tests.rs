@@ -1,7 +1,7 @@
 //! What a verdict may rest on: only entries the caller's index holds, the closest ones weighed before anything is built.
 use super::{
-    Availability, Brief, Entry, Need, NeedIndex, NextStep, Refusal, Stated, Verdict, VerdictKind,
-    schema, settle,
+    Availability, Entry, Need, NeedIndex, NextStep, Refusal, Said, Stated, VerdictKind, schema,
+    settle,
 };
 use serde_json::{Value, json};
 use veyndo_core::StatusCode;
@@ -241,11 +241,57 @@ fn changes_decide_between_use_and_combine_and_never_refuse() {
         (v.kind, v.derived, v.entries.len()),
         (VerdictKind::Combine, false, 2)
     );
-    // A question without a need ends without a verdict.
+    // A question without a need ends without a verdict, unless the proposal itself opens or changes something.
     assert_eq!(
         settle(None, "Three orders today", &need("How many?", &active)).unwrap(),
         None
     );
+    let question = || verdict("question", &[]);
+    assert_eq!(question().unwrap().kind(), None);
+    assert_eq!(
+        settle(question(), "", &need("How many?", &active)).unwrap(),
+        None
+    );
+    let v = settle(question(), "Flow", &alert).unwrap().unwrap();
+    assert_eq!((v.kind, v.derived), (VerdictKind::Combine, true));
+}
+
+#[test]
+fn changes_count_for_a_caller_who_may_only_propose_them() {
+    // An agent key may prepare a price but never save a product, so its index does not hold that operation.
+    let active = index(Availability::Active);
+    let rests_on = ["merchant.product.save".to_owned()];
+    let mut price = need("Clearance price for the notebook", &active);
+    price.changes = true;
+    price.rests_on = &rests_on;
+    for (stated, derived) in [(verdict("use", &[]), false), (None, true)] {
+        let v = settle(stated, "12 EUR", &price).unwrap().unwrap();
+        assert_eq!(
+            (v.kind, v.derived, v.next_step, v.entries[0].id.as_str()),
+            (
+                VerdictKind::Use,
+                derived,
+                NextStep::Review,
+                "merchant.product.save"
+            )
+        );
+    }
+    let other = refused(verdict("use", &["merchant.product.update"]), &price);
+    assert!(other.contains("does not offer"));
+}
+
+#[test]
+fn a_model_must_say_what_a_message_is() {
+    let schema = schema();
+    assert_eq!(schema["type"], "object", "An empty verdict is no answer");
+    let kinds = schema["properties"]["kind"]["enum"].as_array().unwrap();
+    for kind in kinds {
+        assert!(
+            serde_json::from_value::<Said>(kind.clone()).is_ok(),
+            "{kind}"
+        );
+    }
+    assert_eq!(kinds.len(), 6);
 }
 
 #[test]

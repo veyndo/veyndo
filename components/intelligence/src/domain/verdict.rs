@@ -84,6 +84,27 @@ pub struct Entry {
     #[serde(skip)]
     pub names: Vec<String>,
 }
+impl Entry {
+    /// An entry an admitted proposal rests on although this caller may only propose it, never run it.
+    fn proposed(id: &str) -> Self {
+        let app = id
+            .strip_prefix("app.")
+            .and_then(|rest| rest.split('.').next())
+            .map(str::to_owned);
+        Self {
+            id: id.into(),
+            availability: if app.is_some() {
+                Availability::Active
+            } else {
+                Availability::Native
+            },
+            app,
+            view: None,
+            drafted: false,
+            names: vec![],
+        }
+    }
+}
 /// The entries one caller may rest a verdict on.
 #[derive(Clone, Debug, Default)]
 pub struct NeedIndex {
@@ -109,12 +130,27 @@ pub struct Need<'a> {
     /// Whether the caller may start development work.
     pub may_develop: bool,
 }
+/// What the model says a message is: a need with its end, or no need at all. The second must be said, so that a need
+/// is never left without a verdict by an empty field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+enum Said {
+    Need(VerdictKind),
+    Other(NoNeed),
+}
+/// A message that states no need.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum NoNeed {
+    /// It greets or asks for facts the turn supplies.
+    Question,
+}
 /// A verdict as the model answers it.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Stated {
     #[serde(deserialize_with = "lenient")]
-    kind: Option<VerdictKind>,
+    kind: Option<Said>,
     #[serde(deserialize_with = "lenient")]
     entries: Vec<String>,
     #[serde(deserialize_with = "lenient")]
@@ -127,7 +163,14 @@ pub struct Stated {
 impl Stated {
     /// How the need ends, when a known kind was named.
     pub fn kind(&self) -> Option<VerdictKind> {
-        self.kind
+        match self.kind {
+            Some(Said::Need(kind)) => Some(kind),
+            Some(Said::Other(NoNeed::Question)) | None => None,
+        }
+    }
+    /// Whether the model says the message states no need.
+    fn no_need(&self) -> bool {
+        matches!(self.kind, Some(Said::Other(NoNeed::Question)))
     }
     /// The development work named with it.
     pub fn work(&self) -> Option<&Brief> {
@@ -190,9 +233,9 @@ pub struct Verdict {
 /// The schema of a verdict in a planning response. Its fields are answered in alphabetical order, so what exists and
 /// the kind are settled before a refusal or a development brief is written.
 pub fn schema() -> Value {
-    json!({"type":["object","null"],"properties":{
+    json!({"type":"object","properties":{
         "entries":{"type":"array","maxItems":ENTRIES,"items":{"type":"string","minLength":1,"maxLength":160}},
-        "kind":{"type":"string","enum":["use","combine","install","build","refuse"]},
+        "kind":{"type":"string","enum":["use","combine","install","build","refuse","question"]},
         "reason":{"type":"string","minLength":1,"maxLength":REASON},
         "refusal":{"type":["string","null"],"enum":["notPossible","missingRight","unsafe","unclear","outOfScope",null]},
         "work":{"type":["object","null"],"properties":{"app":{"type":"string","minLength":1,"maxLength":32},"brief":{"type":"string","minLength":1,"maxLength":BRIEF}},"required":["app","brief"],"additionalProperties":false}},
@@ -229,9 +272,9 @@ impl NeedIndex {
         found
     }
 }
-/// The entries by these ids, once each; an id the index does not hold ends the check.
-fn resolve(index: &NeedIndex, ids: &[String]) -> Result<Vec<Entry>> {
-    let mut entries: Vec<Entry> = Vec::new();
+/// The carried entries and those by these ids, once each; an id the index does not hold ends the check.
+fn resolve(index: &NeedIndex, carried: &[Entry], ids: &[String]) -> Result<Vec<Entry>> {
+    let mut entries = carried.to_vec();
     for id in ids {
         let id = id.trim();
         if entries.iter().any(|e| e.id == id) {
@@ -310,43 +353,44 @@ fn open(need: &Need<'_>, entries: &[Entry]) -> NextStep {
         .map_or(NextStep::None, |view| NextStep::Open { view })
 }
 /// Checks what the model answered against the index and the admitted proposal, and names the next step.
-/// Without a stated verdict the proposal's own content gives one; a message that changed and opened nothing has none.
+/// Without a need or a stated verdict the proposal's own content gives one; a message that changed and opened nothing
+/// has none.
 pub fn settle(stated: Option<Stated>, summary: &str, need: &Need<'_>) -> Result<Option<Verdict>> {
+    let stated = stated.filter(|s| !s.no_need());
     let derived = stated.is_none();
-    let owned = need
-        .rests_on
-        .iter()
-        .filter(|id| need.index.entry(id).is_some())
-        .cloned()
-        .collect::<Vec<_>>();
+    // The native review admitted what the proposal carries for this caller, so its entries count in any case.
+    let mut owned: Vec<Entry> = Vec::new();
+    for id in need.rests_on {
+        if owned.iter().all(|e| e.id != *id) {
+            let known = need.index.entry(id).cloned();
+            owned.push(known.unwrap_or_else(|| Entry::proposed(id)));
+        }
+    }
     let stated = match stated {
         Some(stated) => stated,
         None if owned.is_empty() => return Ok(None),
         None => Stated {
-            kind: Some(VerdictKind::Use),
+            kind: Some(Said::Need(VerdictKind::Use)),
             reason: summary.into(),
             ..Stated::default()
         },
     };
-    let mut kind = stated
-        .kind
-        .ok_or(bad("A verdict is use, combine, install, build or refuse"))?;
+    let mut kind = stated.kind().ok_or(bad(
+        "A verdict is use, combine, install, build or refuse, and question for a message without a need",
+    ))?;
     let reason: String = stated.reason.trim().chars().take(REASON).collect();
     if reason.is_empty() {
         return Err(bad("A verdict needs its reason"));
     }
     // What the changes rest on is a fact of the proposal; the model may only add to it.
-    let mut ids = owned.clone();
-    ids.extend(stated.entries);
-    let entries = resolve(need.index, &ids)?;
+    let entries = resolve(need.index, &owned, &stated.entries)?;
     if need.changes && !matches!(kind, VerdictKind::Use | VerdictKind::Combine) {
         return Err(bad(
             "Proposed changes use or combine what exists; install, build and refuse propose no changes",
         ));
     }
     if !owned.is_empty() {
-        let distinct = owned.iter().collect::<BTreeSet<_>>().len();
-        kind = if distinct > 1 {
+        kind = if owned.len() > 1 {
             VerdictKind::Combine
         } else if need.changes {
             VerdictKind::Use

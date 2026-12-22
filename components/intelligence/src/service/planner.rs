@@ -63,25 +63,28 @@ async fn review<H: AgentHost>(
     prepared: &Value,
     (instruction, locale): (&str, &str),
     answer: &Value,
+    repaired: bool,
 ) -> Result<Reviewed<H::Plan>> {
     let (plan, products, policy_revision) =
         host.admit(t, authority, prepared, locale, answer).await?;
     let answered: Answer = view(answer);
     let content = host.content(&plan);
     let index = host.need_index(t, authority).await?;
-    let verdict = verdict::settle(
-        answered.verdict,
-        &answered.summary,
-        &Need {
-            text: instruction,
-            index: &index,
-            rests_on: &content.rests_on,
-            changes: content.work,
-            opens: content.opens.as_deref(),
-            private: parent(host.models().core, t).await?.is_some(),
-            may_develop: allowed(authority, "developer.manage"),
-        },
-    )?;
+    let need = Need {
+        text: instruction,
+        index: &index,
+        rests_on: &content.rests_on,
+        changes: content.work,
+        opens: content.opens.as_deref(),
+        private: parent(host.models().core, t).await?.is_some(),
+        may_develop: allowed(authority, "developer.manage"),
+    };
+    let verdict = match verdict::settle(answered.verdict, &answered.summary, &need) {
+        // The changes themselves were admitted and wait for a person: a verdict that still contradicts them after the
+        // repair is dropped, not they.
+        Err(_) if repaired && content.work => verdict::settle(None, &answered.summary, &need)?,
+        settled => settled?,
+    };
     Ok(Reviewed {
         plan,
         products,
@@ -143,7 +146,7 @@ async fn planned<H: AgentHost>(
     )
     .await?;
     let need = (instruction, locale);
-    let initial = review(host, t, authority, &prepared, need, &output.value).await;
+    let initial = review(host, t, authority, &prepared, need, &output.value, false).await;
     let mut repair_evidence = Value::Null;
     let reviewed = match initial {
         Ok(reviewed) => reviewed,
@@ -158,7 +161,8 @@ async fn planned<H: AgentHost>(
                 &error,
             )
             .await?;
-            let reviewed = review(host, t, authority, &prepared, need, &repaired.value).await?;
+            let reviewed =
+                review(host, t, authority, &prepared, need, &repaired.value, true).await?;
             repair_evidence = json!({"promptId":"merchant-repair@1","validationError":error.1,"initialProvider":output.provider,"initialModel":output.model,"initialUsage":output.usage});
             output = repaired;
             reviewed

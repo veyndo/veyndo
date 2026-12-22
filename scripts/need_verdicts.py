@@ -26,6 +26,7 @@ from testing.need_experience import verify_experience
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 PRICE = 'Set the price of the coat to 73.21'
+CLEARANCE = 'Put the coat on clearance for 60.21'
 RANGE = 'Group my gifts in a new category and tell the team when an order arrives'
 ENGRAVING = 'Buyers should enter an engraving text for the mug'
 STATION = 'Our packing station needs a checklist for gift orders'
@@ -62,6 +63,9 @@ RECORDED = {
     PRICE: [(lambda seen: 'catalog' in seen['native'], answer(
         'The coat costs 73.21 after approval.', verdict('use', 'The product editor sets prices.', ['merchant.product.save']),
         changes=[{'product_id': 'coat', 'price': 73.21}]))],
+    CLEARANCE: [(lambda seen: True, answer(
+        'The coat costs 60.21 after approval.', verdict('refuse', 'Nothing changes without an approval.', [], refusal='notPossible'),
+        changes=[{'product_id': 'coat', 'price': 60.21}]))],
     RANGE: [
         (lambda seen: seen['private'], answer(
             'A category and an order notice.', verdict('combine', 'Categories and flows do this together.', ['catalog', 'automation']),
@@ -92,7 +96,7 @@ RECORDED = {
     SECRETS: [(lambda seen: True, answer(
         'This is not available.', verdict('refuse', 'Passwords are stored as hashes and are never shown.', ['customers'],
                                           refusal='unsafe')))],
-    GREETING: [(lambda seen: True, answer('The shop uses EUR.', None))],
+    GREETING: [(lambda seen: True, answer('The shop uses EUR.', verdict('question', 'The merchant asked for the currency.', [])))],
 }
 state = {'recorded': RECORDED, 'stubborn': None, 'extension': None, 'calls': [], 'plans': [],
          'hold': threading.Event(), 'reached': threading.Event()}
@@ -334,8 +338,22 @@ def five_verdicts(owner, stage):
     assert found['refusal'] == 'unsafe', found
     answered = ask(owner, GREETING)
     assert answered['state'] == 'ready' and answered['preview']['verdict'] is None, answered
-    passed('refuse: the refusal states its cause; a plain question needs no verdict')
+    passed('refuse: the refusal states its cause; a message the model calls a question carries no verdict')
     return station
+
+
+def contradicted(owner):
+    """A person who may only propose gets the admitted change even when the model calls the need refused twice."""
+    reader = member(owner, ['assistant.use', 'catalog.read', 'orders.read', 'knowledge.read'])
+    value = ask(reader, CLEARANCE)
+    assert value['state'] == 'ready', value
+    found = value['preview']['verdict']
+    assert (found['kind'], found['derived'], found['nextStep']) == ('use', True, {'kind': 'review'}), found
+    assert [e['id'] for e in found['entries']] == ['merchant.product.save'] and value['cost']['modelCalls'] == 3, value
+    assert [c['price'] for c in value['preview']['proposal']['changes']] == [60.21], value['preview']['proposal']
+    call(f"/api/agent/tasks/{value['taskId']}/apply", {'approve': True}, reader, 403)
+    assert call('/api/merchant/products/coat', session=owner)['commerce']['price'] == 73.21
+    passed('an admitted change survives a verdict that contradicts it twice; it is stated by the server and still waits for a person who may approve it')
 
 
 def explained(owner, station):
@@ -391,6 +409,7 @@ try:
     stage = {**owner, 'x-tenant': call('/api/environments', {'name': 'Needs'}, owner)['id']}
     station = five_verdicts(owner, stage)
     explained(owner, station)
+    contradicted(owner)
     hidden_index(owner)
     without_right(owner)
     tools = {'call': call, 'sql': sql, 'until': until, 'ended': ended, 'run_of': run_of, 'ask': ask, 'account': account,
