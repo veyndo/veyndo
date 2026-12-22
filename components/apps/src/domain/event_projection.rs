@@ -19,9 +19,19 @@ pub fn eligible(m: &Manifest, kind: &str, data: &Value) -> bool {
 fn subscribed(m: &Manifest, kind: &str) -> bool {
     veyndo_app_model::subscriptions::subscribed(&context(m), kind)
 }
-/// The event data a package may receive under the consent it holds.
+/// The app that mails the receipts of consumer requests.
+const MAILER: &str = "email";
+/// The event data a package may receive under the consent it holds. The link that proves the address of a request
+/// goes into the mail to that address and to no other app.
 pub fn payload(m: &Manifest, kind: &str, data: Value) -> Value {
-    veyndo_app_model::subscriptions::payload(&context(m), kind, data)
+    let mut seen = veyndo_app_model::subscriptions::payload(&context(m), kind, data);
+    if m.id != MAILER
+        && kind.starts_with("consumer.")
+        && let Some(receipt) = seen.get_mut("receipt").and_then(Value::as_object_mut)
+    {
+        receipt.remove("confirmUrl");
+    }
+    seen
 }
 #[cfg(test)]
 mod tests {
@@ -54,6 +64,17 @@ mod tests {
             payload(&m, "payment.instructions.available", value.clone()),
             value
         );
+    }
+    #[test]
+    fn only_the_mail_app_gets_the_link_that_proves_an_address() {
+        let value = json!({"requestId":"r","receipt":{"email":"guest@example.test","confirmUrl":"https://shop.example/#secret"}});
+        for (app, link) in [("email", true), ("slack", false)] {
+            let mut m: Manifest = serde_json::from_str(approval::built_in(app).unwrap()).unwrap();
+            m.permissions.push("customers.pii".into());
+            let seen = payload(&m, "consumer.erase.requested", value.clone());
+            assert_eq!(seen["receipt"]["email"], "guest@example.test");
+            assert_eq!(seen["receipt"].get("confirmUrl").is_some(), link, "{app}");
+        }
     }
     #[test]
     fn fulfillment_events_keep_links_but_never_project_addresses_or_tokens() {

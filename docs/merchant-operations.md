@@ -272,6 +272,28 @@ the same result; reusing a key for another command or a stale revision fails.
 Provider work has a durable job ID and the UI checks that job rather than
 submitting another payment command.
 
+### Withdrawals, returns and refunds
+
+Accept a withdrawal under **Settings → Legal & privacy → Consumer requests**, with the order it belongs to
+and, if the buyer keeps a part, the pieces they send back. Over the API and MCP
+(`merchant.legal.review`) these are `orderReference` and `positions: [{"id", "quantity"}]`; without them the
+withdrawal covers everything that is left. Several partial withdrawals add up, and no piece
+can be withdrawn twice. What happens to the goods depends on where they are:
+
+- Goods still in the shop stay there and are in stock again. Their parcel becomes `withdrawn`,
+  and no transition sends it. A parcel with other goods leaves without the withdrawn pieces.
+- Goods that left have to come back. The order shows them as a return with the action
+  **Goods are back** (`kind: "return"`, `state: "received"`, `returnId`). They are not put on
+  sale by themselves, because someone has to look at them first.
+
+The refund stays owed until it is paid. A refund through the payment provider, one made in the
+provider's dashboard and a lost dispute all count towards it. If you paid the buyer back yourself, record
+the amount on the order (`kind: "payment"`, `state: "refunded"`, `amountMinor`); no
+provider is called. A part of the amount leaves the rest open. The order is cancelled as soon as
+nothing is left of it, its goods are back and its money was returned; an order that keeps
+other goods goes on and can be completed. Each accepted withdrawal and each
+return emits `order.return_changed`.
+
 `GET/PUT /api/merchant/order-state-machine` exposes the shop-owned translated
 state graph. Merchant/app definitions can add states and transitions; validation
 rejects cycles through terminal states, unreachable states, duplicate edges,

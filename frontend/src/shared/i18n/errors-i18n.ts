@@ -295,6 +295,12 @@ const messages: Record<string, readonly string[]> = {
     "Cette quantité n’est plus disponible. Choisissez une autre quantité ou variante.",
     "Esta cantidad ya no está disponible. Elige otra cantidad o variante.",
   ],
+  "This confirmation link was used already or has expired": [
+    "This link was used already or is older than seven days. File the request again to get a new one.",
+    "Dieser Link wurde schon benutzt oder ist älter als sieben Tage. Stelle die Anfrage erneut, um einen neuen zu bekommen.",
+    "Ce lien a déjà été utilisé ou date de plus de sept jours. Renouvelez la demande pour en recevoir un nouveau.",
+    "Este enlace ya se ha usado o tiene más de siete días. Presenta la solicitud de nuevo para recibir otro.",
+  ],
   "Cart revision changed; reload before editing": [
     "The cart has changed. Refresh it before continuing.",
     "Der Warenkorb hat sich geändert. Lade ihn vor dem Fortfahren neu.",

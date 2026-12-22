@@ -31,6 +31,7 @@ EXPECTED_KERNEL_TABLES = sorted([
     "kernel_offers",
     "kernel_quotes",
     "kernel_agreements",
+    "kernel_agreement_acts",
     "kernel_agreement_terms",
     "kernel_billing_schedule",
     "kernel_amendments",
@@ -246,7 +247,7 @@ def main():
         )
         print("PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, A3 crash recovery")
         print("PASS pg_authority: one limit under parallel actions, delegated limits, single-use approvals by another person")
-        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy")
+        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy, references in place of words")
         print("PASS pg_agreement_terms: terms fixed at commit, changed only by an accepted amendment for later periods")
         print("PASS pg_deadlines: one worker per billing period, nothing lost by a stop, retries, last period, overdue marks")
         tenants = verify_replay_of_every_tenant(scratch_url)

@@ -1,15 +1,18 @@
-//! Leased payment jobs; network runs after claim commit, fenced receipts prevent duplicate local effects.
+//! Leased payment jobs; network runs after claim commit, fenced receipts prevent duplicate local effects. An operation
+//! that moves money is not sent again while its result is unknown; `unclear` asks the provider about it.
 use crate::domain::amounts::parse_amount;
+use crate::domain::attempt::Attempt;
 use crate::domain::receipt_ref::identity;
+use crate::domain::unclear::{Heard, SENDS, heard, moves_money, wait};
 use crate::ports::{Gateway, Host};
-use crate::service::disputes;
+use crate::service::{disputes, unclear};
 use crate::store::attempts;
 use crate::store::jobs::{self, enqueue_tx};
 use crate::store::order_ledger::release_stock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
-use veyndo_core::{Result, State, StatusCode, bad, conflict};
+use veyndo_core::{Error, Result, State, StatusCode, bad, conflict};
 
 /// The provider answer fields the worker reads.
 #[derive(Deserialize, Default)]
@@ -65,6 +68,15 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
         tx.commit().await?;
         return expire_one(a, &tenants, &providers).await;
     };
+    if job.state == "uncertain" {
+        return unclear::ask((host, gateway), a, tx, job).await;
+    }
+    if job.state == "running" {
+        let p = attempts::get_claimed(&mut *tx, &job.attempt_id).await?;
+        if moves_money(&p, &job.operation) {
+            return unclear::left_running(tx, &job).await;
+        }
+    }
     let id = job.id;
     let op = job.operation;
     let mut input = job.request;
@@ -78,29 +90,7 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
     jobs::lease(&mut tx, &id, generation).await?;
     let p = attempts::get_claimed(&mut *tx, &job.attempt_id).await?;
     tx.commit().await?;
-    let outcome = if ["capture", "authorize"].contains(&op.as_str())
-        && ![
-            "ready",
-            "approved",
-            "authorized",
-            "captured",
-            "partially_captured",
-            "partially_refunded",
-        ]
-        .contains(&p.state.as_str())
-    {
-        Err(conflict("Payment cannot be captured in this state"))
-    } else if crate::service::risk::OPERATIONS.contains(&op.as_str()) {
-        crate::service::risk::remote(gateway, a, &p, &op, &id, &input).await
-    } else if op == "cancel" && p.provider == "paypal" {
-        if p.provider_order.is_some() {
-            gateway.dispatch(&p, "reconcile", &id, &input).await
-        } else {
-            Ok(json!({"notCreated":true}))
-        }
-    } else {
-        gateway.dispatch(&p, &op, &id, &input).await
-    };
+    let outcome = call(gateway, a, &p, (&op, &id), &input).await;
     let mut tx = a.db.begin().await?;
     // Admission and receipt allocation lock attempt before jobs, including recovered capture jobs.
     let current = attempts::lock_claimed(&mut *tx, &p.id).await?;
@@ -130,7 +120,12 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
                 }
                 jobs::record_pending_refund(&mut tx, (&p.tenant, &id, &p.id), remote, amount)
                     .await?;
-                jobs::requeue(&mut tx, &id).await?;
+                if generation < SENDS {
+                    jobs::requeue(&mut tx, &id).await?;
+                } else {
+                    jobs::unclear(&mut tx, &id, "Provider refund pending", (false, wait(0)))
+                        .await?;
+                }
                 tx.commit().await?;
                 return Ok(false);
             }
@@ -171,40 +166,91 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
                     admit((host, gateway), &mut tx, &current, (&op, &input), &v).await
                 };
             if let Err(e) = result {
-                if e.0 == StatusCode::ACCEPTED && generation < 8 {
+                if e.0 == StatusCode::ACCEPTED && generation < SENDS {
                     jobs::discard_receipt(&mut tx).await?;
                     jobs::requeue(&mut tx, &id).await?;
                     tx.commit().await?;
                     return Ok(false);
                 }
                 jobs::discard_receipt(&mut tx).await?;
-                jobs::uncertain(&mut tx, &id, &e.1).await?;
+                if moves_money(&current, &op) {
+                    jobs::unclear(&mut tx, &id, &e.1, (false, wait(0))).await?;
+                } else {
+                    jobs::uncertain(&mut tx, &id, &e.1).await?;
+                }
             } else {
                 jobs::succeeded(&mut tx, &id, &v).await?;
             }
         }
         Err(e) => {
-            let terminal = generation >= 8 || e.0 == StatusCode::CONFLICT;
-            let state = if terminal {
-                if e.0 == StatusCode::CONFLICT {
-                    "failed"
-                } else {
-                    "uncertain"
-                }
-            } else {
-                "queued"
-            };
-            jobs::failed(&mut tx, &id, state, &e.1).await?;
+            unanswered(&mut tx, (&current, &id, &op), generation, &e).await?;
         }
     }
     tx.commit().await?;
     Ok(true)
 }
+
+/// The network part of one job: no transaction is open while the provider answers.
+async fn call(
+    gateway: &dyn Gateway,
+    a: &State,
+    p: &Attempt,
+    (op, id): (&str, &str),
+    input: &Value,
+) -> Result<Value> {
+    if ["capture", "authorize"].contains(&op)
+        && ![
+            "ready",
+            "approved",
+            "authorized",
+            "captured",
+            "partially_captured",
+            "partially_refunded",
+        ]
+        .contains(&p.state.as_str())
+    {
+        Err(conflict("Payment cannot be captured in this state"))
+    } else if crate::service::risk::OPERATIONS.contains(&op) {
+        crate::service::risk::remote(gateway, a, p, op, id, input).await
+    } else if op == "cancel" && p.provider == "paypal" {
+        if p.provider_order.is_some() {
+            gateway.dispatch(p, "reconcile", id, input).await
+        } else {
+            Ok(json!({"notCreated":true}))
+        }
+    } else {
+        gateway.dispatch(p, op, id, input).await
+    }
+}
+
+/// A call that brought no answer. An operation that moves money is sent again only when it certainly did not leave the
+/// shop; everything else may be repeated with its key.
+async fn unanswered(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    (p, id, op): (&Attempt, &str, &str),
+    generation: i32,
+    e: &Error,
+) -> Result<()> {
+    let repeat = |last: &'static str| if generation < SENDS { "queued" } else { last };
+    match (heard(e.0), moves_money(p, op)) {
+        (Heard::Stopped, _) => jobs::failed(tx, id, "failed", &e.1).await,
+        // The refusal is final once the provider confirms that nothing happened.
+        (Heard::Refused, true) => jobs::unclear(tx, id, &e.1, (true, 0)).await,
+        (Heard::Nothing, true) => jobs::unclear(tx, id, &e.1, (false, wait(0))).await,
+        (Heard::NotSent, true) => jobs::failed(tx, id, repeat("failed"), &e.1).await,
+        // Without a session the buyer cannot pay, and an expired payment is cancelled again later: nothing is left open.
+        (_, false) if ["create", "cancel"].contains(&op) => {
+            jobs::failed(tx, id, repeat("failed"), &e.1).await
+        }
+        (_, false) => jobs::failed(tx, id, repeat("uncertain"), &e.1).await,
+    }
+}
+
 /// Admits a provider answer: dispute operations into the dispute records, risk operations into the risk assessment, everything else through the ledger receipt, then any disputes a reconciliation also reported.
-async fn admit(
+pub(crate) async fn admit(
     (host, gateway): (&dyn Host, &dyn Gateway),
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    current: &crate::domain::attempt::Attempt,
+    current: &Attempt,
     (op, input): (&str, &Value),
     v: &Value,
 ) -> Result<()> {
@@ -229,12 +275,18 @@ async fn expire_one(a: &State, tenants: &[String], providers: &[String]) -> Resu
     let row = attempts::lock_expired(&mut *tx, tenants, providers).await?;
     let worked = row.is_some();
     if let Some(p) = row {
+        let earlier = jobs::cancellations(&mut tx, &p.id).await?;
+        let key = if earlier == 0 {
+            format!("{}:expiry", p.id)
+        } else {
+            format!("{}:expiry:{earlier}", p.id)
+        };
         enqueue_tx(
             &mut tx,
             &p.tenant,
             &p.id,
             "cancel",
-            &format!("{}:expiry", p.id),
+            &key,
             &json!({"expiry":true}),
         )
         .await?;

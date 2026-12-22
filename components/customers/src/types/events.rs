@@ -50,6 +50,15 @@ event! {
 }
 
 event! {
+    /// A guest was erased from the shop's records; their orders stay and refer to nobody else.
+    #[event(kinds = ["customer.guest_erased"], version = 1)]
+    pub struct GuestErased<'a> {
+        order_ids: &'a [String] => "orderIds",
+        actor: Option<&'a str> => "actor",
+    }
+}
+
+event! {
     /// The custom field values of a customer were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).
     #[event(kinds = ["customer.custom_fields_changed"], version = 1)]
     pub struct CustomFieldsChanged<'a> {
@@ -72,6 +81,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         CustomerCreated::SPEC,
         CustomerErased::SPEC,
         CustomerUpdated::SPEC,
+        GuestErased::SPEC,
     ]
 };
 

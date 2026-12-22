@@ -13,7 +13,6 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from urllib.parse import urlsplit
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,7 +118,8 @@ def verify_dtc_strangler_over_http(scratch_url):
     srv_env = {
         **os.environ,
         "DATABASE_URL": scratch_url,
-        "TEST_DATABASE": urlsplit(scratch_url).path[1:],
+        # The runner's variables name its own database; the suite below reads and writes this one.
+        "TEST_DATABASE": scratch_url.rsplit("/", 1)[1],
         "BASE_URL": base,
         "BIND_ADDR": f"127.0.0.1:{port}",
         "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential",

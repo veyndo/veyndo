@@ -5,6 +5,7 @@ use sqlx::PgConnection;
 use std::collections::HashMap;
 use std::sync::Arc;
 use veyndo_core::{PortFuture, RequestContext};
+use veyndo_orders::domain::returns::Quantity;
 use veyndo_orders::service::withdrawals;
 use veyndo_shop::ports::{Activity, Dependants, WithdrawalReview, WithdrawnOrder};
 use veyndo_shop::store::operator_metrics::{Amounts, Day};
@@ -20,11 +21,21 @@ impl Dependants for Server {
         review: WithdrawalReview<'a>,
     ) -> PortFuture<'a, WithdrawnOrder> {
         Box::pin(async move {
+            let positions: Vec<Quantity> = review
+                .positions
+                .iter()
+                .map(|(id, quantity)| Quantity {
+                    id: id.clone(),
+                    quantity: *quantity,
+                })
+                .collect();
             let reviewed = withdrawals::Reviewed {
                 request: review.request,
                 reference: review.order_reference,
                 state: review.state,
                 reviewer: review.reviewer,
+                positions: &positions,
+                goods_received: review.goods_received,
             };
             let linked = withdrawals::review(tx, h, tenant, reviewed).await?;
             Ok(WithdrawnOrder {

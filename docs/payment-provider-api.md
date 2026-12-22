@@ -66,7 +66,50 @@ All financial replies echo the immutable identity and invoice plus a bounded pro
 | refunded | Confirmed exact `refund: {id, amountMinor, currency}` for the queued refund |
 | refund_pending | Does not change the refund balance; retry the same operation and poll the original provider refund |
 
-The core enforces global provider/environment/account receipt allocation, immutable capture IDs, serial bounded refund admission and once-only stock restoration. Unknown, mismatched or reused receipts cannot partially update the ledger. Lost or malformed results remain visible as uncertain jobs. A late verified capture after release is marked `captured_late` for review. Browser messages, redirects and general app responses never mark an order paid.
+The core enforces global provider/environment/account receipt allocation, immutable capture IDs, serial bounded refund admission and once-only stock restoration. Unknown, mismatched or reused receipts cannot partially update the ledger. Lost or malformed results remain visible as uncertain jobs, and the core [asks about them](#answer-for-an-operation-nobody-heard-about). A late verified capture after release is marked `captured_late` for review. Browser messages, redirects and general app responses never mark an order paid.
+
+## Answer for an operation nobody heard about
+
+An operation that moves or releases money (`capture`, `refund`, `authorize`, `void`, `cancel`, `terminal_collect`
+and a `create` without the buyer) is sent once. The HTTP status says what the core may do next:
+
+| Answer to `payments/execute` | Meaning for the core |
+| --- | --- |
+| 2xx with a valid receipt | Booked |
+| 4xx except 401, 403, 408 and 429 | Refused. The core asks once and then closes the operation as failed |
+| 401, 403, 429 or no connection | Not accepted; the same operation is sent again with its key, at most eight times |
+| 408, 5xx, a broken connection or an unreadable answer | Unknown. Nothing is sent again; the core asks |
+
+The question is the operation `reconcile` with a request key of its own and the operation in `input.effect`:
+
+```json
+{"operation": "reconcile", "requestKey": "…",
+ "input": {"effect": {"operation": "refund", "requestKey": "…", "amountMinor": 1250, "ageSeconds": 15}}}
+```
+
+`effect.requestKey` is the key the operation was sent with; `captureId` is present when it named one. Answer with
+the usual receipt of the payment and, when you know it, with `effect`:
+
+```json
+{"effect": {"requestKey": "…", "state": "confirmed"}}
+```
+
+| `state` | Meaning |
+| --- | --- |
+| `confirmed` | It took place. The core books only the receipt: `captures`, `refunds` or the payment state, with the request key |
+| `pending` | You still work on it |
+| `failed` | It ended without effect |
+| `none` | You do not know this request key. Say it only when your records are complete |
+
+Leave `effect` out when you cannot tell. The core then reads the receipt: a refund that is missing in the complete
+`refunds` list did not take place, unless a refund of the same amount without a request key could be it. A `create`
+the service itself does not know is answered with `none`, a `reference` such as `unissued:<attemptId>` and the
+echoed identity; the question carries the same delegated credential as the creation.
+
+The core asks after 5, 15 and 60 seconds, then after 5 and 15 minutes, 1, 3 and every 6 hours. `none` counts from
+60 seconds on, because an earlier request may still be on its way; the operation is then sent again with its key.
+After 24 hours without a statement, or 14 days of `pending`, a person decides
+([unclear operations](payments.md#operations-without-a-result)).
 
 ## Embedded checkout and subdomains
 
@@ -178,7 +221,7 @@ capture `requestKey` must name an owned native capture job with the exact amount
 one native job cannot acquire two capture IDs. Provider observations can complete
 that original pending/uncertain job. Providers return `capturePending: true`
 while a capture outcome is unresolved; the Core retains its reservation and
-polls the original identity. No new request identity is generated on a retry.
+asks about the original identity. No new request identity is generated on a retry.
 Internal capture/refund allocation maps never travel back to the provider RPC.
 
 Voiding a partially captured authorization returns its confirmed capture snapshot
@@ -277,7 +320,7 @@ codes only. Reading still requires the current shop and `payments.read`; financi
 actions retain their separate rights. Studio translates the code into the cause
 and recovery step in English, German, French and Spanish. The operational hint
 never changes captured money, order state, ownership or idempotency identity.
-A provider timeout remains uncertain until the original request is reconciled.
+A provider timeout remains uncertain until the provider answered the core's question about it.
 
 ## Provider routes beyond execute
 

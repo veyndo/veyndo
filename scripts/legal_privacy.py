@@ -163,3 +163,5 @@ print('PASS completed-cart privacy continuation preserves expiry and denial; no 
 from testing import erasure_checks, erasure_races
 erasure_checks.check(call,shop)
 erasure_races.check(call,shop)
+from testing import guest_erasure
+guest_erasure.check(call,shop)

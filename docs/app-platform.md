@@ -734,6 +734,11 @@ capability contracts of the kernel:
 | Each port an active app consumes | Another version or another app would answer it | The same rules for the action behind the port |
 | Input and output schemas of both | Always | A type changes, a field disappears, an input gets required or accepts less, an output is no longer guaranteed or may exceed its former values |
 
+Orders and quote requests that are already running keep the steps they started with,
+whatever the new version changes ([Versions belong to the running
+object](app-native-lifecycles.md#versions-belong-to-the-running-object)). The comparison
+protects who works with new ones.
+
 A breaking difference is refused with 409, unless the version announces it: a new major
 version, or a new minor version before 1.0. For the app itself the package version
 counts, for a port the port's own version. The consumer's range must still accept the

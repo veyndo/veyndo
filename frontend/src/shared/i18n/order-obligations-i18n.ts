@@ -1,5 +1,80 @@
-/** What an order still owes, by the obligation types of its agreement. */
+/** What an order still owes, by the obligation types of its agreement, and what comes back after a withdrawal. */
 export const orderObligationWords = {
+  "order.return_changed": [
+    "Withdrawal or return changed",
+    "Widerruf oder Rücksendung geändert",
+    "Rétractation ou retour modifié",
+    "Desistimiento o devolución modificados",
+  ],
+  returnsTitle: [
+    "Withdrawals and returns",
+    "Widerrufe und Rücksendungen",
+    "Rétractations et retours",
+    "Desistimientos y devoluciones",
+  ],
+  return: ["Return", "Rücksendung", "Retour", "Devolución"],
+  withdrawn: ["Withdrawn", "Widerrufen", "Rétracté", "Desistido"],
+  returned: ["Returned", "Zurückgesendet", "Retourné", "Devuelto"],
+  expected: [
+    "Goods on their way back",
+    "Ware kommt zurück",
+    "Marchandise en retour",
+    "Mercancía en camino de vuelta",
+  ],
+  received: [
+    "Nothing left to come back",
+    "Keine Ware mehr unterwegs",
+    "Plus rien à retourner",
+    "No queda nada por devolver",
+  ],
+  wholeWithdrawal: [
+    "Covers everything that was left of the order",
+    "Umfasst alles, was von der Bestellung übrig war",
+    "Couvre tout ce qui restait de la commande",
+    "Abarca todo lo que quedaba del pedido",
+  ],
+  returnRefund: [
+    "To be paid back",
+    "Zu erstatten",
+    "À rembourser",
+    "Por reembolsar",
+  ],
+  returnCredit: [
+    "Not to be paid any more",
+    "Nicht mehr zu bezahlen",
+    "Plus à payer",
+    "Ya no se debe",
+  ],
+  goodsBack: [
+    "Goods are back",
+    "Ware ist zurück",
+    "Marchandise reçue",
+    "Mercancía recibida",
+  ],
+  goodsBackHint: [
+    "Check the goods first. Put them back into stock yourself if they can be sold again.",
+    "Prüfe zuerst die Ware. Buche sie selbst wieder ein, wenn sie noch verkäuflich ist.",
+    "Vérifiez d’abord la marchandise. Remettez-la vous-même en stock si elle est encore vendable.",
+    "Revisa primero la mercancía. Devuélvela tú mismo al stock si todavía se puede vender.",
+  ],
+  paidBack: [
+    "Amount you paid back ({currency})",
+    "Von dir erstatteter Betrag ({currency})",
+    "Montant que vous avez remboursé ({currency})",
+    "Importe que has reembolsado ({currency})",
+  ],
+  paidBackHint: [
+    "This payment has no provider. Record what you paid back yourself, at most {amount}.",
+    "Diese Zahlung hat keinen Anbieter. Trage ein, was du selbst erstattet hast, höchstens {amount}.",
+    "Ce paiement n’a pas de prestataire. Saisissez ce que vous avez remboursé vous-même, au maximum {amount}.",
+    "Este pago no tiene proveedor. Registra lo que has reembolsado tú mismo, como máximo {amount}.",
+  ],
+  recordRefund: [
+    "Record the refund",
+    "Erstattung eintragen",
+    "Enregistrer le remboursement",
+    "Registrar el reembolso",
+  ],
   openObligations: [
     "This order still has open obligations.",
     "Diese Bestellung hat noch offene Verpflichtungen.",

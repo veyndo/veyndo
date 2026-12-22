@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import PrivacyProvider from "../../../components/shop/ui/storefront/legal/PrivacyProvider";
 import CheckoutLegal from "../../../components/shop/ui/storefront/legal/CheckoutLegal";
+import ConfirmErasure from "../../../components/shop/ui/storefront/legal/ConfirmErasure";
 import ConsumerRequestForm from "../../../components/shop/ui/storefront/legal/ConsumerRequestForm";
 import ExternalVideo from "../../src/shared/legal/ExternalVideo";
 import {
@@ -207,6 +208,60 @@ describe("Checkout and declarations", () => {
     expect(fetcher).toHaveBeenCalledOnce();
     expect(JSON.parse(fetcher.mock.calls[0][1].body).kind).toBe("withdrawal");
   });
+});
+
+describe("The link in the mail about an erasure", () => {
+  const link = "#privacy-erase/request-1/secret-1".slice(1);
+  function answering(status: number, value: unknown) {
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: status === 200,
+      status,
+      json: async () => value,
+    }));
+    vi.stubGlobal("fetch", fetcher);
+    render(
+      <LocaleProvider>
+        <ConfirmErasure path={link} />
+      </LocaleProvider>,
+    );
+    return fetcher;
+  }
+
+  it("erases after a click only and says that an account with the address remains", async () => {
+    const fetcher = answering(200, { erased: true, accountRemains: true });
+    expect(screen.getByText(/This cannot be undone/)).toBeInTheDocument();
+    expect(fetcher).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Erase my guest data" }),
+    );
+    expect(
+      await screen.findByText("Your guest data is erased."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/A customer account/)).toBeInTheDocument();
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe("/store-api/account/erasure");
+    expect(JSON.parse(init.body as string)).toEqual({
+      request: "request-1",
+      confirmation: "secret-1",
+    });
+  });
+
+  it.each(["en-GB", "de-DE", "fr-FR", "es-ES"])(
+    "says in %s that a used or old link needs a new request",
+    async (locale) => {
+      localStorage.setItem("rac-locale", locale);
+      try {
+        const detail = "This confirmation link was used already or has expired";
+        answering(404, { errors: [{ detail }] });
+        fireEvent.click(screen.getByRole("button"));
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).not.toBe(detail);
+        expect(alert.textContent).toMatch(/seven|sieben|sept|siete/);
+      } finally {
+        localStorage.removeItem("rac-locale");
+      }
+    },
+  );
 });
 
 it("keeps a confirmed server decision when browser storage is unavailable", async () => {

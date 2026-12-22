@@ -289,6 +289,37 @@ describe("a step on a record", () => {
   });
 
   it.each([
+    ["en-GB", "Report damage", "Confirm"],
+    ["de-DE", "Schaden erfassen", "Bestätigen"],
+    ["es-ES", "Registrar daño", "Confirmar"],
+    ["fr-FR", "Signaler un dommage", "Confirmer"],
+  ])(
+    "records damage without a deposit in %s and asks for no amount",
+    async (locale, step, confirm) => {
+      localStorage.setItem("rac-locale", locale);
+      const request = show("rentals", (_path, body) =>
+        body
+          ? {}
+          : page("rentals", [
+              {
+                ...rental("r-1", [{ ...damaged, fields: [] }]),
+                depositMinor: 0,
+              },
+            ]),
+      );
+      const dialog = await open(new RegExp(`^${step}`));
+      expect(within(dialog).queryByRole("textbox")).toBeNull();
+      fireEvent.click(button(confirm));
+      await waitFor(() =>
+        expect(request).toHaveBeenCalledWith(
+          "/api/merchant/commerce/rentals/transition",
+          { id: "r-1", revision: 2, action: "claim_damage" },
+        ),
+      );
+    },
+  );
+
+  it.each([
     [409, "Nothing was recorded", true],
     [400, "Nothing was recorded", false],
     [500, "The answer did not arrive. The step may have been recorded.", false],

@@ -50,34 +50,6 @@ pub(crate) fn payment_router() -> Router<App> {
             &[("POST", "payments.manage")],
             post(onboarding_route),
         )
-        .route(
-            "/store-api/account/subscriptions",
-            get(super::subscriptions::customer_list),
-        )
-        .route(
-            "/store-api/account/subscriptions/{id}/{operation}",
-            post(super::subscriptions::customer_command),
-        )
-        .secure_route(
-            "/api/payments/subscriptions",
-            &[("GET", "payments.read")],
-            get(super::subscriptions::merchant_list),
-        )
-        .secure_route(
-            "/api/payments/subscriptions/{id}/{operation}",
-            &[("POST", "payments.manage")],
-            post(super::subscriptions::merchant_command),
-        )
-        .secure_route(
-            "/api/payments/subscription-plans",
-            &[("GET", "payments.read")],
-            get(super::subscriptions::plans),
-        )
-        .secure_route(
-            "/api/payments/subscription-plans/{id}",
-            &[("PUT", "payments.manage")],
-            put(super::subscriptions::save_plan),
-        )
         .secure_route(
             "/api/payments/balances",
             &[("GET", "payments.read")],
@@ -151,6 +123,16 @@ pub(crate) fn payment_router() -> Router<App> {
             get(veyndo_payments::http::status::job_status),
         )
         .secure_route(
+            "/api/payments/unclear",
+            &[("GET", "payments.read")],
+            get(veyndo_payments::http::status::unclear),
+        )
+        .secure_route(
+            "/api/payments/unclear/{id}",
+            &[("POST", "payments.manage")],
+            post(veyndo_payments::http::status::clarify),
+        )
+        .secure_route(
             "/api/payments/{id}/instructions",
             &[("GET", "payments.read")],
             get(super::instructions::merchant_route),
@@ -174,8 +156,43 @@ pub(crate) fn payment_router() -> Router<App> {
             "/store-api/payments/paypal/webhooks",
             post(veyndo_paypal::webhooks::webhook),
         )
+        .merge(subscription_routes())
         .merge(super::risk::routes())
 }
+
+/// Subscriptions of customers and the plans of the shop.
+fn subscription_routes() -> Router<App> {
+    Router::new()
+        .route(
+            "/store-api/account/subscriptions",
+            get(super::subscriptions::customer_list),
+        )
+        .route(
+            "/store-api/account/subscriptions/{id}/{operation}",
+            post(super::subscriptions::customer_command),
+        )
+        .secure_route(
+            "/api/payments/subscriptions",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::merchant_list),
+        )
+        .secure_route(
+            "/api/payments/subscriptions/{id}/{operation}",
+            &[("POST", "payments.manage")],
+            post(super::subscriptions::merchant_command),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::plans),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans/{id}",
+            &[("PUT", "payments.manage")],
+            put(super::subscriptions::save_plan),
+        )
+}
+
 pub(crate) async fn status(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     Ok(Json(
         veyndo_payments::service::providers::status(&super::host::Gateway(&a), &a, &h).await?,

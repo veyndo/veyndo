@@ -9,6 +9,8 @@ pub(crate) async fn payment_once(a: &App) -> Result<bool> {
         a,
     )
     .await?;
-    // Subscription renewals and their outcomes share the payment worker lane.
-    Ok(worked || super::subscriptions::once(a).await?)
+    // Subscription renewals and kernel effects whose payment has ended share the payment worker lane.
+    Ok(worked
+        || super::subscriptions::once(a).await?
+        || crate::glass_ops_psp::settle_one(a).await?)
 }

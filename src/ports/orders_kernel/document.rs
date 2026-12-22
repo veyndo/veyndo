@@ -96,14 +96,7 @@ impl OrderView {
             .as_ref()
             .and_then(|customer| customer.customer_id.as_deref());
         let cart = self.cart.as_ref().and_then(|cart| cart.id.as_deref());
-        let known = |id: &&str| !id.trim().is_empty();
-        company
-            .filter(known)
-            .map(|id| PartyRef::company(tenant, id))
-            .or(account
-                .filter(known)
-                .map(|id| PartyRef::account(tenant, id)))
-            .or(cart.filter(known).map(|id| PartyRef::cart(tenant, id)))
+        PartyRef::buyer(tenant, company, account, cart)
             .map(|party| party.reference())
             .unwrap_or_default()
     }

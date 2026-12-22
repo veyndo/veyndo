@@ -123,6 +123,11 @@ class CustomersApi:
         """`POST /store-api/account/agent-links/requests/{id}`."""
         return self._transport.request("POST", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_store_account_erasure(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/erasure`."""
+        return self._transport.request("POST", "/store-api/account/erasure", {}, body=body, query=query, headers=headers)
+
     def post_store_account_login(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/account/login`."""

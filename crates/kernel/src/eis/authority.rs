@@ -114,7 +114,7 @@ pub(super) async fn propose_amendment(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: ProposeAmendmentArgs = parse_typed_args("propose_amendment", args)?;
     let mut delta_dag = parsed
@@ -147,9 +147,16 @@ pub(super) async fn propose_amendment(
         digest(&(&delta_dag, &delta_ledger))?
     );
     let side = party(store, scope, &parsed.agreement_id).await?;
+    let bound_change = st
+        .caller
+        .change(store, &scope.tenant, &parsed.agreement_id, None)
+        .await?;
     let mut action = store
         .begin_action(&scope.tenant, &scope.principal_id, "propose_amendment")
         .await?;
+    if let Some((currency, sum)) = &bound_change {
+        st.caller.admits(action.conn(), currency, *sum).await?;
+    }
     let receipt = PgKernelStore::propose_amendment_in_conn(
         action.conn(),
         &Amendment {
@@ -182,6 +189,15 @@ pub(super) async fn propose_amendment(
             })
             .await?;
     }
+    st.caller
+        .acted(
+            action.conn(),
+            scope,
+            &parsed.agreement_id,
+            "propose_amendment",
+            idem_str,
+        )
+        .await?;
     action.commit().await?;
     st.agreement_hint = Some(parsed.agreement_id.clone());
     st.affected_ids.push(receipt.amendment.id.clone());
@@ -196,13 +212,21 @@ pub(super) async fn accept_amendment(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: AcceptAmendmentArgs = parse_typed_args("accept_amendment", args)?;
     let side = party(store, scope, &parsed.agreement_id).await?;
+    let proposed = Some(parsed.amendment_id.as_str());
+    let bound_change = st
+        .caller
+        .change(store, &scope.tenant, &parsed.agreement_id, proposed)
+        .await?;
     let mut action = store
         .begin_action(&scope.tenant, &scope.principal_id, "accept_amendment")
         .await?;
+    if let Some((currency, sum)) = &bound_change {
+        st.caller.admits(action.conn(), currency, *sum).await?;
+    }
     let receipt = PgKernelStore::accept_amendment_in_conn(
         action.conn(),
         &scope.tenant,
@@ -232,6 +256,15 @@ pub(super) async fn accept_amendment(
             })
             .await?;
     }
+    st.caller
+        .acted(
+            action.conn(),
+            scope,
+            &parsed.agreement_id,
+            "accept_amendment",
+            idem_str,
+        )
+        .await?;
     action.commit().await?;
     st.revision = receipt.agreement.revision;
     st.agreement_hint = Some(receipt.agreement.id.clone());
@@ -248,7 +281,7 @@ pub(super) async fn submit_attestation(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: SubmitAttestationArgs = parse_typed_args("submit_attestation", args)?;
     stated_proof("evidence", &parsed.evidence)?;
@@ -283,6 +316,15 @@ pub(super) async fn submit_attestation(
             "this idempotency key already attested for another principal",
         ));
     }
+    st.caller
+        .acted(
+            action.conn(),
+            scope,
+            &parsed.agreement_id,
+            "submit_attestation",
+            idem_str,
+        )
+        .await?;
     let mut queued: Option<(OutboxEffect, bool)> = None;
     if let Some(spec) = parsed.outbox_effect {
         let started = std::time::Instant::now();
@@ -381,7 +423,7 @@ async fn dispatch(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     effect: OutboxEffect,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<OutboxEffect, KernelError> {
     let adapter = registry
         .read()
@@ -405,7 +447,7 @@ pub(super) async fn approve_mandate_action(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: ApproveMandateActionArgs = parse_typed_args("approve_mandate_action", args)?;
     let approval = store

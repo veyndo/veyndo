@@ -1262,11 +1262,12 @@ def check_four_orthogonal_compositions_via_eis(base):
         "obligationId": ob_a,
         "attestationType": "milestone_acceptance",
         "proofDigest": hashlib.sha256(b"ms2").hexdigest(),
-        "outboxEffect": {"adapterId": "payout.webhook", "action": "release_escrow", "payload": {"amountMinor": 7100}},
+        "outboxEffect": {"adapterId": "payout.escrow", "action": "release_escrow", "payload": {"amountMinor": 7100}, "dispatchOutsideTx": True},
     }, "c4-m2")
-    eff_id = att_out["result"]["outboxEffect"]["id"]
-    rec_out = eis_exec(h4, "reconcile_effect", {"effectId": eff_id}, "c4-rec")
-    assert rec_out["externalStatus"] in ("confirmed", "Confirmed"), rec_out
+    # Nobody in this shop pays an escrow out: the effect waits, and asking for it confirms nothing.
+    eff = att_out["result"]["outboxEffect"]
+    assert eff["state"] == "pending" and not eff.get("externalRef"), att_out
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reconcile_effect", "args": {"effectId": eff["id"]}}, headers={**h4, "Idempotency-Key": "c4-rec"}, expected=400)
     led4 = eis_query(h4, "read_ledger_statement", {"agreementId": agr4})
     assert led4["result"]["conservedNetByUnit"].get("USD") == 0, led4
 

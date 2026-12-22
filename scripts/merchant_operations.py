@@ -181,7 +181,8 @@ for _ in range(100):
 assert len(matches)==1 and matches[0]['state']=='completed'
 current=req('/api/merchant/orders/'+id,h=h);assert len([event for event in current['activity']if event['kind']=='transition'and event['data']['state']=='packed'])==1
 assert len([event for event in current['activity']if event['kind']=='flow'and event['data']['text']=='Packing flow confirmed en'])==1
-assert current['workflow']['actions']==[]
+# Nothing moves a completed order on; money the shop pays back itself can still be recorded.
+assert [action['id'] for action in current['workflow']['actions']]==['record_refund'],current['workflow']['actions']
 # Terminal business states must reject direct HTTP commands, not only hide buttons.
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+id+'/transition',{'revision':current['revision'],'kind':kind,'state':state},h,expected=409)
@@ -200,7 +201,7 @@ assert 'openObligations' in json.dumps(seal('order','sealed',409))
 seal('delivery','shipped');seal('delivery','delivered')
 if req('/api/merchant/orders/'+sealed['id'],h=h)['payment']['state']!='authorized':seal('payment','paid')
 sealed=seal('order','sealed')
-assert sealed['workflow']['actions']==[]
+assert [action['id'] for action in sealed['workflow']['actions']]==['record_refund'],sealed['workflow']['actions']
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':kind,'state':state},h,expected=409)
     assert 'terminalOrder' in json.dumps(denied)

@@ -1,0 +1,161 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.id,j.attempt_id,p.order_id,p.provider,p.environment,j.operation,coalesce((j.request->>'amountMinor')::bigint,p.amount_minor) AS \"amount_minor!\",p.currency,p.currency_scale,to_jsonb(coalesce(j.unclear_since,j.created_at))#>>'{}' AS \"since!\",j.checks,CASE WHEN j.review_since IS NULL THEN to_jsonb(j.available_at)#>>'{}' END AS next_check_at,to_jsonb(j.review_since)#>>'{}' AS review_since,extract(epoch FROM now()-coalesce(j.unclear_since,j.created_at))::bigint AS \"age_secs!\" FROM payment_jobs j JOIN payment_attempts p ON p.tenant=j.tenant AND p.id=j.attempt_id WHERE j.tenant=$1 AND j.state='uncertain' AND (j.unclear_since IS NOT NULL OR j.operation=ANY($2)) AND ($3::text IS NULL OR j.id=$3) ORDER BY j.review_since IS NULL,coalesce(j.unclear_since,j.created_at),j.id LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_jobs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attempt_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_jobs",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "provider"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "environment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "environment"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "operation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_jobs",
+            "name": "operation"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "currency_scale",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "currency_scale"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "since!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "checks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_jobs",
+            "name": "checks"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "next_check_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "review_since",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "age_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "299d1353eb117a0d37c1fcf8c9a636b5e7514f8274f87aa79a302c7375d77305"
+}

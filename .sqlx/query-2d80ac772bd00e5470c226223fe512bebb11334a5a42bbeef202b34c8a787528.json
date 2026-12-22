@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM public.kernel_principals p WHERE p.tenant = $1 AND p.id = $2\n                 AND NOT EXISTS (SELECT 1 FROM public.kernel_quotes q WHERE q.tenant = p.tenant AND q.principal_id = p.id)\n                 AND NOT EXISTS (SELECT 1 FROM public.kernel_mandates m WHERE m.tenant = p.tenant AND m.principal_id = p.id)\n                 AND NOT EXISTS (SELECT 1 FROM public.kernel_allocations h WHERE h.tenant = p.tenant AND h.holder_principal_id = p.id)\n                 AND NOT EXISTS (SELECT 1 FROM public.kernel_amendments c WHERE c.tenant = p.tenant AND c.proposer_principal_id = p.id)\n                 AND NOT EXISTS (SELECT 1 FROM public.kernel_attestations t WHERE t.tenant = p.tenant AND t.attester_principal_id = p.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d80ac772bd00e5470c226223fe512bebb11334a5a42bbeef202b34c8a787528"
+}

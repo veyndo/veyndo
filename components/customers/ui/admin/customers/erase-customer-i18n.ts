@@ -20,6 +20,12 @@ export const eraseCustomerWords = {
     "Le compte, les adresses, les paniers, les avis sur les produits, les rattachements à des entreprises, les moyens de paiement enregistrés et l'historique de {customer} sont effacés. Cette action est irréversible.",
     "Se borran la cuenta, las direcciones, los carritos, las reseñas de productos, las pertenencias a empresas, los métodos de pago guardados y el historial de {customer}. Esta acción no se puede deshacer.",
   ],
+  whatGuest: [
+    "The carts, product reviews, observed interests and data requests of {customer} as a guest are erased, and what payment providers reported about them. A customer account with this address stays. This cannot be undone.",
+    "Warenkörbe, Produktbewertungen, beobachtete Interessen und Datenschutzanfragen von {customer} als Gast werden gelöscht, ebenso was Zahlungsanbieter über sie oder ihn gemeldet haben. Ein Kundenkonto mit dieser Adresse bleibt. Das lässt sich nicht rückgängig machen.",
+    "Les paniers, les avis sur les produits, les centres d'intérêt observés et les demandes de {customer} en tant qu'invité sont effacés, ainsi que ce que les prestataires de paiement ont communiqué à son sujet. Un compte client avec cette adresse est conservé. Cette action est irréversible.",
+    "Se borran los carritos, las reseñas de productos, los intereses observados y las solicitudes de {customer} como invitado, y lo que los proveedores de pago comunicaron sobre esa persona. Una cuenta de cliente con esta dirección se conserva. Esta acción no se puede deshacer.",
+  ],
   stays: [
     "Orders and issued documents stay as business records of your shop, with the contact data of the purchase.",
     "Bestellungen und ausgestellte Belege bleiben als Geschäftsunterlagen deines Shops erhalten, mit den Kontaktdaten des Kaufs.",

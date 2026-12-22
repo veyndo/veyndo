@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs SET checks=$1,unclear_since=coalesce(unclear_since,now()),lease_until=now()+interval '60 seconds' WHERE id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "304ebae115818496d382a5f3b5df3dac9b161082edae6f27fc1026ecd9fc0397"
+}

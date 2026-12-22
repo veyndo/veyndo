@@ -585,42 +585,46 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
     assert rec_res["externalStatus"] == "failed", rec_res
     assert psp.requests == [], f"The adapter contacted an address outside the payment ledger: {psp.requests}"
 
-    # 3. Webhook Spoof rejection (401), Refund webhook + Duplicate webhook + Dispute webhook!
-    spoof_body = json.dumps({"eventId": "evt-spoof-1", "eventType": "payment.refunded", "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()
-    st_spoof, _, _ = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", spoof_body, headers={**hdrs, "X-Psp-Signature": f"t={int(time.time())},v1=0000dead"})
-    assert st_spoof == 401, f"Spoofed webhook must return 401, got {st_spoof}"
+    # 3. A notice needs its signature, and even a signed one confirms or books nothing the payment records do not know.
+    def psp_notice(event, expected, signature=None, **facts):
+        body = json.dumps({"eventId": event, "eventType": "payment.refunded", **facts}).encode()
+        status, _, answer = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", body, headers={**hdrs, "X-Psp-Signature": signature or sign_psp_webhook(body)})
+        assert status == expected, (event, status, answer)
+        return answer
 
-    refund_body = json.dumps({"eventId": "evt-refund-1", "eventType": "payment.refunded", "effectId": eff_id, "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()
-    sig_refund = sign_psp_webhook(refund_body)
-    st_ref1, _, ref1_json = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", refund_body, headers={**hdrs, "X-Psp-Signature": sig_refund})
-    assert st_ref1 == 200 and ref1_json["applied"] is True and ref1_json["duplicate"] is False, ref1_json
+    def ledger():
+        _, statement = http_req(
+            base,
+            "/api/merchant/commerce/eis/query",
+            {"verb": "read_ledger_statement", "args": {"agreementId": agr_id}},
+            headers=hdrs,
+            expected=200,
+        )
+        assert statement["result"]["conservedNetByUnit"]["EUR"] == 0, statement
+        return {account["id"]: account["balanceMinor"] for account in statement["result"]["accounts"]}, len(statement["result"]["transactions"])
 
-    st_ref2, _, ref2_json = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", refund_body, headers={**hdrs, "X-Psp-Signature": sig_refund})
-    assert st_ref2 == 200 and ref2_json["duplicate"] is True and ref2_json["applied"] is False, ref2_json
+    books = ledger()
+    money = {"agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}
+    psp_notice("evt-spoof-1", 401, signature=f"t={int(time.time())},v1=0000dead", effectId=eff_id, **money)
+    psp_notice("evt-refund-1", 409, **money)
+    psp_notice("evt-refund-2", 409, effectId=eff_id, externalRef="re_unknown", **money)
+    psp_notice("evt-dispute-1", 409, eventType="charge.dispute.created", **{**money, "amountMinor": 500})
+    psp_notice("evt-foreign-1", 404, effectId="eff-unknown", externalRef="re_unknown")
+    # The failure is what the records say; hearing it twice changes nothing.
+    heard = [psp_notice("evt-failed-1", 200, eventType="payment.failed", effectId=eff_id, agreementId=agr_id) for _ in range(2)]
+    assert all(h["duplicate"] and not h["applied"] and h["effect"] == {"id": eff_id, "state": "failed", "externalRef": None} for h in heard), heard
 
-    dispute_body = json.dumps({"eventId": "evt-dispute-1", "eventType": "charge.dispute.created", "agreementId": agr_id, "amountMinor": 500, "unit": "EUR"}).encode()
-    sig_disp = sign_psp_webhook(dispute_body)
-    st_disp, _, disp_json = http_raw_headers(base, "/api/merchant/commerce/ops/psp/webhook", dispute_body, headers={**hdrs, "X-Psp-Signature": sig_disp})
-    assert st_disp == 200 and disp_json["applied"] is True, disp_json
-
-    _, final_led = http_req(
-        base,
-        "/api/merchant/commerce/eis/query",
-        {"verb": "read_ledger_statement", "args": {"agreementId": agr_id}},
-        headers=hdrs,
-        expected=200,
-    )
-    assert final_led["result"]["conservedNetByUnit"]["EUR"] == 0
+    assert ledger() == books, "A notice changed the books of the agreement"
     print(f"PASS PSP_WITHOUT_PROVIDER_FAILS: contacted={len(psp.requests)} status={rec_res['externalStatus']} effect={eff_id}", flush=True)
-    print(f"PASS PSP_WEBHOOK_SECURITY_AND_CONSERVATION: spoof={st_spoof} dupIgnored={ref2_json['duplicate']} conservedEur=0", flush=True)
+    print("PASS PSP_WEBHOOK_SECURITY: spoof=401 unknownReference=409 booked=0", flush=True)
 
     return {
         "agreementId": agr_id,
         "unconfiguredEffectStatus": rec_res["externalStatus"],
         "foreignAddressesContacted": len(psp.requests),
-        "spoofWebhookStatus": st_spoof,
-        "duplicateWebhookIgnored": ref2_json["duplicate"],
-        "conservedEurAfterRefundDispute": final_led["result"]["conservedNetByUnit"]["EUR"],
+        "spoofWebhookStatus": 401,
+        "unknownReferenceStatus": 409,
+        "bookedByNotice": 0,
         "otelSpanCount": trace_res["spanCount"],
         "otelPiiRedacted": trace_res["piiRedacted"],
     }
@@ -1109,7 +1113,7 @@ def main() -> int:
                         f"- **Commit**: `{head_commit}`",
                         f"- **PostgreSQL**: `{pg_version}`",
                         f"- **A5 Locked Edit / CAS Race / Rollback**: `casRaceStatuses={a5_info['casRaceStatuses']}`, `agreementIntact={a5_info['agreementIdIntactAfterRollback']}`",
-                        f"- **`effect.psp` without a provider + OTel**: `status={psp_info['unconfiguredEffectStatus']}`, `foreignAddressesContacted={psp_info['foreignAddressesContacted']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
+                        f"- **`effect.psp` without a provider + OTel**: `status={psp_info['unconfiguredEffectStatus']}`, `foreignAddressesContacted={psp_info['foreignAddressesContacted']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `unknownReferenceStatus={psp_info['unknownReferenceStatus']}`, `bookedByNotice={psp_info['bookedByNotice']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
                         f"- **Handover + LLM-Free Runtime**: `bundleDigest={bundle_obj['bundleDigest'][:16]}...`, `targetAgreementId={agr2_id}` (`requiresRuntimeLlm=false`)",
                         f"- **Cold `pg_dump`/`pg_restore` Replay**: `{agr_count_before} -> {agr_count_after}` agreements (0 duplicates)",
                         f"- **Streaming Replica Lag Routing & Drain**: `lowLag -> {replica_info['lowLagRouted']} (reads={replica_info['lowLagReplicaReads']})`, `pausedWAL(lagMs={replica_info['highLagObservedMs']} >= {replica_info['maxSafeLagMs']}) -> {replica_info['highLagRouted']} (fallback={replica_info['highLagFallbackReason']})`, `resumed -> {replica_info['recoveredRouted']} (reads={replica_info['recoveredReplicaReads']})`, `SIGINT exit={exit_p1}`",

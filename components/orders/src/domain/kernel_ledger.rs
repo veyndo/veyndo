@@ -21,6 +21,10 @@ pub enum OrderLedgerEvent<'a> {
     DisputeWon { amount_minor: i64 },
     /// The disputed amount is lost.
     DisputeLost { amount_minor: i64 },
+    /// A lost dispute paid the buyer what a withdrawal owed anyway: a refund and no loss.
+    LossRefunded { amount_minor: i64 },
+    /// A withdrawal waives a part of the price the buyer had not paid yet.
+    Credited { amount_minor: i64 },
     /// The order ended: the part of the receivable that is still open is reversed against the revenue.
     Cancelled,
     /// A security deposit in its own unit, apart from the price of the order.
@@ -63,6 +67,8 @@ impl OrderLedgerEvent<'_> {
             Self::DisputeOpened { .. } => "dispute_opened",
             Self::DisputeWon { .. } => "dispute_won",
             Self::DisputeLost { .. } => "dispute_lost",
+            Self::LossRefunded { .. } => "dispute_refund",
+            Self::Credited { .. } => "credit",
             Self::Cancelled => "cancel",
             Self::DepositHeld { .. } => "deposit_held",
             Self::DepositClaimed { .. } => "deposit_claimed",
@@ -81,6 +87,8 @@ impl OrderLedgerEvent<'_> {
             | Self::DisputeOpened { amount_minor }
             | Self::DisputeWon { amount_minor }
             | Self::DisputeLost { amount_minor }
+            | Self::LossRefunded { amount_minor }
+            | Self::Credited { amount_minor }
             | Self::DepositHeld { amount_minor, .. }
             | Self::DepositClaimed { amount_minor, .. }
             | Self::DepositReleased { amount_minor, .. } => Some(amount_minor),
@@ -133,6 +141,8 @@ impl OrderLedgerEvent<'_> {
             Self::DisputeOpened { amount_minor } => vec![(disputed, cash, amount_minor)],
             Self::DisputeWon { amount_minor } => vec![(cash, disputed, amount_minor)],
             Self::DisputeLost { amount_minor } => vec![(losses, disputed, amount_minor)],
+            Self::LossRefunded { amount_minor } => vec![(refunds, losses, amount_minor)],
+            Self::Credited { amount_minor } => vec![(revenue, receivable, amount_minor)],
             Self::Cancelled => vec![(revenue, receivable, open_minor.max(0))],
             Self::DepositHeld {
                 rental,
@@ -246,6 +256,33 @@ mod tests {
             book(1000, &[Captured { amount_minor: 250 }, Cancelled]),
             expect([("cash", 250), ("revenue", -250)])
         );
+    }
+
+    #[test]
+    fn a_withdrawal_leaves_the_same_books_however_the_buyer_gets_the_money() {
+        use OrderLedgerEvent::{
+            Cancelled, Captured, Credited, DisputeLost, DisputeOpened, LossRefunded, Refunded,
+        };
+        let paid = Captured { amount_minor: 1000 };
+        let refund = |amount_minor| Refunded { amount_minor };
+        let wanted = expect([("refunds", 1000), ("revenue", -1000)]);
+        assert_eq!(book(1000, &[paid, refund(1000)]), wanted);
+        assert_eq!(book(1000, &[paid, refund(300), refund(700)]), wanted);
+        let lost = [
+            paid,
+            DisputeOpened { amount_minor: 1000 },
+            DisputeLost { amount_minor: 1000 },
+            LossRefunded { amount_minor: 1000 },
+        ];
+        assert_eq!(book(1000, &lost), wanted);
+
+        // The unpaid part of withdrawn goods is waived, and the rest is paid as usual.
+        let waived = Credited { amount_minor: 400 };
+        assert_eq!(
+            book(1000, &[waived, Captured { amount_minor: 600 }]),
+            expect([("cash", 600), ("revenue", -600)])
+        );
+        assert_eq!(book(1000, &[waived, Cancelled]), expect([]));
     }
 
     #[test]

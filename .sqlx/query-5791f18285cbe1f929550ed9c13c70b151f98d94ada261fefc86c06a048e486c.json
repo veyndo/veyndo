@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs SET review_since=now(),lease_until=NULL WHERE id=$1 AND state='uncertain'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5791f18285cbe1f929550ed9c13c70b151f98d94ada261fefc86c06a048e486c"
+}

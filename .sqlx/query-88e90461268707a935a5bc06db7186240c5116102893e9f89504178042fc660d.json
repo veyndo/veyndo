@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.tenant AS \"tenant!\", a.id AS \"agreement!\", a.idempotency_key AS \"idempotency_key!\",\n                      p.id AS \"principal!\", p.party_ref AS \"party_ref!\"\n               FROM public.kernel_agreements a\n               JOIN public.kernel_principals p ON p.tenant = a.tenant AND p.id = a.parties->>0\n               WHERE (a.tenant, a.id) > ($1, $2) AND starts_with(a.idempotency_key, $3)\n                 AND p.party_ref !~ '^(company|cart|order):'\n               ORDER BY a.tenant, a.id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agreement!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "idempotency_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "principal!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "party_ref!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "party_ref"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "88e90461268707a935a5bc06db7186240c5116102893e9f89504178042fc660d"
+}

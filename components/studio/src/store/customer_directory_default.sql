@@ -20,7 +20,7 @@ WITH contacts AS (
       'customerGroup',coalesce(data->>'customerGroup','consumer'),
       'active',false,'revision',null,'guest',true,'createdAt',created_at::text,
       'billingAddress',data->'billingAddress','shippingAddress',data->'shippingAddress') AS contact
-  FROM orders o WHERE tenant=$1 AND data->'orderCustomer'->>'guest'='true'
+  FROM orders o WHERE tenant=$1 AND data->'orderCustomer'->>'guest'='true' AND data->'orderCustomer'->>'erasedAt' IS NULL
     AND data->'orderCustomer'->>'email'>$2
     -- A search first narrows the guest emails through `order_guest_contact_text` (orders/0006);
     -- the exact filter on each email's latest order below still decides.

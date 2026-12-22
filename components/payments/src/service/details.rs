@@ -51,6 +51,6 @@ pub async fn read(gateway: &dyn Gateway, a: &State, tenant: &str, id: &str) -> R
     Ok(
         json!({"id":id,"orderId":p.order,"provider":p.provider,"adapterVersion":p.adapter_version,"environment":p.environment,"currency":p.currency,"currencyScale":p.currency_scale,"amountMinor":p.amount,"state":p.state,"settlement":settlements::summary(&p),"providerObservation":provider,
         "history":history.iter().map(|r|json!({"id":r.id,"at":r.created_at,"state":r.state,"capturedMinor":r.captured,"refundedMinor":r.refunded})).collect::<Vec<_>>(),
-        "jobs":jobs.iter().map(|r|json!({"id":r.id,"operation":r.operation,"state":r.state,"at":r.created_at,"attempts":r.attempts,"diagnosticCode":diagnostics::code(r.error.as_deref())})).collect::<Vec<_>>(),"limit":100}),
+        "jobs":jobs.iter().map(|r|json!({"id":r.id,"operation":r.operation,"state":r.state,"at":r.created_at,"attempts":r.attempts,"nextCheckAt":r.next_check_at,"review":r.review,"diagnosticCode":diagnostics::code(r.error.as_deref())})).collect::<Vec<_>>(),"limit":100}),
     )
 }

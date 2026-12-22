@@ -158,9 +158,11 @@ access is tenant/channel scoped. Merchant listing needs `customers.read`; review
 needs `customers.write`, an exact revision and an audit note. Private reviewer
 identity and notes are excluded from public receipts and generic Flow Builder
 jobs. Review records are durable; the current list shows the latest review note.
-A request does not automatically verify identity, refund money, cancel an order,
+Apart from the erasure link below, a request does not automatically verify identity, refund money, cancel an order,
 erase records or adjudicate the deadline/exceptions. Connect reviewed action steps
-through the existing order/payment/flow system.
+through the existing order/payment/flow system. An accepted **withdrawal** does act on the order it
+is matched with: its parcels stop, goods on their way become a return and the refund is
+owed ([withdrawals, returns and refunds](merchant-operations.md#withdrawals-returns-and-refunds)).
 
 ### Erase a customer
 
@@ -182,14 +184,35 @@ obligations refer to that ID, so they stay complete and verifiable. The event
 later end when it is delivered. A step that was running at that moment may have taken
 effect; its job says so.
 
-The call is refused with 409 while a subscription still runs, for an outdated revision
-and for an address without an account. It does not cover guests: the cart of a guest
-order keeps the contact data of the purchase, like the order itself.
+The person's access, correction, objection and erasure requests keep their kind, dates and
+outcome, without name, address and message. The call is refused with 409 while a
+subscription still runs, for an outdated revision and for an address without an account.
+
+### Erase a guest
+
+A guest has no account; they are known by the e-mail address of their orders. There are two ways:
+
+- **With a link.** The guest files an erasure request in the storefront. The receipt goes to the
+  address in the request and contains a link. Whoever opens it and confirms has proven the address, and the
+  shop erases the guest at once (`POST /store-api/account/erasure`). The link works once and for
+  seven days. The storefront never shows it to the person who filed the request. The mail needs the email app
+  with **Consumer requests** switched on; without it your team reviews the request.
+- **By the shop.** Open the guest under **Customers** and choose **Erase customer**, or call
+  `DELETE /api/merchant/customers/{email}` with `{"guest": true}`. This needs `customers.write` and
+  `customers.pii`, like the erasure of an account.
+
+Both empty the guest's carts, preferences, observations and consent choices, delete their product reviews
+and requests, and drop what payment providers, flows and delivered events held about them. Their orders leave the
+customer list. The event `customer.guest_erased` carries the order IDs only. The kernel knows a guest by the ID of the
+cart, so balances and obligations stay as they are.
+
+An account with the same address stays. After the link was confirmed, the shop sees in **Consumer requests**
+that the address is proven and can erase the account.
 
 **What stays:** orders and issued documents keep the contact data of the purchase as
 business records of the shop; deleting them after the legal retention period is not
-automated. An event that an app or a flow has not finished with keeps its payload
-until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Consumer requests, notes of
+automated. A withdrawal declaration stays with its order for the same reason. An event that an app or a flow has not
+finished with keeps its payload until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Notes of
 your team on orders and in conversations with the assistant, what a payment provider
 answers after the erasure, data already sent to apps, e-mail and payment providers, and
 backups are not covered.

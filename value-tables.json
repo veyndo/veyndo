@@ -100,7 +100,8 @@
       "kernel": "kernel",
       "writers": [
         "crates/kernel/src/store.rs",
-        "crates/kernel/src/store/amendments.rs"
+        "crates/kernel/src/store/amendments.rs",
+        "crates/kernel/src/store/party_names.rs"
       ]
     },
     "kernel_allocations": {
@@ -129,7 +130,8 @@
       "holds": "money",
       "kernel": "kernel",
       "writers": [
-        "crates/kernel/src/store/ledger_posting.rs"
+        "crates/kernel/src/store/ledger_posting.rs",
+        "crates/kernel/src/store/party_names.rs"
       ]
     },
     "kernel_ledger_entries": {
@@ -189,7 +191,8 @@
       "writers": [
         "crates/kernel/src/store.rs",
         "crates/kernel/src/store/amendments.rs",
-        "crates/kernel/src/store/attestations.rs"
+        "crates/kernel/src/store/attestations.rs",
+        "crates/kernel/src/store/deadlines.rs"
       ]
     },
     "kernel_offers": {
@@ -211,7 +214,8 @@
       "holds": "money",
       "kernel": "kernel",
       "writers": [
-        "crates/kernel/src/store.rs"
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/party_names.rs"
       ]
     },
     "kernel_resource_pools": {
@@ -269,6 +273,7 @@
       "path": "components/orders/src/store/placement.rs::require_agreement",
       "writers": [
         "components/orders/src/store/custom_values.rs",
+        "components/orders/src/store/customer_orders.rs",
         "components/orders/src/store/imports.rs",
         "components/orders/src/store/order_mutation.rs",
         "components/orders/src/store/order_reads.rs",
@@ -392,6 +397,8 @@
     "connector_stripe_intents": "Links a payment attempt to the object of the provider; the attempt carries the amount.",
     "connector_stripe_operations": "What the connector asked the provider for, so that a repeat finds it; the payment books the money.",
     "consumer_requests": "What a customer declared about an order, such as a withdrawal; the order step that follows is recorded in the kernel.",
+    "intelligence_goals": "What a merchant wants to reach and within which limits; its budget is a kernel mandate.",
+    "kernel_billing_schedule": "When the next period of an agreement is over, for the worker that closes it; the bill is in the ledger.",
     "order_daily_totals": "Sums for reports, rebuilt from the orders.",
     "order_product_sales": "How often a product was sold, for sorting and reports.",
     "order_receipts": "Invoices and credit notes as they were issued; they state what the order agreed.",
@@ -486,6 +493,7 @@
       "channel_metrics",
       "channel_metrics_hourly",
       "custom_types",
+      "kernel_agreement_acts",
       "kernel_evaluator_registry",
       "kernel_model_locks",
       "kernel_principals",
@@ -564,6 +572,7 @@
       "vector_index_queue"
     ],
     "marketing": [
+      "automation_inputs",
       "channel_previews",
       "commerce_flows",
       "commerce_rules",

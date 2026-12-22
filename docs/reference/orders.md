@@ -3163,10 +3163,12 @@ Revision-checked order payment or delivery transition.
 | Argument | Type | Required |
 | --- | --- | --- |
 | `action` | string | no |
+| `amountMinor` | integer (≥ 1) | no |
 | `deliveryIndex` | integer (≥ 0) | no |
 | `id` | string | yes |
-| `kind` | `"order"` \| `"payment"` \| `"delivery"` | yes |
+| `kind` | `"order"` \| `"payment"` \| `"delivery"` \| `"return"` | yes |
 | `requestKey` | string | no |
+| `returnId` | string | no |
 | `revision` | integer | yes |
 | `state` | string | yes |
 | `trackingCode` | string | no |

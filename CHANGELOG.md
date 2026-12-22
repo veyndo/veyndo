@@ -57,6 +57,38 @@ Breaking for API clients. These rules now hold, see
 - Commerce routes answer `500` for an internal error and `409` for a conflict.
 - `veyndo-kernel` starts on an address other than the loopback only with `KERNEL_ACCESS_TOKEN`.
 
+## Returns, refunds, unclear payments and erasure · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- An accepted withdrawal stops the parcels of the withdrawn goods; goods on their way become a return that is
+  confirmed with `kind: "return"`. `PUT /api/merchant/legal/requests/{id}` and `merchant.legal.review` take
+  `positions` and `goodsReceived`, so a withdrawal can cover single pieces. The parcel states `withdrawn` and `returned`
+  and the event `order.return_changed` are new. An order nothing is left of ends as cancelled once its goods are back and
+  its money was returned, whoever collected it
+  ([withdrawals, returns and refunds](docs/merchant-operations.md#withdrawals-returns-and-refunds)).
+- A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
+  provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
+  same books.
+- A payment operation without an answer is never sent again while it is unclear. The payment worker asks the provider
+  about it with growing pauses and ends it as confirmed or failed, or hands it to a person: **Payments → Unclear**,
+  `GET /api/payments/unclear`, `POST /api/payments/unclear/{id}` and the event `payment.clarification_required`.
+  Payment providers receive the new operation `reconcile`
+  ([provider contract](docs/payment-provider-api.md)).
+- A kernel effect of `effect.psp` is confirmed only by what the shop's payment records say. The notice to
+  `/api/merchant/commerce/ops/psp/webhook` and `/store-api/commerce/ops/psp/webhook` names `effectId` and, for a result that
+  took place, the `externalRef` those records know; anything else is a 409. The adapter `payout.webhook` is removed.
+- A guest can be erased: with a link from the mail to their address (`POST /store-api/account/erasure`) or by the shop
+  (`DELETE /api/merchant/customers/{email}` with `{"guest": true}`). Agreements of earlier releases that name their
+  buyer in words get the reference instead, in small steps after the start
+  ([erase a guest](docs/european-operation.md#erase-a-guest)).
+- An agreement an employee binds for their company names the employee by account ID (`acts`), an idempotency key counts
+  per employee, and the rules of the purchasing unit are checked in the transaction that binds.
+- What the shop owes its partners needs `payments.read` in every view of the books. Without it the accounts are left out
+  and named in `withheld`.
+- A version of an app that changes or drops a workflow step is a new major version. Orders and quote requests that are
+  already running finish with the steps they started with.
+
 ## App Studio writes rules, and five reviews release a version · 22 December 2026
 
 Breaking for API clients:

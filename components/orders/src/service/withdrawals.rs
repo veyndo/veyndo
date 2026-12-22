@@ -1,16 +1,21 @@
-//! What the review of a withdrawal means for the order it is about: a declined one is documented, an accepted one cancels the order or takes its goods back.
-use crate::domain::order_workflow::{admitted_edge, external, guard};
+//! What the review of a withdrawal means for the order it is about: a declined one is documented, an accepted one keeps its goods in the shop or takes them back, returns the money and ends an order nothing is left of.
+use crate::domain::order_patches::Revised;
+use crate::domain::order_workflow::{admitted_edge, external};
+use crate::domain::returns::{Quantity, Return, Taken, Wanted, divide, given_back, take};
 use crate::domain::shown_facts::shown;
-use crate::ports::kernel;
-use crate::service::kernel_lifecycle::{self as lifecycle, Withdrawal};
-use crate::service::transitions::{accepted_machine, cancel_withdrawn};
+use crate::ports::{booked_total, kernel};
+use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
+use crate::service::return_steps;
+use crate::service::transitions::{Applied, accepted_machine, cancel_withdrawn};
 use crate::store::machine::machine_conn;
-use crate::store::order_mutation::{Tx, lock_data};
+use crate::store::order_mutation::{self, Audit, Tx, lock_data};
 use crate::store::references::{Linked, find_by_reference};
-use crate::types::order_document::{DeliveryControl, OrderControl};
+use crate::types::events::ReturnChanged;
+use crate::types::order_document::OrderControl;
 use serde_json::{Value, json};
-use veyndo_core::document::view;
+use veyndo_core::document::{merge, view};
 use veyndo_core::{RequestContext, Result, conflict};
+use veyndo_kernel::obligation_dag::ObligationState;
 
 /// The decision of the reviewer about one filed withdrawal.
 #[derive(Clone, Copy, Debug)]
@@ -22,25 +27,18 @@ pub struct Reviewed<'a> {
     /// `completed` accepts the withdrawal, `declined` refuses it, any other state decides nothing.
     pub state: &'a str,
     pub reviewer: &'a str,
-}
-
-/// Whether any parcel of the order left the shop.
-fn on_the_way(order: &Value) -> bool {
-    view::<OrderControl>(order)
-        .deliveries
-        .as_array()
-        .is_some_and(|parcels| {
-            parcels
-                .iter()
-                .any(|parcel| view::<DeliveryControl>(parcel).state != "open")
-        })
+    /// The withdrawn pieces; without any the withdrawal covers everything that is left of the order.
+    pub positions: &'a [Quantity],
+    /// Whether the goods that had left are back already.
+    pub goods_received: bool,
 }
 
 /// Carries a review over to its order inside the caller's transaction.
 ///
-/// An accepted withdrawal ends the contract once. An order nobody paid is cancelled where its lifecycle allows it. Where
-/// paid money stands in the way, the open promises are released and the refund stays owed. Goods that were on their way
-/// are recorded as back either way. While the buyer can still pay at a provider, the withdrawal is not accepted.
+/// An accepted withdrawal counts once. Goods that are still in the shop stay there: their parcels can no longer leave.
+/// Goods that are out have to come back, and the refund stays owed until it was paid. An order nothing is left of is
+/// cancelled as soon as its goods are back and its money was returned. While the buyer can still pay at a provider,
+/// the withdrawal is not accepted.
 pub async fn review(
     tx: &mut Tx<'_>,
     h: &RequestContext,
@@ -66,26 +64,161 @@ pub async fn review(
     if reviewed.state != "completed" || noted == Some(false) {
         return Ok(linked);
     }
-    let withdrawal = Withdrawal {
-        id: reviewed.request,
-        evidence,
-    };
-    let goods_back = on_the_way(&order);
-    if cancellable(&mut *tx, tenant, &order, goods_back).await? {
-        let request = (&order, reviewed.request);
-        cancel_withdrawn(&mut *tx, h, (tenant, id), request, goods_back).await?;
-        if goods_back {
-            lifecycle::returned(&mut *tx, tenant, id, withdrawal, 0).await?;
-        }
-        return Ok(linked);
-    }
     if awaits_payment(&order)? {
         return Err(conflict(
             "The payment of this order is still open. Cancel it before you accept the withdrawal",
         ));
     }
-    lifecycle::withdrawn(&mut *tx, tenant, &order, withdrawal, goods_back).await?;
+    accept(tx, h, (tenant, id), order, reviewed, evidence).await?;
+    conclude(tx, h, (tenant, id)).await?;
     Ok(linked)
+}
+
+/// Takes the withdrawn goods out of the order and opens what still has to come back.
+async fn accept(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (tenant, id): (&str, &str),
+    mut order: Value,
+    reviewed: Reviewed<'_>,
+    evidence: Value,
+) -> Result<()> {
+    let ended = shown(&order).ended;
+    let wanted = Wanted {
+        id: reviewed.request,
+        positions: reviewed.positions,
+        goods_received: reviewed.goods_received,
+    };
+    let Some(taken) = take(&mut order, wanted)? else {
+        return Ok(());
+    };
+    if taken.entry.whole && lifecycle::lent_out(&mut *tx, tenant, id).await? {
+        return Err(conflict("returnFirst"));
+    }
+    let entry = waive(tx, (tenant, id), &mut order, &taken).await?;
+    if !ended && !taken.free.is_empty() {
+        crate::ports::reservations()?
+            .release_part(&mut *tx, tenant, id, &taken.free)
+            .await?;
+    }
+    let currency = lifecycle::price(&order)?.1;
+    if entry.refund_minor > 0 || !entry.coming.is_empty() {
+        return_steps::open(&mut *tx, tenant, id, (&entry, &currency), evidence).await?;
+    }
+    if !ended && !entry.whole {
+        lifecycle::parcels_settled(&mut *tx, tenant, id, &order, &entry.id).await?;
+    }
+    record(tx, h, tenant, &mut order, &entry).await
+}
+
+/// Waives what the buyer has not paid of the withdrawn goods yet; what was paid goes back. A withdrawal of everything
+/// that is left also releases every other promise of the order.
+async fn waive(
+    tx: &mut Tx<'_>,
+    (tenant, id): (&str, &str),
+    order: &mut Value,
+    taken: &Taken,
+) -> Result<Return> {
+    let booked = kernel()?.booked_money(&mut *tx, tenant, id).await?;
+    let total = |event: &str| booked_total(&booked, event);
+    let paid_minor = total("capture") - total("void");
+    let promised_minor = return_steps::promised(&mut *tx, tenant, id, paid_minor).await?;
+    let due_minor = shown(order).due_minor;
+    let open_minor = if shown(order).ended {
+        0
+    } else {
+        due_minor - paid_minor
+    };
+    let entry = divide(order, taken, (open_minor, paid_minor, promised_minor))?;
+    let currency = lifecycle::price(order)?.1;
+    if entry.whole {
+        lifecycle::ended(&mut *tx, tenant, id, &currency, &entry.id).await?;
+    } else if entry.credit_minor > 0 {
+        let receipt = Receipt {
+            key: &entry.id,
+            amount_minor: entry.credit_minor,
+            currency: &currency,
+            source: "withdrawal",
+        };
+        lifecycle::credited(&mut *tx, tenant, id, receipt).await?;
+    }
+    Ok(entry)
+}
+
+/// Stores the order with its changed withdrawal and publishes the change.
+pub(crate) async fn record(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    tenant: &str,
+    order: &mut Value,
+    entry: &Return,
+) -> Result<()> {
+    let control: OrderControl = view(order);
+    let revision = control.revision.as_i64().unwrap_or(1) + 1;
+    merge(&mut *order, Revised { revision })?;
+    let id = view::<Identity>(order).id;
+    let audit = Audit {
+        kind: "return",
+        data: json!({"kind": "return", "state": entry.state, "revision": revision, "returnId": entry.id,
+            "whole": entry.whole, "positions": entry.positions, "refundMinor": entry.refund_minor}),
+        event_kind: "order.return_changed",
+        event: ReturnChanged {
+            order_id: &id,
+            return_id: &entry.id,
+            state: &entry.state,
+            whole: entry.whole,
+            positions: json!(entry.positions),
+            coming: json!(entry.coming),
+            refund_minor: entry.refund_minor,
+            revision,
+        },
+    };
+    order_mutation::persist(tx, tenant, h, order, audit).await
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct Identity {
+    id: String,
+}
+
+/// Cancels an order whose whole contract was withdrawn, once its goods are back and its money was returned. The order
+/// after that; `None` while something is missing or its lifecycle has no way to be cancelled.
+pub async fn conclude(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (tenant, id): (&str, &str),
+) -> Result<Option<Applied>> {
+    let Some(order) = lock_data(&mut *tx, tenant, id).await? else {
+        return Ok(None);
+    };
+    if !given_back(&order) || shown(&order).ended {
+        return Ok(None);
+    }
+    let (machine, revision) = machine_conn(&mut *tx, tenant).await?;
+    let (machine, _) = accepted_machine(&order, machine, revision)?;
+    let state = view::<OrderControl>(&order).state;
+    let state = state.as_str().unwrap_or("placed");
+    if admitted_edge(&machine, state, "cancelled", None).is_none() {
+        return Ok(None);
+    }
+    let agreement = kernel()?
+        .rebuild_order_projection(&mut *tx, tenant, id)
+        .await?;
+    let owes = agreement.is_some_and(|agreement| {
+        agreement.obligations.iter().any(|(_, node)| {
+            matches!(
+                node.state,
+                ObligationState::Ready | ObligationState::Pending
+            )
+        })
+    });
+    if owes {
+        return Ok(None);
+    }
+    cancel_withdrawn(tx, h, (tenant, id), &order)
+        .await
+        .map(Some)
 }
 
 /// Whether the buyer can still pay the order at a provider. Its contract cannot end while that money may arrive.
@@ -95,25 +228,9 @@ fn awaits_payment(order: &Value) -> Result<bool> {
     Ok(unpaid && external(order) && lifecycle::price(order)?.0 > 0)
 }
 
-/// Whether the order's own lifecycle offers its cancellation right now, once shipped goods are back.
-async fn cancellable(
-    tx: &mut Tx<'_>,
-    tenant: &str,
-    order: &Value,
-    goods_back: bool,
-) -> Result<bool> {
-    let (machine, revision) = machine_conn(&mut *tx, tenant).await?;
-    let (machine, _) = accepted_machine(order, machine, revision)?;
-    let state = view::<OrderControl>(order).state;
-    let state = state.as_str().unwrap_or("placed");
-    Ok(admitted_edge(&machine, state, "cancelled", None).is_some()
-        && guard(order, &machine, "order", "cancelled")
-            .is_none_or(|reason| goods_back && reason == "returnFirst"))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{awaits_payment, on_the_way};
+    use super::awaits_payment;
     use serde_json::json;
 
     #[test]
@@ -129,19 +246,6 @@ mod tests {
         ] {
             let order = json!({"state":state,"payment":{"provider":provider,"state":payment},"money":{"minor":minor,"currency":{"code":"EUR"}}});
             assert_eq!(awaits_payment(&order).unwrap(), waits, "{order}");
-        }
-    }
-
-    #[test]
-    fn goods_come_back_only_once_a_parcel_left() {
-        for (parcels, left) in [
-            (json!([{"state":"open"}]), false),
-            (json!([{"state":"open"},{"state":"shipped"}]), true),
-            (json!([{"state":"delivered"}]), true),
-            (json!([]), false),
-            (json!(null), false),
-        ] {
-            assert_eq!(on_the_way(&json!({ "deliveries": parcels })), left);
         }
     }
 }

@@ -41,6 +41,8 @@ type Details = {
     state: string;
     at: string;
     diagnosticCode?: string | null;
+    nextCheckAt?: string | null;
+    review?: boolean;
   }[];
   currency: string;
   currencyScale: number;
@@ -168,6 +170,14 @@ export default function PaymentDetails({
                     <time dateTime={job.at}>{date(job.at)}</time>
                     <div className="payment-job-result">
                       {jobLabel(job.operation)} · {jobLabel(job.state)}
+                      {job.review && (
+                        <p className="payment-job-diagnostic">{t("review")}</p>
+                      )}
+                      {job.nextCheckAt && (
+                        <p className="payment-job-diagnostic">
+                          {t("nextCheck")} · {date(job.nextCheckAt)}
+                        </p>
+                      )}
                       {["failed", "uncertain"].includes(job.state) &&
                         explain(job.diagnosticCode) && (
                           <p className="payment-job-diagnostic" role="note">

@@ -867,12 +867,20 @@ input OrderTransitionInput {
 	id: String!
 	revision: Int!
 	"""
-	`order`, `payment` or `delivery`.
+	`order`, `payment`, `delivery` or `return`.
 	"""
 	kind: String!
 	state: String!
 	action: String
 	deliveryIndex: Int
+	"""
+	With `payment` and `refunded`: what the shop paid back itself, without a payment provider.
+	"""
+	amountMinor: Int
+	"""
+	With `return` and `received`: the withdrawal whose goods are back.
+	"""
+	returnId: String
 	requestKey: String
 	trackingCode: String
 	trackingUrl: String

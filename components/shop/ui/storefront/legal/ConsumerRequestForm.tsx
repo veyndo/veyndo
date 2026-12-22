@@ -31,6 +31,7 @@ export default function ConsumerRequestForm({
       <span className="legal-eyebrow">{l("title")}</span>
       <h1>{l(withdrawal ? "withdrawHere" : "rights")}</h1>
       <p>{l("requestHint")}</p>
+      {kind === "erase" && <p>{l(result ? "erasureMailed" : "erasureHint")}</p>}
       {result ? (
         <section role="status">
           <h2>{l("requestReceived")}</h2>

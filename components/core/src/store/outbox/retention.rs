@@ -149,23 +149,42 @@ async fn drop_payloads(conn: &mut PgConnection, events: &[i64]) -> Result<()> {
 /// The pattern that finds a person in stored documents: their account by its ID and their address as a whole, so that
 /// `ann@shop.test` is not found in `joann@shop.test`. Without an address it finds the account only.
 pub fn person_pattern(account: &str, email: Option<&str>) -> String {
-    let literal = |text: &str| {
-        text.chars().fold(String::new(), |mut out, c| {
-            if !c.is_alphanumeric() {
-                out.push('\\');
-            }
-            out.push(c);
-            out
-        })
-    };
     let account = format!(r#""customer_?id": "{}""#, literal(account));
-    // A line break before an address is written `\n` in the text of a document.
     email.map_or(account.clone(), |email| {
-        format!(
-            r"{account}|((?<![[:alnum:]._%+-])|\\[nrt]){}(?![[:alnum:]-]|\.[[:alnum:]])",
-            literal(email)
-        )
+        format!("{account}|{}", address_pattern(email))
     })
+}
+
+/// The pattern that finds a guest, who has no account: the orders they placed by ID and their address as a whole.
+pub fn guest_pattern(orders: &[String], email: Option<&str>) -> String {
+    let orders = orders
+        .iter()
+        .map(|order| format!(r#""order_?id": "{}""#, literal(order)));
+    let parts: Vec<String> = orders.chain(email.map(address_pattern)).collect();
+    if parts.is_empty() {
+        // Nothing to look for matches nothing; an empty pattern would match every document.
+        "(?!)".into()
+    } else {
+        parts.join("|")
+    }
+}
+
+fn literal(text: &str) -> String {
+    text.chars().fold(String::new(), |mut out, c| {
+        if !c.is_alphanumeric() {
+            out.push('\\');
+        }
+        out.push(c);
+        out
+    })
+}
+
+/// A line break before an address is written `\n` in the text of a document.
+fn address_pattern(email: &str) -> String {
+    format!(
+        r"((?<![[:alnum:]._%+-])|\\[nrt]){}(?![[:alnum:]-]|\.[[:alnum:]])",
+        literal(email)
+    )
 }
 
 /// Retires at once every delivered payload of a shop that `pattern` finds a person in, whose data must go before

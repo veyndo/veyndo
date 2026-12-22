@@ -2224,9 +2224,11 @@ Review consumer request with revision and audit note.
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `goodsReceived` | boolean | no |
 | `id` | string | yes |
 | `note` | string | yes |
 | `orderReference` | string | no |
+| `positions` | array of object | no |
 | `revision` | integer | yes |
 | `state` | string | yes |
 

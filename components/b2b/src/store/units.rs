@@ -53,6 +53,32 @@ pub async fn seats(conn: &mut PgConnection, tenant: &str, customer: &str) -> Res
         .collect()
 }
 
+/// The seats of an employee in one company, held so that neither the company, its units nor the membership change before
+/// the caller's transaction ends. The rows are locked in the order the other writers of company policy take them.
+pub async fn held_seats(
+    conn: &mut PgConnection,
+    tenant: &str,
+    company: &str,
+    customer: &str,
+) -> Result<Vec<Seat>> {
+    sqlx::query!(
+        "SELECT id FROM b2b_companies WHERE tenant=$1 AND id=$2 FOR SHARE",
+        tenant,
+        company
+    )
+    .fetch_optional(&mut *conn)
+    .await?;
+    sqlx::query!("SELECT u.id FROM b2b_units u WHERE u.tenant=$1 AND u.company_id=$2 AND EXISTS(SELECT 1 FROM b2b_members m WHERE m.tenant=u.tenant AND m.unit_id=u.id AND m.customer_id=$3) ORDER BY u.id FOR SHARE OF u", tenant, company, customer)
+        .fetch_all(&mut *conn)
+        .await?;
+    sqlx::query!("SELECT m.unit_id FROM b2b_members m JOIN b2b_units u ON u.tenant=m.tenant AND u.id=m.unit_id WHERE m.tenant=$1 AND u.company_id=$2 AND m.customer_id=$3 ORDER BY m.unit_id FOR SHARE OF m", tenant, company, customer)
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut seats = seats(conn, tenant, customer).await?;
+    seats.retain(|seat| seat.company == company);
+    Ok(seats)
+}
+
 /// An order of the unit with its procurement context.
 pub struct UnitOrder {
     pub data: Value,

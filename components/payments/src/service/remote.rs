@@ -65,7 +65,13 @@ pub async fn execute(
         context.remove("delegatedCredential");
     }
     let mut input = input.clone();
-    if let Some(credential) = crate::service::agent_payments::for_operation(&p.context, op) {
+    // A question about the creation carries what the creation carried, so the provider can recognise its charge.
+    let carried = if op == "reconcile" && about_creation(&input) {
+        "create"
+    } else {
+        op
+    };
+    if let Some(credential) = crate::service::agent_payments::for_operation(&p.context, carried) {
         if !input.is_object() {
             input = json!({});
         }
@@ -91,6 +97,12 @@ pub async fn execute(
             &body,
         )
         .await
+}
+
+fn about_creation(input: &Value) -> bool {
+    input
+        .pointer("/effect/operation")
+        .is_some_and(|op| op == "create")
 }
 
 #[cfg(test)]

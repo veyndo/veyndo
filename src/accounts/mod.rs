@@ -40,6 +40,10 @@ pub(crate) fn router() -> Router<App> {
             "/store-api/account/profile",
             get(veyndo_customers::http::account::get).put(veyndo_customers::http::account::save),
         )
+        .route(
+            "/store-api/account/erasure",
+            post(veyndo_customers::http::merchant_crm::confirm_erasure),
+        )
         .route("/store-api/account/orders", get(orders::list))
         .route("/store-api/account/orders/{id}", get(orders::detail))
         .route(

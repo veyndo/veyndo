@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE orders SET data=jsonb_set(jsonb_set(data,'{orderCustomer,erasedAt}',to_jsonb(now()::text)),'{revision}',to_jsonb(coalesce((data->>'revision')::bigint,0)+1))\n           WHERE tenant=$1 AND data->'orderCustomer'->>'guest'='true' AND lower(data->'orderCustomer'->>'email')=$2 AND data->'orderCustomer'->>'erasedAt' IS NULL\n           RETURNING id,cart_id AS \"cart\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cart",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "cart_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "53d9e769df86480b841e37b1693ca7080cab46a0672a3f09f36b23d3757634f3"
+}

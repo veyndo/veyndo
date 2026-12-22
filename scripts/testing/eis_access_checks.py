@@ -12,7 +12,7 @@ PASSWORD = "Synthetic-access-buyer-2026!"
 TABLES = (
     "kernel_principals", "kernel_mandates", "kernel_mandate_spend", "kernel_mandate_approvals", "kernel_allocations", "kernel_quotes", "kernel_agreements", "kernel_amendments",
     "kernel_obligations", "kernel_ledger_accounts", "kernel_ledger_transactions", "kernel_ledger_entries",
-    "kernel_outbox_effects", "kernel_attestations", "kernel_meter_readings", "api_idempotency_keys",
+    "kernel_outbox_effects", "kernel_attestations", "kernel_meter_readings", "kernel_agreement_acts", "api_idempotency_keys",
 )
 
 
@@ -182,7 +182,7 @@ def personal_decisions(agreement):
         ("approve_mandate_action", {"mandateId": "m-self", "approvalDigest": "0" * 64}))
 
 
-EFFECT = {"adapterId": "payout.webhook", "action": "payout", "payload": {"amountMinor": 1}, "dispatchOutsideTx": True}
+EFFECT = {"adapterId": "effect.psp", "action": "refund", "payload": {"amountMinor": 1}, "dispatchOutsideTx": True}
 
 
 def anonymous_rules(shop, one, mine):
@@ -577,6 +577,36 @@ def further_parties(shop, one, two):
         shop.holds("its postings touch no other account", {e["accountId"] for t in shown["transactions"] for e in t["entries"]} == ids, shown["transactions"])
         asked = shop.allowed("a customer asks for the supplier's account", lambda p=person, m=made: shop.execute(p["headers"], "read_ledger_statement", {"agreementId": m, "accountId": f"acct:party:{supplier}:USD"}))
         shop.holds("the supplier's account stays with the shop", asked and asked["result"]["accounts"] == [], asked)
+    partner_money(shop, supplier, *sold[0][1:])
+
+
+def partner_money(shop, supplier, order, agreement):
+    """What the shop owes a partner needs the right to read payments, on every view of the books; the order's own accounts do not."""
+    def views(headers):
+        statement = lambda args: shop.execute(headers, "read_ledger_statement", args, path=f"{MERCHANT}/query")
+        return {
+            "the statement of the agreement": lambda: statement({"agreementId": agreement}),
+            "the statement of the whole shop": lambda: statement({}),
+            "the statement of the supplier's account": lambda: statement({"agreementId": agreement, "accountId": f"acct:party:{supplier}:USD"}),
+            "the order's projection": lambda: shop.http(shop.base, f"/api/merchant/orders/{order}/projection", headers=headers),
+            "the agreement": lambda: shop.http(shop.base, f"/api/merchant/commerce/agreements/{agreement}", headers=headers),
+            "its replay": lambda: shop.http(shop.base, f"/api/merchant/commerce/agreements/{agreement}?verify=replay", headers=headers),
+        }
+    def parts(payload):
+        found = payload.get("result", payload)
+        projection = found.get("kernelProjection", found)
+        return found.get("withheld"), {account["accountKind"] for account in projection.get("accounts", projection.get("ledgerAccounts"))}
+    partners = {"escrow", "payable"}
+    for name, call in views(shop.key(["orders.read"])).items():
+        seen = shop.allowed(f"an order key reads {name}", call)
+        withheld, kinds = parts(seen) if seen else (None, set())
+        shop.holds(f"{name} names what an order key does not see", withheld == ["escrow", "payable", "settled"], withheld)
+        shop.holds(f"{name} shows an order key no partner money", seen and supplier not in json.dumps(seen) and not kinds & {*partners, "settled"}, seen)
+        shop.holds(f"{name} keeps the order's own accounts", "receivable" in kinds or "supplier's" in name, sorted(kinds))
+    for name, call in views(shop.key(["orders.read", "payments.read"])).items():
+        seen = shop.allowed(f"a finance key reads {name}", call)
+        withheld, kinds = parts(seen) if seen else (None, set())
+        shop.holds(f"{name} is complete for a finance key", withheld == [] and supplier in json.dumps(seen) and "payable" in kinds, seen)
 
 
 def public_doors(shop, mine):
@@ -721,6 +751,7 @@ def company_rules(shop, stranger):
     shop.refused("a reader gives the company's word", 403, lambda: shop.execute(reader["headers"], "submit_attestation", word, principal=company))
     given = shop.allowed("a buyer gives the company's word", lambda: shop.execute(buyer["headers"], "submit_attestation", word, principal=company))
     shop.holds("the attester is the company", given and given["result"]["attestation"]["attesterPrincipalId"] == company, given)
+    people_of_a_company(shop, company, direct, buyer, colleague, quoted)
     def asked(change):
         proposed = shop.allowed("the shop proposes a change to the company", lambda: shop.execute(shop.admin, "propose_amendment", {"agreementId": direct, "reason": "inspection", **change}, path=f"{MERCHANT}/execute"))
         amendment = proposed["result"]["amendment"] if proposed else {"id": "missing", "digest": "0" * 64}
@@ -745,6 +776,39 @@ def company_rules(shop, stranger):
     status, refused, *_ = place_order(shop, buyer, unit="it")
     shop.holds("a deactivated company cannot order through its employee", status == 403 and "deactivated" in (detail(refused) or ""), [status, refused])
     shop.holds("the employee's own purchases go on", place_order(shop, buyer)[0] == 200)
+
+
+def people_of_a_company(shop, company, direct, buyer, colleague, quoted):
+    """Who bound the company stays known by reference, two of its people never share a request, and a policy that changes meanwhile counts."""
+    def acts(agreement):
+        seen = shop.allowed("the shop reads who acted", lambda: shop.http(shop.base, f"/api/merchant/commerce/agreements/{agreement}", headers=shop.key(["orders.read"])))
+        return [(act["verb"], act["principalId"], act["personRef"]) for act in seen["acts"]] if seen else []
+    def commit(person, quote, key):
+        return shop.execute(person["headers"], "commit_agreement", quote, key, principal=company)
+    shop.holds("the agreement names the employee who bound it and who gave the company's word", acts(direct) == [("commit_agreement", company, buyer["id"]), ("submit_attestation", company, buyer["id"])], acts(direct))
+    key, quotes = uuid.uuid4().hex, [quoted(), quoted()]
+    made = [shop.allowed(f"an employee binds with a shared key ({name})", lambda p=person, q=quote: commit(p, q, key)) for name, person, quote in zip(("first", "second"), (buyer, colleague), quotes)]
+    ids = [found["result"]["agreement"]["id"] if found else None for found in made]
+    shop.holds("two employees with one key bind two agreements", None not in ids and ids[0] != ids[1], ids)
+    again = shop.allowed("an employee repeats their request", lambda: commit(buyer, quotes[0], key))
+    shop.holds("the repeated request is the same agreement", again and again["result"]["agreement"]["id"] == ids[0], again)
+    for agreement, person in zip(ids, (buyer, colleague)):
+        shop.holds("each of them is named once on their own", acts(agreement) == [("commit_agreement", company, person["id"])], acts(agreement))
+    asks = [shop.allowed("an employee requests a quote with a shared key", lambda p=person: shop.execute(p["headers"], "request_quote", quote_args("offer-company"), key, principal=company)) for person in (buyer, colleague)]
+    shop.holds("two employees with one key get two quotes", None not in asks and asks[0]["result"]["quote"]["id"] != asks[1]["result"]["quote"]["id"], asks)
+    # The unit lowers its limit in a transaction that is still open when the employee binds.
+    where = f"WHERE tenant='{shop.tenant}' AND company_id='acme'"
+    late = quoted()
+    before = shop.sql(f"SELECT count(*) FROM kernel_agreements WHERE tenant='{shop.tenant}'")
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        change = pool.submit(shop.sql, f"BEGIN; UPDATE b2b_units SET data=data||'{{\"approvalAboveMinor\":1}}' {where}; SELECT pg_sleep(1.5); COMMIT;")
+        time.sleep(0.5)
+        status, answer = commit(buyer, late, uuid.uuid4().hex)
+        change.result()
+    shop.holds("a limit that takes effect while an employee binds refuses it", status == 403 and "company cart" in (detail(answer) or ""), [status, answer])
+    shop.holds("and leaves no agreement", shop.sql(f"SELECT count(*) FROM kernel_agreements WHERE tenant='{shop.tenant}'") == before)
+    shop.sql(f"UPDATE b2b_units SET data=data-'approvalAboveMinor' {where}")
+    shop.allowed("the same quote binds once the unit leaves it to the employee", lambda: commit(buyer, late, uuid.uuid4().hex))
 
 
 def kernel_rows(shop, pattern):
