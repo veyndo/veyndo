@@ -13,7 +13,7 @@ mod identity;
 pub(crate) mod inference;
 mod inventory;
 mod marketing;
-mod orders_kernel;
+pub(crate) mod orders_kernel;
 mod payments;
 mod pricing;
 mod procurement;
@@ -46,7 +46,7 @@ pub(crate) fn install() {
         veyndo_orders::ports::install_accounts(Box::new(accounts::Accounts));
     }
     veyndo_orders::ports::install_carts(Box::new(checkout::OrderCartAdapter));
-    veyndo_orders::ports::install_kernel_projection(Box::new(orders_kernel::KernelOrderAdapter));
+    veyndo_orders::ports::install_kernel(Box::new(orders_kernel::KernelOrderAdapter));
     veyndo_payments::ports::install_carts(Box::new(payments::PaymentCartAdapter));
     if crate::project::process_includes("marketing") {
         veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));

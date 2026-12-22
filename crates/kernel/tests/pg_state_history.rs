@@ -1,0 +1,688 @@
+//! Real PostgreSQL suite for the kernel history: replay from events, evidence modes, idempotent postings, metering closes and peak occupancy.
+#![cfg(feature = "server")]
+use serde_json::json;
+use sqlx::postgres::PgPoolOptions;
+use std::collections::BTreeMap;
+use std::env;
+use veyndo_kernel::allocation::{AllocationState, ResourcePool, ResourceRef, TimeWindow};
+use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion};
+use veyndo_kernel::effects::{
+    Attestation, AttestationMode, DeterministicEffectAdapter, MeterReading,
+};
+use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
+use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
+use veyndo_kernel::principal::Principal;
+use veyndo_kernel::replay::EntityKind;
+use veyndo_kernel::store::{AmendmentDelta, NewOutboxEffect, PeriodClose, PgKernelStore};
+use veyndo_kernel::traits::{ProjectSpec, canonical_sha256, compile_model, resolve_project};
+use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+
+/// One tenant with a two-party agreement, on its own ids so the tests can share a database.
+struct Shop {
+    store: PgKernelStore,
+    tenant: String,
+    agreement: String,
+}
+
+async fn connect_store() -> PgKernelStore {
+    let url = env::var("KERNEL_TEST_DATABASE_URL")
+        .or_else(|_| env::var("DATABASE_URL"))
+        .expect("KERNEL_TEST_DATABASE_URL names the PostgreSQL database of this suite");
+    let pool = PgPoolOptions::new()
+        .max_connections(24)
+        .connect(&url)
+        .await
+        .expect("connect PostgreSQL");
+    let store = PgKernelStore::new(pool);
+    store
+        .apply_kernel_migrations()
+        .await
+        .expect("apply kernel migrations");
+    // A second run finds both migrations applied and changes nothing.
+    store
+        .apply_kernel_migrations()
+        .await
+        .expect("repeat kernel migrations");
+    store
+}
+
+fn node(key: &str) -> ObligationNode {
+    ObligationNode {
+        node_key: key.into(),
+        debtor_party: "seller".into(),
+        creditor_party: "buyer".into(),
+        type_uri: format!("test:{key}"),
+        payload: json!({}),
+        state: ObligationState::Pending,
+        trigger_kind: "manual".into(),
+    }
+}
+
+fn edge(from: &str, to: &str) -> ObligationEdge {
+    ObligationEdge {
+        from_node: from.into(),
+        to_node: to.into(),
+        edge_kind: "precondition".into(),
+    }
+}
+
+impl Shop {
+    /// Commit an agreement with the chain `reserve -> hand_over -> return` and one held room and one effect.
+    async fn open(name: &str) -> Self {
+        let store = connect_store().await;
+        let tenant = format!("{name}-{}", uuid::Uuid::new_v4());
+        for party in ["seller", "buyer"] {
+            store
+                .upsert_principal(&Principal {
+                    tenant: tenant.clone(),
+                    id: party.into(),
+                    party_ref: format!("ext:{party}"),
+                    display_kind: "external".into(),
+                    active: true,
+                    revision: 1,
+                })
+                .await
+                .unwrap();
+        }
+        let project = resolve_project(
+            ProjectSpec {
+                project_id: "history".into(),
+                module_requirements: BTreeMap::new(),
+                required_capabilities: Vec::new(),
+            },
+            &[],
+        )
+        .unwrap();
+        let lock = compile_model(
+            ModelDefinition {
+                model_id: "history.chain".into(),
+                version: "1.0.0".into(),
+                required_capabilities: Vec::new(),
+                parameters: BTreeMap::new(),
+                obligations: vec![node("reserve"), node("hand_over"), node("return")],
+                edges: vec![edge("reserve", "hand_over"), edge("hand_over", "return")],
+            },
+            &project,
+        )
+        .unwrap();
+        store.publish_model_lock(&tenant, &lock).await.unwrap();
+        store
+            .publish_offer(&OfferVersion {
+                tenant: tenant.clone(),
+                id: "offer".into(),
+                model_lock_id: lock.id.clone(),
+                offer_version: 1,
+                digest: canonical_sha256(&"offer").unwrap(),
+                parameters: BTreeMap::new(),
+                active: true,
+            })
+            .await
+            .unwrap();
+        let quote = store
+            .create_quote(
+                &tenant,
+                "quote",
+                "offer",
+                1,
+                "buyer",
+                &ReferenceLinearValuation::new("eval.linear", "1.0.0"),
+                ValuationInput {
+                    selection_key: "unit".into(),
+                    unit_minor: 100,
+                    quantity: 1,
+                    usage_units: 0,
+                    tax_bps: 0,
+                    currency: "EUR".into(),
+                    time_epoch_secs: 1_800_000_000,
+                    context: BTreeMap::new(),
+                },
+                120,
+            )
+            .await
+            .unwrap();
+        store
+            .upsert_resource_pool(&pool(&tenant, "room", 1))
+            .await
+            .unwrap();
+        let room = store
+            .reserve_allocation(
+                &tenant,
+                "room",
+                "buyer",
+                1,
+                600,
+                Some(TimeWindow::new(1_000, 2_000).unwrap()),
+                "room-1",
+            )
+            .await
+            .unwrap();
+        let agreement = store
+            .commit_agreement(
+                &tenant,
+                &quote.id,
+                std::slice::from_ref(&room.id),
+                vec!["buyer".into(), "seller".into()],
+                BTreeMap::new(),
+                None,
+                vec![NewOutboxEffect {
+                    tenant: tenant.clone(),
+                    id: "effect".into(),
+                    agreement_id: None,
+                    obligation_id: None,
+                    adapter_id: "notify".into(),
+                    action: "notify".into(),
+                    payload: json!({"text": "committed"}),
+                    idempotency_key: "effect".into(),
+                }],
+                "agreement",
+            )
+            .await
+            .unwrap()
+            .id;
+        Self {
+            store,
+            tenant,
+            agreement,
+        }
+    }
+
+    async fn states(&self) -> BTreeMap<String, ObligationState> {
+        self.store
+            .list_obligations(&self.tenant, &self.agreement)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|(_, n)| (n.node_key, n.state))
+            .collect()
+    }
+
+    async fn attest(
+        &self,
+        node_key: &str,
+        key: &str,
+        mode: AttestationMode,
+    ) -> Result<(bool, ObligationState), String> {
+        let obligation_id = self
+            .store
+            .list_obligations(&self.tenant, &self.agreement)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|(_, n)| n.node_key == node_key)
+            .unwrap()
+            .0;
+        let mut tx = self.begin().await;
+        let receipt = PgKernelStore::attest_in_conn(
+            &mut tx,
+            &Attestation {
+                tenant: self.tenant.clone(),
+                id: uuid::Uuid::new_v4().to_string(),
+                agreement_id: self.agreement.clone(),
+                obligation_id,
+                attester_principal_id: "seller".into(),
+                attestation_type: format!("test:{key}"),
+                proof_digest: canonical_sha256(&key).unwrap(),
+                evidence: json!({"key": key}),
+                idempotency_key: key.into(),
+            },
+            mode,
+        )
+        .await
+        .map_err(|e| e.code)?;
+        tx.commit().await.unwrap();
+        Ok((receipt.created, receipt.state))
+    }
+
+    async fn begin(&self) -> sqlx::Transaction<'_, sqlx::Postgres> {
+        let mut tx = self.store.pool().begin().await.unwrap();
+        sqlx::query("SELECT set_config('rac.tenant', $1, true)")
+            .bind(&self.tenant)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx
+    }
+
+    async fn account(&self, id: &str) {
+        self.store
+            .ensure_ledger_account(&LedgerAccount {
+                tenant: self.tenant.clone(),
+                id: id.into(),
+                agreement_id: Some(self.agreement.clone()),
+                holder_ref: id.into(),
+                account_kind: "test".into(),
+                unit: "EUR".into(),
+                balance_minor: 0,
+                revision: 1,
+            })
+            .await
+            .unwrap();
+    }
+
+    fn posting(&self, id: &str, key: &str, amount: i64) -> LedgerTransaction {
+        LedgerTransaction {
+            tenant: self.tenant.clone(),
+            id: id.into(),
+            agreement_id: Some(self.agreement.clone()),
+            idempotency_key: key.into(),
+            description: "test".into(),
+            reversals_tx_id: None,
+            entries: vec![
+                LedgerEntry::debit("receivable", "EUR", amount),
+                LedgerEntry::credit("revenue", "EUR", amount),
+            ],
+        }
+    }
+
+    async fn meter(&self, period: &str, key: &str, quantity: i64) -> Result<bool, String> {
+        self.store
+            .record_meter_reading(&MeterReading {
+                tenant: self.tenant.clone(),
+                id: uuid::Uuid::new_v4().to_string(),
+                agreement_id: self.agreement.clone(),
+                period_key: period.into(),
+                meter_key: "calls".into(),
+                quantity,
+                unit: "call".into(),
+                idempotency_key: key.into(),
+                period_closed: false,
+            })
+            .await
+            .map_err(|e| e.code)
+    }
+
+    /// Close a period for the given usage and amount; returns `(posting, created)`.
+    async fn close(
+        &self,
+        period: &str,
+        units: i64,
+        total_minor: i64,
+        key: &str,
+    ) -> Result<(Option<String>, bool), String> {
+        let mut tx = self.begin().await;
+        let receipt = PgKernelStore::close_valued_period_in_conn(
+            &mut tx,
+            &PeriodClose {
+                tenant: &self.tenant,
+                agreement_id: &self.agreement,
+                period_key: period,
+                units,
+                total_minor,
+                buyer_acct: "receivable",
+                seller_acct: "revenue",
+                currency: "EUR",
+                idempotency_key: key,
+            },
+        )
+        .await
+        .map_err(|e| e.code)?;
+        tx.commit().await.unwrap();
+        Ok((receipt.ledger_transaction_id, receipt.created))
+    }
+
+    async fn run(&self, sql: &'static str) {
+        let mut tx = self.begin().await;
+        sqlx::query(sql)
+            .bind(&self.tenant)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    }
+}
+
+fn pool(tenant: &str, id: &str, capacity: i64) -> ResourcePool {
+    ResourcePool {
+        tenant: tenant.into(),
+        id: id.into(),
+        resource: ResourceRef {
+            owner: "seller".into(),
+            kind: "room".into(),
+            id: id.into(),
+            rev: 1,
+        },
+        capacity,
+        unit: "slot".into(),
+    }
+}
+
+/// Every kind of kernel write, then a replay of the agreement and of the tenant, then the edits a replay must notice.
+#[tokio::test]
+async fn replay_rebuilds_every_row_and_names_each_unexplained_change() {
+    let shop = Shop::open("replay").await;
+    shop.account("receivable").await;
+    shop.account("revenue").await;
+    shop.store
+        .post_ledger_transaction(&shop.posting("ltx-1", "ltx-1", 700))
+        .await
+        .unwrap();
+    shop.attest("reserve", "reserved", AttestationMode::Settle)
+        .await
+        .unwrap();
+    shop.attest("reserve", "note", AttestationMode::Evidence)
+        .await
+        .unwrap();
+    shop.meter("2026-12", "reading-1", 40).await.unwrap();
+    shop.close("2026-12", 40, 400, "close-1").await.unwrap();
+    shop.store
+        .dispatch_effect_outside_tx(
+            &shop.tenant,
+            "effect",
+            &DeterministicEffectAdapter::new("notify", "1.0.0"),
+        )
+        .await
+        .unwrap();
+    shop.store
+        .upsert_resource_pool(&pool(&shop.tenant, "room", 3))
+        .await
+        .unwrap();
+
+    let mut tx = shop.begin().await;
+    let scoped = PgKernelStore::replay_in_conn(&mut tx, &shop.tenant, Some(&shop.agreement))
+        .await
+        .unwrap();
+    drop(tx);
+    assert!(scoped.matches, "{:?}", scoped.differences);
+    let whole = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(whole.matches, "{:?}", whole.differences);
+    for (kind, rows) in [
+        (EntityKind::Principal, 2),
+        (EntityKind::ResourcePool, 1),
+        (EntityKind::Allocation, 1),
+        (EntityKind::ModelLock, 1),
+        (EntityKind::Offer, 1),
+        (EntityKind::Quote, 1),
+        (EntityKind::Agreement, 1),
+        (EntityKind::Obligation, 3),
+        (EntityKind::LedgerAccount, 2),
+        (EntityKind::Effect, 1),
+        (EntityKind::MeterPeriod, 1),
+    ] {
+        for report in [&scoped, &whole] {
+            let table = report.tables[&kind];
+            assert_eq!(
+                (table.stored, table.rebuilt, table.equal),
+                (rows, rows, rows),
+                "{kind:?}"
+            );
+        }
+    }
+
+    // The history and the evidence cannot be rewritten to match an edited row.
+    for sql in [
+        "UPDATE kernel_state_events SET payload = '{}' WHERE tenant = $1",
+        "DELETE FROM kernel_state_events WHERE tenant = $1",
+        "DELETE FROM kernel_attestations WHERE tenant = $1",
+        "DELETE FROM kernel_obligation_edges WHERE tenant = $1",
+        "UPDATE kernel_meter_readings SET quantity = quantity + 1 WHERE tenant = $1",
+        "UPDATE kernel_meter_readings SET period_closed = false WHERE tenant = $1",
+    ] {
+        let mut tx = shop.begin().await;
+        let refused = sqlx::query(sql).bind(&shop.tenant).execute(&mut *tx).await;
+        assert!(refused.is_err(), "{sql} went through");
+    }
+
+    // Each direct edit of a state row is one named difference.
+    shop.run("UPDATE kernel_obligations SET state = 'satisfied' WHERE tenant = $1 AND node_key = 'return'")
+        .await;
+    shop.run(
+        "UPDATE kernel_ledger_accounts SET balance_minor = balance_minor + 1 WHERE tenant = $1 AND id = 'revenue'",
+    )
+    .await;
+    shop.run("DELETE FROM kernel_outbox_effects WHERE tenant = $1")
+        .await;
+    shop.run(
+        "INSERT INTO kernel_principals (tenant, id, party_ref, display_kind) VALUES ($1, 'intruder', 'x', 'x')",
+    )
+    .await;
+    let edited = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(!edited.matches);
+    let found: Vec<(EntityKind, &str, Option<&str>)> = edited
+        .differences
+        .iter()
+        .map(|d| (d.entity_kind, d.reason.as_str(), d.field.as_deref()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (EntityKind::Principal, "missing_history", None),
+            (EntityKind::Obligation, "changed", Some("state")),
+            (EntityKind::LedgerAccount, "changed", Some("balance_minor")),
+            (EntityKind::Effect, "missing_row", None),
+        ]
+    );
+    let balance = &edited.differences[2];
+    assert_eq!(
+        (&balance.replayed, &balance.stored),
+        (&json!(-1100), &json!(-1099))
+    );
+}
+
+/// Evidence out of order waits for its preconditions, evidence without settlement changes no state.
+#[tokio::test]
+async fn attestation_modes_and_amendments_drive_the_graph() {
+    use ObligationState::{Pending, Ready, Satisfied};
+    let shop = Shop::open("modes").await;
+    let state = |s: &BTreeMap<String, ObligationState>| (s["reserve"], s["hand_over"], s["return"]);
+    assert_eq!(state(&shop.states().await), (Ready, Pending, Pending));
+
+    let early = shop
+        .attest("return", "early", AttestationMode::Settle)
+        .await;
+    assert_eq!(early.unwrap_err(), "conflict");
+    let waiting = shop
+        .attest("hand_over", "handed", AttestationMode::SettleWhenReady)
+        .await
+        .unwrap();
+    assert_eq!(waiting, (true, Pending));
+    let note = shop
+        .attest("return", "damage", AttestationMode::Evidence)
+        .await
+        .unwrap();
+    assert_eq!(note, (true, Pending));
+    assert_eq!(state(&shop.states().await), (Ready, Pending, Pending));
+
+    // The missing first step settles and takes the waiting second one along; the note settles nothing.
+    let first = shop
+        .attest("reserve", "reserved", AttestationMode::Settle)
+        .await
+        .unwrap();
+    assert_eq!(first, (true, Satisfied));
+    assert_eq!(state(&shop.states().await), (Satisfied, Satisfied, Ready));
+
+    let repeated = shop
+        .attest("reserve", "reserved", AttestationMode::Settle)
+        .await
+        .unwrap();
+    assert_eq!(repeated, (false, Satisfied));
+    let elsewhere = shop
+        .attest("return", "reserved", AttestationMode::Settle)
+        .await;
+    assert_eq!(elsewhere.unwrap_err(), "conflict");
+
+    // An added step behind a satisfied one opens with the amendment.
+    shop.store
+        .propose_amendment(&Amendment {
+            tenant: shop.tenant.clone(),
+            id: "amendment".into(),
+            agreement_id: shop.agreement.clone(),
+            amendment_seq: 1,
+            delta_dag: json!({}),
+            delta_ledger: json!({}),
+            state: "proposed".into(),
+            proposer_principal_id: "seller".into(),
+            approved_by_principal_id: None,
+            digest: canonical_sha256(&"amendment").unwrap(),
+            idempotency_key: "amendment".into(),
+        })
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let agreement = shop
+            .store
+            .accept_amendment(
+                &shop.tenant,
+                &shop.agreement,
+                "amendment",
+                "buyer",
+                AmendmentDelta {
+                    added_obligations: vec![node("inspect")],
+                    added_edges: vec![edge("hand_over", "inspect")],
+                    cancel_node_keys: vec!["return".into()],
+                    ..AmendmentDelta::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(agreement.revision, 2);
+    }
+    let states = shop.states().await;
+    assert_eq!(states["inspect"], Ready);
+    assert_eq!(states["return"], ObligationState::Cancelled);
+    let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(report.matches, "{:?}", report.differences);
+}
+
+/// A key names one posting: repeats return it, other amounts are refused, parallel repeats post once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ledger_key_names_one_posting() {
+    let shop = std::sync::Arc::new(Shop::open("posting").await);
+    shop.account("receivable").await;
+    shop.account("revenue").await;
+    let mut jobs = tokio::task::JoinSet::new();
+    for n in 0..12 {
+        let shop = shop.clone();
+        jobs.spawn(async move {
+            shop.store
+                .post_ledger_transaction(&shop.posting(&format!("ltx-{n}"), "one", 900))
+                .await
+                .unwrap()
+        });
+    }
+    let receipts = jobs.join_all().await;
+    assert_eq!(receipts.iter().filter(|r| r.created).count(), 1);
+    assert!(
+        receipts
+            .iter()
+            .all(|r| r.transaction_id == receipts[0].transaction_id)
+    );
+    let other = shop
+        .store
+        .post_ledger_transaction(&shop.posting("ltx-x", "one", 901))
+        .await;
+    assert_eq!(other.unwrap_err().code, "conflict");
+    let accounts = shop
+        .store
+        .read_ledger_accounts(&shop.tenant, Some(&shop.agreement))
+        .await
+        .unwrap();
+    let balances: Vec<i64> = accounts.iter().map(|a| a.balance_minor).collect();
+    assert_eq!(balances, [900, -900]);
+}
+
+/// A period closes once with the amount valued outside; the same call answers the same, any other is refused.
+#[tokio::test]
+async fn metering_close_repeats_and_refuses_other_amounts() {
+    let shop = Shop::open("metering").await;
+    shop.account("receivable").await;
+    shop.account("revenue").await;
+    assert_eq!(shop.meter("p1", "e1", 30).await, Ok(true));
+    assert_eq!(shop.meter("p1", "e1", 30).await, Ok(false));
+    assert_eq!(shop.meter("p1", "e1", 31).await, Err("conflict".into()));
+    // The valuation covers exactly the recorded usage.
+    assert_eq!(
+        shop.close("p1", 29, 250, "c1").await,
+        Err("conflict".into())
+    );
+    let (posting, created) = shop.close("p1", 30, 250, "c1").await.unwrap();
+    assert!(posting.is_some() && created);
+    assert_eq!(
+        shop.close("p1", 30, 250, "c1").await,
+        Ok((posting.clone(), false))
+    );
+    assert_eq!(
+        shop.close("p1", 30, 251, "c1").await,
+        Err("conflict".into())
+    );
+    assert_eq!(
+        shop.close("p1", 30, 250, "c2").await,
+        Err("conflict".into())
+    );
+    // A late repeat of a known reading is not an error, a new reading is.
+    assert_eq!(shop.meter("p1", "e1", 30).await, Ok(false));
+    assert_eq!(shop.meter("p1", "e2", 1).await, Err("conflict".into()));
+    // A free period and one with a base fee but no usage close the same way.
+    assert_eq!(shop.close("p2", 0, 0, "c3").await, Ok((None, true)));
+    assert_eq!(shop.close("p2", 0, 0, "c3").await, Ok((None, false)));
+    assert_eq!(shop.close("p2", 0, 0, "c4").await, Err("conflict".into()));
+    let (fee, _) = shop.close("p3", 0, 990, "c5").await.unwrap();
+    assert_eq!(shop.close("p3", 0, 990, "c5").await, Ok((fee, false)));
+    let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(report.matches, "{:?}", report.differences);
+    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 3);
+}
+
+/// Capacity counts the busiest instant: two bookings that never meet leave room for a third one across both.
+#[tokio::test]
+async fn windows_share_capacity_only_while_they_overlap() {
+    let shop = Shop::open("window").await;
+    shop.store
+        .upsert_resource_pool(&pool(&shop.tenant, "cars", 2))
+        .await
+        .unwrap();
+    let book = async |from, to, key: &'static str| {
+        shop.store
+            .reserve_allocation(
+                &shop.tenant,
+                "cars",
+                "buyer",
+                1,
+                600,
+                Some(TimeWindow::new(from, to).unwrap()),
+                key,
+            )
+            .await
+            .map_err(|e| e.code)
+    };
+    let first = book(100, 200, "a").await.unwrap();
+    book(200, 300, "b").await.unwrap();
+    book(100, 300, "c").await.unwrap();
+    assert_eq!(book(150, 250, "d").await.unwrap_err(), "conflict");
+    book(300, 400, "e").await.unwrap();
+    // The key repeats its booking and never moves to another window.
+    assert_eq!(book(100, 200, "a").await.unwrap().id, first.id);
+    assert_eq!(book(100, 201, "a").await.unwrap_err(), "conflict");
+    for revision in [2, 2] {
+        let released = shop
+            .store
+            .release_allocation(&shop.tenant, &first.id)
+            .await
+            .unwrap();
+        assert_eq!(released.state, AllocationState::Released);
+        assert_eq!(released.revision, revision);
+    }
+    book(100, 200, "f").await.unwrap();
+}
+
+/// The standalone and the commerce migration create the same history; only the policies differ.
+#[test]
+fn both_migrations_carry_the_same_history() {
+    let body = |script: &str| {
+        script
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("--") && !line.trim().is_empty())
+            .take_while(|line| !line.contains("ROW LEVEL SECURITY"))
+            .map(|line| line.trim().to_string())
+            .collect::<Vec<_>>()
+    };
+    let standalone = body(include_str!(
+        "../../../migrations/kernel/0002-kernel-state-events.sql"
+    ));
+    assert!(standalone.len() > 60);
+    assert_eq!(
+        standalone,
+        body(include_str!(
+            "../../../components/core/migrations/0025-kernel-state-events.sql"
+        ))
+    );
+}

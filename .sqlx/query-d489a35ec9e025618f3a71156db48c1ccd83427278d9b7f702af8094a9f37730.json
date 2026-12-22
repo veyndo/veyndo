@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)\n        SELECT m.tenant, 'meter_period', $4, m.agreement_id, 'meter.closed',\n               jsonb_build_object('agreement_id', m.agreement_id, 'period_key', m.period_key,\n                                  'quantity', SUM(m.quantity)::bigint, 'readings', count(*)::bigint,\n                                  'total_minor', $5::bigint, 'idempotency_key', $6::text)\n        FROM public.kernel_meter_readings m\n        WHERE m.tenant = $1 AND m.agreement_id = $2 AND m.period_key = $3\n        GROUP BY m.tenant, m.agreement_id, m.period_key\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d489a35ec9e025618f3a71156db48c1ccd83427278d9b7f702af8094a9f37730"
+}

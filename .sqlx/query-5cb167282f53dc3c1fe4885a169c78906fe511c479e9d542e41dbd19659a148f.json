@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_meter_readings\n            SET period_closed = true\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cb167282f53dc3c1fe4885a169c78906fe511c479e9d542e41dbd19659a148f"
+}

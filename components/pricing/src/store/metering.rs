@@ -123,6 +123,36 @@ pub async fn record_measurement(
     })
 }
 
+/// One recorded reading of a metered period.
+#[derive(Clone, Debug)]
+pub struct MeasurementRow {
+    pub external_event_id: String,
+    pub source: String,
+    pub meter_unit: String,
+    pub quantity: i64,
+}
+
+/// Every reading of a period in the order it arrived.
+pub async fn period_measurements(
+    tx: &mut PgConnection,
+    tenant: &str,
+    subscription_id: &str,
+    period_key: &str,
+) -> Result<Vec<MeasurementRow>> {
+    Ok(sqlx::query_as!(
+        MeasurementRow,
+        r#"SELECT external_event_id, source, meter_unit, quantity
+           FROM usage_measurements
+           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3
+           ORDER BY recorded_at, external_event_id"#,
+        tenant,
+        subscription_id,
+        period_key
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// Rate all verified measurements of `(subscription_id, period_key)` through `UsageTariff` and persist the invoiceable period row.
 #[allow(clippy::too_many_arguments)]
 pub async fn rate_period(

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_attestations (\n                tenant, id, agreement_id, obligation_id, attester_principal_id,\n                attestation_type, proof_digest, evidence, idempotency_key, satisfies\n            )\n            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "85d7b658e04cf9211120cf69de817cc603c953975da210014d5a27c620238109"
+}

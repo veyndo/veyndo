@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)\n            VALUES ($1, $2, $3, $4, $5, $6)\n            ON CONFLICT (tenant, id) DO UPDATE SET\n                party_ref = EXCLUDED.party_ref,\n                display_kind = EXCLUDED.display_kind,\n                active = EXCLUDED.active,\n                revision = public.kernel_principals.revision + 1\n            WHERE (public.kernel_principals.party_ref, public.kernel_principals.display_kind, public.kernel_principals.active)\n                  IS DISTINCT FROM (EXCLUDED.party_ref, EXCLUDED.display_kind, EXCLUDED.active)\n            RETURNING revision AS \"revision!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7f745d815d7cbba43c79a7f9e2b60cda41b550a2835ec4179fab0c6520d8f506"
+}

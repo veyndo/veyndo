@@ -1,4 +1,7 @@
 //! Standalone Ring-0 `veyndo-kernel` binary with zero domain crates, shop tables, or commerce routes.
+//!
+//! `--replay <TENANT>` rebuilds one tenant's kernel state from its history, compares every row, prints the report and
+//! exits with 1 on any difference or when no row is visible. It only reads and works on every database with the history.
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -39,6 +42,18 @@ async fn main() {
         .await
         .expect("connect kernel PostgreSQL pool");
     let store = PgKernelStore::new(pool);
+
+    if let Some(flag) = args.iter().position(|a| a == "--replay") {
+        let tenant = args.get(flag + 1).expect("--replay needs a tenant id");
+        let report = store.replay_tenant(tenant).await.expect("replay tenant");
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).unwrap_or_default()
+        );
+        // Row security hides everything from a login without the tenant's scope; that is no successful replay.
+        let compared = report.tables.values().any(|table| table.stored > 0);
+        std::process::exit(i32::from(!(report.matches && compared)));
+    }
 
     if args
         .iter()

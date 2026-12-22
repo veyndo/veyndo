@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH ids AS (SELECT t.id FROM public.kernel_ledger_accounts t WHERE t.tenant = $1 AND t.id > $3 AND ($2::text IS NULL OR (t.agreement_id = $2 OR t.id IN (SELECT n.account_id FROM public.kernel_ledger_entries n JOIN public.kernel_ledger_transactions x ON x.tenant = n.tenant AND x.id = n.transaction_id WHERE x.tenant = $1 AND x.agreement_id = $2))) UNION SELECT e.entity_id FROM public.kernel_state_events e WHERE e.tenant = $1 AND e.entity_kind = 'ledger_account' AND e.entity_id > $3 AND ($2::text IS NULL OR e.agreement_id = $2) ORDER BY 1 LIMIT $4) SELECT ids.id AS \"id!\", (SELECT to_jsonb(t) FROM public.kernel_ledger_accounts t WHERE t.tenant = $1 AND t.id = ids.id) AS stored, (SELECT to_jsonb(jsonb_populate_record(NULL::public.kernel_ledger_accounts, jsonb_object_agg(f.key, f.value ORDER BY e.seq))) || (SELECT jsonb_build_object('balance_minor', COALESCE(SUM(n.debit_minor - n.credit_minor), 0)::bigint, 'revision', 1 + count(DISTINCT n.transaction_id)) FROM public.kernel_ledger_entries n WHERE n.tenant = $1 AND n.account_id = ids.id) FROM public.kernel_state_events e CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = $1 AND e.entity_kind = 'ledger_account' AND e.entity_id = ids.id HAVING count(*) > 0) AS replayed, false AS \"settled!\", (SELECT count(*) FROM public.kernel_state_events e WHERE e.tenant = $1 AND e.entity_kind = 'ledger_account' AND e.entity_id = ids.id) AS \"events!\" FROM ids ORDER BY ids.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "stored",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "replayed",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "settled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c96aa6e0b57c600d2ca014c706f47f3e416ec2fc5ad23eef25783dd1a351b66d"
+}

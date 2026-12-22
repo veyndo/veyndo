@@ -1,5 +1,5 @@
 //! Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots.
-use crate::effects::OutboxEffect;
+use crate::effects::{OutboxEffect, RecordedAttestation};
 use crate::ledger::LedgerAccount;
 use crate::obligation_dag::{ObligationEdge, ObligationNode};
 use crate::traits::{KernelError, canonical_sha256};
@@ -177,4 +177,6 @@ pub struct AgreementProjection {
     pub edges: Vec<ObligationEdge>,
     pub ledger_accounts: Vec<LedgerAccount>,
     pub outbox_effects: Vec<OutboxEffect>,
+    #[serde(default)]
+    pub attestations: Vec<RecordedAttestation>,
 }

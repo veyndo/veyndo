@@ -92,6 +92,29 @@ pub struct Attestation {
     pub idempotency_key: String,
 }
 
+/// What an attestation does to its obligation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AttestationMode {
+    /// The obligation must be ready; it becomes satisfied now.
+    Settle,
+    /// Settles a ready obligation now and a pending one as soon as its preconditions are satisfied,
+    /// for facts that happen out of order (goods shipped on invoice before the payment arrives).
+    SettleWhenReady,
+    /// Evidence about an obligation (a revocation, a damage report, goods that arrive after a cancellation); its state stays.
+    Evidence,
+}
+
+/// A stored attestation: whether it settles its obligation or only documents an event on it, and when it was recorded.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordedAttestation {
+    #[serde(flatten)]
+    pub attestation: Attestation,
+    pub satisfies: bool,
+    pub recorded_at: String,
+}
+
 /// Idempotent usage counter reading ingested into `kernel_meter_readings`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

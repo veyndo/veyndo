@@ -53,16 +53,43 @@ pub async fn upsert_pool(
     Ok(())
 }
 
-/// Check whether a tenant-scoped capacity pool exists for `resource_key`.
-pub async fn pool_exists(tx: &mut PgConnection, tenant: &str, resource_key: &str) -> Result<bool> {
-    let exists: Option<i32> = sqlx::query_scalar!(
-        "SELECT total_capacity FROM capacity_pools WHERE tenant=$1 AND resource_key=$2 LIMIT 1",
+/// The capacity pool of `resource_key`.
+pub async fn pool(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Option<CapacityPoolRow>> {
+    Ok(sqlx::query_as!(
+        CapacityPoolRow,
+        "SELECT resource_key, total_capacity, unit FROM capacity_pools WHERE tenant=$1 AND resource_key=$2",
         tenant,
         resource_key
     )
     .fetch_optional(tx)
-    .await?;
-    Ok(exists.is_some())
+    .await?)
+}
+
+/// Every booking that is not released and overlaps `[starts_at, ends_at)`.
+pub async fn overlapping(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+    starts_at: i64,
+    ends_at: i64,
+) -> Result<Vec<AllocationRow>> {
+    Ok(sqlx::query_as!(
+        AllocationRow,
+        r#"SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state
+           FROM capacity_allocations
+           WHERE tenant=$1 AND resource_key=$2 AND state <> 'released' AND starts_at < $4 AND $3 < ends_at
+           ORDER BY starts_at, id"#,
+        tenant,
+        resource_key,
+        starts_at,
+        ends_at
+    )
+    .fetch_all(tx)
+    .await?)
 }
 
 /// Atomically reserve `quantity` inside `[starts_at, ends_at)` by locking the pool row `FOR UPDATE`.

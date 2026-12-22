@@ -168,6 +168,29 @@ pub async fn settle_agreement_obligation(
     updated.ok_or_else(|| conflict("Agreement conflict or no remaining open obligations"))
 }
 
+/// Bring the row of an agreement in line with the open obligations its kernel agreement has.
+/// A changed count is a new revision; an agreement without a row stays without one.
+pub async fn project_open_obligations(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement_id: &str,
+    open_obligations: i64,
+) -> Result<()> {
+    sqlx::query!(
+        r#"UPDATE business_model_agreements
+           SET open_obligations = $3,
+               status = CASE WHEN $3 = 0 THEN 'settled' ELSE 'open' END,
+               revision = revision + 1
+           WHERE tenant=$1 AND agreement_id=$2 AND open_obligations <> $3"#,
+        tenant,
+        agreement_id,
+        open_obligations
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Refuse provider retirement while any open agreement in PostgreSQL still pins `(provider, version)`.
 pub async fn open_agreements_for_provider(
     tx: &mut PgConnection,
