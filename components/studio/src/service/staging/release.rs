@@ -412,8 +412,7 @@ pub async fn release<H: ReleaseHost>(
     manifest::record_live(host, &mut tx, &t, &actual, actor).await?;
     // Another version of an app may not stop a model the shop sells today.
     let running = if keys.iter().any(|key| key.starts_with("app:")) {
-        host.running_models(&mut tx, &h, &t, actual.get("settings"))
-            .await?
+        host.running_models(&mut tx, &h, &t, &actual).await?
     } else {
         BTreeSet::new()
     };
@@ -440,7 +439,7 @@ pub async fn release<H: ReleaseHost>(
         .await?;
     final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
     let before = SoldBefore {
-        settings: actual.get("settings"),
+        units: &actual,
         running: &running,
     };
     host.admit_configuration(&mut tx, &h, &t, &keys, &current, before)

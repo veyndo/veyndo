@@ -393,19 +393,29 @@ def verify_app_of_model_on_sale():
         settings['data']['activeBusinessModels'] = [{'id': 'gifts', 'version': version}]
         req(COMMERCE, settings, headers, method='PUT')
 
+    def on_sale():
+        recorded = req('/api/releases', {}, shop.owner)['id']
+        needed = req(f'/api/releases/{recorded}', headers=shop.owner)['requires']['apps']
+        return req('/store-api/commerce/tasks/gifts', headers=shop.public)['profileVersion'], needed
+
     publish('1.0.0', shop.owner)
-    sell('1.0.0', shop.owner)
-    stage = Sandbox(shop, 'Next notes')
-    req('/api/apps', {'manifest': {**app, 'version': '9.0.0'}}, stage.owner)
-    before = state(shop)
-    refused = stage.release('app:gift_notes', expected=409)['errors'][0]
-    assert refused['pointer'] == '/release/app/gifts@1.0.0', refused
-    assert state(shop) == before
-    assert req('/store-api/commerce/tasks/gifts', headers=shop.public)['profileVersion'] == '1.0.0'
-    publish('2.0.0', stage.owner)
-    sell('2.0.0', stage.owner)
-    stage.release()
-    assert req('/store-api/commerce/tasks/gifts', headers=shop.public)['profileVersion'] == '2.0.0'
+    # The newest version is on sale while the settings name none; then the one they name.
+    for named, old, new, notes in ((False, '1.0.0', '2.0.0', '9.0.0'), (True, '2.0.0', '3.0.0', '10.0.0')):
+        if named:
+            sell(old, shop.owner)
+        version, [needed] = on_sale()
+        assert version == old and needed['id'] == 'gift_notes', (version, needed)
+        stage = Sandbox(shop, f'Notes {notes}')
+        req('/api/apps', {'manifest': {**app, 'version': notes}}, stage.owner)
+        before = state(shop)
+        refused = stage.release('app:gift_notes', expected=409)['errors'][0]
+        assert refused['pointer'] == f'/release/app/gifts@{old}', refused
+        assert state(shop) == before and on_sale()[0] == old
+        publish(new, stage.owner)
+        if named:
+            sell(new, stage.owner)
+        stage.release()
+        assert on_sale() == (new, [{'id': 'gift_notes', 'version': f'^{notes}'}]), on_sale()
     check('An app is not released in a version that stops a model on sale, unless a fitting version of the model goes on sale with it')
 
 

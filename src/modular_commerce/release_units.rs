@@ -342,6 +342,20 @@ fn activated(settings: Option<&Value>) -> Vec<BusinessModelRef> {
         .unwrap_or_default()
 }
 
+/// The models, offers, apps and settings of a shop after a release of `keys` with the staged `values`.
+fn released(live: &Value, keys: &[String], values: &Value) -> Value {
+    let concerns = |key: &str| {
+        key == "settings" || [MODEL, OFFER, APP].iter().any(|kind| key.starts_with(kind))
+    };
+    let kept = live.as_object().into_iter().flatten();
+    let new = keys.iter().map(|key| (key, &values[key]));
+    kept.chain(new)
+        .filter(|(key, _)| concerns(key))
+        .map(|(key, unit)| (key.clone(), unit.clone()))
+        .collect::<Map<_, _>>()
+        .into()
+}
+
 fn name_of(model: &BusinessModelRef) -> String {
     format!("{}@{}", model.id, model.version)
 }
@@ -356,14 +370,14 @@ fn exact_profile(
         .filter(|profile| profile.version == model.version)
 }
 
-/// The models on sale under `settings` that the shop can run as it is.
+/// The models on sale in a shop with these units that it can run as it is.
 pub(crate) async fn running(
     conn: &mut PgConnection,
     h: &RequestContext,
     t: &str,
-    settings: Option<&Value>,
+    units: &Value,
 ) -> Result<BTreeSet<String>> {
-    let sold = activated(settings);
+    let sold = Selling::of(units)?.on_sale();
     if sold.is_empty() {
         return Ok(BTreeSet::new());
     }
@@ -383,24 +397,22 @@ pub(crate) async fn running(
 }
 
 /// Refuses a release that leaves the live shop with a model it cannot sell. `values` holds the staged units, `before` the
-/// live settings of before the release and `ran` the models that could run then; everything selected is already written in
-/// this transaction.
+/// live ones of before the release and `ran` the models that could run then; everything selected is already written in this
+/// transaction.
 pub(crate) async fn admit(
     conn: &mut PgConnection,
     h: &RequestContext,
     t: &str,
     keys: &[String],
     values: &Value,
-    (before, ran): (Option<&Value>, &BTreeSet<String>),
+    (before, ran): (&Value, &BTreeSet<String>),
 ) -> Result<()> {
-    let old = activated(before);
-    let settings = if keys.iter().any(|key| key == "settings") {
-        values.get("settings")
-    } else {
-        before
-    };
-    let mut activating = activated(settings);
-    activating.retain(|model| !old.contains(model));
+    let mut activating = Vec::new();
+    if keys.iter().any(|key| key == "settings") {
+        let old = activated(before.get("settings"));
+        activating = activated(values.get("settings"));
+        activating.retain(|model| !old.contains(model));
+    }
     let models: Vec<ModelUnit> = selected(keys, values, MODEL)?;
     let sold: Vec<&ModelUnit> = models.iter().filter(|unit| unit.lock.is_some()).collect();
     if !activating.is_empty() || !sold.is_empty() {
@@ -412,8 +424,10 @@ pub(crate) async fn admit(
     if ran.is_empty() {
         return Ok(());
     }
-    let runs = running(conn, h, t, settings).await?;
-    let still: BTreeSet<String> = activated(settings).iter().map(name_of).collect();
+    let after = released(before, keys, values);
+    let runs = running(conn, h, t, &after).await?;
+    let still = Selling::of(&after)?.on_sale();
+    let still: BTreeSet<String> = still.iter().map(name_of).collect();
     match ran
         .iter()
         .find(|name| still.contains(*name) && !runs.contains(*name))
@@ -722,6 +736,21 @@ impl Selling {
         self.offers_of(&sold).into_iter().next()
     }
 
+    /// The models the shop sells, each in the version on sale.
+    fn on_sale(&self) -> Vec<BusinessModelRef> {
+        let own = self.models.values().filter(|(_, lock)| lock.is_some());
+        let own = own.map(|(unit, _)| &unit.id);
+        let ids: BTreeSet<&String> = self.active.iter().map(|sold| &sold.id).chain(own).collect();
+        ids.into_iter()
+            .filter_map(|id| {
+                Some(BusinessModelRef {
+                    id: id.clone(),
+                    version: self.version(id)?,
+                })
+            })
+            .collect()
+    }
+
     /// The version of a model the shop sells: the one its settings activate, otherwise the highest published one that
     /// is not a pre-release.
     fn version(&self, model: &str) -> Option<String> {
@@ -848,15 +877,11 @@ pub(crate) async fn consequences(
         .collect())
 }
 
-/// What a shop has to offer so that the models its settings sell can run: capabilities and apps with their versions.
-pub(crate) async fn requirements(
-    conn: &mut PgConnection,
-    t: &str,
-    settings: Option<&Value>,
-) -> Result<Value> {
+/// What a shop with these units has to offer so that the models on sale can run: capabilities and apps with their versions.
+pub(crate) async fn requirements(conn: &mut PgConnection, t: &str, units: &Value) -> Result<Value> {
     let stored = order_store::list_model_definitions(conn, t).await?;
     let (mut capabilities, mut apps) = (BTreeSet::new(), BTreeSet::new());
-    for model in activated(settings) {
+    for model in Selling::of(units)?.on_sale() {
         let Some((_, profile)) = published_model(&stored, &model) else {
             continue;
         };
@@ -959,6 +984,25 @@ mod tests {
             Some("offer:offer:fleet@1.0.0")
         );
         assert_eq!(live.counterpart(made, "fleet", "3.0.0"), None);
+    }
+
+    #[test]
+    fn a_release_changes_what_is_on_sale() {
+        let sold = |units: &Value| {
+            let sold = Selling::of(units).unwrap().on_sale();
+            sold.iter().map(name_of).collect::<Vec<_>>()
+        };
+        let live = shop(&["1.0.0"], None);
+        let stage = shop(&["1.0.0", "2.0.0"], Some("1.0.0"));
+        let after = |keys: &[&str]| {
+            let keys: Vec<String> = keys.iter().map(|key| (*key).into()).collect();
+            sold(&released(&live, &keys, &stage))
+        };
+        assert_eq!(sold(&live), ["fleet@1.0.0"]);
+        assert_eq!(after(&["product:bag"]), ["fleet@1.0.0"]);
+        assert_eq!(after(&["model:fleet@2.0.0"]), ["fleet@2.0.0"]);
+        let named = ["model:fleet@2.0.0", "settings"];
+        assert_eq!(after(&named), ["fleet@1.0.0"]);
     }
 
     #[test]

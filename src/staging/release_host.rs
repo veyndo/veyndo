@@ -69,7 +69,7 @@ impl ReleaseHost for Releases<'_> {
             tenant,
             keys,
             current,
-            (before.settings, before.running),
+            (before.units, before.running),
         ))
     }
     fn running_models<'a>(
@@ -77,9 +77,9 @@ impl ReleaseHost for Releases<'_> {
         conn: &'a mut sqlx::PgConnection,
         h: &'a RequestContext,
         tenant: &'a str,
-        settings: Option<&'a Value>,
+        units: &'a Value,
     ) -> PortFuture<'a, BTreeSet<String>> {
-        Box::pin(release_units::running(conn, h, tenant, settings))
+        Box::pin(release_units::running(conn, h, tenant, units))
     }
     fn consequences<'a>(
         &'a self,
@@ -103,9 +103,9 @@ impl ReleaseHost for Releases<'_> {
         &'a self,
         conn: &'a mut sqlx::PgConnection,
         tenant: &'a str,
-        settings: Option<&'a Value>,
+        units: &'a Value,
     ) -> PortFuture<'a, Value> {
-        Box::pin(release_units::requirements(conn, tenant, settings))
+        Box::pin(release_units::requirements(conn, tenant, units))
     }
     fn canonical(&self, value: &Value) -> String {
         veyndo_host::plan::canonical(value)

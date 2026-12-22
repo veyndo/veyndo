@@ -134,7 +134,7 @@ async fn append<H: ReleaseHost>(
             digest: latest.digest,
         }),
         software: host.software(),
-        requires: host.requirements(tx, t, snapshot.get("settings")).await?,
+        requires: host.requirements(tx, t, snapshot).await?,
         units,
     };
     let document = host.canonical(&json!(manifest));

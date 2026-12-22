@@ -78,10 +78,10 @@ pub struct ReleasePath<'a> {
     pub stage: &'a str,
 }
 
-/// What the live shop sold before a release: its settings, and the names of the models it could run.
+/// The live shop before a release: its units, and the names of the models it sold and could run.
 #[derive(Clone, Copy)]
 pub struct SoldBefore<'a> {
-    pub settings: Option<&'a Value>,
+    pub units: &'a Value,
     pub running: &'a std::collections::BTreeSet<String>,
 }
 
@@ -101,13 +101,13 @@ pub trait ReleaseHost: Send + Sync {
         keys: &'a [String],
         current: &'a Value,
     ) -> PortFuture<'a, ()>;
-    /// The models on sale under `settings` that the shop can run as it is.
+    /// The models on sale in a shop with these units that it can run as it is.
     fn running_models<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
         h: &'a RequestContext,
         tenant: &'a str,
-        settings: Option<&'a Value>,
+        units: &'a Value,
     ) -> PortFuture<'a, std::collections::BTreeSet<String>>;
     /// Refuses a release that leaves the live shop with a business model it cannot sell. Everything selected is already
     /// written in the transaction.
@@ -130,12 +130,12 @@ pub trait ReleaseHost: Send + Sync {
         current: &'a Value,
         actual: &'a Value,
     ) -> PortFuture<'a, std::collections::BTreeMap<String, Value>>;
-    /// The capabilities and apps the models need that the settings of a shop sell.
+    /// The capabilities and apps the models on sale in a shop with these units need.
     fn requirements<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
         tenant: &'a str,
-        settings: Option<&'a Value>,
+        units: &'a Value,
     ) -> PortFuture<'a, Value>;
     /// The one text a value is written as before its digest is taken; `docs/model-digests.md` states the rule.
     fn canonical(&self, value: &Value) -> String;
