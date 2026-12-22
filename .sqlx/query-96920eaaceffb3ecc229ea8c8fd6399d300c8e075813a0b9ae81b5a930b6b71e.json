@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR UPDATE",
+  "query": "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "aa55e6d8d49cc7b84e2f0598d2841093cb6733ac2376699f44829b4ec183aa05"
+  "hash": "96920eaaceffb3ecc229ea8c8fd6399d300c8e075813a0b9ae81b5a930b6b71e"
 }

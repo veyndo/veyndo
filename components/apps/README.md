@@ -23,6 +23,24 @@ Two statements still read `tenants` and `shop_environments`: the event delivery
 and schedule claims lock the owning shop row or check its status inside one
 `FOR UPDATE … SKIP LOCKED` claim, which a separate call cannot reproduce.
 
+## Lock order
+
+A transaction that installs, activates, releases or delivers takes its locks in this
+order and skips what it does not need:
+
+1. the automation lock of the shop,
+2. the settings and environment locks of a release,
+3. the shop row (`veyndo_core::store::tenants::lock`),
+4. the packages of the shop, then the one package (`src/store/locks.rs`, `installation`),
+5. the package row,
+6. records, references and deliveries.
+
+Shop row locks are `FOR NO KEY UPDATE`. PostgreSQL checks the shop reference again when a
+transaction updates a package row it wrote itself; that check must not wait for a shop
+row lock, because its owner may be waiting for the package. The suite
+`app_installation_order` forces this meeting and then runs parallel installations,
+upgrades, deliveries, key changes and releases.
+
 ## Open JSON
 
 The host reads every field it acts on through typed serde views

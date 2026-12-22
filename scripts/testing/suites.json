@@ -118,6 +118,7 @@
     "transaction_pooler",
     "app_secrets",
     "app_events",
+    "app_installation_order",
     "app_export",
     "app_distribution",
     "app_agent_packages",

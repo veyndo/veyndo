@@ -14,6 +14,13 @@ pub async fn advisory(conn: &mut PgConnection, key: &str, seed: i64) -> Result<(
     Ok(())
 }
 
+/// The fences of an installation or activation in their one order: the packages of the shop, then this package.
+/// The automation lock of the shop comes before them; package rows, records and references come after them.
+pub async fn installation(conn: &mut PgConnection, tenant: &str, app: &str) -> Result<()> {
+    advisory(conn, tenant, 543).await?;
+    advisory(conn, &format!("{tenant}:{app}"), 7).await
+}
+
 /// Scopes row security to one shop for the rest of the transaction.
 pub async fn tenant_scope(conn: &mut PgConnection, tenant: &str) -> Result<()> {
     sqlx::query!("SELECT set_config('rac.tenant',$1,true)", tenant)

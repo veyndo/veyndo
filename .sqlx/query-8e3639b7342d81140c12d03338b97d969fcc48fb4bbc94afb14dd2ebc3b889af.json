@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.tenant,s.app,s.id,s.definition,s.next_run::text AS \"due!\" FROM app_schedules s JOIN app_packages p ON p.tenant=s.tenant AND p.id=s.app WHERE p.active AND s.tenant=ANY($1) AND s.next_run<=now() AND s.definition->>'enabled'='true' ORDER BY s.next_run LIMIT 32 FOR UPDATE OF s,p SKIP LOCKED",
+  "query": "SELECT s.tenant,s.app,s.id,s.definition,s.next_run::text AS \"due!\" FROM app_schedules s JOIN app_packages p ON p.tenant=s.tenant AND p.id=s.app WHERE p.active AND s.tenant=ANY($1) AND s.next_run<=now() AND s.definition->>'enabled'='true' ORDER BY s.next_run LIMIT 32 FOR NO KEY UPDATE OF s,p SKIP LOCKED",
   "describe": {
     "columns": [
       {
@@ -67,5 +67,5 @@
       null
     ]
   },
-  "hash": "469f4ef7f47f303d95c2cbfff2fec6e44b80a691e66ecf5a9d18c0e5e7948a50"
+  "hash": "8e3639b7342d81140c12d03338b97d969fcc48fb4bbc94afb14dd2ebc3b889af"
 }

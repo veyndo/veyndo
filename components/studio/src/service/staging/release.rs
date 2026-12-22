@@ -113,6 +113,9 @@ async fn lock_units<H: ReleaseHost>(
             package_locks.insert(format!("{id}:{app}"));
         }
     }
+    // Both shops' installations wait here, as they take this fence before a single package's.
+    db::lock_packages(tx, t).await?;
+    db::lock_packages(tx, id).await?;
     for lock in package_locks {
         db::lock_package(tx, &lock).await?;
     }
