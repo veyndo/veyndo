@@ -5,6 +5,7 @@ import { contentText } from "../../../../frontend/src/shared/i18n/content-langua
 import type { Page } from "../model";
 import { locate, type CommandOp } from "../commands";
 import { useDesignText } from "./design-i18n";
+import { blockWord } from "../site-parts";
 import type { Designer, TrackedChange } from "./useDesigner";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
@@ -30,7 +31,7 @@ export function useTargetLabel(page?: Page) {
     if (target.startsWith("page.")) return target.slice(5);
     const block = page && locate(page, target)?.block;
     return block
-      ? contentText(block.text, language, mainLocale) || t(block.kind)
+      ? contentText(block.text, language, mainLocale) || t(blockWord(block))
       : target;
   };
 }

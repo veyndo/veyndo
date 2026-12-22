@@ -1,7 +1,14 @@
 /** Composable offer bundle part: displays combined physical, digital, rental, subscription or metered lines cleanly. */
 import { z } from "zod";
 import { Button } from "../ui";
-import { amount, currency, definePart, locale, productId } from "./contract";
+import {
+  amount,
+  currency,
+  definePart,
+  locale,
+  modelId,
+  productId,
+} from "./contract";
 import { money, storefrontText } from "./storefront-i18n";
 
 const offerLine = z.object({
@@ -23,7 +30,8 @@ const offerLine = z.object({
   charge: z
     .enum(["once", "recurring", "metered", "usage", "milestone"])
     .default("once"),
-  price: amount,
+  /** Left out when the price is not known; it is never shown as zero. */
+  price: amount.optional(),
   currency,
 });
 
@@ -35,12 +43,18 @@ export const offerBundle = definePart({
     bundleId: z.string().min(1).max(200),
     title: z.string().min(1).max(300),
     lines: z.array(offerLine).min(1).max(20),
-    totalPrice: amount,
+    totalPrice: amount.optional(),
     currency,
   }),
-  config: z.object({
-    productId,
-  }),
+  config: z
+    .object({
+      /** The published offer to sell, always as a whole. */
+      modelId,
+      /** A single product, or the product of an offer whose model leaves it open. */
+      productId,
+    })
+    .partial()
+    .refine((c) => c.modelId || c.productId, "Choose an offer or a product"),
   Component: function OfferBundle({
     locale: language,
     bundleId,
@@ -76,22 +90,30 @@ export const offerBundle = definePart({
         <div className="vy-sf-bundle-head">
           <span className="vy-sf-kicker">{t("offerBundle")}</span>
           <h3>{title}</h3>
-          <strong>{money(language, curr, totalPrice)}</strong>
+          {totalPrice !== undefined && (
+            <strong>{money(language, curr, totalPrice)}</strong>
+          )}
         </div>
         <ul className="vy-sf-bundle-lines">
           {lines.map((line) => (
             <li key={line.id} className="vy-sf-bundle-line">
-              <button
-                type="button"
-                className="vy-sf-line-link"
-                onClick={() => onOpen?.({ kind: "line", id: line.id })}
-              >
-                {line.label}
-              </button>
+              {onOpen ? (
+                <button
+                  type="button"
+                  className="vy-sf-line-link"
+                  onClick={() => onOpen({ kind: "line", id: line.id })}
+                >
+                  {line.label}
+                </button>
+              ) : (
+                <span>{line.label}</span>
+              )}
               <span className="vy-sf-badge">
                 {commitmentLabel(line.commitment)} · {chargeLabel(line.charge)}
               </span>
-              <strong>{money(language, line.currency, line.price)}</strong>
+              {line.price !== undefined && (
+                <strong>{money(language, line.currency, line.price)}</strong>
+              )}
             </li>
           ))}
         </ul>

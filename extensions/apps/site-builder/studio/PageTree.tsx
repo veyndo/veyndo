@@ -7,6 +7,7 @@ import ConfirmDialog from "../../../../frontend/src/shared/ui/ConfirmDialog";
 import { newPage, effectivePages, type Page, type BlockKind } from "../model";
 import type { Designer } from "./useDesigner";
 import { useDesignText } from "./design-i18n";
+import { blockWord } from "../site-parts";
 import { useWorkspaceText } from "./workspace-i18n";
 import BlockPreview from "./BlockPreview";
 import { useBlocks } from "./useBlockEditing";
@@ -155,7 +156,7 @@ export default function PageTree({
             >
               <Icon name={blockIcon[b.kind]} size={16} />
               <span>
-                {contentText(b.text, language, mainLocale) || t(b.kind)}
+                {contentText(b.text, language, mainLocale) || t(blockWord(b))}
               </span>
             </button>
             <div className="designer-reorder">
@@ -163,7 +164,7 @@ export default function PageTree({
                 type="button"
                 disabled={!writable || !i}
                 title={t("up")}
-                aria-label={`${t("up")}: ${contentText(b.text, language, mainLocale) || t(b.kind)}`}
+                aria-label={`${t("up")}: ${contentText(b.text, language, mainLocale) || t(blockWord(b))}`}
                 onClick={() => editing?.move(b.id, -1)}
               >
                 ↑
@@ -172,7 +173,7 @@ export default function PageTree({
                 type="button"
                 disabled={!writable || i === d.draft!.content.blocks.length - 1}
                 title={t("down")}
-                aria-label={`${t("down")}: ${contentText(b.text, language, mainLocale) || t(b.kind)}`}
+                aria-label={`${t("down")}: ${contentText(b.text, language, mainLocale) || t(blockWord(b))}`}
                 onClick={() => editing?.move(b.id, 1)}
               >
                 ↓

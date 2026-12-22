@@ -1,7 +1,7 @@
-/** Capacity slot picker part: renders bookable/rental time windows backed by PostgreSQL capacity pools. */
+/** Capacity slot picker part: bookable and rental time windows with the live free capacity of their pool. */
 import { z } from "zod";
 import { Button } from "../ui";
-import { definePart, locale } from "./contract";
+import { definePart, locale, modelId } from "./contract";
 import { storefrontText } from "./storefront-i18n";
 
 const slotSchema = z.object({
@@ -21,9 +21,19 @@ export const capacitySlot = definePart({
     title: z.string().min(1).max(300),
     slots: z.array(slotSchema).min(1).max(24),
   }),
-  config: z.object({
-    resourceKey: z.string().min(1).max(200),
-  }),
+  config: z
+    .object({
+      /** The offer line whose pool and times are shown; it follows the published offer. */
+      modelId,
+      lineId: z.string().min(1).max(200).meta({ format: "offer-line" }),
+      /** One capacity pool by its key, independent of an offer. */
+      resourceKey: z.string().min(1).max(200),
+    })
+    .partial()
+    .refine(
+      (c) => c.resourceKey || (c.modelId && c.lineId),
+      "Choose an offer line or a capacity pool",
+    ),
   Component: function CapacitySlot({
     locale: language,
     resourceKey,

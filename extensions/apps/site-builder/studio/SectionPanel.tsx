@@ -14,6 +14,7 @@ import { isGlobal } from "../Renderer";
 import { layoutKind } from "../commerce-layout";
 import { useCanvas } from "./canvas-context";
 import { useDesignText } from "./design-i18n";
+import { blockWord } from "../site-parts";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
 const motions = ["none", "fade", "rise", "zoom", "blur", "slide"] as const;
@@ -77,7 +78,8 @@ export default function SectionPanel({
     [message, setMessage] = useState(""),
     [confirm, setConfirm] = useState(false);
   const page = d.draft!;
-  const label = contentText(block.text, language, mainLocale) || t(block.kind);
+  const label =
+    contentText(block.text, language, mainLocale) || t(blockWord(block));
   const shared =
     block.kind === "global"
       ? canvas.pages.find((p) => p.slug === block.global)

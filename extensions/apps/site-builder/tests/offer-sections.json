@@ -1,0 +1,142 @@
+[
+  {
+    "modelId": "physical-goods",
+    "lineId": "goods-delivery",
+    "commitment": "deliver",
+    "sections": [
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "physical-goods"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "rental",
+    "lineId": "asset-loan",
+    "commitment": "loan_and_return",
+    "sections": [
+      {
+        "id": "capacity-slot",
+        "version": 1,
+        "config": {
+          "modelId": "rental",
+          "lineId": "asset-loan"
+        }
+      },
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "rental"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "booking-capacity",
+    "lineId": "capacity-slot",
+    "commitment": "reserve_window",
+    "sections": [
+      {
+        "id": "capacity-slot",
+        "version": 1,
+        "config": {
+          "modelId": "booking-capacity",
+          "lineId": "capacity-slot"
+        }
+      },
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "booking-capacity"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "membership-access",
+    "lineId": "member-tier-access",
+    "commitment": "grant_access",
+    "sections": [
+      {
+        "id": "entitlement-list",
+        "version": 1,
+        "config": {}
+      },
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "membership-access"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "services",
+    "lineId": "service-milestone",
+    "commitment": "provide_service",
+    "sections": [
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "services"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "usage-billing",
+    "lineId": "usage-meter",
+    "commitment": "meter_usage",
+    "sections": [
+      {
+        "id": "usage-meter",
+        "version": 1,
+        "config": {
+          "modelId": "usage-billing"
+        }
+      },
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "usage-billing"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "marketplace",
+    "lineId": "partner-split",
+    "commitment": "split_settlement",
+    "sections": [
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "marketplace"
+        }
+      }
+    ]
+  },
+  {
+    "modelId": "negotiated-deal",
+    "lineId": "negotiated-quote",
+    "commitment": "quote_agreement",
+    "sections": [
+      {
+        "id": "offer-bundle",
+        "version": 1,
+        "config": {
+          "modelId": "negotiated-deal"
+        }
+      }
+    ]
+  }
+]

@@ -54,6 +54,17 @@ pub(crate) fn validate(id: &str, version: u64, config: &Value) -> Result<Vec<Str
             }
         }
     }
+    // Rules a JSON Schema cannot state: an offer section names what it sells, a time picker what it books.
+    let names = |field: &str| config.get(field).is_some();
+    if id == "offer-bundle" && !names("modelId") && !names("productId") {
+        return Err(fail("part.config.modelId", "choose an offer or a product"));
+    }
+    if id == "capacity-slot" && !names("resourceKey") && !(names("modelId") && names("lineId")) {
+        return Err(fail(
+            "part.config.modelId",
+            "choose an offer with its line, or a capacity pool",
+        ));
+    }
     // Rules a JSON Schema cannot state: a hero video always has a poster image.
     if id == "cinema-hero" && config.get("video").is_some() && config.get("poster").is_none() {
         return Err(fail("part.config.poster", "a video needs a poster image"));
@@ -260,6 +271,41 @@ mod tests {
         for entry in catalogue().values() {
             assert!(entry["version"].as_u64().is_some());
             keywords(&entry["config"]);
+        }
+    }
+
+    #[test]
+    fn offer_parts_name_what_they_sell_and_book() {
+        assert_eq!(
+            validate("offer-bundle", 1, &json!({"productId":"bag"})),
+            Ok(vec!["bag".to_string()]),
+            "a product of an offer is owned-product checked"
+        );
+        assert_eq!(
+            validate("offer-bundle", 1, &json!({"modelId":"fleet"})),
+            Ok(vec![])
+        );
+        for (part, config) in [
+            ("offer-bundle", json!({})),
+            ("offer-bundle", json!({"modelId":""})),
+            ("offer-bundle", json!({"modelId":"fleet","lineId":"truck"})),
+            ("capacity-slot", json!({})),
+            ("capacity-slot", json!({"modelId":"fleet"})),
+            ("capacity-slot", json!({"lineId":"truck"})),
+        ] {
+            assert!(validate(part, 1, &config).is_err(), "{part} {config}");
+        }
+        for (part, config) in [
+            ("capacity-slot", json!({"modelId":"fleet","lineId":"truck"})),
+            ("capacity-slot", json!({"resourceKey":"truck-pool"})),
+            ("entitlement-list", json!({})),
+            ("usage-meter", json!({})),
+            (
+                "usage-meter",
+                json!({"modelId":"energy","periodKey":"2026-11"}),
+            ),
+        ] {
+            assert_eq!(validate(part, 1, &config), Ok(vec![]), "{part} {config}");
         }
     }
 

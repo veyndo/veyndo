@@ -1,0 +1,485 @@
+/** Live offers on the business-model page, on placed site sections and in the designer preview: real records, exact products and pools, honest action results. */
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ModularStorefrontPage from "../../src/storefront/shell/ModularStorefrontPage";
+import { StorefrontContext } from "../../src/storefront/shell/StorefrontContext";
+import {
+  OfferSession,
+  type BuyerCommerce,
+} from "../../src/shared/commerce/offer-session";
+import { resetFallbackQueryCache } from "../../src/kit/query/hooks";
+import { SitePart } from "../../../extensions/apps/site-builder/site-parts";
+import Renderer from "../../../extensions/apps/site-builder/Renderer";
+import {
+  newPage,
+  newBlock,
+  type Block,
+} from "../../../extensions/apps/site-builder/model";
+
+vi.mock("../../src/shared/glass", () => ({ TrustedHostShell: () => null }));
+
+type Line = {
+  lineId: string;
+  commitment: string;
+  charge?: string;
+  resourceType?: string;
+  resourceKey?: string;
+};
+const model = (
+  id: string,
+  lines: Line[],
+  parameters: Record<string, unknown> = {},
+) => ({
+  id,
+  version: "1.0.0",
+  title: `Offer ${id}`,
+  source: "custom",
+  parameters,
+  offerPlan: {
+    profileId: id,
+    profileVersion: "1.0.0",
+    authority: "declared_model",
+    requiresCatalogProduct: false,
+    lines: lines.map((line) => ({
+      charge: "once",
+      resourceType: "none",
+      ...line,
+    })),
+  },
+});
+const slot = { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 };
+const models = [
+  model(
+    "fleet",
+    [
+      {
+        lineId: "truck",
+        commitment: "reserve_window",
+        resourceType: "capacity_window",
+        resourceKey: "truck-pool",
+      },
+    ],
+    { slots: [slot] },
+  ),
+  model("retail", [
+    {
+      lineId: "goods",
+      commitment: "deliver",
+      resourceType: "catalog_product",
+      resourceKey: "SKU-9",
+    },
+  ]),
+  model(
+    "energy",
+    [
+      {
+        lineId: "meter",
+        commitment: "meter_usage",
+        charge: "usage",
+        resourceType: "meter",
+      },
+    ],
+    { metering: { unit: "kWh", included: 10 } },
+  ),
+];
+const product = (id: string, number: string, name: string, price: number) => ({
+  id,
+  product_number: number,
+  name,
+  price,
+  currency: "EUR",
+  stock: 4,
+  media: [],
+});
+const bag = product("p-1", "SKU-1", "Everyday bag", 169);
+const records: BuyerCommerce = {
+  entitlements: [
+    {
+      id: "e-1",
+      orderId: "o-1",
+      subjectId: "orders:entitlement:member_tier",
+      state: "active",
+      validUntil: null,
+      maxUses: 5,
+      usedCount: 2,
+    },
+  ],
+  usage: [
+    {
+      reference: "o-1",
+      periodKey: "2026-11",
+      unit: "kWh",
+      consumed: 42,
+      included: 10,
+      totalMinor: 1280,
+      currency: "EUR",
+      currencyScale: 2,
+    },
+  ],
+};
+
+/** The shop as the server answers it; `shop` holds what a test changes. */
+let shop: {
+  products: ReturnType<typeof product>[];
+  pools: Record<string, number>;
+  space: Record<string, unknown>[];
+  execute: (body: Record<string, any>) => unknown;
+};
+const calls: [string, any][] = [];
+const request = vi.fn(async (path: string, body?: any): Promise<any> => {
+  calls.push([path, body]);
+  if (path === "/store-api/commerce/models") return { models };
+  if (path === "/store-api/account/commerce") return records;
+  if (path === "/store-api/product")
+    return {
+      elements: shop.products.filter(
+        (p) =>
+          body.ids?.includes(p.id) || p.product_number.includes(body.search),
+      ),
+    };
+  if (path === "/store-api/commerce/capacity/reserve") {
+    if (!shop.pools[body.resourceKey]) throw Error("Capacity exhausted");
+    return { id: "alloc-1" };
+  }
+  if (path.startsWith("/store-api/commerce/capacity/")) {
+    const total = shop.pools[path.split("/").at(-1)!];
+    return {
+      pool: total ? { totalCapacity: total, unit: "unit" } : null,
+      allocations: total ? [{ startsAt: 100, endsAt: 200, quantity: 1 }] : [],
+    };
+  }
+  if (path === "/store-api/commerce/eis/action-space")
+    return { actions: shop.space, blockedActions: [] };
+  if (path === "/store-api/commerce/eis/execute") return shop.execute(body);
+  throw Error(`Unexpected ${path}`);
+});
+const sent = (path: string) =>
+  calls.filter(([p]) => p === path).map(([, body]) => body);
+
+beforeEach(() => {
+  resetFallbackQueryCache();
+  calls.length = 0;
+  shop = {
+    products: [],
+    pools: { "truck-pool": 3 },
+    space: [],
+    execute: () => {
+      throw Error("Nothing may be executed here");
+    },
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function hub(profile: string, operation = "", addToCart = vi.fn()) {
+  // The task list keeps its own transport; it answers with the one action under test.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        profileId: profile,
+        requiresAiSession: false,
+        preservesHostChrome: true,
+        blocks: operation
+          ? [
+              {
+                blockId: "b",
+                taskId: "do",
+                pattern: "p",
+                operation,
+                slotIndex: 0,
+              },
+            ]
+          : [],
+      }),
+    ),
+  );
+  render(
+    <StorefrontContext.Provider
+      value={{ shopTenant: "demo", products: [bag] } as never}
+    >
+      <OfferSession
+        scope="demo"
+        tenant="demo"
+        request={request}
+        buyer="customer"
+        addToCart={addToCart}
+      >
+        <ModularStorefrontPage initialProfile={profile} locale="en-GB" />
+      </OfferSession>
+    </StorefrontContext.Provider>,
+  );
+  return addToCart;
+}
+/** Clicks the one declared action of the page. */
+const runAction = async () =>
+  fireEvent.click(
+    (await screen.findByRole("article")).querySelector("button")!,
+  );
+const quote = {
+  id: "q-1",
+  currency: "EUR",
+  totalMinor: 16900,
+  expiresAtEpochSecs: Date.now() / 1000 + 600,
+};
+const entry = (verb: string, more: Record<string, unknown> = {}) => ({
+  actionId: `${verb}:retail`,
+  verb,
+  modelLockId: "retail@1.0.0",
+  executable: true,
+  denialReason: null,
+  defaults: { modelId: "retail" },
+  ...more,
+});
+
+describe("business-model page", () => {
+  it("never sells another article for a declared one the shop does not carry", async () => {
+    const add = hub("retail", "cart.offer");
+    expect(
+      await screen.findByText("A catalog product is required for this offer."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Everyday bag")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    await runAction();
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("A catalog product is required for this offer."),
+      ).toHaveLength(2),
+    );
+    expect(add).not.toHaveBeenCalled();
+    // It looked for the article itself before giving up.
+    expect(sent("/store-api/product")).toEqual([
+      { ids: ["SKU-9"], limit: 100 },
+      { search: "SKU-9", limit: 25 },
+    ]);
+  });
+
+  it("sells the declared article even when the page shows other products first", async () => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+    const add = hub("retail");
+    fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Offer retail is in your cart.");
+    expect(add.mock.calls).toMatchObject([[[{ referencedId: "p-9" }]]]);
+  });
+
+  it("says so when the shop refuses the offer", async () => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+    hub("retail", "", vi.fn().mockRejectedValue(Error("Sold out")));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The offer was not added to the cart: Sold out",
+    );
+  });
+
+  it("books only the declared pool and calls a missing one unavailable", async () => {
+    shop.pools = { "other-pool": 5 };
+    hub("fleet", "commerce.eis.reserve_allocation");
+    await screen.findByText("Nothing can be booked here at the moment.");
+    await runAction();
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Nothing can be booked here at the moment."),
+      ).toHaveLength(2),
+    );
+    expect(screen.queryByText("Monday 09:00")).toBeNull();
+    expect(sent("/store-api/commerce/capacity/reserve")).toEqual([]);
+    expect(sent("/store-api/commerce/capacity/other-pool")).toEqual([]);
+  });
+
+  it("reserves the shown window for the action and puts exactly it in the cart", async () => {
+    const add = hub("fleet", "commerce.eis.reserve_allocation");
+    expect(await screen.findByText("2 of 3 free")).toBeInTheDocument();
+    await runAction();
+    await screen.findByText("Monday 09:00 is reserved for you.");
+    expect(sent("/store-api/commerce/capacity/reserve")).toEqual([
+      { resourceKey: "truck-pool", startsAt: 100, endsAt: 200, quantity: 1 },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() =>
+      expect(add.mock.calls).toMatchObject([
+        [[{ offer: { subject: { id: "alloc:alloc-1" } } }]],
+      ]),
+    );
+  });
+
+  it("quotes a binding action first and shows the receipt of what the server then did", async () => {
+    shop.space = [
+      // Another offer's quote is not this offer's quote.
+      entry("request_quote", {
+        actionId: "request_quote:other",
+        modelLockId: "other@1.0.0",
+        defaults: { modelId: "other" },
+      }),
+      entry("request_quote"),
+      entry("commit_agreement"),
+    ];
+    shop.execute = ({ verb }) =>
+      verb === "request_quote"
+        ? { events: [], affectedIds: ["q-1"], result: { quote } }
+        : {
+            events: ["agreement.committed"],
+            affectedIds: ["agr-7"],
+            result: {},
+          };
+    hub("retail", "commerce.eis.commit_agreement");
+    await runAction();
+    await screen.findByText(
+      "Your quote is €169.00. Choose “commerce.eis.commit_agreement” again to accept it.",
+    );
+    await runAction();
+    await screen.findByText(
+      "“commerce.eis.commit_agreement” was carried out. Receipt: agreement.committed · agr-7",
+    );
+    expect(sent("/store-api/commerce/eis/execute")).toMatchObject([
+      { verb: "request_quote", args: { modelId: "retail" } },
+      {
+        verb: "commit_agreement",
+        args: { quoteId: "q-1" },
+        idempotencyKey: "accept:q-1",
+      },
+    ]);
+  });
+
+  it("shows why the shop refused an action", async () => {
+    shop.space = [
+      entry("request_quote", { executable: false, denialReason: "No price" }),
+    ];
+    hub("retail", "commerce.eis.request_quote");
+    await runAction();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "“commerce.eis.request_quote” was not carried out: No price",
+    );
+    expect(sent("/store-api/commerce/eis/execute")).toEqual([]);
+    cleanup();
+    shop.space = [entry("request_quote")];
+    hub("retail", "commerce.eis.request_quote");
+    await runAction();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "was not carried out: Nothing may be executed here",
+    );
+  });
+
+  it.each(["orders.fulfil", "commerce.eis.grant_entitlement"])(
+    "never reports %s as done",
+    async (operation) => {
+      hub("retail", operation);
+      await runAction();
+      await screen.findByText(`“${operation}” is not available here.`);
+      expect(screen.queryByText(/was carried out/)).toBeNull();
+      expect(sent("/store-api/commerce/eis/execute")).toEqual([]);
+    },
+  );
+});
+
+const place = (id: string, config: Record<string, unknown>): Block => ({
+  ...newBlock("part", "en-GB", "Part"),
+  id: `s-${id}`,
+  part: { id, version: 1, config },
+});
+const sections = [
+  place("offer-bundle", { modelId: "retail" }),
+  place("capacity-slot", { modelId: "fleet", lineId: "truck" }),
+  place("entitlement-list", {}),
+  place("usage-meter", { modelId: "energy" }),
+];
+
+describe("placed offer sections", () => {
+  const published = (
+    blocks: Block[],
+    buyer: "customer" | "guest" = "customer",
+    addToCart = vi.fn(),
+  ) =>
+    render(
+      <OfferSession
+        scope={buyer}
+        tenant="demo"
+        request={request}
+        buyer={buyer}
+        addToCart={addToCart}
+      >
+        {blocks.map((block) => (
+          <SitePart
+            key={block.id}
+            block={block}
+            products={[bag]}
+            language="en-GB"
+          />
+        ))}
+      </OfferSession>,
+    );
+
+  it("show live prices, capacity and the customer's own records on the published page", async () => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+    published(sections);
+    expect((await screen.findAllByText("€25.00")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("2 of 3 free")).toBeInTheDocument();
+    expect(await screen.findByText("member_tier")).toBeInTheDocument();
+    expect(screen.getByText("2 of 5 used")).toBeInTheDocument();
+    // The latest recorded month, not a fixed one, with the rated amount.
+    expect(screen.getByText(/2026-11/)).toBeInTheDocument();
+    expect(screen.getByText(/42/)).toBeInTheDocument();
+    expect(screen.getByText(/€12\.80/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reserve|Select/ }));
+    await screen.findByText("Monday 09:00 is reserved for you.");
+  });
+
+  it("ask guests to sign in and never request records for them", async () => {
+    published(sections.slice(2), "guest");
+    await screen.findByText("Sign in to see your access rights.");
+    await screen.findByText("Sign in to see your consumption.");
+    expect(sent("/store-api/account/commerce")).toEqual([]);
+  });
+
+  it("say what is missing instead of vanishing or showing something else", async () => {
+    published([
+      place("offer-bundle", { modelId: "withdrawn" }),
+      place("offer-bundle", { productId: "gone" }),
+      place("capacity-slot", { resourceKey: "no-such-pool" }),
+    ]);
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("This offer is currently unavailable."),
+      ).toHaveLength(2),
+    );
+    await screen.findByText("Nothing can be booked here at the moment.");
+  });
+
+  it("show the same live offers in the designer preview without buying or reading records", async () => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+    const page = newPage("default", "en-GB", "Offers");
+    page.content.blocks = sections;
+    render(
+      <Renderer
+        page={page}
+        products={[bag]}
+        theme={{}}
+        language="en-GB"
+        mainLocale="en-GB"
+        request={request}
+        channel="default"
+        onSelect={vi.fn()}
+      />,
+    );
+    expect((await screen.findAllByText("€25.00")).length).toBeGreaterThan(0);
+    await screen.findByText("2 of 3 free");
+    await screen.findByText(
+      "Signed-in customers see their own access rights here.",
+    );
+    await screen.findByText(
+      "Signed-in customers see their own consumption here.",
+    );
+    expect(screen.getByText(/10 kWh/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reserve/ })).toBeNull();
+    expect(sent("/store-api/account/commerce")).toEqual([]);
+    expect(sent("/store-api/commerce/capacity/reserve")).toEqual([]);
+  });
+});

@@ -16,14 +16,10 @@ import { layoutKind } from "../commerce-layout";
 import AppearanceControls from "./AppearanceControls";
 import { useDesignText } from "./design-i18n";
 import { useEditorText } from "./editor-i18n";
+import OfferReference from "./OfferReference";
 import { PartForm } from "../../../../frontend/src/kit/storefront";
 import { Field, Select } from "../../../../frontend/src/kit/ui";
-import {
-  partChoiceWords,
-  partFieldWords,
-  partProducts,
-  sitePart,
-} from "../site-parts";
+import { partChoiceWords, partFieldWords, sitePart } from "../site-parts";
 function localTime(iso: string | null) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -250,7 +246,20 @@ export default function PageInspector({
                       value={ref.config}
                       disabled={disabled}
                       onChange={(config) =>
-                        editBlock({ part: { ...ref, config } })
+                        editBlock({
+                          part: {
+                            ...ref,
+                            // A line belongs to its offer: another offer starts without one.
+                            config:
+                              config.modelId === ref.config.modelId
+                                ? config
+                                : Object.fromEntries(
+                                    Object.entries(config).filter(
+                                      ([field]) => field !== "lineId",
+                                    ),
+                                  ),
+                          },
+                        })
                       }
                       label={(field) =>
                         t(
@@ -278,7 +287,9 @@ export default function PageInspector({
                             <Select
                               value={typeof value === "string" ? value : ""}
                               disabled={disabled}
-                              onChange={(event) => set(event.target.value)}
+                              onChange={(event) =>
+                                set(event.target.value || undefined)
+                              }
                             >
                               <option value="">{t("partChooseProduct")}</option>
                               {products.map((p) => (
@@ -288,10 +299,33 @@ export default function PageInspector({
                               ))}
                             </Select>
                           </Field>
+                        ) : format === "offer-model" ||
+                          format === "offer-line" ? (
+                          <OfferReference
+                            kind={format}
+                            value={typeof value === "string" ? value : ""}
+                            modelId={
+                              typeof ref.config.modelId === "string"
+                                ? ref.config.modelId
+                                : undefined
+                            }
+                            request={request}
+                            disabled={disabled}
+                            onChange={set}
+                          />
                         ) : null
                       }
                     />
-                    {!partProducts(block).length && <p>{t("partMissing")}</p>}
+                    {!sitePart(ref.id)!.parseConfig(ref.config).ok && (
+                      <p>
+                        {t(
+                          ref.id === "product-card" ||
+                            ref.id === "product-summary"
+                            ? "partMissing"
+                            : "partIncomplete",
+                        )}
+                      </p>
+                    )}
                   </>
                 );
               })()}

@@ -26,6 +26,10 @@ import type { Parent } from "./commands";
 import "./site.css";
 import "./cinematic/cinematic.css";
 import { observeScenes } from "./cinematic/scenes";
+import {
+  OfferSession,
+  useHasOfferSession,
+} from "../../../frontend/src/shared/commerce/offer-session";
 export type SiteProduct = {
   id: string;
   name: string;
@@ -112,6 +116,7 @@ export default function SiteRenderer({
 }) {
   const t = useEditorText(),
     scope = useMediaScope(),
+    offers = useHasOfferSession(),
     preview = !!onSelect;
   // One scroll-scene driver per page; nested renderers (columns, reusable sections) share it.
   const root = useRef<HTMLElement>(null);
@@ -164,7 +169,7 @@ export default function SiteRenderer({
       style: "currency",
       currency: p.currency ?? "EUR",
     }).format(p.price);
-  return (
+  const sheet = (
     <article
       ref={root}
       // A page's own motion intensity (for example a cinematic landing page) governs its scenes.
@@ -605,5 +610,18 @@ export default function SiteRenderer({
         />
       )}
     </article>
+  );
+  // The shop provides the shopper's session; a designer preview reads the same live offers without buying.
+  return offers ? (
+    sheet
+  ) : (
+    <OfferSession
+      scope={JSON.stringify(["preview", scope.shop, channel, language])}
+      tenant={scope.shop ?? ""}
+      request={request}
+      buyer="preview"
+    >
+      {sheet}
+    </OfferSession>
   );
 }

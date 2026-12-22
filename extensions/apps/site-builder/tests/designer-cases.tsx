@@ -1,6 +1,7 @@
 /** Initial native storefront, automatic home selection and inherited-draft copy regressions. */
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -182,4 +183,81 @@ it("retains independent unfinished pages and undo across page switches, then cle
   expect(
     state.result.current.workingPages.some((p) => p.theme.radius === 12),
   ).toBe(false);
+});
+
+it("offers the published offers and their bookable lines, and clears the line of another offer", async () => {
+  const { default: Inspector } = await import("../studio/PageInspector");
+  const { ContentLanguage } =
+    await import("../../../../frontend/src/shared/i18n/ContentLanguage");
+  const offer = (id: string, lineId: string, commitment: string) => ({
+    id,
+    offerPlan: {
+      profileId: id,
+      profileVersion: "1.0.0",
+      authority: "declared_model",
+      requiresCatalogProduct: false,
+      lines: [
+        {
+          lineId,
+          commitment,
+          charge: "once",
+          resourceType: "capacity_window",
+          resourceKey: `${id}-pool`,
+          requiresSlot: true,
+        },
+      ],
+    },
+  });
+  const request = vi.fn(async () => ({
+    models: [
+      offer("studio", "room", "reserve_window"),
+      offer("fleet", "truck", "loan_and_return"),
+      { id: "undeclared" },
+    ],
+  }));
+  const page = newPage("default", "en-GB", "Home");
+  page.content.blocks[0] = {
+    ...page.content.blocks[0],
+    kind: "part",
+    text: {},
+    part: {
+      id: "capacity-slot",
+      version: 1,
+      config: { modelId: "studio", lineId: "room" },
+    },
+  };
+  const change = vi.fn();
+  render(
+    <ContentLanguage mainLocale="en-GB" locales={["en-GB"]}>
+      <Inspector
+        page={page}
+        block={page.content.blocks[0]}
+        products={[]}
+        request={request as never}
+        disabled={false}
+        onChange={change}
+        onSelect={() => {}}
+        onSearch={async () => {}}
+      />
+    </ContentLanguage>,
+  );
+  const picker = await screen.findByRole("combobox", { name: "Angebot" });
+  await waitFor(() =>
+    expect([...picker.querySelectorAll("option")].map((o) => o.value)).toEqual([
+      "",
+      "studio",
+      "fleet",
+    ]),
+  );
+  expect(
+    [
+      ...screen
+        .getByRole("combobox", { name: "Buchbare Position des Angebots" })
+        .querySelectorAll("option"),
+    ].map((o) => o.textContent),
+  ).toEqual(["Position wählen", "room (studio-pool)"]);
+  fireEvent.change(picker, { target: { value: "fleet" } });
+  expect(change.mock.lastCall![0].content.blocks[0].part.config).toEqual({
+    modelId: "fleet",
+  });
 });

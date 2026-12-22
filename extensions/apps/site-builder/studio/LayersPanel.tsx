@@ -13,6 +13,7 @@ import {
 } from "../commands";
 import ProtectionToggle from "./ProtectionToggle";
 import { useDesignText } from "./design-i18n";
+import { blockWord } from "../site-parts";
 import { useCanvas } from "./canvas-context";
 import { useBlocks } from "./useBlockEditing";
 import { useCinematicLabel } from "../cinematic/cinematic-i18n";
@@ -51,7 +52,7 @@ export default function LayersPanel() {
       const name =
         cine(block.part, (m) => contentText(m, language, mainLocale)) ||
         contentText(block.text, language, mainLocale) ||
-        (block.kind === "columns" ? w("columnsKind") : t(block.kind));
+        (block.kind === "columns" ? w("columnsKind") : t(blockWord(block)));
       const column = parent
         ? page.content.blocks
             .find((b) => b.id === parent.section)!

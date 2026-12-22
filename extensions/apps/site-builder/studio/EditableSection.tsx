@@ -4,6 +4,7 @@ import type { Block, Page } from "../model";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { useDesignText } from "./design-i18n";
+import { blockWord } from "../site-parts";
 import { useInteractionText } from "./interaction-i18n";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useCanvasText } from "../../../../frontend/src/shared/canvas/canvas-i18n";
@@ -80,7 +81,7 @@ export default function EditableSection({
   const label =
     cine(block.part, (m) => contentText(m, language, mainLocale)) ||
     contentText(block.text, language, mainLocale) ||
-    (block.kind === "columns" ? x("columnsKind") : t(block.kind));
+    (block.kind === "columns" ? x("columnsKind") : t(blockWord(block)));
   const boundary = (e: DragEvent) =>
     index +
     (e.clientY >
@@ -286,7 +287,7 @@ export function PlacementStatus({ page }: { page?: Page }) {
     <span className="designer-placement-status" role="status">
       {i("dropHere")} ·{" "}
       {next
-        ? `${i("before")} ${contentText(next.text, language, mainLocale) || t(next.kind)}`
+        ? `${i("before")} ${contentText(next.text, language, mainLocale) || t(blockWord(next))}`
         : i("atEnd")}
     </span>
   );

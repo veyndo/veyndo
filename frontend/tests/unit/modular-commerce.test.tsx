@@ -24,8 +24,11 @@ import ModularCommerceManager from "../../../components/orders/ui/admin/modular/
 import {
   buildOfferCartItems,
   parseCustomTimeWindow,
-  resolveCatalogProduct,
-} from "../../src/storefront/shell/ModularStorefrontPage";
+  resolveLineProduct,
+} from "../../src/shared/commerce/offer-model";
+
+/** No line of these offers has a product. */
+const none = () => undefined;
 
 describe("modular commerce UI surfaces", () => {
   it("renders all four modular storefront parts cleanly in EN and DE without raw leakage", () => {
@@ -534,7 +537,7 @@ describe("modular commerce UI surfaces", () => {
 
   it("builds cart OfferLineRef payloads strictly from backend-compiled offerPlan without guessing", () => {
     expect(
-      buildOfferCartItems(undefined, "demo", undefined, undefined, "", null),
+      buildOfferCartItems(undefined, "demo", none, undefined, "", null),
     ).toEqual({ items: [], blockedReason: "undeclaredOffer" });
 
     expect(
@@ -552,7 +555,7 @@ describe("modular commerce UI surfaces", () => {
           },
         },
         "demo",
-        "prod-1",
+        () => "prod-1",
         undefined,
         "",
         null,
@@ -581,13 +584,13 @@ describe("modular commerce UI surfaces", () => {
       },
     };
     expect(
-      buildOfferCartItems(rentalModel, "demo", undefined, undefined, "", null),
+      buildOfferCartItems(rentalModel, "demo", none, undefined, "", null),
     ).toEqual({ items: [], blockedReason: "slotRequiredForCart" });
 
     const nonCatalogBuilt = buildOfferCartItems(
       rentalModel,
       "demo",
-      undefined,
+      none,
       { id: "slot-1", label: "Mon", startsAt: 100, endsAt: 200 },
       "alloc-9",
       null,
@@ -627,7 +630,7 @@ describe("modular commerce UI surfaces", () => {
         },
       },
       "demo",
-      undefined,
+      none,
       undefined,
       "",
       null,
@@ -659,7 +662,7 @@ describe("modular commerce UI surfaces", () => {
         },
       },
       "demo",
-      undefined,
+      none,
       undefined,
       "",
       null,
@@ -689,11 +692,17 @@ describe("modular commerce UI surfaces", () => {
       },
     };
     expect(
-      buildOfferCartItems(goodsModel, "demo", undefined, undefined, "", null),
+      buildOfferCartItems(goodsModel, "demo", none, undefined, "", null),
     ).toEqual({ items: [], blockedReason: "catalogProductRequired" });
     expect(
-      buildOfferCartItems(goodsModel, "demo", "sku-1", undefined, "", null)
-        .items[0]?.referencedId,
+      buildOfferCartItems(
+        goodsModel,
+        "demo",
+        () => "sku-1",
+        undefined,
+        "",
+        null,
+      ).items[0]?.referencedId,
     ).toBe("sku-1");
 
     const usageBuilt = buildOfferCartItems(
@@ -718,16 +727,10 @@ describe("modular commerce UI surfaces", () => {
         },
       },
       "demo",
-      undefined,
+      none,
       undefined,
       "",
-      {
-        periodKey: "2026-12",
-        unit: "kWh",
-        consumed: 14,
-        included: 10,
-        ratedCharge: 4,
-      },
+      { unit: "kWh", included: 10 },
     );
     expect(usageBuilt.items[0]?.offer.commitment).toEqual({
       kind: "process_usage",
@@ -777,7 +780,7 @@ describe("modular commerce UI surfaces", () => {
         },
       },
       "demo",
-      undefined,
+      none,
       slot!,
       "alloc-1",
       null,
@@ -811,7 +814,7 @@ describe("modular commerce UI surfaces", () => {
         },
       },
       "demo",
-      undefined,
+      none,
       undefined,
       "",
       null,
@@ -822,42 +825,47 @@ describe("modular commerce UI surfaces", () => {
     });
   });
 
-  it("resolves catalog products by explicit choice or declared resourceKey before falling back", () => {
+  it("sells exactly the declared product and leaves only undeclared lines to the shopper", () => {
     const items = [
       { id: "p-1", product_number: "SKU-1", name: "Alpha", price: 10 },
       { id: "p-2", product_number: "SKU-2", name: "Beta", price: 25 },
     ];
-    const model = {
+    const goods = (resourceKey?: string) => ({
+      lineId: "goods",
+      commitment: "deliver" as const,
+      charge: "once" as const,
+      resourceType: "catalog_product" as const,
+      resourceKey,
+    });
+    const model = (parameters: Record<string, unknown> = {}) => ({
       id: "retail",
       title: "Retail",
-      source: "builtin",
-      offerPlan: {
-        profileId: "retail",
-        profileVersion: "1.0.0",
-        authority: "declared_model" as const,
-        requiresCatalogProduct: true,
-        lines: [
-          {
-            lineId: "goods",
-            commitment: "deliver" as const,
-            charge: "once" as const,
-            resourceType: "catalog_product" as const,
-            resourceKey: "SKU-2",
-          },
-        ],
-      },
-    };
-    expect(resolveCatalogProduct(model, items, "")?.id).toBe("p-2");
-    expect(resolveCatalogProduct(model, items, "p-1")?.id).toBe("p-1");
-    expect(resolveCatalogProduct(model, items, "missing")?.id).toBe("p-2");
+      source: "custom",
+      parameters,
+    });
+    const id = (
+      resourceKey: string | undefined,
+      chosen: string,
+      parameters?: Record<string, unknown>,
+    ) =>
+      resolveLineProduct(model(parameters), goods(resourceKey), items, chosen)
+        ?.id;
+    expect(id("SKU-2", "")).toBe("p-2");
+    expect(id("p-2", "")).toBe("p-2");
+    // Neither a missing article nor a choice elsewhere on the page replaces a declared one.
+    expect(id("SKU-2", "p-1")).toBe("p-2");
+    expect(id("SKU-9", "")).toBeUndefined();
+    expect(id("SKU-9", "p-1")).toBeUndefined();
+    const bound = { priceProducts: { goods: "p-2" } };
+    expect(id(undefined, "p-1", bound)).toBe("p-2");
     expect(
-      resolveCatalogProduct(
-        { id: "plain", title: "Plain", source: "builtin" },
-        items,
-        "",
-      )?.id,
-    ).toBe("p-1");
-    expect(resolveCatalogProduct(model, [], "")).toBeUndefined();
+      id(undefined, "p-1", { priceProducts: { goods: "gone" } }),
+    ).toBeUndefined();
+    // Only an open line is a choice, and a chosen product that is gone is not replaced either.
+    expect(id(undefined, "")).toBe("p-1");
+    expect(id(undefined, "p-2")).toBe("p-2");
+    expect(id(undefined, "gone")).toBeUndefined();
+    expect(resolveLineProduct(model(), goods(), [], "")).toBeUndefined();
   });
 });
 
@@ -887,15 +895,7 @@ it("pins the reviewed offer and never shares an allocation between different poo
   const slot = { id: "morning", label: "AM", startsAt: 100, endsAt: 200 };
   const reservations = new Map([["truck", { slot, id: "a" }]]);
   const build = () =>
-    buildOfferCartItems(
-      model,
-      "demo",
-      undefined,
-      slot,
-      "a",
-      null,
-      reservations,
-    );
+    buildOfferCartItems(model, "demo", none, slot, "a", null, reservations);
   expect(build().items).toEqual([]);
   reservations.set("trailer", { slot: { ...slot, startsAt: 120 }, id: "b" });
   const items = build().items;
