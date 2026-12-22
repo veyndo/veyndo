@@ -68,6 +68,7 @@ flowchart LR
 | `merchant.run.pause` | `POST /api/agent/runs/{id}/pause` | Require `approve: true` and current `revision`; `paused` at once when queued, else `pauseRequested: true` until the current step is saved. |
 | `merchant.run.cancel` | `POST /api/agent/runs/{id}/cancel` | Require `approve: true` and current `revision`; fence the worker. |
 | `merchant.run.resume` | `POST /api/agent/runs/{id}/resume` | Explicitly continue paused, failed or uncertain work using the same credential kind. |
+| `merchant.run.develop` | `POST /api/agent/runs/{id}/develop` | Approve the development a run's verdict proposed: `approve: true`, current `revision` and a private `environment` of the shop. Only the person who asked, never an agent key. |
 
 These operations use the common capability registry. Studio submits native chat
 with `background: true` to the same queue. Legacy planning calls wait for a bounded
@@ -83,6 +84,72 @@ in one system transaction after checking the actor and permissions. It never
 holds a tenant transaction while waiting for a second database connection, so
 one-backend transaction poolers remain supported. Rejected or rolled-back work
 does not consume an attempt; admitted provider failures still do.
+
+## One entrance for every need
+
+A merchant states a need in the workspace chat. The planner ends it with one
+**verdict**. For a greeting or a request for facts the model has to answer
+`question`; such a message carries no verdict.
+
+| Verdict | Means | Next step (`nextStep.kind`) |
+| --- | --- | --- |
+| `use` | One entry of the shop does it | `review` the proposed change, or `open` its editor |
+| `combine` | Several entries do it together | `review` the composed draft; live leads to a private `workspace` first |
+| `install` | An app is missing or switched off | `install` or `activate`, through the installation review |
+| `build` | Nothing available does it | `develop`: approve the work, see below |
+| `refuse` | It ends here | `none`; `refusal` is `notPossible`, `missingRight`, `unsafe`, `unclear` or `outOfScope` |
+
+The model searches the **system index** of the asking person in this order: native
+modules, active apps, inactive apps, installable apps, shared entries (none exist
+yet). The server then checks the answer (`components/intelligence/src/domain/verdict.rs`):
+
+- Every named entry must be in that person's index. An app they may not install is
+  not listed, only counted as `restricted`; a verdict that names one is refused.
+- `build` needs a readable index, names the closest existing entries, needs
+  `developer.manage` and is refused for an app that already exists.
+- A refused verdict is corrected once like every invalid proposal (below). A second one
+  ends the run, unless the proposal carries admitted changes: these wait for a person
+  either way, so the contradicting verdict is dropped. Changes without a verdict of
+  their own count as `use` or `combine` and are marked `derived`.
+
+`preview.verdict` holds kind, reason, entries and next step; `cost` counts the model
+calls and tokens of the run, never money. An answer that could not be used was paid
+for and counts too. The explanation of the run lists the entries
+as sources. The reason is model text and is shown as such.
+
+**Development inside the run.** Approving `develop` queues the same run again, with
+its approval, brief and workspace bound to it. The worker builds one reviewable
+version; staging and release stay separate decisions in App Studio. The approval of
+proposed changes (`/api/agent/tasks/{id}/apply`) does not cover a build and answers 409. The shop stop, the
+daily AI limit, pause, cancel and continue apply as to planning. A stopped run saves
+no version. A build whose worker died is uncertain; continuing first looks for a
+version that attempt already saved. If the need is met by an entry that appeared since
+the plan, the run ends with it and calls no model. While two releases serve at once,
+only a worker that can build takes such a run.
+
+**Take a released result back.** `knowledge.autonomy.revert` with `taskId` takes a
+version out of the live shop that the run built and a person released. The previous
+version returns, or the app is switched off. A version from App Studio declares no
+[rollback steps](app-platform.md#signed-packages-versions-and-rollback), so the server
+derives them: it renames back what the upgrade renamed and drops the fields it added,
+after saving the usual recovery snapshot. The version is kept, with a reason, if it was
+never released, was changed since, is already off or holds records the previous one
+cannot take over, such as a new model. Result and note are saved together. This needs
+`apps.manage`.
+
+**What failed is remembered.** `failed_builds` keeps rejected versions, from runs and
+from App Studio: app, status, problem without free text, a digest of the brief and the
+cost. With refused, cancelled and failed runs they form the
+[experience](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records)
+of the shop. The next plan of the shop and of its private workspaces reads the latest
+twelve as `recentAttempts`. The words of the merchant and the brief are not kept there.
+An attempt names an app of the index only to a reader who may see that app.
+
+**Limits.** Whether a model picks the right verdict is a question of its quality; the
+server only guarantees that a verdict names what exists for this person. The
+[evaluation](agent-evaluation.md) has scenarios for each verdict. A development run holds one of the worker's two lanes
+for at most ten minutes. The suite `need_verdicts` proves the five verdicts, a hidden
+index, missing rights and the development run over HTTP with recorded model answers.
 
 ## Authority and operation
 

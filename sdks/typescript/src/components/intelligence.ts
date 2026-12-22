@@ -140,6 +140,10 @@ export class IntelligenceApi {
   postAgentRunsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/cancel", params, options);
   }
+  /** `POST /api/agent/runs/{id}/develop` · permission `developer.manage` */
+  postAgentRunsByIdDevelop(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/runs/{id}/develop", params, options);
+  }
   /** `POST /api/agent/runs/{id}/pause` · permission `assistant.use` */
   postAgentRunsByIdPause(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/pause", params, options);

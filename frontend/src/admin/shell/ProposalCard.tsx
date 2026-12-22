@@ -1,4 +1,4 @@
-/** ProposalCard keeps merchant interaction separate from workspace orchestration; approval waits for a usable shop twin simulation. */
+/** ProposalCard shows how a need ended and keeps the review of its changes separate from workspace orchestration; approval waits for a usable shop twin simulation. */
 import { Button, LinkButton, Notice } from "../../kit/ui";
 import { useAgentWorkspaceText } from "../../shared/i18n/agent-workspace-i18n";
 import { useAppText } from "../../shared/i18n/app-i18n";
@@ -25,6 +25,9 @@ import {
 } from "../../shared/merge/useMergeDecision";
 import type { Met } from "../../shared/merge/merge";
 import { useMergeText } from "../../shared/i18n/merge-i18n";
+import NeedVerdict, {
+  type NeedSteps,
+} from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -40,12 +43,18 @@ export default function ProposalCard({
   operationFacts,
   decision,
   merged,
+  needSteps,
+  developmentStarted,
 }: {
   message: Message;
   /** Documents of this proposal that wait for a person because both sides changed the same place. */
   decision?: MergeDecision;
   /** Documents this proposal was merged into when it was approved. */
   merged?: Met[];
+  /** How the next step of the verdict is taken; without it the card only names the step. */
+  needSteps?: NeedSteps;
+  /** The development this verdict proposes was already approved. */
+  developmentStarted?: boolean;
   /** Loads the typed facts of each proposed operation for review; without it steps show no facts. */
   request?: RequestFn;
   /** Facts already loaded by the caller, keyed by operation name. */
@@ -86,6 +95,15 @@ export default function ProposalCard({
   const viewMatches =
     !view || matchesWorkspaceNavigation(view, preview.proposal.navigation);
   const changes = preview.proposal.changes;
+  const verdict = (
+    <NeedVerdict
+      verdict={preview.verdict}
+      cost={preview.cost}
+      steps={needSteps}
+      busy={busy}
+      started={developmentStarted}
+    />
+  );
   const translations = new URL(location.href);
   translations.searchParams.set("studio", "commerce");
   translations.searchParams.set("settings", "languages");
@@ -99,7 +117,7 @@ export default function ProposalCard({
     !preview.proposal.operations?.length &&
     !preview.proposal.view
   )
-    return null;
+    return verdict;
   const review = (
     <section
       className={`proposal-review ${message.applied ? "is-applied" : ""}`}
@@ -303,12 +321,17 @@ export default function ProposalCard({
       )}
     </section>
   );
-  return reviewLabel ? (
-    <details className="verified-facts">
-      <summary>{reviewLabel}</summary>
-      {review}
-    </details>
-  ) : (
-    review
+  return (
+    <>
+      {verdict}
+      {reviewLabel ? (
+        <details className="verified-facts">
+          <summary>{reviewLabel}</summary>
+          {review}
+        </details>
+      ) : (
+        review
+      )}
+    </>
   );
 }

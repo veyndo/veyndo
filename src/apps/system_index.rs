@@ -374,7 +374,7 @@ pub(crate) struct Selection {
     limit: Option<usize>,
 }
 /// Whether this caller could run an operation of the index right now.
-fn admitted(h: &RequestContext, packages: &[Package], name: &str) -> bool {
+pub(super) fn admitted(h: &RequestContext, packages: &[Package], name: &str) -> bool {
     if let Some(native) = operation(name) {
         return native.admitted_now(h);
     }
@@ -544,7 +544,7 @@ fn planner_matches(
         .collect()
 }
 /// The app contracts a planner may use for this caller: offered to agents, and every operation behind them admitted by the same rule as a direct call.
-fn plannable(
+pub(super) fn plannable(
     reports: &[ManifestContractReport],
     admitted: impl Fn(&str) -> bool,
 ) -> Vec<(&CapabilityContract, &str)> {
@@ -556,7 +556,7 @@ fn plannable(
         .collect()
 }
 /// The planner's view of the shop: what matches the request and this caller may run.
-fn summary(packages: &[Package], h: &RequestContext, query: &str) -> Value {
+pub(super) fn summary(packages: &[Package], h: &RequestContext, query: &str) -> Value {
     let reports: Vec<_> = packages
         .iter()
         .filter(|p| p.active)
@@ -584,16 +584,6 @@ fn summary(packages: &[Package], h: &RequestContext, query: &str) -> Value {
         "matches": planner_matches(&contracts, &native, &dormant, query),
     })
 }
-/// Tenant-scoped, permission-filtered architecture facts for this planning turn.
-pub(crate) async fn summary_for_planner(
-    a: &App,
-    shop: &str,
-    h: &RequestContext,
-    query: &str,
-) -> Result<Value> {
-    Ok(summary(&project::packages(a, shop).await?, h, query))
-}
-
 async fn capability_inventory_http(
     State(a): State<App>,
     h: RequestContext,

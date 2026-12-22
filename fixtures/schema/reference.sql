@@ -827,6 +827,14 @@ ALTER TABLE ONLY public.extensions
 
 ALTER TABLE ONLY public.extensions FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.failed_builds
+    ADD CONSTRAINT failed_builds_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.failed_builds
+    ADD CONSTRAINT failed_builds_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.failed_builds FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.flow_jobs
     ADD CONSTRAINT flow_jobs_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.outbox(id);
 
@@ -2498,6 +2506,8 @@ ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exposures ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.extensions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.failed_builds ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.flow_jobs ENABLE ROW LEVEL SECURITY;
 
@@ -4447,6 +4457,8 @@ CREATE INDEX entity_history_lookup ON public.entity_history USING btree (tenant,
 
 CREATE INDEX environments_live ON public.shop_environments USING btree (live_tenant);
 
+CREATE INDEX failed_builds_recent ON public.failed_builds USING btree (tenant, created_at DESC);
+
 CREATE INDEX flow_jobs_event_retention ON public.flow_jobs USING btree (event_id);
 
 CREATE INDEX flow_jobs_expired_lease ON public.flow_jobs USING btree (lease_until) WHERE (state = 'running'::text);
@@ -4892,6 +4904,8 @@ CREATE POLICY authenticated_scope ON public.experiences AS RESTRICTIVE USING ((C
 CREATE POLICY authenticated_scope ON public.exposures AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.extensions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.failed_builds AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.flow_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5340,6 +5354,8 @@ CREATE POLICY core_tenant_scope ON public.experiences USING (((current_setting('
 CREATE POLICY core_tenant_scope ON public.exposures USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.extensions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.failed_builds USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.flow_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6868,6 +6884,22 @@ CREATE TABLE public.extensions (
     wat text NOT NULL,
     digest text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE public.failed_builds (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    run_id text,
+    app text,
+    brief_digest text NOT NULL,
+    status integer NOT NULL,
+    kind text NOT NULL,
+    pointer text,
+    detail text,
+    cost jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT failed_builds_app_check CHECK ((app ~ '^[a-z][a-z0-9_]{0,31}$'::text)),
+    CONSTRAINT failed_builds_cost_check CHECK ((jsonb_typeof(cost) = 'object'::text))
 );
 
 CREATE TABLE public.flow_jobs (
@@ -9473,6 +9505,9 @@ COPY public.exposures (tenant, session, variant, propensity, rewarded, created_a
 
 
 COPY public.extensions (tenant, wat, digest, revision) FROM stdin;
+
+
+COPY public.failed_builds (tenant, id, run_id, app, brief_digest, status, kind, pointer, detail, cost, created_at) FROM stdin;
 
 
 COPY public.flow_jobs (id, tenant, flow, event_id, definition, state, lease_until, attempts, result, error, available_at, cursor, execution) FROM stdin;

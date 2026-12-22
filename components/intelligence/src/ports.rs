@@ -1,7 +1,11 @@
 //! What agent runs, planning and shopping advice need from the server: native read operations, installed app tools and contracts, private app evidence, order facts, the native work vocabulary, proposal admission and publication.
+use crate::domain::development::{Outcome, Work};
+use crate::domain::verdict::NeedIndex;
 use crate::service::models::Models;
+use crate::store::agent_runs::Resting;
 use crate::store::preferences::AdviceContext;
 use serde_json::Value;
+use veyndo_cognition::inference::Choice;
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_pricing::catalog::Product;
 
@@ -40,6 +44,17 @@ pub struct DoorAnswer {
 pub trait ShopDoor: Send + Sync {
     /// Sends one request and waits for the answer.
     fn send(&self, request: DoorRequest) -> PortFuture<'_, DoorAnswer>;
+}
+
+/// What an admitted plan contains, for its verdict.
+#[derive(Default)]
+pub struct PlanContent {
+    /// The index entries its changes, steps or views belong to.
+    pub rests_on: Vec<String>,
+    /// Whether it carries changes to review.
+    pub work: bool,
+    /// The Studio view it opens.
+    pub opens: Option<String>,
 }
 
 /// The server side of agent work; read rounds, the run journal and planning stay in this component.
@@ -96,6 +111,10 @@ pub trait AgentHost: Send + Sync {
     ) -> PortFuture<'a, Value> {
         Box::pin(async { Ok(serde_json::json!({})) })
     }
+    /// The entries of the system index a verdict of this caller may rest on.
+    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex>;
+    /// What an admitted plan itself rests on and opens, read from its content.
+    fn content(&self, plan: &Self::Plan) -> PlanContent;
     /// Merchant-private external sources relevant to an instruction.
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value>;
     /// The shop's order facts.
@@ -125,6 +144,40 @@ pub trait AgentHost: Send + Sync {
     fn configuration_digest<'a>(&'a self, t: &'a str) -> PortFuture<'a, String>;
     /// Gives empty products of a private sandbox a test stock quantity.
     fn fill_test_stock<'a>(&'a self, t: &'a str, quantity: i32) -> PortFuture<'a, Value>;
+}
+
+/// App Studio as a run uses it: building from an approved brief, finding a build again and taking a released one back.
+pub trait DevelopmentHost: AgentHost {
+    /// Starts one build for the approved work of this run. An attempt that ends without an outcome is recorded with
+    /// its cost before the error is returned.
+    fn develop<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        run: &'a str,
+        work: &'a Work,
+        choice: Option<&'a Choice>,
+    ) -> PortFuture<'a, Outcome>;
+    /// The build an interrupted attempt of this work already saved.
+    fn developed<'a>(&'a self, work: &'a Work) -> PortFuture<'a, Option<Outcome>>;
+    /// Takes a released build out of the live shop again and notes it with its run in the same transaction, unless
+    /// something later replaced it.
+    fn take_back<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        live: &'a str,
+        build: &'a str,
+        run: Resting<'a>,
+    ) -> PortFuture<'a, TakenBack>;
+}
+/// What taking a released build back did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TakenBack {
+    /// The app is switched off; its data stays.
+    Deactivated { app: String },
+    /// The version released before this build runs again.
+    Restored { app: String, version: String },
+    /// Nothing was changed, for this reason.
+    Kept { app: String, reason: &'static str },
 }
 
 /// Public network evidence: a DNS-pinned client that reaches only public HTTPS addresses, without proxies or redirects.

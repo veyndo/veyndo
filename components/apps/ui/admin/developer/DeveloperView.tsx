@@ -118,6 +118,18 @@ export default function DeveloperView({
     setSelected("");
     setSection(build.manifest.capability ? "capability" : "design");
   };
+  // An address may name the build to review, as a run does that built it.
+  const wanted = new URLSearchParams(location.search).get("build");
+  const linked = studio.builds.find((b) => b.id === wanted);
+  useEffect(() => {
+    if (!linked) return;
+    const url = new URL(location.href);
+    url.searchParams.delete("build");
+    history.replaceState(null, "", url);
+    studio.adopt(linked);
+    setAssistant(false);
+    setSection(linked.manifest.capability ? "capability" : "design");
+  }, [linked]);
   const pureCapability = !!m.capability && !m.views?.length;
   useEffect(() => {
     if (pureCapability) setSection("capability");

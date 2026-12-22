@@ -424,6 +424,12 @@ const words = {
     "Pedidos registrados",
   ],
   source_app: ["App", "App", "App", "App"],
+  source_indexEntry: [
+    "System index entry",
+    "Eintrag im Systemindex",
+    "Entrée de l’index système",
+    "Entrada del índice del sistema",
+  ],
   source_event: ["Event", "Ereignis", "Événement", "Evento"],
   source_model: [
     "Model output",
@@ -449,6 +455,7 @@ const words = {
     "Données lues",
     "Datos leídos",
   ],
+  action_verdict: ["Verdict", "Ergebnis", "Verdict", "Resultado"],
   action_proposal: ["Proposal", "Vorschlag", "Proposition", "Propuesta"],
   action_simulation: [
     "Twin simulation",
@@ -457,6 +464,31 @@ const words = {
     "Simulación del gemelo",
   ],
   action_applied: ["Applied", "Übernommen", "Appliqué", "Aplicado"],
+  rationale_use: [
+    "Use what exists",
+    "Vorhandenes verwenden",
+    "Utiliser l’existant",
+    "Usar lo existente",
+  ],
+  rationale_combine: [
+    "Combine what exists",
+    "Vorhandenes kombinieren",
+    "Combiner l’existant",
+    "Combinar lo existente",
+  ],
+  rationale_install: [
+    "Install an app",
+    "App installieren",
+    "Installer une application",
+    "Instalar una aplicación",
+  ],
+  rationale_build: [
+    "Build an extension",
+    "Erweiterung bauen",
+    "Développer une extension",
+    "Desarrollar una extensión",
+  ],
+  rationale_refuse: ["Not done", "Abgelehnt", "Refusé", "Rechazado"],
   rationale_readRequestedByModel: [
     "Requested by the model while planning",
     "Vom Modell während der Planung angefordert",

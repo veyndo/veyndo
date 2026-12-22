@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,run_id,app,brief_digest,status,kind,pointer,detail,cost FROM failed_builds WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY created_at DESC,id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "run_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "app",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "app"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "brief_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "brief_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "pointer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "pointer"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "detail",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "detail"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "cost",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "failed_builds",
+            "name": "cost"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "d86f4ce9b5acde542d9d4ae5eed5dc08c3f2a0fa3d5003fcd96dfb167644d63b"
+}

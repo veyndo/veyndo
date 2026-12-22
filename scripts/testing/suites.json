@@ -96,6 +96,7 @@
     "app_surfaces",
     "ui_documents",
     "durable_agents",
+    "need_verdicts",
     "agent_authorities",
     "proposal_simulation",
     "agent_evaluation",

@@ -26,6 +26,7 @@ pub mod limits;
 pub mod onx_partners;
 pub mod package_verification;
 pub mod record_import;
+pub mod released_build;
 pub mod runtime_state;
 pub mod sandbox_cache;
 pub mod service_call;

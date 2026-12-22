@@ -255,7 +255,8 @@ pub async fn lock_revision(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Res
     .await?)
 }
 
-/// Queues the approved work for execution with the approving credential.
+/// Queues the approved work for execution with the approving credential. Development keeps out of the reach of a
+/// worker of the previous release, which cannot build (see `agent_runs::claim`).
 pub async fn queue_execution(
     c: &mut sqlx::PgConnection,
     t: &str,
@@ -264,7 +265,7 @@ pub async fn queue_execution(
     credential: Option<String>,
     personal: bool,
 ) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_request=$3,run_credential=$4,run_personal=$5,run_checkpoint='{}',run_state='queued',run_revision=run_revision+1,run_updated=now(),run_lease=NULL,run_until=NULL WHERE tenant=$1 AND id=$2", t, id, request, credential, personal).execute(&mut *c).await?;
+    sqlx::query!("UPDATE tasks SET run_request=$3,run_credential=$4,run_personal=$5,run_checkpoint='{}',run_state='queued',run_after=CASE WHEN $3::jsonb ? 'development' THEN 'infinity'::timestamptz ELSE run_after END,run_revision=run_revision+1,run_updated=now(),run_lease=NULL,run_until=NULL WHERE tenant=$1 AND id=$2", t, id, request, credential, personal).execute(&mut *c).await?;
     Ok(())
 }
 

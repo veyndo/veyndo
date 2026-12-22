@@ -1,0 +1,33 @@
+{
+  "$id": "intelligence.build.failed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A development attempt of the shop ended without a build; the attempt itself says why and what it cost.",
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "intelligence.build.failed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "cognition"
+    ],
+    "kind": "intelligence.build.failed",
+    "producers": [
+      {
+        "component": "intelligence",
+        "crate": "veyndo-intelligence",
+        "source": "rust",
+        "type": "BuildFailed"
+      }
+    ],
+    "version": 1
+  }
+}

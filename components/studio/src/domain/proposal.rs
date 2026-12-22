@@ -7,7 +7,8 @@ use veyndo_core::document::{lenient, view};
 
 use veyndo_core::{Failure, Result, bad};
 pub use veyndo_intelligence::domain::price_guardrails::Change;
-use veyndo_intelligence::service::navigation::{Entity, Navigation};
+use veyndo_intelligence::ports::PlanContent;
+use veyndo_intelligence::service::navigation::{Entity, Navigation, module_of_view};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::Decimal;
 
@@ -125,6 +126,54 @@ pub struct Proposal {
     #[serde(default)]
     /// The experience revision the change was reviewed against.
     pub expected_experience_revision: Option<i64>,
+}
+impl Proposal {
+    /// The entries of the system index this proposal rests on, whether it carries work, and the view it opens.
+    pub fn content(&self) -> PlanContent {
+        let mut rests_on: Vec<String> = Vec::new();
+        let mut on = |entry: String| {
+            if !rests_on.contains(&entry) {
+                rests_on.push(entry);
+            }
+        };
+        for step in &self.operations {
+            on(step.name.clone());
+        }
+        if let Some(change) = &self.app_action {
+            on(format!("app.{}.{}", change.app, change.action));
+        }
+        if !self.changes.is_empty() {
+            on("merchant.product.save".into());
+        }
+        if self.experience.is_some() {
+            on("studio".into());
+        }
+        if self.translation.is_some() {
+            on("merchant.translations.create".into());
+        }
+        let work = !rests_on.is_empty();
+        let opens = self
+            .navigation
+            .as_ref()
+            .map(|target| target.view.clone())
+            .or_else(|| {
+                let entity = self.view.as_ref()?.entity.as_str();
+                Some(
+                    if entity == "products" {
+                        "productData"
+                    } else {
+                        entity
+                    }
+                    .into(),
+                )
+            });
+        rests_on.extend(opens.as_deref().and_then(module_of_view).map(str::to_owned));
+        PlanContent {
+            rests_on,
+            work,
+            opens,
+        }
+    }
 }
 /// The JSON fields `validate_experience` reads, typed as it reads them.
 #[derive(Deserialize, Default)]
@@ -280,6 +329,44 @@ mod proposal_tests {
         assert!(view_schema(false).is_object());
         assert_eq!(work_schema()["maxItems"], 12);
         assert!(NATIVE.contains(&"merchant.product.save"));
+    }
+    #[test]
+    fn a_proposal_names_the_index_entries_it_rests_on() {
+        let content = |v: Value| {
+            let c = serde_json::from_value::<Proposal>(v).unwrap().content();
+            (c.rests_on, c.work, c.opens)
+        };
+        assert_eq!(
+            content(json!({"summary":"s","changes":[]})),
+            (vec![], false, None)
+        );
+        assert_eq!(
+            content(
+                json!({"summary":"s","changes":[{"product_id":"p","price":1.0},{"product_id":"q","stock":2}]})
+            ),
+            (vec!["merchant.product.save".into()], true, None)
+        );
+        let step = |name: &str| json!({"name":name,"label":"l","arguments_json":"{}"});
+        assert_eq!(
+            content(
+                json!({"summary":"s","changes":[],"operations":[step("automation.save"),step("app.slack.notify"),step("automation.save")]})
+            ),
+            (
+                vec!["automation.save".into(), "app.slack.notify".into()],
+                true,
+                None
+            )
+        );
+        assert_eq!(
+            content(json!({"summary":"s","changes":[],"navigation":{"view":"apps"}})),
+            (vec!["apps".into()], false, Some("apps".into()))
+        );
+        assert_eq!(
+            content(
+                json!({"summary":"s","changes":[],"view":{"entity":"products","criteria":{},"components":["records"]}})
+            ),
+            (vec!["catalog".into()], false, Some("productData".into()))
+        );
     }
     #[test]
     fn a_price_only_change_on_a_content_clock_survives_a_sale_but_a_stock_change_does_not() {

@@ -1,4 +1,5 @@
 //! What reviewed work and proposal approval need from the server: the native operation registry, the app gateway's managed saves and the catalogue state.
+use serde::Serialize;
 use serde_json::Value;
 use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_core::document_merge::{Decided, Met};
@@ -28,10 +29,19 @@ pub(crate) fn business_records() -> veyndo_core::Result<&'static dyn BusinessRec
         .ok_or_else(|| veyndo_core::conflict("Business records unavailable"))
 }
 
+/// One native operation as its contract describes it; planning, review and execution read the same description.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkOperation {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub input_schema: Value,
+}
+
 /// The server side of reviewed work; binding, approval, execution and application stay in this component.
 pub trait WorkHost: AgentHost {
-    /// The native configuration operations the actor may run as reviewed work, with their input schemas.
-    fn work_operations(&self, h: &RequestContext) -> Vec<(&'static str, Value)>;
+    /// The native operations the actor may run now, as the operation registry describes them.
+    fn work_operations(&self, h: &RequestContext) -> Vec<WorkOperation>;
     /// Binds an app change to the installed app's current revision and managed save contract.
     fn bind_change<'a>(
         &'a self,

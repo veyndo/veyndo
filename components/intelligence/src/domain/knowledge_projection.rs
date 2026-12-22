@@ -2,15 +2,17 @@
 //! knowledge graph. Every projection names the fields it takes; anything else in an origin, above
 //! all free text, instructions, people and message bodies, never reaches a source, a vector or a
 //! prompt. Rendering is pure and deterministic, so an unchanged origin gives an unchanged digest.
+use super::development::{self, Outcome as Built};
 use super::knowledge_domain::{KnowledgeDomain, classify_source_domain};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use veyndo_cognition::inference::meter::Cost;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::hash;
 
 /// The projection format. Raising it asks every shop to rebuild its projections once.
-pub const VERSION: i32 = 1;
+pub const VERSION: i32 = 2;
 /// At most this many bytes per section, so a retrieved passage fits a planning budget whole.
 const SECTION: usize = 900;
 /// At most this many sections per origin; the last one says how much is missing.
@@ -23,6 +25,8 @@ pub enum OriginKind {
     App,
     Experiment,
     Run,
+    /// A development attempt that ended without a build.
+    Build,
 }
 
 impl OriginKind {
@@ -32,6 +36,7 @@ impl OriginKind {
             Self::App => "app",
             Self::Experiment => "experiment",
             Self::Run => "run",
+            Self::Build => "build",
         }
     }
 }
@@ -646,7 +651,184 @@ pub struct RunFacts<'a> {
     pub request: &'a Value,
     pub proposal: &'a Value,
     pub error: Option<&'a Value>,
-    pub model_steps: usize,
+    /// The model answers and development outcomes of the run; an answer needs only its model and usage.
+    pub checkpoint: &'a Value,
+}
+impl RunFacts<'_> {
+    fn model_steps(&self) -> usize {
+        self.checkpoint
+            .as_object()
+            .map_or(0, |o| o.keys().filter(|k| k.starts_with("model-")).count())
+    }
+}
+
+/// The verdict of a run as experience: what was decided and on which entries, never why in the model's words.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RunVerdict {
+    #[serde(deserialize_with = "lenient")]
+    kind: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    refusal: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    entries: Vec<Value>,
+}
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RunEntry {
+    #[serde(deserialize_with = "lenient")]
+    id: Option<String>,
+}
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Decided {
+    #[serde(deserialize_with = "lenient")]
+    verdict: RunVerdict,
+}
+/// How a run ended that did not simply succeed, in identifiers and codes only.
+struct Ending {
+    /// `failed`, `uncertain`, `cancelled`, `refused`, `exists`, `notPossible` or `takenBack`.
+    how: String,
+    /// The extension the run was to build.
+    app: Option<String>,
+    entries: Vec<String>,
+    refusal: Option<String>,
+    problem: Option<Problem>,
+    failed_attempts: usize,
+    cost: Cost,
+}
+/// The ending of a run, or nothing for a run that waits or succeeded.
+fn ending(facts: &RunFacts<'_>) -> Option<Ending> {
+    let verdict = view::<Decided>(facts.proposal).verdict;
+    let progress = development::progress(facts.request, facts.checkpoint);
+    let result = progress.as_ref().and_then(|p| p.result.as_ref());
+    let how = match (facts.state, result) {
+        ("failed" | "uncertain" | "cancelled", _) => facts.state,
+        ("ready", _) if progress.as_ref().is_some_and(|p| !p.reverted_at.is_null()) => "takenBack",
+        ("ready", Some(Built::Exists { .. })) => "exists",
+        ("ready", Some(Built::NotPossible { .. })) => "notPossible",
+        ("ready", _) if verdict.kind.as_deref() == Some("refuse") => "refused",
+        _ => return None,
+    };
+    let mut entries = verdict
+        .entries
+        .iter()
+        .filter_map(|e| view::<RunEntry>(e).id)
+        .collect::<Vec<_>>();
+    if let Some(Built::Exists { entry }) = result {
+        entries.insert(0, entry.clone());
+    }
+    entries.retain(|id| token(id).is_some());
+    entries.dedup();
+    Some(Ending {
+        how: how.into(),
+        app: progress
+            .as_ref()
+            .and_then(|p| token(&p.app))
+            .map(str::to_owned),
+        entries,
+        refusal: verdict
+            .refusal
+            .filter(|_| how == "refused")
+            .as_deref()
+            .and_then(token)
+            .map(str::to_owned),
+        problem: facts.error.map(view::<Problem>),
+        failed_attempts: progress.map_or(0, |p| p.failed_attempts),
+        cost: development::spent(facts.proposal, facts.checkpoint),
+    })
+}
+/// What an attempt spent, in one item.
+fn price(cost: &Cost) -> String {
+    let models = cost.models.iter().filter_map(|m| token(m));
+    let mut item = format!(
+        "{} model calls, {} input and {} output tokens",
+        cost.model_calls, cost.input_tokens, cost.output_tokens
+    );
+    for model in models {
+        item.push_str(&format!(", {model}"));
+    }
+    item
+}
+/// Whether an index entry belongs to an app. Which apps exist is told only to those who may read or install them, so
+/// a text for everyone in the shop leaves such entries out.
+pub fn names_app(entry: &str) -> bool {
+    entry.starts_with("app.")
+}
+/// The latest ended attempt as the next plan reads it, when it says what it was about. `shown` says which entries the
+/// reader may see.
+pub fn run_attempt(facts: &RunFacts<'_>, shown: impl Fn(&str) -> bool) -> Option<Value> {
+    let mut end = ending(facts)?;
+    end.entries.retain(|id| shown(id));
+    if end.app.is_none() && end.entries.is_empty() {
+        return None;
+    }
+    let problem = end.problem.unwrap_or_default();
+    Some(json!({
+        "run": token(facts.id)?,
+        "ended": end.how,
+        "app": end.app,
+        "entries": end.entries,
+        "refusal": end.refusal,
+        "code": problem.code.as_deref().and_then(token),
+        "status": problem.status,
+        "modelCalls": end.cost.model_calls,
+        "outputTokens": end.cost.output_tokens,
+    }))
+}
+/// A development attempt that ended without a build, as stored: scrubbed when it was written.
+pub struct BuildFacts<'a> {
+    pub id: &'a str,
+    pub run: Option<&'a str>,
+    pub app: Option<&'a str>,
+    pub status: i32,
+    pub kind: &'a str,
+    pub pointer: Option<&'a str>,
+    pub detail: Option<&'a str>,
+    pub cost: &'a Value,
+    /// How many kept attempts had the same brief.
+    pub repeated: usize,
+}
+impl BuildFacts<'_> {
+    fn cost(&self) -> Cost {
+        view(self.cost)
+    }
+}
+/// The attempt as the next plan reads it.
+pub fn build_attempt(facts: &BuildFacts<'_>) -> Value {
+    let cost = facts.cost();
+    json!({
+        "run": facts.run.and_then(token),
+        "ended": "buildFailed",
+        "app": facts.app.and_then(token),
+        "status": facts.status,
+        "code": token(facts.kind),
+        "pointer": facts.pointer.and_then(token),
+        "problem": facts.detail,
+        "sameBrief": facts.repeated,
+        "modelCalls": cost.model_calls,
+        "outputTokens": cost.output_tokens,
+    })
+}
+/// A failed build as a source of its own.
+pub fn failed_build(facts: &BuildFacts<'_>) -> Option<Projection> {
+    let id = token(facts.id)?;
+    let app = facts.app.and_then(token).unwrap_or("not named");
+    let mut sections = Sections::new(format!("Extension build attempt {id} for app {app} failed"));
+    let mut what = vec![format!("status {}", facts.status)];
+    what.extend(token(facts.kind).map(|k| format!("problem {k}")));
+    what.extend(facts.pointer.and_then(token).map(|p| format!("at {p}")));
+    what.extend(facts.detail.and_then(label).map(|d| format!("says {d}")));
+    sections.add("Failure", &what);
+    sections.add("Cost", &[price(&facts.cost())]);
+    Some(Projection {
+        origin: OriginKind::Build,
+        origin_id: facts.id.into(),
+        kind: "attempt",
+        title: "Extension build without a result".into(),
+        sections: sections.finish(),
+        edges: vec![],
+    })
 }
 
 #[derive(Deserialize, Default)]
@@ -703,45 +885,22 @@ struct ScenarioStep {
     error: Option<Problem>,
 }
 
-/// A scenario report, a failed run or a run whose proposal needed a repair. A run that simply
-/// succeeded, waits or was cancelled teaches nothing and has no projection.
+/// A scenario report, a run whose proposal needed a repair, or a run that failed, was cancelled, was refused, or
+/// built nothing. A run that simply succeeded or still waits teaches nothing and has no projection.
 pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
     let id = token(facts.id)?;
     let request: RunRequest = view(facts.request);
     let task = if request.scenario.is_object() {
         "scenario"
+    } else if development::work(facts.request).is_some() {
+        "development"
     } else if request.execution.is_empty() {
         "plan"
     } else {
         "execution"
     };
-    let failed = ["failed", "uncertain"].contains(&facts.state);
-    if failed {
-        let problem = facts.error.map(view::<Problem>).unwrap_or_default();
-        let mut sections = Sections::new(format!("Agent {task} run {id} {}", facts.state));
-        let mut what = vec![format!(
-            "code {}",
-            problem
-                .code
-                .as_deref()
-                .and_then(token)
-                .unwrap_or("agent_step_failed")
-        )];
-        what.extend(problem.status.map(|s| format!("status {s}")));
-        what.push(format!("{} completed model steps", facts.model_steps));
-        sections.add("Failure", &what);
-        let steps = request
-            .execution
-            .iter()
-            .filter_map(|s| view::<Step>(s).name)
-            .filter_map(|n| token(&n).map(str::to_owned))
-            .collect::<Vec<_>>();
-        sections.add("Planned operations", &steps);
-        return Some(repair(
-            facts.id,
-            format!("Failed agent {task} run"),
-            sections,
-        ));
+    if let Some(end) = ending(facts) {
+        return Some(ended(facts, (id, task), &end, &request));
     }
     if facts.state != "ready" {
         return None;
@@ -805,7 +964,7 @@ pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
         &[
             "the first proposal was refused by native validation and the corrected one was accepted"
                 .into(),
-            format!("{} completed model steps", facts.model_steps),
+            format!("{} completed model steps", facts.model_steps()),
         ],
     );
     Some(repair(
@@ -813,6 +972,56 @@ pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
         format!("Repaired agent {task} run"),
         sections,
     ))
+}
+
+/// The experience of a run that did not simply succeed.
+fn ended(
+    facts: &RunFacts<'_>,
+    (id, task): (&str, &str),
+    end: &Ending,
+    request: &RunRequest,
+) -> Projection {
+    let failed = ["failed", "uncertain"].contains(&end.how.as_str());
+    let mut sections = Sections::new(format!("Agent {task} run {id} {}", end.how));
+    let mut what = Vec::new();
+    if failed {
+        let problem = end.problem.as_ref();
+        let code = problem.and_then(|p| p.code.as_deref()).and_then(token);
+        what.push(format!("code {}", code.unwrap_or("agent_step_failed")));
+        what.extend(
+            problem
+                .and_then(|p| p.status)
+                .map(|s| format!("status {s}")),
+        );
+    }
+    what.extend(end.refusal.as_ref().map(|r| format!("refusal {r}")));
+    what.extend(end.app.as_ref().map(|a| format!("extension {a}")));
+    if end.failed_attempts > 0 {
+        what.push(format!("{} attempts without a build", end.failed_attempts));
+    }
+    what.push(format!("{} completed model steps", facts.model_steps()));
+    sections.add(if failed { "Failure" } else { "Ending" }, &what);
+    let entries = end.entries.iter().filter(|id| !names_app(id));
+    sections.add("Index entries", &entries.cloned().collect::<Vec<_>>());
+    let steps = request
+        .execution
+        .iter()
+        .filter_map(|s| view::<Step>(s).name)
+        .filter_map(|n| token(&n).map(str::to_owned))
+        .collect::<Vec<_>>();
+    sections.add("Planned operations", &steps);
+    sections.add("Cost", &[price(&end.cost)]);
+    if failed {
+        return repair(facts.id, format!("Failed agent {task} run"), sections);
+    }
+    Projection {
+        origin: OriginKind::Run,
+        origin_id: facts.id.into(),
+        kind: "attempt",
+        title: format!("Agent {task} run {}", end.how),
+        sections: sections.finish(),
+        edges: vec![],
+    }
 }
 
 fn repair(id: &str, title: String, sections: Sections) -> Projection {
@@ -1001,13 +1210,16 @@ mod tests {
     fn a_run_projects_codes_and_operation_names_never_its_instruction_or_actor() {
         let request = json!({"instruction":"Email anna@example.test","execution":[{"name":"merchant.product.save","label":"Anna's lamp","input":{"email":"anna@example.test"}}]});
         let error = json!({"code":"agent_step_failed","status":409,"detail":"Customer Anna Buyer is locked"});
+        let answer =
+            json!({"model":"m","usage":{"input_tokens":7,"output_tokens":3},"value":"Anna"});
+        let answers = json!({"model-1":answer,"model-2":answer});
         let facts = |state: &'static str| RunFacts {
             id: "r1",
             state,
             request: &request,
             proposal: &Value::Null,
             error: Some(&error),
-            model_steps: 2,
+            checkpoint: &answers,
         };
         let p = run(&facts("failed")).unwrap();
         assert_eq!(
@@ -1017,9 +1229,121 @@ mod tests {
         let text = text(&p);
         assert!(text.contains("agent_step_failed") && text.contains("merchant.product.save"));
         assert!(!text.to_lowercase().contains("anna"), "{text}");
-        for state in ["queued", "running", "paused", "cancelled", "ready"] {
+        assert!(
+            text.contains("2 completed model steps")
+                && text.contains("2 model calls, 14 input and 6 output tokens, m"),
+            "{text}"
+        );
+        for state in ["queued", "running", "paused", "ready"] {
             assert!(run(&facts(state)).is_none(), "{state}");
         }
+        let cancelled = run(&facts("cancelled")).unwrap();
+        assert_eq!(cancelled.kind, "attempt");
+        assert!(super::tests::text(&cancelled).contains("6 output tokens"));
+        // It has no app and no entries: there is nothing the next plan could compare it with.
+        assert!(run_attempt(&facts("cancelled"), |_| true).is_none());
+    }
+
+    #[test]
+    fn a_refused_need_and_a_development_without_a_build_are_experience_without_words() {
+        let refused = json!({"verdict":{"kind":"refuse","reason":"Anna asked","refusal":"notPossible","entries":[{"id":"orders","availability":"native"}]},
+            "cost":{"modelCalls":1,"inputTokens":40,"outputTokens":9,"models":["m"]}});
+        let none = json!({});
+        let request = json!({"instruction":"Call Anna"});
+        let mut facts = RunFacts {
+            id: "r4",
+            state: "ready",
+            request: &request,
+            proposal: &refused,
+            error: None,
+            checkpoint: &none,
+        };
+        let p = run(&facts).unwrap();
+        assert_eq!(
+            (p.kind, p.domain()),
+            ("attempt", KnowledgeDomain::Experience)
+        );
+        assert!(text(&p).contains("refusal notPossible") && text(&p).contains("orders"));
+        assert!(!text(&p).contains("Anna"));
+        assert_eq!(
+            run_attempt(&facts, |_| true).unwrap(),
+            json!({"run":"r4","ended":"refused","app":null,"entries":["orders"],"refusal":"notPossible","code":null,"status":null,"modelCalls":1,"outputTokens":9})
+        );
+        // An app is named only to a reader who may see it, and never in the text everyone in the shop can search.
+        let of_app = json!({"verdict":{"kind":"refuse","refusal":"notPossible","entries":[{"id":"app.engraving"},{"id":"orders"}]}});
+        facts.proposal = &of_app;
+        let seen = |shown: fn(&str) -> bool| run_attempt(&facts, shown).unwrap()["entries"].clone();
+        assert_eq!(seen(|_| true), json!(["app.engraving", "orders"]));
+        assert_eq!(seen(|id| !names_app(id)), json!(["orders"]));
+        let searched = text(&run(&facts).unwrap());
+        assert!(
+            searched.contains("orders") && !searched.contains("engraving"),
+            "{searched}"
+        );
+        let used = json!({"verdict":{"kind":"use","reason":"r","entries":[{"id":"orders"}]}});
+        facts.proposal = &used;
+        assert!(run(&facts).is_none() && run_attempt(&facts, |_| true).is_none());
+
+        let build = json!({"verdict":{"kind":"build","reason":"Anna","entries":[{"id":"orders"}]}});
+        let work = json!({"development":{"app":"gift_wrap","brief":"Wrap for Anna","environment":"stage","live":"shop"}});
+        let exists = json!({"development":{"outcome":"exists","entry":"app.gift_wrap"}});
+        let impossible = json!({"development":{"outcome":"notPossible","reason":"Anna"}});
+        let released = json!({"development":{"outcome":"build","buildId":"b","digest":"d","app":"gift_wrap","version":"0.1.0"}});
+        let mut taken = released.clone();
+        taken["development-reverted"] = json!("2027-01-01");
+        facts.proposal = &build;
+        facts.request = &work;
+        for (checkpoint, how) in [
+            (&exists, Some("exists")),
+            (&impossible, Some("notPossible")),
+            (&released, None),
+            (&taken, Some("takenBack")),
+        ] {
+            facts.checkpoint = checkpoint;
+            let attempt = run_attempt(&facts, |_| true);
+            assert_eq!(
+                attempt.as_ref().map(|a| a["ended"].clone()),
+                how.map(|h| json!(h))
+            );
+            assert_eq!(run(&facts).is_some(), how.is_some());
+            if let Some(p) = run(&facts) {
+                assert!(text(&p).contains("extension gift_wrap") && !text(&p).contains("Anna"));
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_build_keeps_its_problem_and_cost() {
+        let cost = json!({"modelCalls":2,"inputTokens":90,"outputTokens":30,"models":["m"]});
+        let facts = BuildFacts {
+            id: "f1",
+            run: Some("r5"),
+            app: Some("gift_wrap"),
+            status: 400,
+            kind: "validation_error",
+            pointer: None,
+            detail: Some("Malformed action schema constraint"),
+            cost: &cost,
+            repeated: 2,
+        };
+        let p = failed_build(&facts).unwrap();
+        assert_eq!(
+            (p.kind, p.domain()),
+            ("attempt", KnowledgeDomain::Experience)
+        );
+        let text = text(&p);
+        for expected in [
+            "gift_wrap",
+            "Malformed action schema constraint",
+            "2 model calls",
+        ] {
+            assert!(text.contains(expected), "{expected}: {text}");
+        }
+        let attempt = build_attempt(&facts);
+        assert_eq!(
+            (attempt["ended"].as_str(), attempt["sameBrief"].as_u64()),
+            (Some("buildFailed"), Some(2))
+        );
     }
 
     #[test]
@@ -1033,7 +1357,7 @@ mod tests {
             request: &request,
             proposal: &proposal,
             error: None,
-            model_steps: 0,
+            checkpoint: &Value::Null,
         })
         .unwrap();
         assert_eq!(p.kind, "scenario");
@@ -1047,7 +1371,7 @@ mod tests {
             request: &json!({"instruction":"x"}),
             proposal: &json!({"proposalRepair":{"validationError":"Anna"}}),
             error: None,
-            model_steps: 3,
+            checkpoint: &Value::Null,
         })
         .unwrap();
         assert_eq!(repaired.kind, "repair");

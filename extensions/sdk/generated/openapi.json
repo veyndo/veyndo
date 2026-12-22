@@ -6931,6 +6931,76 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.run.develop"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              },
+                              "environment": {
+                                "maxLength": 64,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "id": {
+                                "maxLength": 64,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "revision",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.scenario.create"
                           },
                           "arguments": {
@@ -8881,6 +8951,10 @@
                               },
                               "productId": {
                                 "maxLength": 160,
+                                "type": "string"
+                              },
+                              "taskId": {
+                                "maxLength": 64,
                                 "type": "string"
                               }
                             },
@@ -23685,6 +23759,50 @@
             "type": "object"
           },
           "merchant.run.resume": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.develop": {
             "properties": {
               "elements": {
                 "items": {

@@ -3,7 +3,7 @@ use super::proposal_merge::{self, decided, merged, settle};
 use super::work_execution::validate_translation;
 use crate::domain::proposal::{NATIVE, Step};
 use crate::domain::views::{Evidence, ProposalParts};
-use crate::ports::WorkHost;
+use crate::ports::{WorkHost, WorkOperation};
 use crate::store::{products, tasks};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -24,24 +24,24 @@ use veyndo_intelligence::store::agent_runs::claim_conversation;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OperationEntry {
-    name: &'static str,
-    input_schema: Value,
+    #[serde(flatten)]
+    operation: WorkOperation,
     #[serde(skip_serializing_if = "Option::is_none")]
     product_contract: Option<Value>,
 }
 
-/// The native configuration operations the actor may propose, with their schemas and the product write contract.
+/// The native configuration operations the actor may propose, as their contracts describe them, with the product write contract.
 pub fn catalogue<H: WorkHost>(host: &H, h: &RequestContext) -> Vec<Value> {
     host.work_operations(h)
         .into_iter()
-        .filter(|(name, _)| NATIVE.contains(name))
-        .map(|(name, schema)| {
+        .filter(|operation| NATIVE.contains(&operation.name))
+        .map(|operation| {
             json!(OperationEntry {
-                name,
-                input_schema: schema,
-                product_contract: name
+                product_contract: operation
+                    .name
                     .starts_with("merchant.product.")
                     .then(product_write_guidance),
+                operation,
             })
         })
         .collect()
@@ -131,8 +131,8 @@ async fn bind_targets<H: WorkHost>(
             let schema = host
                 .work_operations(h)
                 .into_iter()
-                .find(|(name, _)| *name == step.name && NATIVE.contains(name))
-                .map(|(_, schema)| schema)
+                .find(|o| o.name == step.name && NATIVE.contains(&o.name))
+                .map(|o| o.input_schema)
                 .ok_or(bad(
                     "Operation is not admitted for private configuration work",
                 ))?;

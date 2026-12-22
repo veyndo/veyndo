@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.product_id,b.baseline_minor,b.currency,k.proposal->'proposal'->'changes' AS changes\n         FROM ai_price_budget b\n         JOIN tasks k ON k.tenant=b.tenant AND k.id=b.task_id\n         WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2)\n         ORDER BY b.product_id",
+  "query": "SELECT b.product_id,b.baseline_minor,b.currency,k.proposal->'proposal'->'changes' AS changes\n         FROM ai_price_budget b\n         JOIN tasks k ON k.tenant=b.tenant AND k.id=b.task_id\n         WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2) AND ($3::text IS NULL OR b.task_id=$3)\n         ORDER BY b.product_id",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Text",
         "Text"
       ]
     },
@@ -56,5 +57,5 @@
       null
     ]
   },
-  "hash": "4f356b3cb9322f6927f0588c552a062108208674f662cddc24b25467e60b2349"
+  "hash": "a9439ddd0552d9435be8f8d00cbd26c8da9b6ac2cb33e91db39826c44c2e9300"
 }

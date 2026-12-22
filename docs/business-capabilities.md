@@ -272,8 +272,11 @@ which depends only on the shop. Every entry states its `availability`: `native`,
 `configured`, `unapproved` or `missing`; addresses stay with the operator and
 reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
 participants. They are candidates for review and block nothing. The planner of an agent
-turn receives only entries that match the request and that this caller may run. Who may
-manage apps is also told about a matching app that is switched off or could be installed.
+turn receives the entries that match the request and that this caller may run, and a
+directory of everything the need may be answered with (`src/apps/need_index.rs`): native
+modules, active and inactive apps, and bundled apps this caller may install. Its answer is
+[one verdict per need](durable-agent-runs.md#one-entrance-for-every-need). What the planner
+may prepare is described by the same operation contracts, not by a second list.
 
 **Finding an app by need.** `need` takes a sentence such as "tell the team about large
 orders", in any of the interface languages, and puts the best match first

@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::env;
 pub mod budget;
 mod error;
+pub mod meter;
 pub mod probe;
 pub use error::{Admission, InferenceError};
 mod protocol;

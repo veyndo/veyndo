@@ -814,7 +814,7 @@
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
       "sha256": "5cbf87da4db599d64b3803b7a39e9efbd2e033495b35c55dabfc3b835e661723",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
@@ -1048,8 +1048,8 @@
     },
     "components/apps/src/domain/schema_changes.rs": {
       "status": "unproved",
-      "sha256": "241aafe0ea9ddd7058195ee5f6c634bb7ce7f8d001ba369fa3292ea37e52c164",
-      "review": "Package approval, distribution, schema adapters, event projection and service transport policy moved into components/apps without a change in behaviour"
+      "sha256": "b54106b8322c54e8f3cae4dc09113984b33d690e2bd35baaed2140505d1d7920",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/domain/secret_kinds.rs": {
       "status": "unproved",
@@ -1373,8 +1373,8 @@
     },
     "components/apps/src/service.rs": {
       "status": "unproved",
-      "sha256": "38872b617ce2a4067055007eb47d8bab4474465ca21adb971b0c48a302926568",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "a41279a226a138bdcb855e898637c05c6e7d50b91aa5c00318bf1c180ef4a003",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/store/action_log.rs": {
       "status": "unproved",
@@ -1398,8 +1398,8 @@
     },
     "components/apps/src/store/app_host_reads.rs": {
       "status": "unproved",
-      "sha256": "3ac2a79c7d6fe87f8044fee5345a0e2acb6a32bccf16a7930db468cf4e06e21a",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "3e5c4d99b01547b720ebcdd2d3db171bd724fd1608b3ce55ad2627da186a069d",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/store/asset_references.rs": {
       "status": "unproved",
@@ -1453,8 +1453,8 @@
     },
     "components/apps/src/store/developer_builds.rs": {
       "status": "unproved",
-      "sha256": "84604b499d1aadc97bf51388ed25fe3dc7657aec227bc89c72a10024b6120556",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "953116a717c17d554b9de69c384c0cb7ec9203041c41c00dd936a0572caa1883",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/store/environments.rs": {
       "status": "unproved",
@@ -1569,7 +1569,7 @@
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
       "sha256": "71ba8cb1bc60222eb88890cec7653bf56e74c1039f9cab13c93c6ef57857b5f9",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -1688,8 +1688,8 @@
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "de90d4028be97dcd4e456090df6646aa6393c42a328057ede5efc8c768547f79",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "9dd59a679840eec4feab94dd559f7a31a7c1df8c23a018e709781d9e9f5534f4",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/apps/src/types.rs": {
       "status": "unproved",
@@ -2813,8 +2813,8 @@
     },
     "components/core/src/observability/diagnostics.rs": {
       "status": "unproved",
-      "sha256": "863917b38d5c7b25c198d52f9ab654ec4c57f754504e7b7c1da44f2f375a3937",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "30e60a07ebb6cb8e46ce056c05e0febab335493fa7ac9f53448dc851b3cbcd38",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/core/src/observability/routes.rs": {
       "status": "unproved",
@@ -3598,18 +3598,18 @@
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
-      "sha256": "038f971102fb84060bbfb975974e7fc7659901d140ca87827d2757d596b9ec3e",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "67b89f45c24d6c5cecc70904d33114f2cd14ca2ee4403d4c65985c5f3291d4ce",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/domain/knowledge_domain.rs": {
       "status": "unproved",
-      "sha256": "82df257262916537a996c0a5b508d2c402c9b04ca13276f52e8fdc8b0892f063",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "6256cf33a7c57a8fd064cc6252fc025fa550b65609013f2bae3348a5f690d511",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/domain/knowledge_projection.rs": {
       "status": "unproved",
-      "sha256": "234e0904dd9d9a0d8c6c75cf9d3c273100dfb2e9fa740590e7f7bb8465275514",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "6bac978f396721e632e4538e17c658224d8deac78f0ec1345d410e12bb099c5d",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -3654,12 +3654,12 @@
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
       "sha256": "cf4ee8e861ca0d90afef11af7ef1d5aae59b586748ad711b99bd35abe7aa1ad2",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
-      "sha256": "9e941b10be394f0f68d3992a8d7f6730e2b1975e1820afe4423e1536ab900d23",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "4c96d6583cfafae45247f0d449020364cfa5b40e3da3a9ac977f19d16850680d",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/http/behavior_capture.rs": {
       "status": "unproved",
@@ -3759,7 +3759,7 @@
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
       "sha256": "a05a9abd0128fb471d2d9299a31fc5d382b6e49ce06805dd78e73e92731fb41d",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3774,7 +3774,7 @@
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
       "sha256": "ada4a69b77b7fa0d2b297fb78c9c050f630a992e99bee1244e1181d555e0db8a",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3783,8 +3783,8 @@
     },
     "components/intelligence/src/service/autonomy_revert.rs": {
       "status": "unproved",
-      "sha256": "20756e898bd10967111f88afa9497ef1e0d2baa6b78bf8918d40be84d85617dd",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "3fb63d00c0309b493194bf33b02fa88066ae81b1d3d21617250f54cb214da7d6",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/behavior.rs": {
       "status": "unproved",
@@ -3843,8 +3843,8 @@
     },
     "components/intelligence/src/service/domain_search.rs": {
       "status": "unproved",
-      "sha256": "3cadc062cadecd3d3fb3b20fb6a6e64a273a847f98cee531368026389a716c60",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "83cdf64efd5ddf03c2ae4890a1b7c6a552de8de7b21b6f1ad8c77557bc09a332",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
@@ -3888,8 +3888,8 @@
     },
     "components/intelligence/src/service/navigation.rs": {
       "status": "unproved",
-      "sha256": "8d9a5ff8f9818e900302a8845af10f3b3739b8f2beb64f32bf9610467bf07484",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "1d43a2d0a81d8139d71e66cb508a98fa8134d882189339af2d6dfe2b2cff3f2a",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/pdf.rs": {
       "status": "unproved",
@@ -3899,12 +3899,12 @@
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
       "sha256": "21119b67919b9d33a0d51143642a070e20cd655c4140df0ebe6b7df6b8318975",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/planning_knowledge.rs": {
       "status": "unproved",
-      "sha256": "e0d498b7cbc4cbbcbc7b0ce04c8ec6fee7fb5e2813f18586af966948b050de31",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "774802da7fdca6c94374fe4e9b39f7da7aae5c1c9b99273b4c1956b4fad57adc",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -3928,8 +3928,8 @@
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
-      "sha256": "4e4f4e5d77e40a9b670f7783d58e424f955ec16c6a8dda0cc96f67eab1619fc8",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "a960b1021e43c5a6763668bb8743689996ea5cb6bc0ce90e572ccd2e0245fd33",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/service/scenarios/attack_store.rs": {
       "status": "unproved",
@@ -4028,8 +4028,8 @@
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
-      "sha256": "0fe79349b2ef57d9a59124a9db05465f236211ca39cce47e7a87a7a4c414ab03",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "4c29bc022491e6a2e3caa6ca00a4a1b3a782b907e38e5fc78e8a6e277006a816",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
@@ -4039,7 +4039,7 @@
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
       "sha256": "42a22c90431545f500dce68cdd1fba30bbd4d05d099f08e4b5ddaabb83ba893e",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -4048,8 +4048,8 @@
     },
     "components/intelligence/src/store/autonomy.rs": {
       "status": "unproved",
-      "sha256": "1c6ad83233325e03fe334f02a393b32c8e39138a3823a588aa0c559506524a0d",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "b2d39179a30bc514184ccbefb589e842c16b27cbf4b2faadb453b278744d4e7d",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/store/behavior.rs": {
       "status": "unproved",
@@ -4123,8 +4123,8 @@
     },
     "components/intelligence/src/store/knowledge_projection.rs": {
       "status": "unproved",
-      "sha256": "d6b9b3ebd891603dc90e0aa265b459cc7e2ce65fa70681cb793fa76b8ed0ddec",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "25faa8b030e63f872e6e2bfc449c8f705098b2440266b9790d8c79f95e05893f",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
@@ -4193,8 +4193,8 @@
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
-      "sha256": "0f50a07f2fc20fda72d82d8814d701d936c553ae00ab384efd0303bb6a743e44",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "a4ca03de6f9b1495805374d446522eff8a731ca477381294e19ff9ff3c0576b6",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/store/workspace.rs": {
       "status": "unproved",
@@ -4203,13 +4203,13 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "ee4d92aca9ba4ee19e3f1729053540f6e5585b95c4a7a42fe5f2b7f704e34450",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "9604a6c883cefe7d7a9148287e2d20c8d599f25ca6b2457bfde0fd2dc2412385",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "6fe812fcb994666af8d3b3ddd78426f631a08f3836ba4024091c83aad1bae7d5",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "03572d4a7fcb627163ee5f529d4ebf767b3ef739df54474ecf9f18f96b6e5c8d",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/intelligence/src/types.rs": {
       "status": "unproved",
@@ -6264,7 +6264,7 @@
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
       "sha256": "4385c31c7180e9401257371663bef3b0de88bf0d813ab0344d322ae0473149d8",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
@@ -6298,8 +6298,8 @@
     },
     "components/studio/src/domain/views.rs": {
       "status": "unproved",
-      "sha256": "8a58df7e0ea71ba0e86816d7b49893937a4ac829236a647ab3b1ec752e33e47b",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "34f6d1b815c5232c013ea8757ebd3a12f7667e656f6fee7f140825f646475e78",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/studio/src/domain/workspace.rs": {
       "status": "unproved",
@@ -6394,7 +6394,7 @@
     "components/studio/src/ports.rs": {
       "status": "unproved",
       "sha256": "f6792284bb50a353676398e817663dfa256b5a49b2e11ea40493c7beed8b6f69",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6494,7 +6494,7 @@
     "components/studio/src/service/proposal_apply.rs": {
       "status": "unproved",
       "sha256": "b6b2164723f7a2f7b51ca95dc8320fece7a68ec1483affa80dbc25dc07f6bed4",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "components/studio/src/service/proposal_merge.rs": {
       "status": "unproved",
@@ -6554,7 +6554,7 @@
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
       "sha256": "66259579d0bc73cd4f37e4764960ada901a1662819a050a05e2292241ea07c80",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
@@ -6808,8 +6808,8 @@
     },
     "crates/cognition/src/inference/request.rs": {
       "status": "unproved",
-      "sha256": "1cd221bbd34680de5e7f5764b4cdfbb17467c1930f9283248d1bb31cd3cb4207",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d7a7c0a88384d63f5c1943a3d79806a702c6e96634d94ced2e5a8a968a38a1b6",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "crates/cognition/src/inference/schema.rs": {
       "status": "unproved",
@@ -6848,8 +6848,8 @@
     },
     "crates/cognition/src/inference.rs": {
       "status": "unproved",
-      "sha256": "695b450a8ac0658e8b664f7d603e6208e2e3f0c6eae36af78973105d8643895f",
-      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
+      "sha256": "2571e997969095337b0f2a9b317da55726a30c1731b86e7a220aa5bf84baec00",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "crates/cognition/src/lib.rs": {
       "status": "unproved",
@@ -6864,7 +6864,7 @@
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
       "sha256": "bba728199dc4d4ef87c8d0ca9b83b3946be63bfb97f593ac3b0d6e7f3679ade3",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -9334,7 +9334,7 @@
     "src/agent_host.rs": {
       "status": "unproved",
       "sha256": "edc2dfd6246e37f31b304ad642f00bb84eb8ec9b3476821879b7a2c358573c39",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -9348,8 +9348,8 @@
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
-      "sha256": "8c924fdd60ffec0fcb4f0d2ebbcc228daacf71cb23127c05340381e103f4af78",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "95346fcf22bc5aebc306b0c857dc9487a94b4d14e13854438a4b726f83335105",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/agent_runs/controls.rs": {
       "status": "unproved",
@@ -9383,8 +9383,8 @@
     },
     "src/agent_runs/worker.rs": {
       "status": "unproved",
-      "sha256": "04068a7a4975a9e1dcf002a91a3aa3a6cb59fd94992ebd0a18b4a8e49f6513b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a98bcab880c881bcc421dc7f1a86232a1864f49df3950146ccbcb7e0b2eec24d",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/agent_runs.rs": {
       "status": "unproved",
@@ -9429,7 +9429,7 @@
     "src/apps/approval.rs": {
       "status": "unproved",
       "sha256": "156a0336c1dcc407c078d436a2f0cc8964fddcffe820552fa8ffbebf17006d34",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/apps/asset_surfaces.rs": {
       "status": "unproved",
@@ -9584,7 +9584,7 @@
     "src/apps/mod.rs": {
       "status": "unproved",
       "sha256": "90518cbc3568fd0da8f001e5986b00088e2422b7e124f5402e6f363395496d56",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9634,7 +9634,7 @@
     "src/apps/routes.rs": {
       "status": "unproved",
       "sha256": "305387f04b344386a1692186bd3b729ccfcf8949b58f4f46339f4b92a59bfad2",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9694,7 +9694,7 @@
     "src/apps/system_index.rs": {
       "status": "unproved",
       "sha256": "7915fd8eaa97c555344651ee3abf1be1106920f8987ce54c309f6f3536cc07fd",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/apps/system_index_tests.rs": {
       "status": "unproved",
@@ -10008,8 +10008,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "a6b9dd39e412922be06f79c7999a00197ad914dcd510b7abf3fd57e3a8e814f3",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "919aa7c7f88b26c7ff26abd3131c8afb3e437f06084cdad30be50ee0fef915da",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -10018,8 +10018,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "3dbc476b9debe7db6042545d238659366880913eef81a2b2fa94ed5794117d97",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "88b710230eb532849f737decd690c0581c0ecbcfc2fde96f1f77c1fef875586c",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -10029,7 +10029,7 @@
     "src/capabilities/facts.rs": {
       "status": "unproved",
       "sha256": "a53c7cc42134cb54e0ee13a122267c13e359ca83afddc7715de4603395e90ee6",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10044,7 +10044,7 @@
     "src/capabilities/registry.rs": {
       "status": "unproved",
       "sha256": "52c62f22a92de232a689946e151b76b8687f38a05555a577e23e888c49555231",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -10168,8 +10168,8 @@
     },
     "src/cognition/contracts.rs": {
       "status": "unproved",
-      "sha256": "9b521d9dc9f43506ca70e886ab8df0023c2c8ab4a780f7c0cda631936e697206",
-      "review": "F41 typed server and extension inputs: proof bindings unchanged"
+      "sha256": "1f15324f9dfca06dadf0c2b1ec46cfff290c752de3932e6f97ff4823d878fd1a",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/cognition/evidence.rs": {
       "status": "unproved",
@@ -10193,8 +10193,8 @@
     },
     "src/cognition/knowledge_origins.rs": {
       "status": "unproved",
-      "sha256": "3e7fc21c4baba05f3a9fe4f04d063d2d4cf0ab47772ab22b2ed7d6fd09034f75",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "a76e77c4e223fbc1a18fbd7580f4205037b4e2dc03474a0255f6a16ac2fb0ef3",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/cognition/mod.rs": {
       "status": "unproved",
@@ -10448,13 +10448,13 @@
     },
     "src/developer/mod.rs": {
       "status": "unproved",
-      "sha256": "ed1705ad27571a0cf915e54f22ad60caf19ae2c9b307c000cb11a7d2dde456d5",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "3021cd07e8a37b53a9e005dae9d45faecb936046d2bb73f1cd9c9aae7e0dd3f9",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/developer/routes.rs": {
       "status": "unproved",
-      "sha256": "dd7f8ad307cad2fe4df717984097dd7b5c50b8057dd68ad160eabf52d1b90ecb",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "88e9495f035e66151d5030cbcc28aa8eb727037739e38d9e343cded096916779",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/documents/domain_search.rs": {
       "status": "unproved",
@@ -10834,7 +10834,7 @@
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "a2be7dc8a6df97984273fdcff763fcc0e350e331fa3505f95f640e8215d5ec6d",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11765,6 +11765,51 @@
       "status": "unproved",
       "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "components/apps/src/service/released_build.rs": {
+      "status": "unproved",
+      "sha256": "8e938311fe1c3994601fc6f7507bde8f7467c44a07df5f0966da24e68e20d2d0",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/development.rs": {
+      "status": "unproved",
+      "sha256": "669cefe0a8d51e9ed62d85d257e561ab6e8a2f9d3d8f7267fd665dd2cef367df",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/verdict.rs": {
+      "status": "unproved",
+      "sha256": "0793108a7162691d5c1457c22a81e9da290e8741b84869f135acca5466a78a76",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/verdict_tests.rs": {
+      "status": "unproved",
+      "sha256": "4c6c759a8a95f5b5f9868dea9aa6c70d54d4892577ea812838266f052fba1b5a",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/service/development.rs": {
+      "status": "unproved",
+      "sha256": "07220f976eef9f4401015685a74a558ae2b13572d9318d829d2f18970608611b",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "components/intelligence/src/store/failed_builds.rs": {
+      "status": "unproved",
+      "sha256": "864cdd7be5fd4d51857160c33253802a8dd93a3762fa707806c58bcfc5969422",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "crates/cognition/src/inference/meter.rs": {
+      "status": "unproved",
+      "sha256": "70f14a9299b8029bdff8ccda6336e9acc101e1c38bf0c2dfec3f4f9065d6c5be",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+    },
+    "src/apps/need_index.rs": {
+      "status": "unproved",
+      "sha256": "d8c16e74866a9068c382c630073d81641c702e2408d334b93c63f8381839b822",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+    },
+    "src/developer/run_builds.rs": {
+      "status": "unproved",
+      "sha256": "e86ee8db5c26e113496146eb0d011f3c718cced101573e5ecbeaf82fc67f3e2f",
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     }
   },
   "inputs": {
@@ -12086,7 +12131,7 @@
     },
     "components.json": {
       "sha256": "2cc853244fa1dc684c931ce4b04471567cb76df026c319bcb7aa64d3302440a5",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "components.lock.json": {
       "sha256": "9526a6bf6787d7c9ca6adc74929304fe422ee467b3fe949d84dacbc12aec3110",
@@ -12181,8 +12226,8 @@
       "review": "Reviewed native extension identity/private/unique anchors and current read/write/PII scopes; native projections use bounded fixed-store queries, exact indexed filters bind all input and fence the admitted package digest. Real four-object HTTP/MCP, role revocation, foreign reference, immutable upgrade, product/company clone and selected release tests passed. Added extracted configuration-only release predicate and operational false property; SQL and UI remain explicitly unproved. Reviewed canonical schema, preserved AI bindings and versioned grid prompt provenance without changing existing prompt revisions."
     },
     "crates/cognition/prompts/manifest.json": {
-      "sha256": "8bf816f72a26aa797e79a964927bb47c79a433477792d71b29a8d17218572d43",
-      "review": "Reviewed native presentation consistency: linked product/order/customer navigation must match the working-view entity; one discriminator replaces same-shaped union alternatives, exact native grid admission and current rights retained. New native and UI mismatch regressions plus provider HTTP rejection checks."
+      "sha256": "299b61f0497000efa9e6aa5ebc281d163c44c9ae093f21dd1918b3f8cd862309",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
       "sha256": "7d368215afb79fb94e5d266f1879eb961d91347be7fbb71ed83efcbd6a1a7f7b",
@@ -12306,7 +12351,7 @@
     },
     "fixtures/app-capabilities.json": {
       "sha256": "ab6ef473bb9bee2dd34e4e01844b860b330b26403c266ba3ba7675b9ed065e86",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
     "fixtures/app-every-field.json": {
       "sha256": "8b768ed1c02e1ff53cae11b77a89b642f328cccecb189fbf04f92671d5f85f1b",
@@ -12474,11 +12519,19 @@
     },
     "src/project/catalog.json": {
       "sha256": "756a4a302e49eb205d7116a1d365d05f8ae870f9187cb937bfe02cdc008ff792",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
+    },
+    "components/intelligence/migrations/0028-failed-builds.sql": {
+      "sha256": "6cd4551eedcc2b136bf669362d4db821365ca3830d0bee6041f9805f25aa87ff",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+    },
+    "crates/cognition/prompts/merchant-planner.v7.txt": {
+      "sha256": "93e38766c2a1a0895e3790326321de5ab223baa96a9c7653279a6f98d09ce28b",
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     }
   }
 }

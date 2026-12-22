@@ -126,7 +126,9 @@ tool) returns the level, the limits and today's changes. It needs
 `knowledge.read` and `settings.read` and reserves nothing.
 `knowledge.autonomy.revert` (`POST /api/intelligence/autonomy.revert` with
 `{"approve": true}` and an optional `productId`) takes changes back; it needs
-`catalog.write` and `settings.write`.
+`catalog.write` and `settings.write`. With `taskId` instead it takes back
+[what one agent run built](durable-agent-runs.md#one-entrance-for-every-need); that also
+needs `apps.manage`.
 
 ## Experiments that run themselves
 

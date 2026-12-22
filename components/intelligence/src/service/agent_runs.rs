@@ -1,6 +1,8 @@
 //! Durable agent runs extend native tasks: admission with quota and replay detection, revision-bound status and explanation, pause, cancel and explicit resume. Leases fence checkpoints and publication, never approved writes.
 use super::agent_controls::conversation_actor;
+use super::development;
 use super::models::choice;
+use crate::domain::development::work;
 use crate::domain::explanation::visible;
 use crate::store::agent_runs::{self as store, NewRun, claim_conversation, project};
 use serde::{Deserialize, Serialize};
@@ -84,9 +86,16 @@ pub const CAPABILITIES: &[(&str, &str)] = &[
         "merchant.run.resume",
         "Explicitly resume a paused, failed or ambiguous run from completed checkpoints",
     ),
+    (
+        development::DEVELOP,
+        "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
+    ),
 ];
 /// The input schema of a run operation.
 pub fn schema(name: &str) -> Option<Value> {
+    if name == development::DEVELOP {
+        return Some(development::schema());
+    }
     CAPABILITIES.iter().any(|(n,_)|*n==name).then(||json!({"type":"object","properties":{"requestId":{"type":"string","minLength":1,"maxLength":64},"id":{"type":"string","maxLength":64},"revision":{"type":"integer","minimum":1},"approve":{"type":"boolean"},"instruction":{"type":"string","minLength":1,"maxLength":4000},"inference":{"type":"object","properties":{"provider":{"type":"string","enum":["platform","ollama","openai","anthropic"]},"model":{"type":["string","null"],"maxLength":128}},"required":["provider"],"additionalProperties":false},"workspaceContext":context_schema()},"required":if name=="merchant.run.create" {vec!["instruction"]}else if ["merchant.run.status","merchant.run.explain"].contains(&name) {vec!["id"]}else{vec!["id","revision","approve"]},"additionalProperties":false}))
 }
 /// Queues a run after admission: shop agents live, request ID replay, backlog, conversation turn and the shared AI quota.
@@ -301,6 +310,9 @@ struct RunOperation {
 
 /// Reads, pauses, cancels or explicitly resumes a saved run with current rights and revision.
 pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
+    if name == development::DEVELOP {
+        return development::approve(a, h, v).await;
+    }
     let schema = schema(name).ok_or(bad("Unknown agent run operation"))?;
     validate_native(&schema, v)?;
     assistant_access(h)?;
@@ -408,8 +420,12 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
                 "Shop agents are stopped by an administrator".into(),
             ));
         }
-        // A pause interrupted no call: the attempt it was admitted with is still running.
-        if state != "paused" && !super::scenarios::pays_per_call(&row.run_request) {
+        // A pause interrupted no call: the attempt it was admitted with is still running. A development run and a
+        // simulated business reserve each of their model calls themselves.
+        if state != "paused"
+            && work(&row.run_request).is_none()
+            && !super::scenarios::pays_per_call(&row.run_request)
+        {
             reserve_ai_attempt_tx(a, &t, &mut tx).await?;
         }
         "queued"

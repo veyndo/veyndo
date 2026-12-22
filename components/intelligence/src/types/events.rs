@@ -177,6 +177,14 @@ event! {
 }
 
 event! {
+    /// A development attempt of the shop ended without a build; the attempt itself says why and what it cost.
+    #[event(kinds = ["intelligence.build.failed"], version = 1)]
+    pub struct BuildFailed<'a> {
+        id: &'a str => "id",
+    }
+}
+
+event! {
     /// The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge
     /// projections in this format version; an unchanged shop stays unchanged.
     #[event(kinds = ["projection.knowledge.requested"], version = 1)]
@@ -204,6 +212,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         ExperimentDecided::SPEC,
         ExperimentResult::SPEC,
         RunChanged::SPEC,
+        BuildFailed::SPEC,
         ProjectionRequested::SPEC,
     ]
 };
@@ -353,6 +362,7 @@ mod tests {
                 .payload(),
                 json!({"id":"e","channelId":"web","causalUpliftProven":json!(false),"asOf":"2026-11-27T00:00:00+00:00"}),
             ),
+            (BuildFailed { id: "f" }.payload(), json!({"id":"f"})),
             (
                 ProjectionRequested { version: 1 }.payload(),
                 json!({"version":1}),

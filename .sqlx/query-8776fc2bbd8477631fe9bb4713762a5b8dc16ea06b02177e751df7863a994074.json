@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tasks SET run_after=CASE WHEN run_request ? 'development' THEN 'infinity'::timestamptz ELSE now() END WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8776fc2bbd8477631fe9bb4713762a5b8dc16ea06b02177e751df7863a994074"
+}

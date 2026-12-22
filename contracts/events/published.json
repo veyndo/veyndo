@@ -953,6 +953,16 @@
         "stopped"
       ]
     },
+    "intelligence.build.failed.v1.json": {
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
     "intelligence.claim.reviewed.v1.json": {
       "properties": {
         "actor": {

@@ -141,10 +141,18 @@ try:
  held_lease='fixture-'+uuid.uuid4().hex
  hold_embedding_slot(slug,held_lease)
  try:
-  embeds=sum(p=='/api/embed' for p,_ in captured)
+  embedded=lambda text:sum(p=='/api/embed' and any(text in part for part in b['input']) for p,b in captured)
+  embeds=embedded('spülmaschinenfest?');assert embeds
+  # Slots belong to one shop: another one indexes meanwhile, so only this question counts.
+  other=call('/api/knowledge/documents',{'title':'Sandbox data sheet','content':'Indexed while the shop waits.'},a,e['id'])
+  call('/api/knowledge/documents/'+other['id']+'/index',{},a,e['id'])
+  for _ in range(300):
+   if embedded('Indexed while the shop waits.'):break
+   time.sleep(.1)
+  assert embedded('Indexed while the shop waits.')
   unavailable=call('/store-api/product/mug/questions',{'question':'spülmaschinenfest?','inference':{'provider':'openai','model':'local-fixture'}},tenant=slug,locale='fr-FR')
   assert not unavailable['sources'] and unavailable['missingInformation'],unavailable
-  assert sum(p=='/api/embed' for p,_ in captured)==embeds
+  assert embedded('spülmaschinenfest?')==embeds
  finally:fixture_sql(f"DELETE FROM resource_leases WHERE id='{held_lease}'")
  passed('Embedding contention preserves admission and reports missing source evidence instead of fabricating citations')
  for locale in ['de-DE','fr-FR','es-ES','en-GB']:

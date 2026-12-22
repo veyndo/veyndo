@@ -138,7 +138,7 @@ def run_planner(shop, headers, scenario, choice, timeout):
     proposal = preview.get('proposal') or {}
     acting = any(proposal.get(key) for key in ('changes', 'operations', 'app_action', 'experience', 'translation', 'translation_products', 'navigation'))
     return {'outcome': 'proposal' if acting else 'answer', 'status': 200, 'state': 'ready', 'approvalRequired': run.get('approvalRequired'), 'taskId': created['taskId'],
-            'text': proposal.get('summary', ''), 'proposal': proposal,
+            'text': proposal.get('summary', ''), 'proposal': proposal, 'verdict': preview.get('verdict'),
             'toolTrace': [{'tool': t.get('tool'), 'input': t.get('input')} for t in preview.get('toolTrace', [])]}
 
 

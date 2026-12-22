@@ -4,6 +4,11 @@ import type { ConversationAppReference } from "../../shared/apps/ConversationApp
 import type { Message, RequestFn, StudioNotice } from "./studio-types";
 import { useMergeDecision } from "../../shared/merge/useMergeDecision";
 import type { Met } from "../../shared/merge/merge";
+import type {
+  Development,
+  RunCost,
+  TakenBack,
+} from "../../../../components/intelligence/ui/admin/assistant/need-verdict-model";
 /** The controls a person has over a saved run. */
 export type RunAction = "pause" | "resume" | "cancel";
 export type SavedRun = {
@@ -33,6 +38,9 @@ export type SavedRun = {
     }[];
   } | null;
   error?: { code?: string; detail?: string };
+  /** Approved development work of this run. */
+  development?: Development | null;
+  cost?: RunCost | null;
 };
 type Options = {
   scope: string;
@@ -242,6 +250,41 @@ export function useChatTurns(options: Options) {
       setSaved({ scope: o.scope, id: o.id, value });
     }
   };
+  /** Approves the development work a saved verdict proposes; the same run then builds it. A need that was approved before shows how far it is. */
+  const developNeed = async (taskId: string, environment?: string) => {
+    const o = latest.current;
+    const current: SavedRun =
+      savedRun?.taskId === taskId
+        ? savedRun
+        : await o.request(`/api/agent/runs/${taskId}`);
+    // An earlier need of this conversation may be under way or built already: show that instead of asking again.
+    if (current.development) {
+      if (same(o.scope, o.id))
+        setSaved({ scope: o.scope, id: o.id, value: current });
+      return;
+    }
+    const queued = await o.request(`/api/agent/runs/${taskId}/develop`, {
+      revision: current.revision,
+      approve: true,
+      environment,
+    });
+    if (same(o.scope, o.id)) {
+      pollGeneration.current++;
+      setSaved({ scope: o.scope, id: o.id, value: { ...current, ...queued } });
+    }
+  };
+  /** Takes the released result of a run back and reads how the run stands afterwards. */
+  const takeBack = async (taskId: string): Promise<TakenBack> => {
+    const o = latest.current;
+    const taken: TakenBack = await o.request(
+      "/api/intelligence/autonomy.revert",
+      { approve: true, taskId },
+      "POST",
+    );
+    const value: SavedRun = await o.request(`/api/agent/runs/${taskId}`);
+    if (same(o.scope, o.id)) setSaved({ scope: o.scope, id: o.id, value });
+    return taken;
+  };
   const progressUnavailable =
     pollError?.scope === options.scope &&
     pollError.id === options.id &&
@@ -252,6 +295,8 @@ export function useChatTurns(options: Options) {
     send,
     savedRun,
     controlRun,
+    developNeed,
+    takeBack,
     apply,
     /** What the merge of one proposal asks or decided. */
     mergeOf: (task?: string) =>

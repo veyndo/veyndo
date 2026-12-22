@@ -1,0 +1,81 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Runs that did not simply succeed, newest first; $3 adds customer scenarios and repaired proposals.\n-- Only the models, their usage and the development outcome leave a checkpoint, and only what an experience says\n-- about a run leaves its proposal.\nSELECT id AS \"id!\", run_state AS \"state!\", run_request AS \"request!\", run_error,\n       jsonb_build_object('verdict', proposal->'verdict', 'cost', proposal->'cost',\n                          'proposalRepair', proposal->'proposalRepair', 'scenario', proposal->'scenario') AS \"proposal!\",\n       (SELECT jsonb_object_agg(k, CASE WHEN k LIKE 'model-%' THEN jsonb_build_object('model', v->'model', 'usage', v->'usage') ELSE v END)\n        FROM jsonb_each(run_checkpoint) AS saved(k, v)\n        WHERE k LIKE 'model-%' OR k LIKE 'unusable-%' OR k LIKE 'development%') AS checkpoint\nFROM tasks\nWHERE tenant = ANY($1)\n  AND ($2::text IS NULL OR id = $2)\n  AND run_state IS NOT NULL\n  AND run_request IS NOT NULL\n  AND ($2 IS NOT NULL\n       OR run_state IN ('failed', 'uncertain', 'cancelled')\n       OR (run_state = 'ready'\n           AND (proposal->'verdict'->>'kind' = 'refuse'\n                OR run_checkpoint->'development'->>'outcome' IN ('exists', 'notPossible')\n                OR run_checkpoint ? 'development-reverted'\n                OR ($3 AND (run_request ? 'scenario' OR jsonb_typeof(proposal->'proposalRepair') = 'object')))))\nORDER BY run_updated DESC, id\nLIMIT $4\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_state"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "request!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_request"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "run_error",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_error"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "proposal!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "checkpoint",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "78c21a2202b77f2548f7b08ac9761fccf16c448198076e52aa7088072c5aefff"
+}

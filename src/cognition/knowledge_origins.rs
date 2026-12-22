@@ -17,7 +17,7 @@ use veyndo_intelligence::domain::knowledge_projection::{
 use veyndo_intelligence::store::knowledge_projection as store;
 
 /// The outbox kinds this projection follows.
-pub(crate) const PROJECTED_KINDS: [&str; 8] = [
+pub(crate) const PROJECTED_KINDS: [&str; 9] = [
     "commerce.model.compiled",
     "app.installed",
     "app.activated",
@@ -25,6 +25,7 @@ pub(crate) const PROJECTED_KINDS: [&str; 8] = [
     "intelligence.experiment.changed",
     "intelligence.experiment.result",
     "intelligence.run.changed",
+    "intelligence.build.failed",
     "projection.knowledge.requested",
 ];
 
@@ -75,11 +76,16 @@ pub(crate) async fn project(
             (_, Some("queued" | "running" | "paused")) | (None, _) => Ok(()),
             (Some(id), _) => store::runs(tx, t, Some(id)).await,
         },
+        "intelligence.build.failed" => match named.id.as_deref() {
+            Some(id) => store::builds(tx, t, Some(id)).await,
+            None => Ok(()),
+        },
         _ => {
             models(tx, t, None).await?;
             apps(tx, t, None).await?;
             store::experiments(tx, t, None).await?;
             store::runs(tx, t, None).await?;
+            store::builds(tx, t, None).await?;
             store::completed(tx, t).await
         }
     }

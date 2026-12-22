@@ -136,8 +136,19 @@ fn strip_quotes(text: &str) -> String {
             '«' => '»',
             other => other,
         };
+        // A decoder prints the value it refuses with its quotes escaped; those do not end the segment.
+        let escaped = |j: usize| {
+            chars[i + 1..j]
+                .iter()
+                .rev()
+                .take_while(|c| **c == '\\')
+                .count()
+                % 2
+                == 1
+        };
         let end = (i + 1..chars.len()).find(|&j| {
             chars[j] == close
+                && !escaped(j)
                 && (close != '\'' || chars.get(j + 1).is_none_or(|n| !n.is_alphanumeric()))
         });
         out.push(c);
@@ -259,6 +270,10 @@ mod tests {
                 "invalid type: string \"{EMAIL}\", expected a country code at line 1 column 52"
             ),
             format!("Unknown city '{EMAIL}' for country"),
+            format!(
+                "invalid type: string {:?}, expected a boolean",
+                "for \"max.mustermann\" only"
+            ),
             format!("Phone +49 170 1234567 and IBAN DE89370400440532013000 rejected for <{EMAIL}>"),
             format!("multi\nline {EMAIL}\rforged http_rejection"),
         ];

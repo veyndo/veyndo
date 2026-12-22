@@ -68,20 +68,22 @@ pub struct Changed {
     pub changes: Option<Value>,
 }
 
-/// Today's changed products (or one), with their products row-locked.
+/// Today's changed products, with their products row-locked: all of them, one of them, or those of one run.
 pub async fn changed_locked(
     tx: &mut PgConnection,
     tenant: &str,
-    only: Option<&str>,
+    product: Option<&str>,
+    task: Option<&str>,
 ) -> Result<Vec<Changed>> {
     let rows = sqlx::query!(
         "SELECT b.product_id,b.baseline_minor,b.currency,k.proposal->'proposal'->'changes' AS changes
          FROM ai_price_budget b
          JOIN tasks k ON k.tenant=b.tenant AND k.id=b.task_id
-         WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2)
+         WHERE b.tenant=$1 AND b.day=(now() AT TIME ZONE 'UTC')::date AND ($2::text IS NULL OR b.product_id=$2) AND ($3::text IS NULL OR b.task_id=$3)
          ORDER BY b.product_id",
         tenant,
-        only
+        product,
+        task
     )
     .fetch_all(&mut *tx)
     .await?;

@@ -92,7 +92,7 @@
         "flows",
         "cognition"
       ],
-      "description": "An installed app package was switched off; its data stays. `reason` is `merchant` or `release`.",
+      "description": "An installed app package was switched off; its data stays. `reason` is `merchant`, `release` or `taken_back` (the run that built it returned it).",
       "file": "app.deactivated.v1.json",
       "kind": "app.deactivated",
       "producers": [
@@ -729,6 +729,23 @@
       "description": "A merchant stopped or resumed all agents of the shop; `cancelled` counts the runs that were cancelled.",
       "file": "intelligence.agents.controlled.v1.json",
       "kind": "intelligence.agents.controlled",
+      "producers": [
+        "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "cognition"
+      ],
+      "description": "A development attempt of the shop ended without a build; the attempt itself says why and what it cost.",
+      "file": "intelligence.build.failed.v1.json",
+      "kind": "intelligence.build.failed",
       "producers": [
         "intelligence"
       ],
