@@ -2004,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "17821f073e3cffb35ad8493bdecf6e8139eb17e8636085aa87711a7bc20901ef",
+    "sourceHash": "364817bd38b725faaa758ff9b63b670076e1d583d73302255e3d24f78ce476b3",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2158,7 +2158,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "f768843db8fb4f53aa532900660cc484ca02cbb0f810bfc1437876204c497e34",
+    "sourceHash": "205976ff4a123b7d60f6f9a24b8571f5ab062258f4020f2f3a8010b45656830b",
     "studio": [
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
@@ -2951,7 +2951,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b89a28471359da96e97d436dce68f8e848226a7e17dde10e9b2511cf120df78a",
+    "sourceHash": "b069843e3b49bc59b8c9538e16264a832ae23b91d2b7dc5fdf7b0b0b8540638f",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -5144,7 +5144,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "9642517ec081eb95df4462b817098f8b48c2e2fc31acf75c00e2f8c46cdeaace",
+    "sourceHash": "ddee4096f31b246ba5c73e96a3f35f7921783897203494302288b64238cc958f",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
