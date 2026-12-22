@@ -17,7 +17,7 @@ Required, optional, projection and host describe the target installation contrac
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 57 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 4 | 184 | 44 | 57 | 15 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 5 | 196 | 46 | 59 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 3 | 7 | 94 | 21 | 38 | 8 |
@@ -175,7 +175,7 @@ Keep principal admission independent of inference. Pass optional model settings 
 - Required · core
 - Optional · inference
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `pricing`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `agent_identity_keys`, `agent_signature_nonces`, `auth_attempt_buckets`, `identity_inference_daily`, `identity_nonces`, `integration_keys`, `memberships`, `merchant_handoffs`, `merchant_identities`, `merchant_mfa`, `merchant_mfa_challenges`, `merchant_users`, `oauth_clients`, `oauth_tokens`, `user_invites`, `user_sessions`, `workspace_roles`
+- Owned tables · `agent_identity_keys`, `agent_signature_nonces`, `auth_attempt_buckets`, `identity_inference_daily`, `identity_nonces`, `integration_keys`, `memberships`, `merchant_handoffs`, `merchant_identities`, `merchant_mfa`, `merchant_mfa_challenges`, `merchant_users`, `oauth_clients`, `oauth_tokens`, `simulated_members`, `user_invites`, `user_sessions`, `workspace_roles`
 - Published events · `account.security.updated.v1.json`, `membership.updated.v1.json`, `oauth_client.created.v1.json`, `oauth_client.revoked.v1.json`, `oauth_client.rotated.v1.json`, `oauth_client.token_issued.v1.json`, `team.role_changed.v1.json`
 - UI surfaces · `admin`
 - Checks · `account_security`

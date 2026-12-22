@@ -183,6 +183,11 @@ class IntelligenceApi:
         """`POST /api/agent/runs/{id}/resume`. Permission `assistant.use`."""
         return self._transport.request("POST", "/api/agent/runs/{id}/resume", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_agent_scenario_businesses(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/scenario-businesses`. Permission `assistant.use`."""
+        return self._transport.request("POST", "/api/agent/scenario-businesses", {}, body=body, query=query, headers=headers)
+
     def post_agent_scenario_probes(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/scenario-probes`. Permission `assistant.use`."""
@@ -197,6 +202,11 @@ class IntelligenceApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/scenarios`. Permission `assistant.use`."""
         return self._transport.request("POST", "/api/agent/scenarios", {}, body=body, query=query, headers=headers)
+
+    def post_agent_scenarios_by_id_stop(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/scenarios/{id}/stop`. Permission `assistant.use`."""
+        return self._transport.request("POST", "/api/agent/scenarios/{id}/stop", {"id": id}, body=body, query=query, headers=headers)
 
     def post_agent_tasks_by_id_apply(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

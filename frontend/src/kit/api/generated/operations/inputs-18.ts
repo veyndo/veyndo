@@ -2,6 +2,36 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs18 {
+  "b2b.company": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.company.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
   "b2b.unit.save": {
     cartRevision?: number;
     companyId?: string;
@@ -131,17 +161,5 @@ export interface Inputs18 {
     reviewedDigest?: string;
     rootId: string;
     versionReq?: string;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.bind": {
-    agreementId?: string;
-    compiledDigest: string;
-    modelId: string;
-    modelVersion: string;
-    openObligations: number;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.settle": {
-    agreementId: string;
-    obligation?: string;
-    revision: number;
   } & Record<string, JsonValue>;
 }

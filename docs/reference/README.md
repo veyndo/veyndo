@@ -32,7 +32,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 86 | 9 | 1 |
-| [Intelligence](intelligence.md) | 57 | 44 | 0 |
+| [Intelligence](intelligence.md) | 59 | 46 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 57 | 22 | 1 |
@@ -285,12 +285,14 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.run.resume`](intelligence.md#tool-merchant-run-resume) | intelligence | merchant | yes | low | no |
 | [`merchant.run.status`](intelligence.md#tool-merchant-run-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.attacks`](intelligence.md#tool-merchant-scenario-attacks) | intelligence | merchant | no | low | no |
+| [`merchant.scenario.business`](intelligence.md#tool-merchant-scenario-business) | intelligence | merchant | yes | low | no |
 | [`merchant.scenario.create`](intelligence.md#tool-merchant-scenario-create) | intelligence | merchant | yes | low | no |
 | [`merchant.scenario.list`](intelligence.md#tool-merchant-scenario-list) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.probe`](intelligence.md#tool-merchant-scenario-probe) | intelligence | merchant | yes | low | no |
 | [`merchant.scenario.readiness`](intelligence.md#tool-merchant-scenario-readiness) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.status`](intelligence.md#tool-merchant-scenario-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.stock`](intelligence.md#tool-merchant-scenario-stock) | intelligence | merchant | yes | low | no |
+| [`merchant.scenario.stop`](intelligence.md#tool-merchant-scenario-stop) | intelligence | merchant | yes | medium | yes |
 | [`merchant.site.apply`](studio.md#tool-merchant-site-apply) | studio | merchant | yes | medium | no |
 | [`merchant.site.commands`](studio.md#tool-merchant-site-commands) | studio | merchant | yes | low | no |
 | [`merchant.site.edit`](studio.md#tool-merchant-site-edit) | studio | merchant | no | low | no |

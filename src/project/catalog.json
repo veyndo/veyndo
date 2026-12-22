@@ -1764,7 +1764,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "754aa87b3f4887ccccf9b4122b7ae1113c2fe87eaae5edddad32cd0ea632b57a",
+    "sourceHash": "4de5488f2197360ef48e908e67fde478b11f3a6ceaaab7603b24921226ecf783",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1780,7 +1780,7 @@
       "core": "required",
       "inference": "optional"
     },
-    "contractHash": "f296454763e4734c066e0579f1e2543f83ba6415cb4c8a2d84ec4357fd9acd23",
+    "contractHash": "f5948df89de63f6236af63d66e27a5fe43e72870201e254157d4f3ba2434b4f5",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -1794,7 +1794,8 @@
     "migrations": [
       "components/identity/migrations/0001-baseline.sql",
       "components/identity/migrations/0004-agent-identity.sql",
-      "components/identity/migrations/0013-oauth-clients.sql"
+      "components/identity/migrations/0013-oauth-clients.sql",
+      "components/identity/migrations/0026-simulated-members.sql"
     ],
     "operations": {
       "team.role.delete": {
@@ -1883,7 +1884,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "b3d2b708130d4fa35a78e625c52e53de26f470e2626bb96e4bdccdede619b2a4",
+    "sourceHash": "c4c26b3f6777d2ac27323a0f0a19dbf60dfb69561eff741aacbda73402fc5718",
     "studio": [
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
@@ -1905,6 +1906,7 @@
       "merchant_users",
       "oauth_clients",
       "oauth_tokens",
+      "simulated_members",
       "user_invites",
       "user_sessions",
       "workspace_roles"
@@ -1929,7 +1931,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "5a20da10b059c61110515e9fe5607f1846fe7e2ed634311fece5b3a23f742871",
+    "sourceHash": "5697b34f69ee1442f0eb46c9f78175fb720a6f648311279bb1fdf004a21094d6",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -1951,7 +1953,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "594a38a26d11e3aa78fe05516fa595e704759a5b6bad40cae1b61a99a037d603",
+    "contractHash": "46488dff54fa0766b14371251d39b4bef46a34eb988a67d643277ce2aa068298",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2394,6 +2396,23 @@
         "requiresApproval": false,
         "schemaHash": "411d9ddf1f25352ddc5b102a9b0b2d959224b5ec907a0b2c9e30e20d7aa51368"
       },
+      "merchant.scenario.business": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.readiness"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "b669f76a545fbccd089141527d5f9bc91714e7b21635e6fae99d832356359eb6"
+      },
       "merchant.scenario.create": {
         "hasOutput": true,
         "permissions": [
@@ -2409,7 +2428,7 @@
           "merchant.scenario.readiness"
         ],
         "requiresApproval": false,
-        "schemaHash": "c57fb2e1426be3ee54e4ded463963b0653ffd19e13c0aab59ff6dd513e8b4b41"
+        "schemaHash": "7b7a907b607fec5cb7aea975c58ad51bfc659ad11482577a475d52a5c81b190f"
       },
       "merchant.scenario.list": {
         "hasOutput": true,
@@ -2491,13 +2510,31 @@
         ],
         "requiresApproval": false,
         "schemaHash": "893b876d45db6592a92927f59b37c4455bb1e41f4629324dbb1cb8a32557fb6b"
+      },
+      "merchant.scenario.stop": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.list"
+        ],
+        "requiresApproval": true,
+        "schemaHash": "7c1b04c830f2a0d82d0e3b4feca1deee8e86215018e54ae91756c9229d94fca9"
       }
     },
     "ports": [
       "veyndo_intelligence::ports::AgentHost",
       "veyndo_intelligence::ports::IntakeHost",
       "veyndo_intelligence::ports::KnowledgeHost",
-      "veyndo_intelligence::ports::PublicEgress"
+      "veyndo_intelligence::ports::PublicEgress",
+      "veyndo_intelligence::ports::ShopDoor"
     ],
     "routes": [
       "GET /.well-known/commerce-facts.json",
@@ -2514,6 +2551,7 @@
       "POST /api/agent/runs/{id}/cancel",
       "GET /api/agent/runs/{id}/explanation",
       "POST /api/agent/runs/{id}/resume",
+      "POST /api/agent/scenario-businesses",
       "GET /api/agent/scenario-probes",
       "POST /api/agent/scenario-probes",
       "GET /api/agent/scenario-readiness",
@@ -2521,6 +2559,7 @@
       "GET /api/agent/scenarios",
       "POST /api/agent/scenarios",
       "GET /api/agent/scenarios/{id}",
+      "POST /api/agent/scenarios/{id}/stop",
       "GET /api/agent/tasks",
       "POST /api/agent/tasks/{id}/apply",
       "POST /api/concierge",
@@ -2558,7 +2597,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "2b8517d033734378dd0416869643c5478e293f619459bd9d6b033cf73ae6bd8a",
+    "sourceHash": "ccc69cbc7bf12f30b34a7a0c4b92e1abe18cab3910b5be67ba0c797d97033e4e",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3827,7 +3866,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "54c8e87921f8a5d008e523373e0dea9c77366d5034cdba8f0b38725ad4cfec2c",
+    "sourceHash": "b81862b1b680c83891ec82f5d8b9f9227524f58b8198b1312de06ffb6df71319",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4303,7 +4342,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "9f07d3d593dbe95acbdc32eebde6b11ee6ddbcc96d677b44a7f3a3586b5a2884",
+    "sourceHash": "8a98a51f7c3cc72e085ebd127b742063f50411fb27329d27e53a63c4c25c5b17",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

@@ -4547,7 +4547,7 @@ export interface MerchantScenarioCreateInputProfilesItem {
   "id": string;
   "locale": string;
   "name": string;
-  "role"?: "customer" | "merchant" | "employee" | "supplier" | "partner" | "accounting" | "procurement_agent" | "development_agent" | "qa_agent";
+  "role"?: "customer";
 }
 
 /** Input of `merchant.scenario.create`. */
@@ -4562,6 +4562,60 @@ export interface MerchantScenarioCreateInput {
 
 /** Output of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessInputInference {
+  "model"?: string | null;
+  "provider": "platform" | "ollama" | "openai" | "anthropic";
+}
+
+/** Input of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessInput {
+  "aiCallLimit"?: number;
+  "business": "rental" | "marketplace" | "supply";
+  "decision": "rules" | "model";
+  "inference"?: MerchantScenarioBusinessInputInference;
+  "instruction"?: string;
+  "requestId": string;
+  "roles": Array<"customer" | "merchant" | "employee" | "accounting" | "partner" | "supplier" | "procurement">;
+  "seconds": number;
+  "seed": number;
+  "stepLimit": number;
+  "title": string;
+}
+
+/** Output of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.stop`. */
+export interface MerchantScenarioStopInput {
+  "id": string;
+}
+
+/** Output of `merchant.scenario.stop`. */
+export interface MerchantScenarioStopOutput {
   "elements"?: Array<JsonValue>;
   "hasMore"?: boolean;
   "id"?: string;
@@ -6202,6 +6256,8 @@ export interface ToolInputs {
   "merchant.run.cancel": MerchantRunCancelInput;
   "merchant.run.resume": MerchantRunResumeInput;
   "merchant.scenario.create": MerchantScenarioCreateInput;
+  "merchant.scenario.business": MerchantScenarioBusinessInput;
+  "merchant.scenario.stop": MerchantScenarioStopInput;
   "merchant.scenario.status": MerchantScenarioStatusInput;
   "merchant.scenario.list": MerchantScenarioListInput;
   "merchant.scenario.readiness": MerchantScenarioReadinessInput;
@@ -6466,6 +6522,8 @@ export interface ToolOutputs {
   "merchant.run.cancel": MerchantRunCancelOutput;
   "merchant.run.resume": MerchantRunResumeOutput;
   "merchant.scenario.create": MerchantScenarioCreateOutput;
+  "merchant.scenario.business": MerchantScenarioBusinessOutput;
+  "merchant.scenario.stop": MerchantScenarioStopOutput;
   "merchant.scenario.status": MerchantScenarioStatusOutput;
   "merchant.scenario.list": MerchantScenarioListOutput;
   "merchant.scenario.readiness": MerchantScenarioReadinessOutput;
@@ -6732,6 +6790,8 @@ export const toolCatalog = {
   "merchant.run.cancel": { component: "intelligence", readOnly: false, description: "Cancel a saved run with its expected revision" },
   "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a failed or ambiguous run from completed checkpoints" },
   "merchant.scenario.create": { component: "intelligence", readOnly: false, description: "Run a bounded fictional customer cohort in a private sandbox" },
+  "merchant.scenario.business": { component: "intelligence", readOnly: false, description: "Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights" },
+  "merchant.scenario.stop": { component: "intelligence", readOnly: false, description: "Stop a running simulation and end the identities of its roles; recorded steps stay readable" },
   "merchant.scenario.status": { component: "intelligence", readOnly: true, description: "Read actor-private customer journey observations" },
   "merchant.scenario.list": { component: "intelligence", readOnly: true, description: "List the current actor's sandbox scenarios" },
   "merchant.scenario.readiness": { component: "intelligence", readOnly: true, description: "Read whether a private sandbox is ready to be tested as a shop twin" },

@@ -2,6 +2,16 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs12 {
+  "merchant.payment.providers": JsonValue;
+  "merchant.payment.onboarding": {
+    approve?: boolean;
+    channel?: string;
+    country?: string;
+    environment?: "sandbox" | "live" | "simulation" | "contract-fixture";
+    id?: string;
+    operation?: "start" | "status" | "disconnect";
+    requestKey?: string;
+  };
   "catalog.lookup": {
     country?: string;
     limit?: number;
@@ -58,16 +68,5 @@ export interface Inputs12 {
     structure?: boolean;
     style?: boolean;
     urls?: Array<string>;
-  };
-  "merchant.site.apply": { approve: boolean; taskId: string };
-  "merchant.site.edit": {
-    breakpoint?: "base" | "tablet" | "mobile";
-    id: string;
-    instruction: string;
-    language?: string;
-    mode?: "edit" | "create";
-    revision: number;
-    selection?: Array<string>;
-    variants?: number;
   };
 }

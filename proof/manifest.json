@@ -3310,10 +3310,15 @@
       "sha256": "f9ac6cdf3367a88f60bbb8318b8246f59fee32977943437f5f80f2bcad017944",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/identity/src/service/simulated_members.rs": {
+      "status": "unproved",
+      "sha256": "7f79b2494a94166b0853341c9178ffd4118e9cc5e48a101205efe2a81491f668",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
     "components/identity/src/service.rs": {
       "status": "unproved",
-      "sha256": "d24d1c8593d1cb1f5ceeed39c7defcba015df2407be218e65c8e838683e19e1e",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "fcd8c6cd2e6239bc3c63b65f4a0646cd855f686cb35c779858ca92c61bace304",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
@@ -3352,8 +3357,8 @@
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
-      "sha256": "fe397c9d71c419439fad41e2a3925db73b85e3db218663825c22b9ce8146ef0c",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "6e5275decda2ad81630ad0819de0d52187eee1c6cdb4648cb1cfb19224182736",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/store/handoffs.rs": {
       "status": "unproved",
@@ -3420,10 +3425,15 @@
       "sha256": "36ea40f53e1c8296c02b6ce13155e8222fb1170673b5cdf07128da1a061b5dc1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/identity/src/store/simulated_members.rs": {
+      "status": "unproved",
+      "sha256": "60870adfb949ca304eb325fd65106ca02d5ae7f43ea094441e2e8fcaed83eac8",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
     "components/identity/src/store.rs": {
       "status": "unproved",
-      "sha256": "837ffc05c8fc84f709816a819c6621f4f2999b7fa281ef08f5692228ed38e43c",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "4f53f314530cca01452e32e220249ea6018bcdc0fc61818029d23d20296b5255",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/types/agent_identity.rs": {
       "status": "unproved",
@@ -3449,6 +3459,26 @@
       "status": "unproved",
       "sha256": "fbdd40c5a9fc967226f2df2f7c848f37f3c25c0a04480076a259f662b223142f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/intelligence/src/domain/actors/roles.rs": {
+      "status": "unproved",
+      "sha256": "9976ec9be2c27406f522b9011cd7fc45dc72e996a25938758fb005c08274e5e6",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors/rules.rs": {
+      "status": "unproved",
+      "sha256": "bb4baffc5b6c6fd732d27c7fa5f41ac9493caa22e8577b04b92eb6e5b0288642",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors/world.rs": {
+      "status": "unproved",
+      "sha256": "6f29b99cd911d63c7f21ffe1e9d652d1be2eb7f6a6f8c9e9f3a69e34c280445b",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors.rs": {
+      "status": "unproved",
+      "sha256": "95c37dcc921566f7515dc290d98fbf4e5c4a6a49557b93271e9e8a5fc7f8ab92",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/domain/behavior_input.rs": {
       "status": "unproved",
@@ -3512,8 +3542,8 @@
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
-      "sha256": "e6bfadfbfc748ba4f4b01ce1d7ad9c2e0288f7b4adab1c1befaf73c3ada26a1d",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "fcb707fc40e504eeb797e71d2c83fcf579d8c1d39ced700bc0bacd7b9c8465cd",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
@@ -3617,8 +3647,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "0d65280ecd149cd89388bd4679bef8c547f586c8d16f4d2fdf46c61d498b2167",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "a05a9abd0128fb471d2d9299a31fc5d382b6e49ce06805dd78e73e92731fb41d",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3632,8 +3662,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "3bbe588aeb8353496ff89a684a5b4ca81a58cc91ac92917573128e592a2ee9a6",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "5da061b877ccbd918454fcdc12e1a97b072be18dffbb1f0281597ed8e396456d",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3785,6 +3815,36 @@
       "sha256": "164fc956e1973677783c194474444303ba62871bf8c45453e57293b31fe2d7ba",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/intelligence/src/service/scenarios/business/decide.rs": {
+      "status": "unproved",
+      "sha256": "dcd240f118f61b7d6b3ab9a79a146d273cae72608deefc4dac1043436d606540",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/desk.rs": {
+      "status": "unproved",
+      "sha256": "2d48c8596c1b2c0b22e5576297db155ddca14d29d1a913f9e0ee11e98fb2c55b",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/moves.rs": {
+      "status": "unproved",
+      "sha256": "ca8f9400102a68ef4bb3157aacb5a4fb1a5bb671c3e892691719e16cf78095a3",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/plan.rs": {
+      "status": "unproved",
+      "sha256": "aa4671c5602218383c86d7c02aa5d0f55384aa1a33de281965c531b365b0b9a9",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/run.rs": {
+      "status": "unproved",
+      "sha256": "7bad77f4be3b6b392e36f5343549d5c7a6893e96ad71fe9701458c8dea75f592",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business.rs": {
+      "status": "unproved",
+      "sha256": "cfe0648b2d3eb0980aba0016f0ee97bcd2202661a7406bb8125a4af27763ed0b",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
     "components/intelligence/src/service/scenarios/catalogue.rs": {
       "status": "unproved",
       "sha256": "65d147296c084729d56dfde54e25915952d4673c9e580a0e5ddcafa49e636cc8",
@@ -3822,8 +3882,8 @@
     },
     "components/intelligence/src/service/scenarios.rs": {
       "status": "unproved",
-      "sha256": "072dbd8edb947a7d84467f80e5cec5bc0febddebd4ab556f17ef41a9f058e9de",
-      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
+      "sha256": "6d65cb0f38f93f6dc0343f62f3126ad4544d1cc8e2dffe6b8f38216ef203a469",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/signed_offer.rs": {
       "status": "reviewed-binding",
@@ -6572,8 +6632,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "d34a9cda2cac81e142aebc939293c0b76875a8aee7a30aa8120a1264dd6b061e",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "bba728199dc4d4ef87c8d0ca9b83b3946be63bfb97f593ac3b0d6e7f3679ade3",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -8947,8 +9007,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "ce0c8be70ddee038ddc6d97484c3919b1c30105db9343a83091dc8412203f4d0",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "53da3583ac0d6fc022b9496507a7cf6c65b4a230ad1ee4663889b7ebc6badcfe",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8970,6 +9030,11 @@
       "sha256": "898e5415b90a0b91605b7fe3ed2818f8d2f814990337d03182290f7ab75b2c14",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/agent_runs/door.rs": {
+      "status": "unproved",
+      "sha256": "2352557d5d03febe5a03309a0f301ed065d71b725792b557c1f90e5f10a0e915",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
     "src/agent_runs/navigation.rs": {
       "status": "unproved",
       "sha256": "6dfa809914296cfaee90d094b14499cfd0ac4ad86523b6ba3b1e92cad5a76bbf",
@@ -8977,8 +9042,8 @@
     },
     "src/agent_runs/scenarios.rs": {
       "status": "unproved",
-      "sha256": "e09f3b9fe07268a647550b8e813abb075e6dbb15780fdd6201d1412f4291e509",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "be09256f31f2b5656d9422b44eb83a187ca7025913d3c0248d762d8186282c44",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/agent_runs/view.rs": {
       "status": "unproved",
@@ -8997,8 +9062,8 @@
     },
     "src/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "9d3b68973201723079ba50096344008ed15c39ae5840bec104b252b7da09f172",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/api_v1/compose.rs": {
       "status": "unproved",
@@ -9397,8 +9462,8 @@
     },
     "src/auth/identity.rs": {
       "status": "unproved",
-      "sha256": "72c7d69bfcf5b89bd9841a834239a33e9e35c6963da64edad25276972b5e4db7",
-      "review": "F18: server state composed of component-owned state"
+      "sha256": "06e1e6c4cf46a7e3728c2c917a6c460552713d8c7fbab73631e7986034c77a99",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/auth/integrations.rs": {
       "status": "unproved",
@@ -9427,8 +9492,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "33500e5f36730dbfc25380cf3cbf768fdcb0299e5a8d2d2ff58eec4acffa6172",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "06a562af60b4444ff6d738603de80763245d9473ee62877502678f78a559cb83",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -9602,8 +9667,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "dfe58825160ec183bafb6fba198f2454edd18c79a8d68cca64154b10feb94782",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "25ab0ee9f45e10546107a2a89070ac56b2acf45ad4033fdf55ce83faef876968",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10362,8 +10427,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "18e257a26ebc84edc7bf766c537f0bc9e0caffd0477d68811c34ab1e4ba87822",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "75ec44c2b37078d19cc2337c527745d13b16dca5f3a1b2aae47b9569433c1612",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11395,6 +11460,10 @@
       "sha256": "e0df165317317411e10232ce65c4d642f5916d7ba134506b1e29e81f533e8a01",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/identity/migrations/0026-simulated-members.sql": {
+      "sha256": "353c9fb0730d99d6ea4c028ed624765530e284029b84450c804fab34e7414004",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
     "components/intelligence/migrations/0001-baseline.sql": {
       "sha256": "a00941d2e1a0b0319b98d074bcd9fbaef4801c97d1805d7b21a8e931d066282f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11500,8 +11569,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "5637579af50044f165c440697a55d2a0ccf5209460e5d9bc0af2b96954015814",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "f60eb2ddda1ead40581d84dc4c75aa9d96dfcba4034ed7b0ac51d789a728042a",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11578,6 +11647,10 @@
     "crates/cognition/prompts/app-generation.v4.txt": {
       "sha256": "afe476e3c36fc0f04dd22b135e03fa4cf59af0e12c8e37066d4e37860c439dce",
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
+    },
+    "crates/cognition/prompts/business-actor.v1.txt": {
+      "sha256": "a749a70f3f49c7c5f3909f2e2ba2ab86ca60311c5921b40d28866f708ac42b8d",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "crates/cognition/prompts/catalogue-translation.v1.txt": {
       "sha256": "d50b1c4d06588f5cfc93baa2c06d27ea5d01f32d3fbd0104596f6f8dac9db68e",
@@ -11876,8 +11949,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "87f2d2959a9ec4513767e2a01e3bfa498d24785b18ba5b9f823e4046f7907f4d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "1f001c06f8be284bcb398c75923eeb48e0a6dee82ce1bea5b871e6ae8acb8a62",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

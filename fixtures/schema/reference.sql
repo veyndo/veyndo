@@ -2057,6 +2057,20 @@ ALTER TABLE ONLY public.shop_releases
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT shop_releases_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_digest_key UNIQUE (digest);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_role_key UNIQUE (tenant, run_id, role);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.simulated_members FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.storefront_listing
     ADD CONSTRAINT storefront_listing_pkey PRIMARY KEY (tenant, chain_key, product_id);
 
@@ -2678,6 +2692,8 @@ ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.simulated_members ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.storefront_listing ENABLE ROW LEVEL SECURITY;
 
@@ -4937,6 +4953,8 @@ CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.simulated_members AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.storefront_listing AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.storefront_listing_dirty AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5364,6 +5382,8 @@ CREATE POLICY core_tenant_scope ON public.session_signal_events USING (((current
 CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.simulated_members USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.storefront_listing USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -8287,6 +8307,20 @@ CREATE TABLE public.shop_releases (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.simulated_members (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    run_id text NOT NULL,
+    role text NOT NULL,
+    digest text NOT NULL,
+    permissions jsonb,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT simulated_members_digest_check CHECK ((digest ~ '^[a-f0-9]{64}$'::text)),
+    CONSTRAINT simulated_members_permissions_check CHECK (((permissions IS NULL) OR (jsonb_typeof(permissions) = 'array'::text))),
+    CONSTRAINT simulated_members_role_check CHECK ((role ~ '^[a-z][a-z_]{0,31}$'::text))
+);
+
 CREATE TABLE public.storefront_listing (
     tenant text NOT NULL,
     chain_key text NOT NULL,
@@ -9520,6 +9554,9 @@ COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, 
 
 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;
+
+
+COPY public.simulated_members (tenant, id, run_id, role, digest, permissions, expires_at, created_at) FROM stdin;
 
 
 COPY public.storefront_listing (tenant, chain_key, product_id, hidden_channels, category, category_ids, name_sort, search_text, option_text, document, prices, price_min, price_max, available, facets, created_at, sales, source_revision, projected_at) FROM stdin;

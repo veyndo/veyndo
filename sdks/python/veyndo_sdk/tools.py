@@ -5210,7 +5210,7 @@ class MerchantScenarioCreateInputProfilesItem:
     id: str = field(metadata={"json": "id"})
     locale: str = field(metadata={"json": "locale"})
     name: str = field(metadata={"json": "name"})
-    role: Optional[Literal["customer", "merchant", "employee", "supplier", "partner", "accounting", "procurement_agent", "development_agent", "qa_agent"]] = field(default=None, metadata={"json": "role"})
+    role: Optional[Literal["customer"]] = field(default=None, metadata={"json": "role"})
 
 
 @dataclass
@@ -5228,6 +5228,67 @@ class MerchantScenarioCreateInput:
 @dataclass
 class MerchantScenarioCreateOutput:
     """Part of the `MerchantScenarioCreateOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioBusinessInputInference:
+    """Part of the `MerchantScenarioBusinessInputInference` tool contract."""
+    provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
+    model: Optional[Optional[str]] = field(default=None, metadata={"json": "model"})
+
+
+@dataclass
+class MerchantScenarioBusinessInput:
+    """Input of the `merchant.scenario.business` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.business"
+    business: Literal["rental", "marketplace", "supply"] = field(metadata={"json": "business"})
+    decision: Literal["rules", "model"] = field(metadata={"json": "decision"})
+    request_id: str = field(metadata={"json": "requestId"})
+    roles: list[Literal["customer", "merchant", "employee", "accounting", "partner", "supplier", "procurement"]] = field(metadata={"json": "roles"})
+    seconds: int = field(metadata={"json": "seconds"})
+    seed: int = field(metadata={"json": "seed"})
+    step_limit: int = field(metadata={"json": "stepLimit"})
+    title: str = field(metadata={"json": "title"})
+    ai_call_limit: Optional[int] = field(default=None, metadata={"json": "aiCallLimit"})
+    inference: Optional[MerchantScenarioBusinessInputInference] = field(default=None, metadata={"json": "inference"})
+    instruction: Optional[str] = field(default=None, metadata={"json": "instruction"})
+
+
+@dataclass
+class MerchantScenarioBusinessOutput:
+    """Part of the `MerchantScenarioBusinessOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioStopInput:
+    """Input of the `merchant.scenario.stop` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.stop"
+    id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantScenarioStopOutput:
+    """Part of the `MerchantScenarioStopOutput` tool contract."""
     elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -7102,6 +7163,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.run.cancel": {"component": "intelligence", "read_only": False, "input": MerchantRunCancelInput, "description": "Cancel a saved run with its expected revision"},
     "merchant.run.resume": {"component": "intelligence", "read_only": False, "input": MerchantRunResumeInput, "description": "Explicitly resume a failed or ambiguous run from completed checkpoints"},
     "merchant.scenario.create": {"component": "intelligence", "read_only": False, "input": MerchantScenarioCreateInput, "description": "Run a bounded fictional customer cohort in a private sandbox"},
+    "merchant.scenario.business": {"component": "intelligence", "read_only": False, "input": MerchantScenarioBusinessInput, "description": "Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights"},
+    "merchant.scenario.stop": {"component": "intelligence", "read_only": False, "input": MerchantScenarioStopInput, "description": "Stop a running simulation and end the identities of its roles; recorded steps stay readable"},
     "merchant.scenario.status": {"component": "intelligence", "read_only": True, "input": MerchantScenarioStatusInput, "description": "Read actor-private customer journey observations"},
     "merchant.scenario.list": {"component": "intelligence", "read_only": True, "input": MerchantScenarioListInput, "description": "List the current actor's sandbox scenarios"},
     "merchant.scenario.readiness": {"component": "intelligence", "read_only": True, "input": MerchantScenarioReadinessInput, "description": "Read whether a private sandbox is ready to be tested as a shop twin"},
