@@ -49,6 +49,8 @@ def run():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         model_requests = []
+        # Whether the synthetic model reads the guide it is asked to change.
+        reads = {"guide": False}
         stream_final_finished = threading.Event()
         release_stream_final = threading.Event()
         release_studio_final = threading.Event()
@@ -89,6 +91,8 @@ def run():
                     if mcp_query and not continued:
                         name = "list_entries" if "Inspect guide fixture" in provider_input else "list_merchant_entries"
                         calls = [{"name":f"app.example_agent_results.{name}","arguments_json":'{"limit":1,"filter":{"product_id":"mug"}}'}]
+                    if "zz-last" in provider_input and reads["guide"] and not continued and f"app.{app_id}.catalog" in json.dumps(request["tools"]):
+                        calls = [{"name": f"app.{app_id}.catalog", "arguments_json": '{"after":"zz","limit":1}'}]
                     if budget_review:
                         # This model never elects to stop. The native owner must reserve a final answer.
                         round_number = sum(m.get("type") == "function_call_output" or m.get("role") == "tool" for m in messages)
@@ -288,6 +292,9 @@ def run():
             assert "not selected for merchant planning" in denied_plan["run"]["error"]["detail"]
             assert call(path + "?after=zz&limit=1", headers=public)["elements"][0]["revision"] == 1
             call("/api/apps", {"manifest": allowed}, h)
+            unread = call("/api/agent/chat", {"message": "Propose changing only the zz-last guide.", "inference": {"provider":"openai", "model":"local-fixture"}}, h)
+            assert "read it before proposing a change" in unread["run"]["error"]["detail"] and unread["run"]["preview"] is None, unread
+            reads["guide"] = True
             chat = call("/api/agent/chat", {"message": "Propose changing only the zz-last guide.", "inference": {"provider":"openai", "model":"local-fixture"}}, h)
             assert chat["messages"][-1]["data"].get("preview"),chat
             preview = chat["messages"][-1]["data"]["preview"]
@@ -306,7 +313,7 @@ def run():
             assert call(path + "?after=zz&limit=1", headers=public)["elements"][0]["revision"] == 1
             call("/api/agent/tasks/" + task_id + "/apply", {"approve":True}, h)
             assert call(path + "?after=zz&limit=1", headers=public)["elements"][0]["revision"] == 2
-            passed("Actual model wire receives only selected bounded app context; approval updates a record beyond the first page")
+            passed("Actual model wire receives only selected bounded app context; a record beyond the first page is changed after the model read it and refused before")
             call(f"/api/apps/{app_id}/actions/save_notes", {"id":"private","fields":{"text":"ONLY-ORDER-READ-SENTINEL"}}, h)
             owner_plan = call("/api/agent/plan", {"instruction":"Update zz-last only", "inference":{"provider":"openai","model":"local-fixture"}}, h)
             key = call("/api/workspace/integrations", {"name":"Restricted planner","permissions":["catalog.read","catalog.write","knowledge.read","assistant.use","orders.read"],"expiresInDays":1}, h)
