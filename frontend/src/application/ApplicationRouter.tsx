@@ -17,6 +17,11 @@ const PlatformConsole = lazy(() => import("../platform/PlatformConsole"));
 const ReviewPage = lazy(
   () => import("../../../components/apps/ui/admin/developer/ReviewPage"),
 );
+/** An app view is measured in the look of the shell that shows it. */
+const reviewFrames = {
+  admin: lazy(() => import("../admin/shell/AppReviewFrame")),
+  shop: lazy(() => import("../storefront/shell/AppReviewFrame")),
+};
 /** The browser runner of the interface review opens one view of a build on its own. */
 const review = location.hash === "#app-review";
 export default function ApplicationRouter() {
@@ -68,7 +73,7 @@ export default function ApplicationRouter() {
   }, [moving, studio]);
   if (canonical || moving) return <div role="status">…</div>;
   const content = review ? (
-    <ReviewPage />
+    <ReviewPage frames={reviewFrames} />
   ) : hub ? (
     <AdminHub />
   ) : platform ? (

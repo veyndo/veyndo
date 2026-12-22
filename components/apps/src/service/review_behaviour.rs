@@ -1,5 +1,6 @@
 //! The behaviour review: every frozen example observed in the bounded component, and a trial installation of exactly
 //! this build into the live shop with one sample record per entity. The trial is always rolled back.
+use crate::domain::generation_hook::decided;
 use crate::domain::release_review::{Conclusion, Finding, Role};
 use crate::domain::sample_records;
 use crate::ports::Platform;
@@ -54,14 +55,14 @@ fn coverage(m: &Manifest, earlier: Option<&Value>) -> Vec<Finding> {
         ));
     }
     if let Some(earlier) = earlier {
-        let now: BTreeSet<_> = examples.iter().map(|e| json!(e).to_string()).collect();
+        let now: BTreeSet<_> = examples.iter().map(|e| decided(&json!(e))).collect();
         let changed = view::<Earlier>(earlier)
             .capability
             .examples
             .iter()
             .filter(|example| {
                 serde_json::from_value::<Example>((*example).clone())
-                    .is_ok_and(|e| !now.contains(&json!(e).to_string()))
+                    .is_ok_and(|e| !now.contains(&decided(&json!(e))))
             })
             .count();
         if changed > 0 {
@@ -253,5 +254,12 @@ mod tests {
         let mut other = whole.clone();
         other["capability"]["examples"][1]["expected"]["adjustment"]["minor"] = json!(101);
         assert_eq!(rules(&other, Some(&whole)), ["examples_changed"]);
+        // An editor that writes a whole number without its decimal point changed nothing.
+        let mut earlier = whole.clone();
+        earlier["capability"]["examples"][0]["context"] =
+            json!({"shippingCosts":{"totalPrice":5.0}});
+        let mut sent = whole.clone();
+        sent["capability"]["examples"][0]["context"] = json!({"shippingCosts":{"totalPrice":5}});
+        assert!(rules(&sent, Some(&earlier)).is_empty());
     }
 }

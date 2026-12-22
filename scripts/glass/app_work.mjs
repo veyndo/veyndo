@@ -15,7 +15,7 @@ function readView() {
     digest: view.dataset.digest ?? null,
     language: document.documentElement.lang,
     // The heading names the view; what counts is what the view itself shows.
-    texts: [...view.querySelectorAll(":scope > :not(h1) *")].filter((node) => !node.children.length && text(node) && node.getBoundingClientRect().height > 0).length,
+    texts: [...view.querySelectorAll(":scope > :not(.app-surface-heading) *")].filter((node) => !node.children.length && text(node) && node.checkVisibility({ visibilityProperty: true })).length,
     alerts: [...view.querySelectorAll("[role=alert]")].map(text).filter(Boolean),
   };
 }

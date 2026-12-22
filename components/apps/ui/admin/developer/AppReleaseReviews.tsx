@@ -91,15 +91,19 @@ function Role({
   );
 }
 
-export default function AppReleaseReviews({
-  build,
-  request,
-  disabled,
-}: {
-  build: Build;
-  request: RequestFn;
-  disabled: boolean;
-}) {
+type Props = { build: Build; request: RequestFn; disabled: boolean };
+/** The reviews of one version in a list of versions; they are read once somebody opens them. */
+export function VersionReviews(props: Props) {
+  const { t } = useReleaseReviewsText();
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t("show")}</summary>
+      {open && <AppReleaseReviews {...props} />}
+    </details>
+  );
+}
+export default function AppReleaseReviews({ build, request, disabled }: Props) {
   const { t } = useReleaseReviewsText();
   const [answer, setAnswer] = useState<ReviewAnswer>(),
     [busy, setBusy] = useState(false),

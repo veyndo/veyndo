@@ -210,9 +210,12 @@ it("names the origin of a draft and keeps a person's value unless the reviewer d
   const hook = studio((path, body) => {
     const next = { ...body.manifest, version: `0.1.${merged.length + 1}` };
     if (path.endsWith("/generate"))
-      return build({ ...next, name: { en: "Proposed" } }, "one", {
-        conflicts: [conflict],
-      });
+      return {
+        outcome: "build",
+        ...build({ ...next, name: { en: "Proposed" } }, "one", {
+          conflicts: [conflict],
+        }),
+      };
     if (path.endsWith("/merge")) {
       merged.push(body.manifest);
       return build({ ...next, name: { en: "Merged" } }, "two", {
@@ -254,7 +257,9 @@ it("merges an answer with edits made while the AI worked and again after later e
   let version = 1;
   const hook = studio((path, body) => {
     if (path.endsWith("/generate"))
-      return new Promise<Build>((resolve) => (release = resolve));
+      return new Promise<Build>((resolve) => (release = resolve)).then(
+        (value) => ({ outcome: "build", ...value }),
+      );
     return build(
       { ...body.manifest, version: `0.1.${++version}` },
       `merge-${version}`,

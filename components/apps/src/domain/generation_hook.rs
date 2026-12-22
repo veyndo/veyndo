@@ -442,18 +442,35 @@ pub fn package(draft: &Value, agreed: &Agreed, program: &str, component: &str) -
     members.insert("commerceHooks".into(), json!(hooks));
     members.insert("capability".into(), json!(agreed.capability));
     members.insert("permissions".into(), json!(permissions));
-    if !members
-        .get("name")
-        .and_then(Value::as_object)
-        .is_some_and(|name| {
-            name.values()
-                .any(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
-        })
-    {
-        members.insert("name".into(), json!(agreed.name));
-    }
+    let given = members.get("name").cloned().unwrap_or_default();
+    members.insert("name".into(), named(&given, &agreed.name));
     Ok(next)
 }
+
+/// Every name the merchant wrote stays. A language without one takes the name of the rule, so a shop with another main
+/// language than the interface gets a complete proposal.
+fn named(given: &Value, rule: &Text) -> Value {
+    let written = |language: &str| {
+        given[language]
+            .as_str()
+            .is_some_and(|name| !name.trim().is_empty())
+    };
+    let base = |language: &str| language.split('-').next().unwrap_or_default().to_owned();
+    let mut names: Map<String, Value> = given
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(language, _)| written(language))
+        .map(|(language, name)| (language.clone(), name.clone()))
+        .collect();
+    for (language, name) in rule {
+        if !written(language) && !written(&base(language)) {
+            names.insert(language.clone(), json!(name));
+        }
+    }
+    Value::Object(names)
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Permissions {
@@ -494,6 +511,32 @@ fn stated(definition: &Value) -> Judged {
     }
 }
 
+/// What an example decides, as one comparable text. A label may be translated without changing it, and an editor writes
+/// the number 5.0 as 5.
+pub fn decided(example: &Value) -> String {
+    fn plain(value: &Value) -> Value {
+        match value {
+            Value::Object(members) => members
+                .iter()
+                .map(|(name, member)| (name.clone(), plain(member)))
+                .collect(),
+            Value::Array(members) => members.iter().map(plain).collect(),
+            Value::Number(number) => number
+                .as_f64()
+                .filter(|n| {
+                    number.is_f64() && n.fract() == 0.0 && n.abs() < 9_007_199_254_740_992.0
+                })
+                .map_or_else(|| value.clone(), |n| json!(n as i64)),
+            _ => value.clone(),
+        }
+    }
+    let mut plain = plain(example);
+    if let Some(members) = plain.as_object_mut() {
+        members.remove("label");
+    }
+    plain.to_string()
+}
+
 /// Whether a version changes code and an example its parent froze. New examples may come with the code.
 pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
     let (before, after) = (stated(before), stated(after));
@@ -520,14 +563,7 @@ pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
         .flatten()
         .filter_map(Value::as_array)
         .flatten()
-        .map(|e| {
-            // A label may be translated without changing what the example decides.
-            let mut decided = e.clone();
-            if let Some(members) = decided.as_object_mut() {
-                members.remove("label");
-            }
-            decided.to_string()
-        })
+        .map(decided)
         .collect()
     };
     code(&before) != code(&after) && !examples(&before).is_subset(&examples(&after))
@@ -702,6 +738,9 @@ mod tests {
         assert_eq!(next["commerceHooks"]["source"], "(component)");
         let unnamed = package(&json!({"name":{"en-GB":" "}}), &found, "p", "c").unwrap();
         assert_eq!(unnamed["name"]["en-GB"], "Tier");
+        // A name in one language stays; the main language of the shop gets the name of the rule.
+        let german = package(&json!({"name":{"de":"Staffel"}}), &found, "p", "c").unwrap();
+        assert_eq!(german["name"], json!({"de":"Staffel","en-GB":"Tier"}));
         let again: Draft = view(&next);
         let kept = kept(&again, Text::new(), Value::Null).unwrap();
         assert_eq!(json!(kept.capability), next["capability"]);
@@ -710,6 +749,11 @@ mod tests {
 
     #[test]
     fn code_and_a_frozen_example_never_change_together() {
+        assert_eq!(
+            decided(&json!({"id":"a","label":{"en":"A"},"cost":[5.0,1.5]})),
+            decided(&json!({"id":"a","label":{"en":"B"},"cost":[5,1.5]}))
+        );
+        assert_ne!(decided(&json!({"cost":5.0})), decided(&json!({"cost":6})));
         let version = |source: &str, expected: i64, more: bool| {
             let mut examples = vec![json!({"id":"a","label":{"en":"A"},"expected":expected})];
             if more {

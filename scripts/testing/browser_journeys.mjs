@@ -806,6 +806,33 @@ async function installInSandbox(page) {
   await version.getByText("In Sandbox installiert").waitFor();
 }
 
+/** Runs the five reviews of the newest version; the browser runner measures its views meanwhile. */
+async function reviewVersion(page) {
+  const version = page.locator(".app-version-row").first();
+  await version.getByText("Prüfungen anzeigen").click();
+  await version
+    .getByText("Diese Version kann noch nicht live gehen.")
+    .waitFor();
+  assert.equal(await version.getByText("Fehlt", { exact: true }).count(), 5);
+  await version.getByRole("button", { name: "Prüfungen starten" }).click();
+  // The start button waits as long as one of the five still runs.
+  await version
+    .getByRole("button", { name: "Prüfungen starten", disabled: false })
+    .waitFor({ timeout: 180000 });
+  assert.deepEqual(
+    await version
+      .getByRole("listitem")
+      .filter({ hasText: /Nicht bestanden|Fehlt/ })
+      .allInnerTexts(),
+    [],
+    "Every review lets this version through",
+  );
+  await version
+    .getByText("Alle fünf Prüfungen erlauben die Veröffentlichung.")
+    .waitFor();
+  return version;
+}
+
 /** Reviews the difference to the live shop and publishes only this app package. */
 async function releaseApp(page) {
   await page.getByRole("button", { name: "Änderungen prüfen" }).click();
@@ -816,6 +843,32 @@ async function releaseApp(page) {
     .getByRole("status")
     .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
     .waitFor();
+}
+
+/** Another guest puts bags into the live cart and reads the shown total. */
+async function guestCart(shop, name, quantity = 1) {
+  const context = await browser.newContext({ locale: "de-DE" });
+  try {
+    const guest = await context.newPage();
+    guest.setDefaultTimeout(20000);
+    await guest.goto(`${base}/products/bag?shop=${shop.id}`);
+    await declineOptionalTracking(guest);
+    const amount = guest.getByRole("spinbutton", { name: "Menge" });
+    if (quantity > 1) await amount.fill(String(quantity));
+    const answer = guest.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" &&
+        response.url().endsWith("/store-api/checkout/cart"),
+    );
+    await guest.getByRole("button", { name: "In den Warenkorb" }).click();
+    const cart = await (await answer).json();
+    const checkout = guest.getByRole("dialog", { name: "Zur Kasse" });
+    await checkout.waitFor();
+    await capture(guest, name);
+    return { cart, text: await checkout.innerText() };
+  } finally {
+    await context.close();
+  }
 }
 
 /** The installed package whose ID starts with `prefix`, in the live shop or a sandbox. */
@@ -869,6 +922,16 @@ await journey("app-studio-template", "de-DE", async (page) => {
     undefined,
     "The sandbox installation stays out of the live shop",
   );
+  // Without its reviews the version stays private.
+  await page.getByRole("button", { name: "Änderungen prüfen" }).click();
+  await page
+    .getByRole("button", { name: "Diese App-Version veröffentlichen" })
+    .click();
+  await page.locator(".app-error").waitFor();
+  assert.equal(await installedApp(page, shop, "returns_"), undefined);
+  const reviewed = await reviewVersion(page);
+  await reviewed.getByText("In Chromium gemessen").waitFor();
+  await capture(page, "app-release-reviews");
   await releaseApp(page);
   const live = await installedApp(page, shop, "returns_");
   assert.ok(live, "The release installs the app in the live shop");
@@ -885,30 +948,7 @@ await journey("app-studio-template", "de-DE", async (page) => {
 //      storefront cart follows the rule only after the release.
 await journey("app-studio-wasm", "de-DE", async (page) => {
   const shop = shops.appwasm;
-  // Another guest puts one bag into the live cart and reads the shown total.
-  const guestCart = async (name) => {
-    const context = await browser.newContext({ locale: "de-DE" });
-    try {
-      const guest = await context.newPage();
-      guest.setDefaultTimeout(20000);
-      await guest.goto(`${base}/products/bag?shop=${shop.id}`);
-      await declineOptionalTracking(guest);
-      const answer = guest.waitForResponse(
-        (response) =>
-          response.request().method() === "PUT" &&
-          response.url().endsWith("/store-api/checkout/cart"),
-      );
-      await guest.getByRole("button", { name: "In den Warenkorb" }).click();
-      const cart = await (await answer).json();
-      const checkout = guest.getByRole("dialog", { name: "Zur Kasse" });
-      await checkout.waitFor();
-      await capture(guest, name);
-      return { cart, text: await checkout.innerText() };
-    } finally {
-      await context.close();
-    }
-  };
-  const before = await guestCart("app-wasm-cart-before");
+  const before = await guestCart(shop, "app-wasm-cart-before");
   assert.equal(before.cart.price.totalMinor, "16900");
   await signIn(page, shop, "developers");
   await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();
@@ -977,15 +1017,16 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
   const sandbox = await sandboxId(page, shop, "Journey Regeln");
   assert.ok(await installedApp(page, shop, "snapshot_pricing", sandbox));
   assert.equal(await installedApp(page, shop, "snapshot_pricing"), undefined);
-  const staged = await guestCart("app-wasm-cart-staged");
+  const staged = await guestCart(shop, "app-wasm-cart-staged");
   assert.deepEqual(
     [staged.cart.price.totalMinor, staged.cart.appHookOutcomes],
     ["16900", []],
     "The live cart ignores the sandbox app",
   );
+  await reviewVersion(page);
   await releaseApp(page);
   // Two percent of 169.00 raise the price, of 172.38 the discount and of 168.94 the shipping.
-  const after = await guestCart("app-wasm-cart-after");
+  const after = await guestCart(shop, "app-wasm-cart-after");
   assert.deepEqual(
     after.cart.appHookOutcomes.map(({ app, hook, minor }) => [app, hook, minor]),
     [
@@ -1039,6 +1080,7 @@ await journey("app-studio-service", "de-DE", async (page) => {
     .click();
   await openStudioSection(page, "Versionen & Releases");
   await capture(page, "app-service-versions");
+  await reviewVersion(page);
   await releaseApp(page);
   assert.equal(
     (await installedApp(page, shop, app)).version,
@@ -1065,6 +1107,116 @@ await journey("app-studio-service", "de-DE", async (page) => {
   );
 });
 
+// 13d. A checkout rule described in words: a condition nobody knows at checkout is refused with its reason, the next
+//      brief becomes a program the runner builds, its examples hold a changed program back, and only the reviewed
+//      version changes the live cart. The native modules of the server show their contract beside it.
+await journey("app-studio-author", "de-DE", async (page) => {
+  const shop = shops.appauthor;
+  const builds = async () => (await api(page, shop, "/api/developer")).builds;
+  const total = async (name, pieces) => {
+    const { cart } = await guestCart(shop, name, pieces);
+    return cart.price.totalMinor;
+  };
+  await signIn(page, shop, "developers");
+  await page
+    .getByRole("textbox", { name: "App-Name" })
+    .fill("Mengenrabatt");
+  await page
+    .getByRole("textbox", { name: "Was soll deine App tun?" })
+    .fill("Montags 5 Prozent Rabatt auf alles.");
+  await page.getByRole("button", { name: "Mit KI vorbereiten" }).click();
+  const propose = page.getByRole("button", { name: "Vorschlag vorbereiten" });
+  await propose.click();
+  const refused = page
+    .locator(".vy-notice")
+    .filter({ hasText: "App Studio kann das nicht bauen" });
+  await refused.waitFor();
+  assert.match(await refused.innerText(), /montags/);
+  await capture(page, "app-author-not-possible");
+  assert.equal((await builds()).length, 0, "A refused brief starts no build");
+  await refused.getByRole("button", { name: "Schließen" }).click();
+  await page
+    .getByRole("textbox", { name: "Was möchtest du ändern?" })
+    .fill("Ab 10 Stück eines Artikels 1 Euro Rabatt je Stück.");
+  await propose.click();
+  await page
+    .getByRole("button", { name: "Diesen Vorschlag übernehmen" })
+    .click({ timeout: 120000 });
+  // The program is readable, and a person may change it; the server builds it before it runs.
+  await openStudioSection(page, "Verbindungen");
+  await page.getByText("Servermodule", { exact: true }).first().click();
+  const program = page.getByRole("textbox", {
+    name: "Programm der Regel (TypeScript)",
+  });
+  const written = await program.inputValue();
+  assert.match(written, /DISCOUNT_PER_PIECE = 100;/);
+  const build = page.getByRole("button", { name: "Programm bauen" });
+  const runExamples = page.getByRole("button", {
+    name: "Testsituationen ausführen",
+  });
+  await program.fill(
+    written.replace("DISCOUNT_PER_PIECE = 100;", "DISCOUNT_PER_PIECE = 200;"),
+  );
+  await page.getByText("Das Programm hat sich geändert.").waitFor();
+  await build.click();
+  await page
+    .getByText("Das Programm hat sich geändert.")
+    .waitFor({ state: "detached", timeout: 120000 });
+  await runExamples.click();
+  // Twice the discount changes nothing for nine pieces and for the cart whose discount is capped at its goods.
+  await page.getByText(/^5 von 7 Situationen liefern ein anderes Ergebnis/).waitFor();
+  await capture(page, "app-author-program");
+  await program.fill(written);
+  await build.click();
+  await page
+    .getByText("Das Programm hat sich geändert.")
+    .waitFor({ state: "detached", timeout: 120000 });
+  await runExamples.click();
+  await page
+    .getByText("Jede Situation liefert ihr erwartetes Ergebnis.")
+    .waitFor();
+  await saveVersion(page);
+  await installInSandbox(page);
+  assert.equal(await total("app-author-cart-staged", 10), "169000");
+  const version = await reviewVersion(page);
+  // A rule has no view, so the interface review has nothing to measure.
+  assert.equal(await version.getByText("Nichts zu prüfen").count(), 1);
+  assert.equal(await version.getByText("Bestanden", { exact: true }).count(), 4);
+  await capture(page, "app-author-reviews");
+  await releaseApp(page);
+  assert.equal(await total("app-author-cart-nine", 9), "152100");
+  assert.equal(await total("app-author-cart-ten", 10), "168000");
+
+  await page.getByRole("button", { name: "System", exact: true }).click();
+  const module = page
+    .locator(".vy-card")
+    .filter({ has: page.getByRole("heading", { name: /^Native Module \(\d+\)/ }) })
+    .locator("details")
+    .filter({ has: page.getByText("shipping", { exact: true }) });
+  await module.locator("summary").first().click();
+  await module.getByRole("button", { name: "Vertrag testen" }).click();
+  await module
+    .getByText(/^Der laufende Server erfüllt alle \d+ Punkte dieses Vertrags\./)
+    .waitFor();
+  await module
+    .getByRole("textbox", { name: "Was soll sich an diesem Modul ändern?" })
+    .fill("Liefertage am Wochenende");
+  await module.getByRole("button", { name: "Coding-Aufgabe erstellen" }).click();
+  // What an agent hands in names another source than the running one, so it is not installed.
+  const { shipping } = JSON.parse(
+    readFileSync("src/project/catalog.json", "utf8"),
+  );
+  await module
+    .getByRole("textbox", { name: "Ergebnis einfügen" })
+    .fill(JSON.stringify({ ...shipping, sourceHash: "1".repeat(64) }));
+  await module.getByRole("button", { name: "Änderungen prüfen" }).click();
+  const handedIn = page
+    .getByRole("listitem")
+    .filter({ hasText: "111111111111" });
+  await handedIn.getByText("Nicht installiert").waitFor();
+  await capture(page, "app-author-native-module");
+});
+
 // 13b. The system index names every owner, and a capability of an installed app updates the draft without losing its texts.
 await journey("app-capabilities", "de-DE", async (page) => {
   const shop = shops.capabilities;
@@ -1081,8 +1233,13 @@ await journey("app-capabilities", "de-DE", async (page) => {
     name: "Modul oder Operation suchen",
   });
   await search.fill("cart.create");
-  const checkout = page.locator("details").filter({ hasText: "checkout" });
-  assert.equal(await page.locator("main details").count(), 1);
+  // The native modules of the server have a list of their own below the index.
+  const found = page
+    .locator(".vy-card")
+    .filter({ has: page.getByRole("heading", { name: /^Module \(\d+\)/ }) })
+    .locator("details");
+  const checkout = found.filter({ hasText: "checkout" });
+  assert.equal(await found.count(), 1);
   await checkout.locator("summary").click();
   await checkout
     .getByRole("listitem")

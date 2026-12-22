@@ -34,11 +34,11 @@ window.addEventListener("message", (event) => {
 });
 </script></body></html>`;
 
-/** Runs in the frame: page overflow, clipped or overlapping controls. */
+/** Runs in the frame: page overflow, clipped or overlapping controls. A closed popover has a box but is not shown. */
 export function measureLayout() {
   const shown = (node) => {
     const box = node.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
+    return box.width > 0 && box.height > 0 && node.checkVisibility({ visibilityProperty: true });
   };
   const name = (node) => `${node.tagName.toLowerCase()} '${(node.textContent || node.getAttribute("aria-label") || node.id).trim().slice(0, 40)}'`;
   const scrolls = (node) => {
@@ -90,7 +90,7 @@ function numberControls() {
   window.__plain = new Map();
   const reachable = [...document.querySelectorAll(selector)].filter((node) => {
     const box = node.getBoundingClientRect();
-    return node.id !== "after" && !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
+    return node.id !== "after" && !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && node.checkVisibility({ visibilityProperty: true });
   });
   reachable.forEach((node, at) => {
     node.dataset.walk = String(at);
@@ -106,9 +106,11 @@ function focused() {
   const at = node.dataset.walk ?? null;
   const holder = node.closest("[data-operation]");
   const button = node.matches("button,a[href],[role=button]");
+  // The calendar button inside a date field takes the focus itself, and the browser draws its ring.
+  const inner = node.matches("input") && !node.matches(":focus");
   return {
     at: at === null ? null : Number(at),
-    visible: at === null ? false : window.__look(node) !== window.__plain.get(at),
+    visible: at === null ? false : inner || window.__look(node) !== window.__plain.get(at),
     operation: button ? (holder?.dataset.operation ?? null) : null,
     unavailable: node.getAttribute("aria-disabled") === "true",
     label: (node.getAttribute("aria-label") || node.labels?.[0]?.textContent || node.textContent || node.id || node.tagName).trim().slice(0, 60),

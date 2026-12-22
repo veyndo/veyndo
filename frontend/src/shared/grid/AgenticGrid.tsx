@@ -250,7 +250,13 @@ export default function AgenticGrid<Row>({
           )}
         </div>
       )}
-      <div className="agent-grid-scroll" aria-busy={loading}>
+      <div
+        className="agent-grid-scroll"
+        aria-busy={loading}
+        role="group"
+        aria-label={title}
+        tabIndex={0}
+      >
         <table className="agent-grid-table">
           <thead>
             <tr>

@@ -1,5 +1,11 @@
 /** One view of an unreleased build with made-up rows, opened by the browser runner of the interface review. The signed pass of the run replaces a login, and nothing is read from or written to the shop. */
-import { useEffect, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import NativeAppView from "../../../../../frontend/src/shared/apps/native/NativeAppView";
 import type {
   AppRecord,
@@ -9,6 +15,7 @@ import type {
 import { shopApi } from "../../../../../frontend/src/shared/api/shop-api";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import "../../../../../frontend/src/shared/styles/app-surfaces.css";
 type ReviewSurface = {
   id: string;
   location: string;
@@ -50,7 +57,9 @@ export function sampleAnswers(build: ReviewBuild): Answers {
     };
   };
 }
-export default function ReviewPage() {
+/** The look of the shell that shows a view: Studio for the team, the shop for customers. */
+type Frames = Record<"admin" | "shop", ComponentType<{ children: ReactNode }>>;
+export default function ReviewPage({ frames }: { frames: Frames }) {
   const { locale } = useLocale();
   const query = new URLSearchParams(location.search);
   const id = query.get("reviewBuild") ?? "",
@@ -73,23 +82,28 @@ export default function ReviewPage() {
         …
       </div>
     );
+  const Frame = frames[surface.public ? "shop" : "admin"];
   return (
-    <main
-      className="app-review-page"
-      data-app-review="ready"
-      data-digest={build.digest}
-    >
-      <h1>{contentText(surface.label, locale, build.mainLocale)}</h1>
-      <NativeAppView
-        app={build.app}
-        native={surface.native}
-        request={sampleAnswers(build)}
-        allowedActions={surface.actions}
-        mainLocale={build.mainLocale}
-        locales={build.locales}
-        public={surface.public}
-        context={context}
-      />
-    </main>
+    <Frame>
+      <section
+        className="app-surface"
+        data-app-review="ready"
+        data-digest={build.digest}
+      >
+        <div className="app-surface-heading">
+          <h2>{contentText(surface.label, locale, build.mainLocale)}</h2>
+        </div>
+        <NativeAppView
+          app={build.app}
+          native={surface.native}
+          request={sampleAnswers(build)}
+          allowedActions={surface.actions}
+          mainLocale={build.mainLocale}
+          locales={build.locales}
+          public={surface.public}
+          context={context}
+        />
+      </section>
+    </Frame>
   );
 }
