@@ -1900,7 +1900,7 @@ const traders = {
   entry: "Händler & Auszahlungen",
   view: "settlements",
   list: "Händler und Auszahlungen",
-  record: "Hofladen Nord",
+  record: "hofladen-nord",
   check: (row) => row.getByText(/^90,00\s€$/).waitFor(),
 };
 await businessNavigation(
@@ -2081,30 +2081,30 @@ await journey("business-records", "de-DE", async (watcher) => {
     await studioNavigation(page, "Händler & Auszahlungen").click();
     const payouts = list(page, "Händler und Auszahlungen");
     await payouts
-      .getByRole("button", { name: "Auszahlung freigeben: Hofladen Nord" })
+      .getByRole("button", { name: "Auszahlung freigeben: hofladen-nord" })
       .click();
     assert.deepEqual(await shares(), {
-      "Hofladen Nord": false,
-      Marktplatz: false,
+      "hofladen-nord": false,
+      marktplatz: false,
     });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Bestätigen" })
       .click();
     await page
-      .getByText("Erledigt: Auszahlung freigeben (Hofladen Nord)")
+      .getByText("Erledigt: Auszahlung freigeben (hofladen-nord)")
       .waitFor();
     await payouts
       .getByRole("listitem")
-      .filter({ hasText: "Hofladen Nord" })
+      .filter({ hasText: "hofladen-nord" })
       .getByText("Freigegeben")
       .waitFor();
     assert.deepEqual(await shares(), {
-      "Hofladen Nord": true,
-      Marktplatz: false,
+      "hofladen-nord": true,
+      marktplatz: false,
     });
     await payouts
-      .getByRole("button", { name: "Auszahlung freigeben: Marktplatz" })
+      .getByRole("button", { name: "Auszahlung freigeben: marktplatz" })
       .waitFor();
     await capture(page, "business-payouts");
     await openArea(page, shop, "overview");

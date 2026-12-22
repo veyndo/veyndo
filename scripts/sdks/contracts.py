@@ -169,7 +169,7 @@ def problem_schema():
     kinds = [re.sub(r'(?<!^)([A-Z])', r'_\1', name).lower() for name in re.findall(r'^\s*([A-Z]\w*),', kinds_block, re.M)]
     struct = re.search(r'struct Problem \{(.*?)\n\}', text, re.S)[1]
     properties, required = {}, []
-    rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
+    rust_types = {'bool': {'type': 'boolean'}, 'str': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
                   'Value': {'type': 'object', 'additionalProperties': True},
                   'Waiting': v1.open_documents()}
     for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):

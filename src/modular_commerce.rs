@@ -47,7 +47,7 @@ use veyndo_kernel::obligation_dag::{
     ObligationNode as KernelObligationNode, ObligationState as KernelObligationState,
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
-use veyndo_kernel::references::impersonal;
+use veyndo_kernel::references::{impersonal, reference};
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::terms::{
     PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
@@ -1621,6 +1621,7 @@ fn build_split_ledger_tx(
         split.gross_minor,
     )];
     for share in positive {
+        reference("partyId", &share.party_id).map_err(map_kernel_err)?;
         let acct_id = format!("acct:party:{}:{}", share.party_id, split.currency);
         accounts.push(KernelLedgerAccount {
             tenant: tenant.into(),

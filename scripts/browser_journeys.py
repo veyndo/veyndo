@@ -303,8 +303,8 @@ def business(shop, profiles, activate=True):
     share = {'role': 'executor', 'obligationId': 'goods'}
     call(path + 'splits', {'orderId': 'journey-order', 'split': {
         'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000,
-        'shares': [{**share, 'partyId': 'Hofladen Nord', 'shareMinor': 9000},
-                   {**share, 'partyId': 'Marktplatz', 'obligationId': 'platform', 'shareMinor': 1000}]}}, owner)
+        'shares': [{**share, 'partyId': 'hofladen-nord', 'shareMinor': 9000},
+                   {**share, 'partyId': 'marktplatz', 'obligationId': 'platform', 'shareMinor': 1000}]}}, owner)
     if activate:
         update_commerce(shop, lambda data: data.update(activeBusinessModels=[model]))
     return members(shop)
@@ -333,8 +333,8 @@ def rented_machine(shop):
                                   'startsAt': now + 9 * day, 'endsAt': now + 10 * day})
     share = {'role': 'executor', 'obligationId': 'goods'}
     records.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': [
-        {**share, 'partyId': 'Hofladen Nord', 'shareMinor': 9000},
-        {**share, 'partyId': 'Marktplatz', 'role': 'platform', 'obligationId': 'platform', 'shareMinor': 1000}]}})
+        {**share, 'partyId': 'hofladen-nord', 'shareMinor': 9000},
+        {**share, 'partyId': 'marktplatz', 'role': 'platform', 'obligationId': 'platform', 'shareMinor': 1000}]}})
     business_records.connect_payout_provider(as_owner, shop['id'])
     return {'order': order, 'rental': rental['id'], 'members': members(shop)}
 

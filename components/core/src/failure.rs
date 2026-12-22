@@ -10,15 +10,16 @@ use serde::Serialize;
 use serde_json::{Value, json};
 #[derive(Debug)]
 pub struct Failure(pub StatusCode, pub String, Problem);
+/// Text and documents are boxed: every fallible function returns this by value.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Problem {
     kind: Kind,
     retryable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    scope: Option<String>,
+    scope: Option<Box<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pointer: Option<String>,
+    pointer: Option<Box<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     current_revision: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -194,7 +195,7 @@ impl IntoResponse for Failure {
         // The access log reads this extension (redacted, rate-limited); it never reaches the client.
         let rejection = Rejection {
             kind: self.2.kind.name(),
-            pointer: self.2.pointer.clone(),
+            pointer: self.2.pointer.as_deref().map(str::to_owned),
             detail: self.1.clone(),
         };
         let mut response = (self.0, Json(json!({"errors":[self.problem()]}))).into_response();
