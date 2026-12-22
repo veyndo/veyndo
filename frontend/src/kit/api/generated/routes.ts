@@ -285,6 +285,7 @@ export const routeSources = {
   "POST /api/merchant/customers": "src/operations/routes.rs",
   "GET /api/merchant/customers/create-context": "src/operations/routes.rs",
   "GET /api/merchant/customers/lookup": "src/operations/routes.rs",
+  "DELETE /api/merchant/customers/{email}": "src/operations/routes.rs",
   "GET /api/merchant/customers/{email}": "src/operations/routes.rs",
   "PUT /api/merchant/customers/{email}": "src/operations/routes.rs",
   "GET /api/merchant/customers/{email}/addresses": "src/operations/routes.rs",

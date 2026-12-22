@@ -18667,6 +18667,7 @@
                                 ]
                               },
                               "ttlSeconds": {
+                                "maximum": 86400,
                                 "minimum": 1,
                                 "type": "integer"
                               }
@@ -18727,6 +18728,7 @@
                                 "type": "integer"
                               },
                               "ttlSeconds": {
+                                "maximum": 2592000,
                                 "minimum": 1,
                                 "type": [
                                   "integer",

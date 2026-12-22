@@ -1680,10 +1680,15 @@
       "sha256": "4f962c68d46390b6f6fcf623c920906e87f4abb4592ae7390eda2bdf9f91bf25",
       "review": "Batch C: agent runs, planning, read rounds, run journal, scenarios, autonomy and conversations moved into the intelligence component behind the agent port"
     },
+    "components/b2b/src/domain/representation.rs": {
+      "status": "unproved",
+      "sha256": "2702ed2a8e16126644b589adc60c331cc241231c6b3ac7e27bbadea292f4b273",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
     "components/b2b/src/domain.rs": {
       "status": "unproved",
-      "sha256": "b6fb0fc8cf348a6d2ea3044a676fb5081fed11fea97f4334f25c80c0dfa155d9",
-      "review": "Company quotes and their lifecycle rules move into b2b"
+      "sha256": "07e800089d3387eb2e1658ca32ec62aca9ac1d48b69243c223e6da61ff5d3dcc",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/lib.rs": {
       "status": "unproved",
@@ -1772,8 +1777,8 @@
     },
     "components/b2b/src/store/organization.rs": {
       "status": "unproved",
-      "sha256": "1f29d4dc69265c798d98322766731f872d0c3467705c0014e1e390a0de5e79d1",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5fe13f135b2d296571bc7e6deef5b6cce16adab154fb710453f1ffce4a3d2a99",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
@@ -1797,8 +1802,8 @@
     },
     "components/b2b/src/store/units.rs": {
       "status": "unproved",
-      "sha256": "d52b4faaf9c3687f20116a7a9b5c0d020ba6d7d6c12635951b05f3e354152128",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ba7ac1ffa985bda8e9477b366c6fb201577f0e5ddd7706a81fc029886856d73c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/store.rs": {
       "status": "unproved",
@@ -2335,6 +2340,11 @@
       "sha256": "044fd93aa9bd3454a8c46735ea63083c29e513d01c0deecb254b69563b3663fc",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/checkout/src/domain/buyer.rs": {
+      "status": "unproved",
+      "sha256": "b9da0c541468abcdf6defc9f411d09cf16f2924e028dd6290879d29c75ef0ab6",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
       "sha256": "58bea939d0f956b0eded775402bca2c5eb61bf914829b40950fbb892b74556dc",
@@ -2342,8 +2352,8 @@
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
-      "sha256": "3236c2b70336b644cc3b0fd4de4916e3da677a0a821a7ce33cb9d0196aad8b85",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "a78fec23514ae1378d7a7ee317b40d8faf80e8eb29605d3e7a91f9b8b8237bcc",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -2372,8 +2382,8 @@
     },
     "components/checkout/src/domain.rs": {
       "status": "unproved",
-      "sha256": "8302f6274e112183a2acb74aa50d3ca00c6d4fe1db88af77316cfea5699e1104",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "98aa60912dcbd4909e5cd45c2e4af327b2ca0e31d29c739abfaa4f6308af30ee",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
@@ -2462,8 +2472,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "76ab40928db40956dd06ba13a89762bfd90fb4301d253498ebf277c76791511f",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "aab89b069b324c1f076e9a59abf91260b7708d1f9b06772aa3df62f142e7dc15",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2537,8 +2547,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "375e710e5561b95e899187bdb3cb50a748212d33e5f1f01a8a693510e66950e7",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "22a633b33f194847ed7ac0af2448e8f40a10449e6071119787634fbdf7716a1c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2767,8 +2777,8 @@
     },
     "components/core/src/party.rs": {
       "status": "unproved",
-      "sha256": "01908c845010e2243ba896564ebf68af6295ede23e5d52d2bd3938aab6a508cb",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "fb3621d032ea4ed075af4f63e4d81ad735e99ac7a73217c14481b37d8e75f866",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
@@ -2877,8 +2887,8 @@
     },
     "components/core/src/store/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "1c398d82cec3cd5345ca0d7e044e1b73bc2c364b57ea162b38b5644cf81892fa",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "114bcfab044ffbe8bd9db3c5492f379f6a4ee7be7497aa618a98ec751e941989",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
@@ -3012,8 +3022,8 @@
     },
     "components/customers/src/http/merchant_crm.rs": {
       "status": "unproved",
-      "sha256": "3f80420bb883de79c552ca3501e00d91aea8891da0966f405ecc376c6c1a8218",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "578e348a556ce71aeec4d2d9d7d578222a3e8f69c6156e875c4e33ff2385b0a4",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/http.rs": {
       "status": "unproved",
@@ -3027,8 +3037,8 @@
     },
     "components/customers/src/ports.rs": {
       "status": "unproved",
-      "sha256": "472d1e26f886deef0c17edfc321dd14f01923c72a714f9c9153ed3a00e236fdb",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c43d6d78a677e286587f21f1dfb452dc762876027345e0d49d13aaa384570cf8",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/service/address_book.rs": {
       "status": "unproved",
@@ -3115,6 +3125,11 @@
       "sha256": "6ce8655d1532847d4907a166ef8ff4d3f5f4e82b9f081590b9b1abf7f721ed77",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/customers/src/store/erasure.rs": {
+      "status": "unproved",
+      "sha256": "b2c9e34f38f4c86c084809118725a2c3b8147a682cb63f7161ebd66bf60e193e",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
     "components/customers/src/store/export_pages.rs": {
       "status": "unproved",
       "sha256": "536af211a703470cb6c5c55aef25b37ff8b68af78898cf0c01da05f55416361b",
@@ -3167,13 +3182,13 @@
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
-      "sha256": "c9ba7cf8fb63c2deed1c6a4c4a5d8fc792e33ab1d99f2a988dd8bdc116fa6a28",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "742316bde7971fc4d479cec7f73ab0893705723254713c8bb7ea1173c200a6a4",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "1e4a134ed5d3fb3d0ac6cb311ab1b03d32046683fd4e519012fa257a6c2703a7",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "bdebb9ad5c1699bcf241c0d47562f8eb4ae278b178563003e38fdcf757952b52",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/types.rs": {
       "status": "unproved",
@@ -3867,8 +3882,8 @@
     },
     "components/intelligence/src/store/behavior.rs": {
       "status": "unproved",
-      "sha256": "49872404697407b997e598b377c44be6030f1d34a20ac816b11694cfc8d58a73",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "43fd2c0d5624d577327469db7e7dd9df706192fbf8dc82465e171667178cd461",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/intelligence/src/store/behavior_policies.rs": {
       "status": "unproved",
@@ -3962,8 +3977,8 @@
     },
     "components/intelligence/src/store/preferences.rs": {
       "status": "unproved",
-      "sha256": "15b072d2b377bf98ab630996ad55d09791c05a3b9a2060c0f549bf2db377561f",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "5caabdd1b41dbaa85cd5aca2eb834cacdfdc20d0450f3bc2c3ce4fa1ff7c2d84",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
@@ -4412,8 +4427,8 @@
     },
     "components/marketing/src/store/outbox_retention.rs": {
       "status": "unproved",
-      "sha256": "9aea478b7949d5fdc46e8ebbfa8279517ad9b65d85588f45c82a49a3871f90d9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "a261385c2e3f2cf69f9f90302b488326e54df88da1551b45f48b3cc0a1101ab5",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -4647,8 +4662,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "9287c217eada8a45da4df2b0662f9786124d5abaac865f96c4ee1f64ba8398cb",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "9ae70b8303e54c2e97d05aa2c6f8e67a472032fb0faa11c7d6e93eedac4ab350",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4662,8 +4677,8 @@
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
-      "sha256": "2c0e43da78d0444bc6cac3cf1248986efd636dd5ed15f8aaa089de3ea4c4b0e9",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a730a6caaace78bbc39888861749e2d380c9273867bd04b27e6d3b35324b41d8",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/orders/src/store/app_orders.rs": {
       "status": "unproved",
@@ -5152,8 +5167,8 @@
     },
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
-      "sha256": "23f70c2904c645eb5fb86daab5097bc0d15b041ff40512b50f77e88c47c18877",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a6199095cdaab111416200874ab777b62f379b9034e9f7a948c1245869c17f28",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
@@ -5197,8 +5212,8 @@
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
-      "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "c1dfaa7f41a3f71981a7e43b498b01a64da30eb12d4b26ce78a7ec7a1e245bac",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
@@ -5212,8 +5227,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "3203da446c4fa7dbc17a8614fb8caa2f5d48df9be189e322daf33ba2a4820471",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "d69d6245d39299f99660a54099dfab18c9a469de9690890bfd10c7fb43eec5e7",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -6302,8 +6317,8 @@
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "967e56ba59f4c4a290b6e78c6a8628a711cfed2261b9fd68fbbeff7725b82015",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "584201f26d4dfac86ce1f3baa1fc6c98ef6c1eab081b4aff8156abfacf585b42",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -6762,13 +6777,13 @@
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
-      "sha256": "3737a44c636af75fef9c505b0f475fa78f1a73d80b2ae6ae882791786aa125bc",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "0473dced4242f6de05ed1a51a9e352c81cbeb5a24cabba0b2a8893e9419b2525",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
-      "sha256": "9cef3c7dd0bbfd6e8e5904b9da662b81dd6f16c5513e854eef42549e2cfd4c93",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "97600d12058a65c63c21a68866822ef61685b6b71f65a22de618998f065ba9cb",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
@@ -6787,13 +6802,13 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "06f19f6323f3f92152801b682c8307bbd02537cd31d13688a8503ec535d03f43",
-      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
+      "sha256": "6b3d1d070400f1c39d8a4721841d00c74416bde6bd4ec4546b7f12ec48cb14f0",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "2b52988714665760dde4cca77cda82f500852a0a8e85213ee26d2b533539b8d9",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "e15abfef850681e0f7a6a9c3ab8b506801de914487c682495d9a54e00cba639e",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6802,18 +6817,23 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "f4b25d4393dc6f876e89f4d609655f590355077c0bb2e3a2cd69f186ac3ae504",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "0fb7726e91755dd05d795b590450a7f6f03478d08333a870ef4fdb128767b1b1",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
-      "sha256": "0ac619f3b407727514b7312611b61c195fb354b5e49cc16d7d50113b32e359ae",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "ddaa3ab986ab42db7e698b04a26040a2703f0becc7a6caa50aa1f9e2c6fbe843",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/principal.rs": {
       "status": "unproved",
       "sha256": "5f69b19cf070a0110e56d93ff1d8136084be8b603516fcad3694c5b2123bb2ca",
       "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/references.rs": {
+      "status": "unproved",
+      "sha256": "07d794e008d99ce1438fe64af45a4767e6196b14af6d8bf99f18808da2344243",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/replay.rs": {
       "status": "unproved",
@@ -6822,18 +6842,18 @@
     },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
-      "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "235f08c29831581adc2c284bfd28fa710c7e71db008a9897e504229612d713ef",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/amendments.rs": {
       "status": "unproved",
-      "sha256": "028b1763a0ed205221a8c7674d0ba93b48608e45816a08ced50520d889a36c01",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "6993337594751c99103145902f6f2aea0a4d48a266f360d8d7388a2293521671",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/attestations.rs": {
       "status": "unproved",
-      "sha256": "2aaf90cc7129b2f9f7d4c664b568491b32d68afd7ce690047a43b91e2f3d8e48",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "00ef57b8ac09d8c2c8d7907d1c103e802d9bd378d63b6011bd5331f401e0c3ed",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -6842,18 +6862,18 @@
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
-      "sha256": "be745bea76bb0a610b0a5ebc972d380ea11e5af6aa26bb58dd0056ba3eea79c8",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "8befd94a418560b950baebb1045216720d23da7e87ea2e0e393f8728b313155e",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "720b2bc0ee5ac1524f2579a5e2f6f605284da5234312dff10d4d18ea51e32778",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "f2ef11940f4a9ff94e5cb35580cdec19d4a50716b50319c5e8a4e2acef712197",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "f43f345eeeb681064f4ebf7f89ab5ab497ce47e09c0a52ded021ed64eeb22ff1",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "dc8b4b7d18d9cf8d77ccefac2f7522292a04f8f9d249ae290d366c8aad0d6d0a",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -6862,13 +6882,18 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "732242c0c7b8217b9d793d83979da9628ad3eafaf2a1fc3ea5b21fe33967b3ae",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "361619dbcbc51376d4a08914c807cd80f5b1485f79cbe1375374c16995818ca8",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
-      "sha256": "32f3450216e4433aac98af2dc5717b0c080eb21e9206ac3772e4665b60f2cf1c",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "ae1578b6788ba940b6af4b102a149c2654d5ccd51754778dbdc9e4fdc580c361",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "crates/kernel/src/validity.rs": {
+      "status": "unproved",
+      "sha256": "95a0a56f1d4bdb0685ab7eea440a524943fc833af877541fa5a9047d5ebe8338",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/valuation.rs": {
       "status": "unproved",
@@ -10075,10 +10100,20 @@
       "sha256": "b6395b1cbd6fc294d006f85883029d81429705ede1fe643e1cc8cba9159c84b6",
       "review": "F41 typed server and extension inputs: proof bindings unchanged"
     },
+    "src/eis_access/company.rs": {
+      "status": "unproved",
+      "sha256": "7361f8461a94fd7928366b6970c40015dfef6e517128db13a4bfd8610146af3c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "src/eis_access/own_orders.rs": {
+      "status": "unproved",
+      "sha256": "db706ca5b90213ac5c462ee686f59c906644a5371ca477e4eea75e78bc4a2287",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
     "src/eis_access.rs": {
       "status": "unproved",
-      "sha256": "e499ab13d90b737a4cc6a8a1af3f8599d18f44c8129fd7afc1bc7f8e8f1a9af1",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "48dc827512c4ea6d337550fe487a3069847505421ebf2ac30a27398cf3c0e80f",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/events.rs": {
       "status": "unproved",
@@ -10117,8 +10152,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "b5a4929f2ab2e2f1eb161e459981eefddf7cdc9a351688d756ef33a85279018f",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "f9674ad49ac01ad839d5c2bd9e42c642c0b5d5fe4b169724899f4bf3d3ba7bc6",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10377,8 +10412,8 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "12259859e56b0470a668f1392768fc225a6a8e0bc4b66d71ce739d37d71485af",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "4fe32b402209e78e1248809a17e995fb27492670da2f5ad19c1e013243df264c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -10392,8 +10427,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "dfcd1d15b49ea343fba734521135a320f0f74cbaab2165e298e190fca3f0174f",
-      "review": "Agent review: the store API refuses to book a window for an existing order; no extracted rule changed"
+      "sha256": "effec53901f34f6abbc8dcccd711021ae3c7cc78f7e3b2863ab8b6bdc82fe119",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10522,8 +10557,8 @@
     },
     "src/operations/routes.rs": {
       "status": "unproved",
-      "sha256": "19f74ffb889a45daad6bfcab2d7e9cba1a2bc223cb49fb3b5e2aa4e1c2baeb6a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "4630f3e0c9b07749d874355cce4065d9d48079d73cfbb9d1d421547a5ed59fc5",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/order_checkout.rs": {
       "status": "unproved",
@@ -10537,13 +10572,13 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "5e371390f27116f0c14ebd88101cb461ea80fa65f9c83fc37dd1b9dffe2abc8e",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "0aea30363a4aed986bc1af79fb400a5974afd6374ae2e496b3487483e3d43f1f",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "601e920e7d114b53f9c37847a2a1bfce8c24a8fa64fbec41b96e642734ce69a0",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "eb42e3f2efa92d5688613ab6b0d2da1817de1d614e21f3d768078f4673c6fee9",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -10842,8 +10877,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "0b499a63a72e17eb4ae468326972df1849dea997b468cc803f5fede22060df17",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "bf2815ad8173e394760bd802b1226c56fd8dba636f9be817ed498712c533e575",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -10882,8 +10917,8 @@
     },
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
-      "sha256": "f10ca2413aff5b77f430b3cbe9adab6a4be17a4bc8dd88546d00761442f2a5a4",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "546b9580ad81351f030b1cec2f3995cd2e224d76a23115c54e21090a5851bfc0",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -10892,8 +10927,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "393fd4fe2bb5ef5a8d3584129fa294249aa6711808d4c4ea0d0f507baa4cff70",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "1e74098caddfdb71c53bf46306d61d391c1bf2a6a2b1c765ed3dd61b59b50970",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11500,8 +11535,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "5637579af50044f165c440697a55d2a0ccf5209460e5d9bc0af2b96954015814",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "a21669a35837dc5b7549602907ea442e31049c563f8fc4fba644f1cbe0338700",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11652,8 +11687,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "2f9bb2e91e3a38aa322cb32107d095ce2f4dbc9e91b7574e7f7ff8bad6a3979f",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "3917f68cdfddd0ca90fb2d987a85b882b36a465e4361003b12f636e27e6463b9",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11792,8 +11827,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "ad8e8ffc684b3784df86ca14d295ea68396c5a272cf1833bdc70b88050fb6301",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "08e5f70004e8558d0df7dcfa8545e056d7610ab258d9a23fa225d38ac3ffa581",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11876,8 +11911,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "87f2d2959a9ec4513767e2a01e3bfa498d24785b18ba5b9f823e4046f7907f4d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "0fcdbb3a86625dcd6e0bf3c8e5f786a9bd0344324d18eb208bd8b76f972db2f5",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

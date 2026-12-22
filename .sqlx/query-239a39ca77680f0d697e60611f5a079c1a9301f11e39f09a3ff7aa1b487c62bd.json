@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM customer_addresses WHERE tenant=$1 AND email=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "239a39ca77680f0d697e60611f5a079c1a9301f11e39f09a3ff7aa1b487c62bd"
+}

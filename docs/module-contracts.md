@@ -13,7 +13,7 @@ Required, optional, projection and host describe the target installation contrac
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 130 | 12 | 32 | 6 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 33 | 7 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 57 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
@@ -143,7 +143,7 @@ Expose scoped customer snapshots and keep historical purchases bound to their or
 - Optional · marketing, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `agent_gateway_settings`, `agent_link_purchases`, `agent_links`, `customer_addresses`, `customer_sessions`, `customers`, `personal_agents`
-- Published events · `customer.address_changed.v1.json`, `customer.address_deleted.v1.json`, `customer.created.v1.json`, `customer.custom_fields_changed.v1.json`, `customer.updated.v1.json`, `migration.record.imported.v1.json`
+- Published events · `customer.address_changed.v1.json`, `customer.address_deleted.v1.json`, `customer.created.v1.json`, `customer.custom_fields_changed.v1.json`, `customer.erased.v1.json`, `customer.updated.v1.json`, `migration.record.imported.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `customer_accounts`
 

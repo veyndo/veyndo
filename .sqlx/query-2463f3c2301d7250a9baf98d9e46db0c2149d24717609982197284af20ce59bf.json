@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE carts SET token=md5(id||$1),data=data||'{\"email\":null,\"customer_id\":null,\"group\":\"consumer\",\"company\":null,\"buyer\":null,\"b2b\":null,\"checkout\":null,\"session\":\"erased\"}'||CASE WHEN status='completed' THEN jsonb_build_object('order',jsonb_build_object('id',data->'order'->'id','compact',true)) ELSE '{}' END,revision=revision+1 WHERE tenant=$2 AND (data->>'customer_id'=$3 OR data->>'email'=$4) RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "carts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2463f3c2301d7250a9baf98d9e46db0c2149d24717609982197284af20ce59bf"
+}

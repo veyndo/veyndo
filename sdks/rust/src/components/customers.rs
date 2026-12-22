@@ -11,6 +11,21 @@ pub struct CustomersApi<'a> {
 }
 
 impl CustomersApi<'_> {
+    /// `DELETE /api/merchant/customers/{email}` · permission `customers.write`
+    pub async fn delete_merchant_customers_by_email(
+        &self,
+        email: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/merchant/customers/{email}",
+                &[("email", email)],
+                options,
+            )
+            .await
+    }
     /// `DELETE /api/merchant/customers/{email}/addresses/{id}` · permission `customers.write`
     pub async fn delete_merchant_customers_by_email_addresses_by_id(
         &self,
