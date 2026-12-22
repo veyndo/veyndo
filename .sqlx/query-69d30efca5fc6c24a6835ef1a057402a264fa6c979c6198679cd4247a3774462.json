@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT DISTINCT ON (role)\n               id, build_digest, role, outcome, judged_by, reviewer, author, instruction,\n               instruction_sha256, findings, evidence, requested_by, created_at::text AS \"created_at!\"\n        FROM public.developer_reviews\n        WHERE tenant = $1 AND build_digest = $2\n        ORDER BY role, created_at DESC, id DESC\n        ",
+  "query": "\n        SELECT id AS \"id!\", build_digest AS \"build_digest!\", role AS \"role!\", outcome AS \"outcome!\",\n               judged_by AS \"judged_by!\", reviewer AS \"reviewer!\", author AS \"author!\",\n               instruction AS \"instruction!\", instruction_sha256 AS \"instruction_sha256!\",\n               findings AS \"findings!\", evidence AS \"evidence!\", requested_by AS \"requested_by!\",\n               created_at::text AS \"created_at!\"\n        FROM (\n            SELECT DISTINCT ON (role, judged_by = 'model') *\n            FROM public.developer_reviews\n            WHERE tenant = $1 AND build_digest = $2\n            ORDER BY role, judged_by = 'model', created_at DESC, id DESC\n        ) run\n        ORDER BY created_at DESC, id DESC\n        ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "build_digest",
+        "name": "build_digest!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "role",
+        "name": "role!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -38,7 +38,7 @@
       },
       {
         "ordinal": 3,
-        "name": "outcome",
+        "name": "outcome!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "judged_by",
+        "name": "judged_by!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "reviewer",
+        "name": "reviewer!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "author",
+        "name": "author!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,7 +82,7 @@
       },
       {
         "ordinal": 7,
-        "name": "instruction",
+        "name": "instruction!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -93,7 +93,7 @@
       },
       {
         "ordinal": 8,
-        "name": "instruction_sha256",
+        "name": "instruction_sha256!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -104,7 +104,7 @@
       },
       {
         "ordinal": 9,
-        "name": "findings",
+        "name": "findings!",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
@@ -115,7 +115,7 @@
       },
       {
         "ordinal": 10,
-        "name": "evidence",
+        "name": "evidence!",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
@@ -126,7 +126,7 @@
       },
       {
         "ordinal": 11,
-        "name": "requested_by",
+        "name": "requested_by!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -164,5 +164,5 @@
       null
     ]
   },
-  "hash": "cc7958f8f6493656281bf531574f76a822ccc7ac080152aadd960b32a6ca0fc5"
+  "hash": "69d30efca5fc6c24a6835ef1a057402a264fa6c979c6198679cd4247a3774462"
 }

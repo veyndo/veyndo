@@ -48,7 +48,7 @@ fn coverage(m: &Manifest, earlier: Option<&Value>) -> Vec<Finding> {
             .as_ref()
             .is_none_or(|inputs| inputs.examples.is_empty())
     }) {
-        findings.push(Finding::note(
+        findings.push(Finding::blocking(
             "configuration_without_example",
             m.id.clone(),
             "",

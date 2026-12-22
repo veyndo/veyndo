@@ -161,3 +161,22 @@ it("has a sentence for every rule the server can report", () => {
   expect(rules.length).toBeGreaterThan(30);
   expect([...knownFindings].sort()).toEqual([...rules].sort());
 });
+
+it("says that repeating the fixed rules does not lift the objection of a model", async () => {
+  const review = {
+    judgedBy: "model" as const,
+    reviewer: "model:ollama/second",
+    instruction: "app-review-economics@1",
+    findings: [],
+    evidence: {},
+    createdAt: "",
+  };
+  const { unmount } = show(async () => answer({ economics: "failed" }, review));
+  await screen.findByText(/A model raised this objection/);
+  unmount();
+  show(async () =>
+    answer({ economics: "failed" }, { ...review, judgedBy: "rules" }),
+  );
+  await screen.findByText(/Decided by fixed rules/);
+  expect(screen.queryByText(/A model raised this objection/)).toBeNull();
+});

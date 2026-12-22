@@ -1,5 +1,4 @@
 //! Developer HTTP transport and coding-agent task export; explicit staging precedes live release.
-use super::builds::Channel;
 use super::{app_generation, brief, builds, design_context, run_builds};
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
@@ -20,6 +19,7 @@ use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
+use veyndo_identity::person;
 /// Requests that carry a whole definition next to the one it started from. The members keep their own limits.
 const DEFINITIONS: usize = 256 * 1024;
 
@@ -179,13 +179,13 @@ async fn import(
 ) -> Result<Json<Value>> {
     auth::permit(&h, "developer.manage")?;
     let t = staging::live(&a, &h).await?;
-    Ok(Json(builds::import(&a, &t, &v, Channel::Http).await?))
+    Ok(Json(builds::import(&a, &t, &v, person(&h)).await?))
 }
 /// An import over the agent endpoint. Only the visual editor may call a version the work of a person.
 pub(super) async fn import_from_agent(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
     auth::permit(h, "developer.manage")?;
     let t = staging::live(a, h).await?;
-    builds::import(a, &t, v, Channel::Agent).await
+    builds::import(a, &t, v, false).await
 }
 /// Compiles the program a person edited in the locked container and returns its component, or what is wrong with it.
 async fn build_hook(
@@ -211,7 +211,7 @@ async fn merge_proposal(
 ) -> Result<Json<Value>> {
     auth::permit(&h, "developer.manage")?;
     let t = staging::live(&a, &h).await?;
-    Ok(Json(builds::merge(&a, &t, &id, &v).await?))
+    Ok(Json(builds::merge(&a, &t, &h, &id, &v).await?))
 }
 /// A coding-agent task export: the private environment, the request, references, the current definition and the agent.
 #[derive(Deserialize, Default)]

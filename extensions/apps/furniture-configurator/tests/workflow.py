@@ -3,6 +3,7 @@
 import copy,json,os,time,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT as root
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 BASE=os.environ['BASE_URL'];suffix=uuid.uuid4().hex[:8]
 def call(path,body=None,h=None,status=200,method=None):
     if path=='/api/apps' and body is not None:body=consent(body)
@@ -156,8 +157,12 @@ review=call('/api/apps/review',{'manifest':candidate},h)['upgrade'];assert revie
 build=call('/api/developer/import',{'environment':stage,'prompt':'Change the oversized-dimension surcharge by EUR 10','manifest':candidate,'summary':candidate['name']},h)
 result=call('/mcp',{'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'developer.stage','arguments':{'buildId':build['id'],'approve':True,'digest':build['digest']}}},h)
 assert not result['result'].get('isError'),result
+# A version developed here goes live only with its five reviews.
 change=next(row for row in call('/api/environments/'+stage+'/diff',h=h)['changes'] if row['key']=='app:'+app)
-call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},h)
+release={'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]}
+call('/api/environments/'+stage+'/release',release,h,409)
+reviewed(BASE,h,build)
+call('/api/environments/'+stage+'/release',release,h)
 c=employee('list.apply',{'id':'configured_desk','unitId':'design','revision':saved['revision'],'cartRevision':c['revision']})
 assert c['lineItems'][0]['appConfigurations'][0]['feeMinor']==8800
 assert call('/api/merchant/orders/'+order_id,h=h)['cart']==immutable

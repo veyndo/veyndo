@@ -7,7 +7,7 @@ use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::build_lineage::{self, Author, Lineage};
 use crate::service::hook_builds;
 use crate::service::package_verification::verify_package;
-use crate::store::developer_builds;
+use crate::store::locks;
 use crate::store::package_install::install_tx;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -23,6 +23,9 @@ use veyndo_core::{
     Error, RequestContext, Result, State, StatusCode, bad, conflict, process_config, uid,
 };
 use veyndo_identity::{merchant, permit};
+
+/// Seed of the lock that orders the versions of one app.
+const VERSIONS: i64 = 7312;
 
 /// The live shop of a merchant request; environment management never runs from inside a stage.
 pub async fn live(a: &State, h: &RequestContext) -> Result<String> {
@@ -97,6 +100,8 @@ pub struct Origin<'a> {
     pub author: Author,
     /// Digest of the version it descends from.
     pub parent: Option<&'a str>,
+    /// Whether the examples of the newest version bind this one: they do for everybody but a person.
+    pub frozen: bool,
 }
 
 /// The input of an App Studio build operation: save, archive or stage.
@@ -147,15 +152,21 @@ pub async fn save(
     let service = service_endpoint::report(&m, &process_config::get().services);
     let id = uid();
     let retained = design_context::stored(prompt, origin.evidence);
+    let scope = Scope {
+        tenant: t,
+        app: &m.id,
+    };
     let mut tx = a.db.begin().await?;
+    // Versions of one app are stored one after the other: none can miss an example that was saved a moment earlier.
+    locks::advisory(&mut tx, &format!("{t}:{}", m.id), VERSIONS).await?;
+    if origin.frozen {
+        build_lineage::keeps_examples(&mut tx, scope, &manifest).await?;
+    }
     hook_builds::admit(&mut tx, t, m.commerce_hooks.as_ref()).await?;
     let digest = shared::save(
         &mut tx,
         &shared::Build {
-            scope: Scope {
-                tenant: t,
-                app: &m.id,
-            },
+            scope,
             id: &id,
             environment: stage,
             version: &m.version,
@@ -241,7 +252,8 @@ struct MergeInput {
 }
 
 /// Merges a stored proposal with the current canvas again and saves the result as a new version. The proposal
-/// itself stays as it was, so an edit made while it was open costs neither side its work.
+/// itself stays as it was, so an edit made while it was open costs neither side its work. `frozen` holds for a
+/// canvas that is not the work of a person.
 pub async fn merge_again(
     a: &State,
     t: &str,
@@ -249,6 +261,7 @@ pub async fn merge_again(
     v: &Value,
     main: &str,
     payment: &[Value],
+    frozen: bool,
 ) -> Result<Value> {
     let input: MergeInput = view(v);
     let accept = input.accept.unwrap_or_default();
@@ -293,6 +306,7 @@ pub async fn merge_again(
                 Author::Model
             },
             parent: Some(&parent),
+            frozen,
         },
         proposal,
         &input.manifest,
@@ -377,9 +391,7 @@ pub async fn stage(a: &Platform, h: &RequestContext, id: &str, v: &Value) -> Res
     )
     .await
     .map_err(stage_error)?;
-    let environment = developer_builds::environment(&mut tx, &t, id).await?;
     tx.commit().await?;
-    a.commerce.settle(&a.db, &environment).await?;
     Ok(result)
 }
 

@@ -12,6 +12,8 @@ use serde::Deserialize;
 #[cfg(feature = "wasm")]
 use serde_json::Value;
 use serde_json::json;
+#[cfg(feature = "wasm")]
+use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard};
 
@@ -51,6 +53,50 @@ impl EvaluatorSummary {
     }
 }
 
+/// Compile the price code of a shop. A native rule keeps its name in every shop, so its name is refused first.
+#[cfg(feature = "wasm")]
+fn compiled_rule(
+    registry: &SharedRegistry,
+    port_id: &str,
+    version: &str,
+    source_wat: &str,
+) -> Result<Arc<WasmValuationPort>, KernelError> {
+    if read(registry)?.is_native_rule(port_id) {
+        return Err(KernelError::conflict(format!(
+            "price rule name '{port_id}' belongs to a rule of the host; choose another name"
+        )));
+    }
+    Ok(Arc::new(WasmValuationPort::from_wat(
+        port_id,
+        version,
+        source_wat,
+        WasmResourceBudget::default(),
+    )?))
+}
+
+/// Compile a shop's Wasm price rule and store it inside the caller's transaction. The running registry loads it
+/// from PostgreSQL with the first quote after the commit, so a rolled back transaction leaves no rule behind.
+#[cfg(feature = "wasm")]
+pub async fn store_wasm_evaluator_in_conn(
+    conn: &mut PgConnection,
+    registry: &SharedRegistry,
+    tenant: &str,
+    port_id: &str,
+    version: &str,
+    source_wat: &str,
+    unit_schema: Value,
+) -> Result<(), KernelError> {
+    let port = compiled_rule(registry, port_id, version, source_wat)?;
+    PgKernelStore::register_evaluator_in_conn(
+        conn,
+        tenant,
+        port.port_id(),
+        unit_schema,
+        json!({ "sourceWat": source_wat }),
+    )
+    .await
+}
+
 /// Compile a shop's Wasm price rule and store it for that shop, in PostgreSQL and in the running registry.
 #[cfg(feature = "wasm")]
 pub async fn register_wasm_evaluator_persistent(
@@ -62,18 +108,7 @@ pub async fn register_wasm_evaluator_persistent(
     source_wat: &str,
     unit_schema: Value,
 ) -> Result<EvaluatorSummary, KernelError> {
-    // Refused before anything is stored: a native rule keeps its name in every shop.
-    if read(registry)?.is_native_rule(port_id) {
-        return Err(KernelError::conflict(format!(
-            "price rule name '{port_id}' belongs to a rule of the host; choose another name"
-        )));
-    }
-    let port = Arc::new(WasmValuationPort::from_wat(
-        port_id,
-        version,
-        source_wat,
-        WasmResourceBudget::default(),
-    )?);
+    let port = compiled_rule(registry, port_id, version, source_wat)?;
     let rule = port.port_id().clone();
     store
         .register_evaluator_with_metadata(

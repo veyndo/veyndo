@@ -107,8 +107,13 @@ pub trait ReleaseHost: Send + Sync {
         t: &'a str,
         manifest: veyndo_app_model::manifest::Manifest,
     ) -> PortFuture<'a, Value>;
-    /// Brings what the active apps of a shop register outside of their package in line after the release committed.
-    fn settle_apps<'a>(&'a self, t: &'a str) -> PortFuture<'a, ()>;
+    /// Brings what an app registers outside of its package (price rules) in line with the released state of the app.
+    fn settle_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        app: &'a str,
+    ) -> PortFuture<'a, ()>;
     /// Saves a managed app record with the bundled record rules.
     fn save_record<'a, 'c: 'a>(
         &'a self,

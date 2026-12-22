@@ -374,7 +374,10 @@ the expected total and tax. The package needs the permission `commerce.prices`.
   installed. A wrong total is refused and names the example.
 - Installing the app registers its rules for this shop as `app.<app>.<rule>` with version
   and digest. No other shop can see or name them. A sandbox gets them with the app and
-  the live shop with the release.
+  the live shop with the release. The app and its rules change in one transaction.
+- Names that begin with `app.` belong to apps: the evaluator routes refuse them with `409`.
+  A handover lists such rules as `priceRulesOfApps`; the receiving shop gets them by
+  installing the app.
 - Switching the app off, or a new version without the rule, retires it. A retired rule
   takes no new quotes. Open agreements keep the rule they were made with.
 - Changed content needs a new rule version, because quotes and agreements name the version.

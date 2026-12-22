@@ -33,10 +33,10 @@ mod authority;
 pub mod buyer;
 #[cfg(feature = "postgres")]
 mod rules;
-#[cfg(all(feature = "postgres", feature = "wasm"))]
-pub use rules::register_wasm_evaluator_persistent;
 #[cfg(feature = "postgres")]
 pub use rules::{SharedRegistry, agreed_rule, published_rule, sync_and_collect_evaluators};
+#[cfg(all(feature = "postgres", feature = "wasm"))]
+pub use rules::{register_wasm_evaluator_persistent, store_wasm_evaluator_in_conn};
 
 /// Static descriptor of a canonical EIS v1 verb and its JSON Schema contract.
 #[derive(Clone, Debug, PartialEq, Serialize)]

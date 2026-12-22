@@ -75,9 +75,9 @@ pub async fn state(
     )
     .await
     .map_err(activation::error)?;
+    a.commerce.settle(&mut tx, &t, &id).await?;
     crate::types::events::activation(&mut tx, &t, &id, active, "merchant").await?;
     tx.commit().await?;
-    a.commerce.settle(&a.db, &t).await?;
     Ok(Json(result))
 }
 

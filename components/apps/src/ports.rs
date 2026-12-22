@@ -9,7 +9,6 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::{Action, Entity};
 use veyndo_core::document_merge::DocumentKind;
 use veyndo_core::{RequestContext, Result, State};
-use veyndo_runtime::scoped_pool::ScopedPool;
 
 /// The pending check of a record against the rules of its bundled app.
 pub type RuleFuture<'a> = Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
@@ -55,9 +54,14 @@ pub trait CommerceInstall: Send + Sync {
         t: &'a str,
         m: &'a Manifest,
     ) -> RuleFuture<'a>;
-    /// Brings what the active apps register outside of their package (price rules) in line after a committed change
-    /// of packages. It opens its own transactions and may be repeated.
-    fn settle<'a>(&'a self, db: &'a ScopedPool, t: &'a str) -> RuleFuture<'a>;
+    /// Brings what an app registers outside of its package (price rules) in line with the package and its switch,
+    /// inside the transaction that changes them. It may be repeated.
+    fn settle<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        app: &'a str,
+    ) -> RuleFuture<'a>;
     /// What callers of `old` lose when `new` answers instead, by the host's capability contracts; it reads nothing.
     fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change>;
 }

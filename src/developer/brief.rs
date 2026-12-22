@@ -1,7 +1,7 @@
 //! One brief gets one answer: a proposal as an immutable draft, the entry of the system index that already does it,
 //! or a reason why App Studio cannot build it. Only the first stores anything. A plain edit of an app is no brief.
 use super::hook_generation::{self, Rule};
-use super::{generation, model_run};
+use super::{builds, generation, model_run};
 use crate::apps::system_index;
 use crate::capabilities::OPERATIONS;
 use crate::foundation::App;
@@ -123,6 +123,7 @@ struct Reading {
 /// Answers a generation request. A brief is compared with the index first; an edit of an app goes to its generator.
 pub(super) async fn answer(a: &App, t: &str, h: &RequestContext, v: &Value) -> Result<Outcome> {
     let mut input: generation::GenerationRequest = view(v);
+    builds::admit_draft(a, t, h, &input.manifest).await?;
     let hook = input.mode.as_deref() == Some("hook");
     let fresh = !input.manifest.is_object()
         || (generation_brief::empty(&input.manifest) && input.rule().is_none());

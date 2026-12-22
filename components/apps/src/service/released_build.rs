@@ -101,6 +101,7 @@ pub async fn take_back_tx(
     )
     .await
     .map_err(activation::error)?;
+    a.commerce.settle(tx, t, &app).await?;
     crate::types::events::activation(tx, t, &app, false, "taken_back").await?;
     Ok(TakenBack::Deactivated { app })
 }

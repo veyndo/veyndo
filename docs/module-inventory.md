@@ -81,7 +81,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/apps/observability.rs](../src/apps/observability.rs) | Bounded metadata-only app telemetry, sandbox transparency, explicit version rollback, typed port calls and explicitly approved cursor-based event replay. |
 | [src/apps/package_fence.rs](../src/apps/package_fence.rs) | The package write fence lives in the apps component; this module keeps the short path for native writers. |
 | [src/apps/planning.rs](../src/apps/planning.rs) | App planning lives in the apps component; this module keeps the short path for the planner and proposals. |
-| [src/apps/price_rules.rs](../src/apps/price_rules.rs) | Price rules of installed apps in the kernel registry of their shop. The active packages decide what is |
+| [src/apps/price_rules.rs](../src/apps/price_rules.rs) | Price rules of installed apps in the kernel registry of their shop. The active package decides what is |
 | [src/apps/record_history.rs](../src/apps/record_history.rs) | App record history lives in the apps component; this module registers its routes and keeps the capability path. |
 | [src/apps/record_import.rs](../src/apps/record_import.rs) | Managed record import lives in the apps component; this module keeps the short path for the import operations. |
 | [src/apps/registry.rs](../src/apps/registry.rs) | Atomic installation and additive schema upgrades; immutable version digests preserve history. |
@@ -839,10 +839,10 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/src/store/core_references.rs](../components/apps/src/store/core_references.rs) | Core records an app field names must belong to the same shop; the owners answer, no app alters core tables. |
 | [components/apps/src/store/credentials.rs](../components/apps/src/store/credentials.rs) | App callback keys are identity integration keys; the identity store owns their SQL. |
 | [components/apps/src/store/dependencies.rs](../components/apps/src/store/dependencies.rs) | Tenant-local dependency and version gates of a signed package, read under the installing transaction. |
-| [components/apps/src/store/developer_builds.rs](../components/apps/src/store/developer_builds.rs) | The developer builds of a shop: the latest app versions a generation must not repeat, and where a build was made for. |
+| [components/apps/src/store/developer_builds.rs](../components/apps/src/store/developer_builds.rs) | The developer builds of a shop: the latest app versions a generation must not repeat. |
 | [components/apps/src/store/developer_jobs.rs](../components/apps/src/store/developer_jobs.rs) | Work of App Studio the signed runner does outside of the server: hook builds in the locked container and browser |
 | [components/apps/src/store/developer_modules.rs](../components/apps/src/store/developer_modules.rs) | Descriptors of native modules handed in from outside. Storing one installs nothing; the running server decides |
-| [components/apps/src/store/developer_reviews.rs](../components/apps/src/store/developer_reviews.rs) | The stored reviews of App Studio builds. Every run adds a row; for the release only the latest row of each role |
+| [components/apps/src/store/developer_reviews.rs](../components/apps/src/store/developer_reviews.rs) | The stored reviews of App Studio builds. Every run adds a row; for the release one row of each role for exactly |
 | [components/apps/src/store/environments.rs](../components/apps/src/store/environments.rs) | The shop environments apps preview in: ownership by a live shop and the personal preview of one merchant, read from the core registry; the preview expiry is the studio's. |
 | [components/apps/src/store/event_deliveries.rs](../components/apps/src/store/event_deliveries.rs) | Outbox events become queued deliveries for every active package that may receive them. |
 | [components/apps/src/store/evidence.rs](../components/apps/src/store/evidence.rs) | Private provenance-bearing app sources for merchant retrieval; never public PDP answers. |
@@ -3025,6 +3025,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/app-review-i18n.ts](../frontend/src/shared/i18n/app-review-i18n.ts) | Review of a proposed app version: its changes and the names of every part of an app definition. |
 | [frontend/src/shared/i18n/app-service-i18n.ts](../frontend/src/shared/i18n/app-service-i18n.ts) | Service apps in the Studio: what the operator prepared for a version and a real call of its sandbox service. |
 | [frontend/src/shared/i18n/app-settings-i18n.ts](../frontend/src/shared/i18n/app-settings-i18n.ts) | App setting declarations contain labels and types only; values belong to the encrypted server store. |
+| [frontend/src/shared/i18n/app-studio-errors-i18n.ts](../frontend/src/shared/i18n/app-studio-errors-i18n.ts) | Refusals of App Studio builds and releases by kind and part of the package, so the merchant reads what to do next. |
 | [frontend/src/shared/i18n/app-studio-i18n.ts](../frontend/src/shared/i18n/app-studio-i18n.ts) | App Studio and native runtime vocabulary; every key ships EN/DE/FR/ES. |
 | [frontend/src/shared/i18n/app-upgrade-errors-i18n.ts](../frontend/src/shared/i18n/app-upgrade-errors-i18n.ts) | Native upgrade failures retain specific guidance across consent, Studio and API transports. |
 | [frontend/src/shared/i18n/app-workflow-i18n.ts](../frontend/src/shared/i18n/app-workflow-i18n.ts) | Workflow labels shared by the visual editor; status values and labels belong to each app. |

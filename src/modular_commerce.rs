@@ -3175,6 +3175,7 @@ async fn eis_register_evaluator_http(
     Json(req): Json<EisRegisterEvaluatorReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
+    crate::apps::price_rules::free_name(&req.port_id)?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
     let ev = register_wasm_evaluator_persistent(
@@ -3198,6 +3199,9 @@ async fn eis_setup_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
+    for ev in &req.evaluators {
+        crate::apps::price_rules::free_name(&ev.port_id)?;
+    }
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
 

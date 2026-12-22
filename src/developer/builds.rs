@@ -5,11 +5,12 @@ use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
-use veyndo_app_platform::domain::generation_hook;
 use veyndo_app_platform::service::app_builds::{self, Origin};
 use veyndo_app_platform::service::build_lineage::{self, Ancestor, Author, Lineage, Started};
+use veyndo_app_storage::Scope;
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{RequestContext, Result, bad};
+use veyndo_identity::person;
 
 /// The definition a build is saved with.
 #[derive(Deserialize, Default)]
@@ -53,6 +54,8 @@ pub(super) async fn propose(
             payment: &payment,
             author: Author::Model,
             parent: ancestor.parent.as_deref(),
+            // The run that writes a program has no place for an example; the contract run states the meaning anew.
+            frozen: false,
         },
         proposal,
         human,
@@ -66,7 +69,7 @@ pub(super) async fn propose(
 #[serde(default)]
 struct Import {
     manifest: Value,
-    /// `person` for a version saved from the visual editor; anything else is a coding agent.
+    /// `person` for a version saved from the visual editor in a personal session; anything else is a coding agent.
     #[serde(deserialize_with = "lenient")]
     origin: Option<String>,
     #[serde(flatten)]
@@ -75,17 +78,36 @@ struct Import {
     current: Value,
 }
 
-/// How an import reached the server.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Channel {
-    Http,
-    /// The agent endpoint; whatever arrives there was written by an agent.
-    Agent,
+/// Refuses a draft without the examples of the newest version when no person sends it: a model would otherwise
+/// write its program against the examples the caller left over.
+pub(super) async fn admit_draft(a: &App, t: &str, h: &RequestContext, draft: &Value) -> Result<()> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Named {
+        #[serde(deserialize_with = "lenient")]
+        id: Option<String>,
+    }
+    let Some(app) = view::<Named>(draft).id.filter(|_| !person(h)) else {
+        return Ok(());
+    };
+    let mut tx = a.core.db.begin().await?;
+    build_lineage::keeps_examples(
+        &mut tx,
+        Scope {
+            tenant: t,
+            app: &app,
+        },
+        draft,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
 }
 
 /// Saves an imported definition. A person's version keeps the base of its draft. An agent's version is merged
-/// when it names what it started from; without that it is stored exactly as sent.
-pub(super) async fn import(a: &App, t: &str, v: &Value, channel: Channel) -> Result<Value> {
+/// when it names what it started from; without that it is stored exactly as sent. Whether a person writes is the
+/// caller's knowledge about the session, never only the word of the request.
+pub(super) async fn import(a: &App, t: &str, v: &Value, by_person: bool) -> Result<Value> {
     let input: Import = view(v);
     if input.current.to_string().len() > 65536 {
         return Err(bad(
@@ -104,22 +126,14 @@ pub(super) async fn import(a: &App, t: &str, v: &Value, channel: Channel) -> Res
         payment: &payment,
         author,
         parent: ancestor.parent.as_deref(),
+        frozen: author != Author::Person,
     };
-    if input.origin.as_deref() == Some("person") && channel == Channel::Http {
+    if input.origin.as_deref() == Some("person") && by_person {
         let lineage = Lineage {
             base: ancestor.base.clone(),
             ..Lineage::default()
         };
         return app_builds::save(&a.core, t, v, &origin(Author::Person), &lineage).await;
-    }
-    let before = match &ancestor.manifest {
-        Some(manifest) => Some(manifest.clone()),
-        None => build_lineage::newest(a, t, &app).await?,
-    };
-    if before.is_some_and(|before| generation_hook::rewrites_examples(&before, &input.manifest)) {
-        return Err(conflict(
-            "The examples are frozen for the author of the code. Keep every example of the version you started from and add new ones, or let a person change them in App Studio",
-        ));
     }
     let started = input.current.is_object() || input.started.parent.is_some();
     let read = if input.current.is_object() {
@@ -146,7 +160,13 @@ pub(super) async fn import(a: &App, t: &str, v: &Value, channel: Channel) -> Res
 }
 
 /// Merges a stored proposal with the current definition of the editor again.
-pub(super) async fn merge(a: &App, t: &str, id: &str, v: &Value) -> Result<Value> {
+pub(super) async fn merge(
+    a: &App,
+    t: &str,
+    h: &RequestContext,
+    id: &str,
+    v: &Value,
+) -> Result<Value> {
     let (settings, _) = commerce::config(a, t).await?;
     app_builds::merge_again(
         &a.core,
@@ -155,6 +175,7 @@ pub(super) async fn merge(a: &App, t: &str, id: &str, v: &Value) -> Result<Value
         v,
         &settings.main_locale,
         &routes::payment_actions(),
+        !person(h),
     )
     .await
 }

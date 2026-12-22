@@ -33,6 +33,8 @@ struct Prior {
     #[serde(deserialize_with = "present")]
     commerce_hooks: Option<Value>,
     #[serde(deserialize_with = "present")]
+    price_rules: Option<Value>,
+    #[serde(deserialize_with = "present")]
     capability: Option<Value>,
     #[serde(deserialize_with = "present")]
     distribution: Option<Value>,
@@ -56,9 +58,10 @@ struct Prior {
 
 impl Prior {
     /// Advanced/manual integrations the generation schema intentionally does not own.
-    fn manual(&self) -> [(&'static str, Option<&Value>); 11] {
+    fn manual(&self) -> [(&'static str, Option<&Value>); 12] {
         [
             ("commerceHooks", self.commerce_hooks.as_ref()),
+            ("priceRules", self.price_rules.as_ref()),
             ("capability", self.capability.as_ref()),
             ("distribution", self.distribution.as_ref()),
             ("license", self.license.as_ref()),
@@ -481,6 +484,7 @@ mod legacy {
         // The generation schema intentionally does not own these advanced/manual integrations.
         for key in [
             "commerceHooks",
+            "priceRules",
             "capability",
             "distribution",
             "license",
@@ -658,6 +662,14 @@ mod tests {
         original["capability"] = json!({"version":1,"intent":{"en":"Apply one percent"},"assumptions":[],"examples":[{"id":"unchanged","expected":{"minor":100}}]});
         let mut generated = original.clone();
         generated["capability"]["examples"] = json!([]);
+        retain(&original, &mut generated).unwrap();
+        assert_eq!(generated, original);
+    }
+    #[test]
+    fn a_model_edit_keeps_the_price_rules_it_cannot_write() {
+        let mut original = old();
+        original["priceRules"] = json!([{"name":"tenth_free","version":"1.0.0","source":"(component)","examples":[{"id":"ten"}]}]);
+        let mut generated = old();
         retain(&original, &mut generated).unwrap();
         assert_eq!(generated, original);
     }
