@@ -1402,7 +1402,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "22f4effc204d68414b5ebd12639080dc7852bcf310eb6feb48dc01d77f58e310",
+    "sourceHash": "ac91c45e2ee7b3e6cdcbcdde7410ab8e8540ce39a3201f43bbf62062175c7fbd",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2003,7 +2003,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "5ce1eaf3f16c12783296448bce39f3200c999264bc5fb376bd3f455d970c9c6a",
+    "sourceHash": "5982b94e7aa9a54a0db082a3f6ad438a51a75ccc493d024cdbc40c51993f6038",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3088,7 +3088,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "cabcea9385b22782da578d269a39e31a25b3757623fe9db2d0bf084a0c821abc",
+    "sourceHash": "3d9449af6c328ba9a7a3ddf26429f5943f0a9649b911a5db62957d513cd75756",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -5084,7 +5084,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "95c207b9b4ac75e1fdce6a4c2845e3ddda6dd4f027d921e032ebfc190c3efeea",
+    "sourceHash": "ad3c2be95fa2f9455cd8d64b42b4f7e9d9ba165540957a7536d73f87599c4d7c",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

@@ -2843,8 +2843,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "f86b240e6a27769ce8c71cfbcb919e5861b32075798edf3efe05fea9e4e5b34e",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "c7edfb58bc86362832230da21cae1ad5f35fb074a4940953b43130fa90cc1d5f",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -4358,8 +4358,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "e5953f49fa3a4d0a3b4c3c9db69682c192b38238e226ea06fb0a0236b2987a56",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "d1af7e5701b44bd6d27b4d29d2fadb496542e179015c27dc9cfa2e59953f75a2",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -6488,8 +6488,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "da1cad9c371dae2fd9a43ad1cfa1277bd6360097dbce4f12a28bf12215096513",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "afb9a317c68ce17bc325bf52ec53f42088cdd75f2949b9ad73b58c815514d322",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6628,8 +6628,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "9e2408a955e9ea7fa8f8269cde1f2d27ba46d7a09c8fc883fb91e9595d772a5a",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "03cba0caff5e283547e4d197db88694aa49e2e70741a22e41211d46854fd63b1",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -7218,8 +7218,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "c0372b39c3e8992453bf0a2ca99d35347803327dd95ecab7c8ccbf47935e9adf",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "b9c99df10bd8193f96a3a301fa77c3adf8c0535b78d5b3073fc74508789d497c",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -7228,8 +7228,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "a2763671e75621547eedad1ba0c288c56b090e1cc3fb9388d24da7f482df2632",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "522de43eb75103292adf9d71efaa28cda5b2e9657954e06da995786701064c4d",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7303,8 +7303,8 @@
     },
     "crates/kernel/src/store/releases.rs": {
       "status": "unproved",
-      "sha256": "2263e7eeddd65d42c3d69f37cee235574a3fe8bc5328d03ddaf0e47cb0bf95c5",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "30946cf38390f926cd0de093ca33029720f651fa3055f2625982dd41c9aee5ac",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -7318,8 +7318,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "7a991130ce5b61d88226b57a3a1658290de409a6b8d0dae7a8f272a53033b97a",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "0e55e04d19c69b76664b6e4dc18a2a8024493e1c4b9060baa2c1c9da5d15fd84",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -11043,8 +11043,8 @@
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
-      "sha256": "6dbac86c22d7d48f9447e3511bfce35ef1623bc1181074802ea712126ea34e37",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "4ad365c4ce066bdcd53cc83475cd180e52423698c412b7c6b7b84fd06083721a",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/modular_commerce/plans_tests.rs": {
       "status": "unproved",
@@ -11073,18 +11073,18 @@
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "26f14e2c5cb21c8b120d4557a7c1b67ba144b1ac41d0707c4f46fd93be86263d",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "39fc226d16ede24ab9f26a8989e7c1a37d775ec46f7d5cd3931d1f6363358329",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
-      "sha256": "c53775427a8120220dbc42439bda10df7e0461d12aa38b6a1f1b5b211bdf41d4",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "a3e9ac19c43aa6c6578b5400c6fa6fb26f602f9eff35486b8c2bce953dcc4e60",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "26f803ca6207cb8c7b365a6c8f53eaa9b4232c9a7c083ef2057b3f2c22e356f8",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "0973a1403f8934f316826fc57c7cec186540ce5d6d3a6df27d3d98a22356fbaa",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11778,8 +11778,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "da3ceb66625f3f4ac28323dcb973f366c5b434e47a8e62678f237c7904e5e653",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "cd293d7700b31bf83f2dfcfe6eb4f68f8887ee8b9067000f1aeabf8b84ec4256",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -12472,8 +12472,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "b5d76883ddeb330a8abf4bebea670d5a9c45d49a91923e0b9b854d0b43b69206",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "1189f8fe07e4d78d4ecbf5270ba2fc65131669878cb118f7e494a28bede70996",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12704,8 +12704,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c9f5b722fccee80fdfcb77f63bd8983156473d1bb92e27e5d745548890577054",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "7ed54dfa3d12a3cee71f43534340483bc65440b700dc007d7f0d32c73ca448db",
+      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
