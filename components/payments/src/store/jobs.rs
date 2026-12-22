@@ -3,6 +3,11 @@ use serde_json::Value;
 use sqlx::{Executor, PgConnection, Postgres};
 use veyndo_core::{Result, bad, conflict, hash};
 
+/// The job a request key of the shop names.
+pub fn id_of(tenant: &str, key: &str) -> String {
+    hash(&format!("{tenant}:{key}"))
+}
+
 pub async fn enqueue_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
@@ -15,7 +20,7 @@ pub async fn enqueue_tx(
         return Err(bad("Idempotency-Key must contain 8..128 characters"));
     }
     let fingerprint = hash(&format!("{id}:{op}:{v}"));
-    let job = hash(&format!("{t}:{key}"));
+    let job = id_of(t, key);
     sqlx::query!("INSERT INTO payment_jobs(id,tenant,attempt_id,operation,request,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", job, t, id, op, v, fingerprint).execute(&mut **tx).await?;
     let old: String = sqlx::query_scalar!(
         "SELECT fingerprint FROM payment_jobs WHERE tenant=$1 AND id=$2",
@@ -58,6 +63,32 @@ pub async fn status<'e>(
     Ok(sqlx::query_as!(
         JobStatus,
         "SELECT id,state,error,attempt_id FROM payment_jobs WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(db)
+    .await?)
+}
+
+/// What a job has reached and, once it succeeded, the provider's own answer.
+pub struct Outcome {
+    pub id: String,
+    pub attempt_id: String,
+    pub operation: String,
+    pub state: String,
+    pub error: Option<String>,
+    pub response: Option<Value>,
+}
+
+/// The outcome of one job of the shop, for a caller that reports it to another ledger.
+pub async fn outcome<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<Outcome>> {
+    Ok(sqlx::query_as!(
+        Outcome,
+        "SELECT id,attempt_id,operation,state,error,response FROM payment_jobs WHERE tenant=$1 AND id=$2",
         tenant,
         id
     )

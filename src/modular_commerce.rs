@@ -3213,7 +3213,7 @@ pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>>
             "payout.webhook",
             "1.0.0",
         )));
-        crate::glass_ops::register_psp_effect_adapter(&mut reg);
+        crate::glass_ops_psp::register(&mut reg);
         Arc::new(RwLock::new(reg))
     })
 }
@@ -3497,6 +3497,7 @@ async fn eis_execute_core(
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
         crate::auth::permit(h, eis_verb_permission(canon))?;
     }
+    crate::glass_ops_psp::admit_effect_request(h, &args, enforce_merchant_rbac)?;
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();
     let scope = KernelRequestScope {

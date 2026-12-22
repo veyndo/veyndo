@@ -1,5 +1,5 @@
 //! Phase 4 Glass pipeline (PG lease-resumable builder runs, role separation, signed ExperienceArtifacts,
-//! atomic CAS promote/rollback), secret-free portable handover, PSP sandbox adapter/webhook, PII-free OTel traces,
+//! atomic CAS promote/rollback), secret-free portable handover, the signed PSP webhook, PII-free OTel traces,
 //! and read-replica lag routing.
 use crate::foundation::{App, merchant};
 use axum::Json;
@@ -11,9 +11,9 @@ use axum::routing::{get, post};
 use hmac::{Hmac, Mac};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
+use sha2::Sha256;
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 use veyndo_core::shop_scope::{header as req_header, tenant};
 use veyndo_core::{Error, RequestContext, Result, bad, conflict, validate_tenant};
 use veyndo_host::glass::{
@@ -22,11 +22,8 @@ use veyndo_host::glass::{
     upgrade_bundle_sdk_preserving_locks, verify_signed_handover_bundle,
 };
 use veyndo_identity::route_policy::SecureRoutes;
-use veyndo_kernel::effects::{EffectOutcome, OutboxEffect};
 use veyndo_kernel::eis::{build_action_space_report, register_wasm_evaluator_persistent};
-use veyndo_kernel::traits::{
-    EffectAdapterPort, KernelRegistry, PortRuntimeKind, RequestScope, VersionedPortId,
-};
+use veyndo_kernel::traits::{KernelRegistry, RequestScope};
 use veyndo_studio::store::glass::{
     NewArtifact, NewBuildRun, acquire_resume_lease, complete_build_run, count_verified_artifacts,
     fail_build_run, get_active_deployment, get_artifact, get_build_run, insert_build_run,
@@ -244,47 +241,6 @@ pub(crate) fn record_eis_trace(
     }
 }
 
-/// Real async HTTP PSP Sandbox EffectAdapterPort running outside DB TXs, with fallback deterministic confirm.
-#[derive(Clone, Debug)]
-pub(crate) struct PspHttpEffectAdapter {
-    id: VersionedPortId,
-    http: reqwest::Client,
-}
-
-impl PspHttpEffectAdapter {
-    pub(crate) fn new(port_id: &str, version: &str) -> Self {
-        let mut h = Sha256::new();
-        h.update(port_id.as_bytes());
-        h.update(b":");
-        h.update(version.as_bytes());
-        let digest: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        let http = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(5))
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
-        Self {
-            id: VersionedPortId {
-                port_id: port_id.to_string(),
-                version: version.to_string(),
-                runtime_kind: PortRuntimeKind::NativeRust,
-                digest,
-            },
-            http,
-        }
-    }
-
-    fn deterministic_ref(port_id: &str, effect: &OutboxEffect) -> String {
-        let mut h = Sha256::new();
-        h.update(port_id.as_bytes());
-        h.update(b":");
-        h.update(effect.idempotency_key.as_bytes());
-        h.update(b":");
-        h.update(effect.action.as_bytes());
-        let dig: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        format!("ext:{}", &dig[..16])
-    }
-}
-
 fn sign_psp_hmac(secret: &str, ts: i64, body: &[u8]) -> String {
     let mut mac =
         Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC accepts any key length");
@@ -346,176 +302,6 @@ fn verify_psp_hmac(secret: &str, header: &str, body: &[u8]) -> Result<()> {
         ));
     }
     Ok(())
-}
-
-#[veyndo_kernel::async_trait::async_trait]
-impl EffectAdapterPort for PspHttpEffectAdapter {
-    fn adapter_id(&self) -> &VersionedPortId {
-        &self.id
-    }
-
-    async fn dispatch(&self, effect: &OutboxEffect) -> EffectOutcome {
-        let sandbox_url = effect
-            .payload
-            .as_object()
-            .and_then(|m| m.get("sandboxUrl"))
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .or_else(|| {
-                std::env::var("PSP_SANDBOX_URL")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-            });
-        let Some(base) = sandbox_url else {
-            return EffectOutcome::Confirmed {
-                external_ref: Self::deterministic_ref(&self.id.port_id, effect),
-            };
-        };
-        let url = format!("{}/v1/psp/dispatch", base.trim_end_matches('/'));
-        let secret = match require_secret_env("PSP_WEBHOOK_SECRET") {
-            Ok(s) => s,
-            Err(err) => {
-                return EffectOutcome::Failed {
-                    reason: err.1,
-                    retryable: false,
-                };
-            }
-        };
-        let body = serde_json::to_vec(&json!({
-            "effectId": effect.id,
-            "tenant": effect.tenant,
-            "agreementId": effect.agreement_id,
-            "action": effect.action,
-            "idempotencyKey": effect.idempotency_key,
-            "payload": effect.payload,
-        }))
-        .unwrap_or_default();
-        let ts = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs() as i64;
-        let sig = format!("t={ts},v1={}", sign_psp_hmac(&secret, ts, &body));
-        match self
-            .http
-            .post(url)
-            .header("Content-Type", "application/json")
-            .header("X-Psp-Signature", sig)
-            .body(body)
-            .send()
-            .await
-        {
-            Ok(resp) if resp.status().is_success() => {
-                if let Ok(val) = resp.json::<Value>().await {
-                    let st = val
-                        .get("status")
-                        .and_then(Value::as_str)
-                        .unwrap_or("confirmed");
-                    if st == "unknown" {
-                        return EffectOutcome::Unknown {
-                            detail: "psp sandbox returned uncertain status".into(),
-                        };
-                    }
-                    if st == "failed" {
-                        return EffectOutcome::Failed {
-                            reason: val
-                                .get("reason")
-                                .and_then(Value::as_str)
-                                .unwrap_or("psp declined")
-                                .into(),
-                            retryable: false,
-                        };
-                    }
-                    let ext = val
-                        .get("externalRef")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| Self::deterministic_ref(&self.id.port_id, effect));
-                    return EffectOutcome::Confirmed { external_ref: ext };
-                }
-                EffectOutcome::Unknown {
-                    detail: "malformed psp response".into(),
-                }
-            }
-            Ok(resp) if resp.status().is_client_error() => EffectOutcome::Failed {
-                reason: format!("psp rejected status {}", resp.status()),
-                retryable: false,
-            },
-            Ok(resp) => EffectOutcome::Unknown {
-                detail: format!("psp server uncertain status {}", resp.status()),
-            },
-            Err(e) => EffectOutcome::Unknown {
-                detail: format!("psp transport uncertain: {e}"),
-            },
-        }
-    }
-
-    async fn reconcile(&self, effect: &OutboxEffect) -> EffectOutcome {
-        let sandbox_url = effect
-            .payload
-            .as_object()
-            .and_then(|m| m.get("sandboxUrl"))
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .or_else(|| {
-                std::env::var("PSP_SANDBOX_URL")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-            });
-        let Some(base) = sandbox_url else {
-            return EffectOutcome::Confirmed {
-                external_ref: effect
-                    .external_ref
-                    .clone()
-                    .unwrap_or_else(|| Self::deterministic_ref(&self.id.port_id, effect)),
-            };
-        };
-        let url = format!(
-            "{}/v1/psp/effects/{}",
-            base.trim_end_matches('/'),
-            effect.idempotency_key
-        );
-        match self.http.get(url).send().await {
-            Ok(resp) if resp.status().is_success() => {
-                if let Ok(val) = resp.json::<Value>().await {
-                    let st = val
-                        .get("status")
-                        .and_then(Value::as_str)
-                        .unwrap_or("confirmed");
-                    if st == "failed" {
-                        return EffectOutcome::Failed {
-                            reason: val
-                                .get("reason")
-                                .and_then(Value::as_str)
-                                .unwrap_or("reconcile failed")
-                                .into(),
-                            retryable: false,
-                        };
-                    }
-                    if st == "unknown" {
-                        return EffectOutcome::Unknown {
-                            detail: "still unknown on psp".into(),
-                        };
-                    }
-                    return EffectOutcome::Confirmed {
-                        external_ref: val
-                            .get("externalRef")
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                            .unwrap_or_else(|| Self::deterministic_ref(&self.id.port_id, effect)),
-                    };
-                }
-                EffectOutcome::Unknown {
-                    detail: "malformed reconcile response".into(),
-                }
-            }
-            Ok(resp) => EffectOutcome::Unknown {
-                detail: format!("reconcile HTTP {}", resp.status()),
-            },
-            Err(e) => EffectOutcome::Unknown {
-                detail: format!("reconcile error: {e}"),
-            },
-        }
-    }
 }
 
 #[derive(Deserialize, Default)]
@@ -1572,11 +1358,6 @@ pub(crate) async fn check_design_audits_passed(a: &App, tenant_id: Option<&str>)
         return count > 0;
     }
     false
-}
-
-/// Registers an HTTP-capable PSP Sandbox EffectAdapter under `effect.psp`.
-pub(crate) fn register_psp_effect_adapter(reg: &mut KernelRegistry) {
-    let _ = reg.register_effect_adapter(Arc::new(PspHttpEffectAdapter::new("effect.psp", "1.0.0")));
 }
 
 /// Serves an operator-promoted signed Glass HTML bundle in an opaque response-enforced sandbox

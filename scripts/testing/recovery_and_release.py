@@ -4,7 +4,7 @@ Phase 4 Production Hardening, Adversarial (A5), Portable Handover & Recovery Ver
 - (A5) Manual @veyndo:locked edit preservation across @veyndo/headless SDK upgrade + CAS promote conflict + UI-only rollback preserving Agreement/Ledger/Receipts
 - Crash-resumable Glass build run via PostgreSQL lease + builder/operator role separation
 - Portable secret/PII-free handover archive (export & import via `veyndo` CLI + SDK + HTTP) running 100% LLM-free on a 2nd independent PG instance
-- Real PSP Sandbox HTTP certification (`effect.psp`): authorize/capture, uncertain 503 -> Unknown -> reconcile_effect -> Confirmed (single effect), forged webhook 401 rejection, duplicate idempotent webhook, payment.refunded + charge.dispute.created conserved ledger reversals
+- `effect.psp` without a configured payment provider: the effect is recorded as failed, no address from the payload or the environment is contacted and reconciliation confirms nothing (the confirming path runs in payment_providers); forged webhook 401 rejection, duplicate idempotent webhook, payment.refunded + charge.dispute.created conserved ledger reversals
 - PII-free OpenTelemetry span correlation (`x-trace-id` -> 5 spans across API -> Kernel TX -> Outbox -> Adapter -> Receipt)
 - Cold `pg_dump` -> `pg_restore` -> replay active IdempotencyKeys (0 double bookings)
 - Read-replica lag routing (`x-veyndo-routed: replica` vs `primary`) & graceful SIGINT node drain
@@ -85,78 +85,30 @@ def http_raw_headers(base: str, path: str, body=None, headers=None, method=None,
         return err.code, {k.lower(): v for k, v in err.headers.items()}, payload
 
 
-class PspSandboxServer:
-    """Real loopback PSP HTTP Sandbox supporting dispatch, 503 Unknown injection, reconcile, and signed webhooks."""
+class UncontactedPsp:
+    """A loopback server that would confirm any payment it is asked about; the adapter must never reach it."""
 
     def __init__(self):
-        self.mode = "confirm"  # "confirm" | "unknown"
-        self.dispatches = []
-        self.reconciles = []
-        self.effects_status = {}
+        self.requests = []
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
                 pass
 
-            def do_POST(self):
-                if self.path != "/v1/psp/dispatch":
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length)
-                sig_hdr = self.headers.get("X-Psp-Signature", "")
-                ts_val = None
-                v1_val = None
-                for part in sig_hdr.split(","):
-                    if "=" in part:
-                        k, v = part.strip().split("=", 1)
-                        if k == "t":
-                            ts_val = int(v)
-                        elif k == "v1":
-                            v1_val = v
-                expected_v1 = hmac.new(
-                    PSP_WEBHOOK_SECRET.encode("utf-8"),
-                    f"{ts_val}.".encode("utf-8") + raw,
-                    hashlib.sha256,
-                ).hexdigest()
-                assert ts_val is not None and hmac.compare_digest(v1_val or "", expected_v1), "Invalid PSP outbound signature"
-
-                req_json = json.loads(raw.decode("utf-8"))
-                idem = req_json["idempotencyKey"]
-                parent.dispatches.append(req_json)
-                if parent.mode == "unknown":
-                    parent.effects_status[idem] = {"status": "unknown", "externalRef": None}
-                    self.send_response(503)
-                    self.send_header("Content-Type", "application/json")
-                    self.end_headers()
-                    self.wfile.write(json.dumps({"status": "unknown", "reason": "simulated_timeout"}).encode("utf-8"))
-                    return
-
-                ext_ref = f"psp_ch_{hashlib.sha256(idem.encode()).hexdigest()[:12]}"
-                parent.effects_status[idem] = {"status": "confirmed", "externalRef": ext_ref}
+            def answer(self):
+                parent.requests.append(f"{self.command} {self.path}")
+                body = json.dumps({"status": "confirmed", "externalRef": "psp_invented"}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(json.dumps({"status": "confirmed", "externalRef": ext_ref}).encode("utf-8"))
+                self.wfile.write(body)
 
-            def do_GET(self):
-                if not self.path.startswith("/v1/psp/effects/"):
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-                idem = urllib.parse.unquote(self.path.split("/v1/psp/effects/", 1)[1])
-                parent.reconciles.append(idem)
-                record = parent.effects_status.get(idem, {"status": "unknown"})
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps(record).encode("utf-8"))
+            do_GET = do_POST = answer
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.port = self.httpd.server_address[1]
-        self.base_url = f"http://127.0.0.1:{self.port}"
+        self.base_url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
@@ -488,10 +440,10 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str):
     }
 
 
-def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
+def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
     hdrs = ctx["hdrs"]
 
-    # Create fresh Agreement for PSP Sandbox effects + OTel trace correlation
+    # Create a fresh Agreement for payment effects and OTel trace correlation
     _, q_rec = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
@@ -523,25 +475,24 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     assert len(ready_obs) >= 1
     first_ob = ready_obs[0]["defaults"]["obligationId"]
 
-    # 1. Confirm dispatch via real PSP Sandbox HTTP server + OTel trace verification with PII probe
-    psp.mode = "confirm"
+    # 1. No payment provider is configured: the effect fails visibly, although the payload names a server that would confirm
     trace_id = f"trace-g4-{uuid.uuid4().hex[:10]}"
-    _, att_confirm = http_req(
+    _, att_failed = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
         {
             "verb": "submit_attestation",
-            "idempotencyKey": "psp-att-confirm",
+            "idempotencyKey": "psp-att-unconfigured",
             "args": {
                 "agreementId": agr_id,
                 "obligationId": first_ob,
                 "attestationType": ready_obs[0]["defaults"]["attestationType"],
-                "proofDigest": hashlib.sha256(b"psp-confirm").hexdigest(),
+                "proofDigest": hashlib.sha256(b"psp-unconfigured").hexdigest(),
                 "evidence": {"email": "secret.customer@example.test", "phone": "+4915123456789"},
                 "outboxEffect": {
                     "adapterId": "effect.psp",
                     "action": "authorize_capture",
-                    "payload": {"amountMinor": 2500, "currency": "EUR"},
+                    "payload": {"amountMinor": 2500, "currency": "EUR", "sandboxUrl": psp.base_url, "endpoint": psp.base_url},
                     "dispatchOutsideTx": True,
                 },
             },
@@ -549,8 +500,8 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         headers={**hdrs, "x-trace-id": trace_id},
         expected=200,
     )
-    assert att_confirm["externalStatus"] == "confirmed", att_confirm
-    assert len(psp.dispatches) >= 1
+    effect = att_failed["result"]["outboxEffect"]
+    assert att_failed["externalStatus"] == "failed" and effect.get("externalRef") is None, att_failed
 
     # Query OTel trace buffer -> verify 5 distinct phase-timed spans & actual evidence PII scrubbing!
     _, trace_res = http_req(base, f"/api/merchant/commerce/ops/traces/{trace_id}", headers=hdrs, expected=200)
@@ -569,49 +520,14 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
     assert ev_scrubbed["email"] == "[REDACTED]" and ev_scrubbed["phone"] == "[REDACTED]", api_span
     outbox_span, adapter_span = spans[2], spans[3]
     assert outbox_span["status"] == "ok" and outbox_span["attributes"]["outboxRecorded"] is True, outbox_span
-    assert adapter_span["status"] == "confirmed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
+    assert adapter_span["status"] == "failed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
     trace_blob = json.dumps(trace_res)
     assert "secret.customer@example.test" not in trace_blob
     assert "+4915123456789" not in trace_blob
     print(f"PASS OTEL_5_SPANS_PII_SCRUBBING: trace={trace_id} spans=5 evidenceRedacted=True", flush=True)
 
-    # 2. Uncertain 503 dispatch -> Unknown -> reconcile_effect -> Confirmed!
-    _, space2 = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr_id}", headers=hdrs, expected=200)
-    next_obs = [a for a in space2["actions"] if a["verb"] == "submit_attestation"]
-    assert len(next_obs) >= 1, space2
-    second_ob = next_obs[0]["defaults"]["obligationId"]
-
-    psp.mode = "unknown"
-    dispatches_before = len(psp.dispatches)
-    _, att_unk = http_req(
-        base,
-        "/api/merchant/commerce/eis/execute",
-        {
-            "verb": "submit_attestation",
-            "idempotencyKey": "psp-att-unknown",
-            "args": {
-                "agreementId": agr_id,
-                "obligationId": second_ob,
-                "attestationType": next_obs[0]["defaults"]["attestationType"],
-                "proofDigest": hashlib.sha256(b"psp-unk").hexdigest(),
-                "outboxEffect": {
-                    "adapterId": "effect.psp",
-                    "action": "capture",
-                    "payload": {"amountMinor": 2500, "currency": "EUR"},
-                    "dispatchOutsideTx": True,
-                },
-            },
-        },
-        headers=hdrs,
-        expected=200,
-    )
-    assert att_unk["externalStatus"] == "unknown", att_unk
-    eff_unk = att_unk["result"]["outboxEffect"]
-    eff_id = eff_unk["id"]
-    eff_idem = eff_unk["idempotencyKey"]
-
-    # PSP settles upstream -> kernel reconciles via GET /v1/psp/effects/{idem} (no second dispatch!)
-    psp.effects_status[eff_idem] = {"status": "confirmed", "externalRef": f"psp_rec_{eff_id}"}
+    # 2. Reconciliation cannot turn the failure into money either, and nobody was contacted.
+    eff_id = effect["id"]
     _, rec_res = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
@@ -619,8 +535,8 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         headers=hdrs,
         expected=200,
     )
-    assert rec_res["externalStatus"] == "confirmed", rec_res
-    assert len(psp.dispatches) == dispatches_before + 1, "Reconcile must not re-dispatch!"
+    assert rec_res["externalStatus"] == "failed", rec_res
+    assert psp.requests == [], f"The adapter contacted an address outside the payment ledger: {psp.requests}"
 
     # 3. Webhook Spoof rejection (401), Refund webhook + Duplicate webhook + Dispute webhook!
     spoof_body = json.dumps({"eventId": "evt-spoof-1", "eventType": "payment.refunded", "agreementId": agr_id, "amountMinor": 1000, "unit": "EUR"}).encode()
@@ -648,13 +564,13 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: PspSandboxServer):
         expected=200,
     )
     assert final_led["result"]["conservedNetByUnit"]["EUR"] == 0
-    print(f"PASS PSP_SANDBOX_DISPATCH_AND_RECONCILE: dispatches={len(psp.dispatches)} reconciles={len(psp.reconciles)} effect={eff_id}", flush=True)
+    print(f"PASS PSP_WITHOUT_PROVIDER_FAILS: contacted={len(psp.requests)} status={rec_res['externalStatus']} effect={eff_id}", flush=True)
     print(f"PASS PSP_WEBHOOK_SECURITY_AND_CONSERVATION: spoof={st_spoof} dupIgnored={ref2_json['duplicate']} conservedEur=0", flush=True)
 
     return {
         "agreementId": agr_id,
-        "pspDispatches": len(psp.dispatches),
-        "pspReconciles": len(psp.reconciles),
+        "unconfiguredEffectStatus": rec_res["externalStatus"],
+        "foreignAddressesContacted": len(psp.requests),
         "spoofWebhookStatus": st_spoof,
         "duplicateWebhookIgnored": ref2_json["duplicate"],
         "conservedEurAfterRefundDispute": final_led["result"]["conservedNetByUnit"]["EUR"],
@@ -916,7 +832,7 @@ def main() -> int:
     base_url = os.environ.get("DATABASE_URL")
     assert base_url, "DATABASE_URL env var required"
 
-    psp = PspSandboxServer()
+    psp = UncontactedPsp()
     db1, url1, pg_version, admin_url, psql_bin = create_temp_db(base_url, prefix="veyndo_g4_ops1")
     db2, url2, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_ops2")
     db_restore, url_restore, _, _, _ = create_temp_db(base_url, prefix="veyndo_g4_rest")
@@ -929,14 +845,14 @@ def main() -> int:
     l1 = l2 = l_rest = l_load = None
 
     try:
-        # Boot Instance 1 with real PSP Sandbox
+        # PSP_SANDBOX_URL is the variable older releases trusted; it must have no effect.
         p1, base1, _, l1 = start_veyndo_with_env(url1, {"PSP_SANDBOX_URL": psp.base_url})
         ctx1 = seed_fleet_and_dtc(base1, prefix="g4ops1")
 
         # 1. A5 + Real child SIGABRT PG lease crash-resume & fencing
         a5_info = run_a5_and_crash_resume(base1, ctx1, url1)
 
-        # 2. PSP Sandbox + Real phase-timed OTel PII-free traces
+        # 2. Payment effects without a provider + real phase-timed OTel PII-free traces
         psp_info = run_psp_and_otel_checks(base1, ctx1, psp)
 
         # 3. Real physical PG 17.11 primary + streaming hot standby WAL lag routing
@@ -1145,7 +1061,7 @@ def main() -> int:
             "commit": head_commit,
             "pgVersion": pg_version,
             "a5UpgradeCasRollback": a5_info,
-            "pspSandboxAndOtel": psp_info,
+            "pspWithoutProviderAndOtel": psp_info,
             "portableHandoverAndLlmFree": {
                 "bundleDigest": bundle_obj["bundleDigest"],
                 "targetTenant": t2,
@@ -1182,12 +1098,12 @@ def main() -> int:
             (out_dir / "g4-recovery.md").write_text(
                 "\n".join(
                     [
-                        "# Gate G4 · Recovery, Handover, PSP Sandbox & Production Hardening",
+                        "# Gate G4 · Recovery, Handover, Payment Effects & Production Hardening",
                         "",
                         f"- **Commit**: `{head_commit}`",
                         f"- **PostgreSQL**: `{pg_version}`",
                         f"- **A5 Locked Edit / CAS Race / Rollback**: `casRaceStatuses={a5_info['casRaceStatuses']}`, `agreementIntact={a5_info['agreementIdIntactAfterRollback']}`",
-                        f"- **PSP Sandbox (`effect.psp`) + OTel**: `dispatches={psp_info['pspDispatches']}`, `reconciles={psp_info['pspReconciles']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
+                        f"- **`effect.psp` without a provider + OTel**: `status={psp_info['unconfiguredEffectStatus']}`, `foreignAddressesContacted={psp_info['foreignAddressesContacted']}`, `spoofStatus={psp_info['spoofWebhookStatus']}`, `conservedNetEur={psp_info['conservedEurAfterRefundDispute']}`, `spans={psp_info['otelSpanCount']}` (PII redacted)",
                         f"- **Handover + LLM-Free Runtime**: `bundleDigest={bundle_obj['bundleDigest'][:16]}...`, `targetAgreementId={agr2_id}` (`requiresRuntimeLlm=false`)",
                         f"- **Cold `pg_dump`/`pg_restore` Replay**: `{agr_count_before} -> {agr_count_after}` agreements (0 duplicates)",
                         f"- **Streaming Replica Lag Routing & Drain**: `lowLag -> {replica_info['lowLagRouted']} (reads={replica_info['lowLagReplicaReads']})`, `pausedWAL(lagMs={replica_info['highLagObservedMs']} >= {replica_info['maxSafeLagMs']}) -> {replica_info['highLagRouted']} (fallback={replica_info['highLagFallbackReason']})`, `resumed -> {replica_info['recoveredRouted']} (reads={replica_info['recoveredReplicaReads']})`, `SIGINT exit={exit_p1}`",

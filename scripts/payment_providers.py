@@ -191,6 +191,8 @@ try:
  call('/api/payments/'+id2+'/void',{'approve':True},{**ah,'Idempotency-Key':uuid.uuid4().hex});wait(id2,h2,'cancelled')
  call('/api/payments/'+id+'/reconcile',{'approve':True},{**ah,'Idempotency-Key':uuid.uuid4().hex});time.sleep(.5);assert next(x for x in reversed(calls) if x.get('attemptId')==id)['adapterVersion']=='1.0.0'
  print('PASS Upgrade preserves old attempt contracts; new authorization/void lifecycle releases reservations')
+ from testing.payment_kernel_effects import run as kernel_effects
+ kernel_effects(globals())
  m['paymentProvider']['methods'][0]['intent']='capture';m['version']='1.1.1'
  # Reuse a version for the collision case: two attempts may never allocate one capture receipt.
  m['version']='1.1.0';call('/api/apps',{'manifest':m},ah,expected=409)

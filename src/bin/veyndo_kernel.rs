@@ -68,9 +68,7 @@ async fn main() {
     let _ = inner_reg.register_effect_adapter(Arc::new(
         veyndo_kernel::effects::DeterministicEffectAdapter::new("payout.webhook", "1.0.0"),
     ));
-    let _ = inner_reg.register_effect_adapter(Arc::new(
-        veyndo_kernel::effects::DeterministicEffectAdapter::new("effect.psp", "1.0.0"),
-    ));
+    // `effect.psp` stays unbound: this binary has no payment ledger, so a money effect remains pending.
     let ledger_root = env::current_dir().unwrap_or_default();
     let state = KernelServerState {
         store,

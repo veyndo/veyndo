@@ -41,6 +41,7 @@ mod extensions;
 mod feeds;
 mod foundation;
 mod glass_ops;
+mod glass_ops_psp;
 mod glass_ops_studio;
 mod graphql;
 mod history;

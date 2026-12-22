@@ -1123,6 +1123,7 @@
         "src/feeds.rs",
         "src/foundation.rs",
         "src/glass_ops.rs",
+        "src/glass_ops_psp.rs",
         "src/glass_ops_studio.rs",
         "src/history",
         "src/legal",

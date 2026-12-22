@@ -145,8 +145,9 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   `component_gallery`, `agent_evaluation`, `query_plans`, `customer_accounts`,
   `agentic_scenarios`, `providers`, `payment_providers`).
 - **External PSP sandbox certification:** No live Stripe/PayPal sandbox
-  credentials are present in this environment; `recovery_and_release.py` tests
-  against a local HTTP `PspSandboxServer`.
+  credentials are present in this environment. `effect.psp` runs through the payment
+  ledger: `payment_providers` proves capture and refund against a local provider
+  fixture, `recovery_and_release.py` that nothing is confirmed without a provider.
 - **External UI build sandbox:** Browser iframe isolation (`origin="null"`,
   `sandbox="allow-scripts allow-forms"`, `SecurityError` on cookies/parent
   storage) is verified locally; remote E2B cloud build sandbox execution requires
@@ -177,7 +178,7 @@ consolidated V3 branch:
 | Microkernel, EIS v1 & Glass | [Masterplan V3](plans/agent-commerce/MASTERPLAN.md) | External PSP & E2B build sandboxes still require credentials |
 | Catalogue, stock and categories | [Product management](product-management.md) | Bounded category navigation; no product streams or CMS layouts |
 | Cart, checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | One payment transaction per order |
-| Payments | [Payments](payments.md), [provider API](payment-provider-api.md) | Local PSP sandbox server in V3 G4; external PSP certification open |
+| Payments | [Payments](payments.md), [provider API](payment-provider-api.md) | Kernel effects use the payment ledger; external PSP certification open |
 | Fraud and risk | [Fraud and risk](risk.md) | Local contract fixtures only; no bundled fraud service |
 | Currencies, taxes and countries | [Currencies](currencies.md), [international commerce](international-commerce.md) | Merchant-entered tax configuration; no external tax services |
 | B2B, EDI, POS, marketplaces | [B2B](b2b-commerce.md), [EDI](edi.md), [POS](pos.md), [marketplaces](marketplaces.md) | Live seller accounts and EDI networks are not certified |
