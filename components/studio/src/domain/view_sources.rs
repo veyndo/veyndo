@@ -48,6 +48,7 @@ fn column(id: &str, values: &[&str]) -> Column {
 fn orders(choices: &Choices) -> Source {
     Source {
         name: "orders",
+        about: "orders of the shop",
         rights: &["orders.read", "customers.pii"],
         filters: vec![
             FilterField::new("state", Entry::Word)
@@ -55,7 +56,9 @@ fn orders(choices: &Choices) -> Source {
                 .outliving(Reason::Unknown),
             FilterField::new("paymentState", Entry::Word).of(Choice::all(PAYMENT)),
             FilterField::new("deliveryState", Entry::Word).of(Choice::all(DELIVERY)),
-            FilterField::new("placed", Entry::Word).of(Choice::all(PLACED)),
+            FilterField::new("placed", Entry::Word)
+                .of(Choice::all(PLACED))
+                .meaning("the day the order was placed; week and month reach back from today"),
             FilterField::new("from", Entry::Date),
             FilterField::new("to", Entry::Date),
             FilterField::new("channelId", Entry::Word)
@@ -89,6 +92,7 @@ fn orders(choices: &Choices) -> Source {
 fn customers(choices: &Choices) -> Source {
     Source {
         name: "customers",
+        about: "customer accounts and guests",
         rights: &["customers.read", "customers.pii"],
         filters: vec![
             FilterField::new("group", Entry::Word)
@@ -116,13 +120,14 @@ fn customers(choices: &Choices) -> Source {
 fn products(choices: &Choices) -> Source {
     Source {
         name: "products",
+        about: "products of the catalogue",
         rights: &["catalog.read"],
         filters: vec![
             FilterField::new("categoryId", Entry::Word)
                 .of(choices.categories.clone())
                 .outliving(Reason::Unknown),
             FilterField::new("active", Entry::Flag),
-            FilterField::new("lowStock", Entry::Flag),
+            FilterField::new("lowStock", Entry::Flag).meaning("five or fewer in stock"),
             FilterField::new("search", Entry::Text),
             FilterField::new("appFilter", Entry::Fields),
         ],

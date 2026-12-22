@@ -1,5 +1,6 @@
 //! Saved Studio views: described once, kept as typed data and read again with the rights, models and apps of the moment.
 //! A view never calls a model. Each read names every part it had to leave out, and the lists themselves check their rights.
+use crate::domain::described_view::{self, Described, Offered, TITLE};
 use crate::domain::saved_view::{
     Choice, Definition, Lost, May, Page, Part, Reason, Resolved, Source, picked,
 };
@@ -19,12 +20,9 @@ use veyndo_app_platform::store::native_lifecycle::current_order;
 use veyndo_catalog::ports::Catalog;
 use veyndo_catalog::store::categories;
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
-use veyndo_identity::allowed;
+use veyndo_identity::{ASSISTANT, allowed};
 use veyndo_marketing::store::behavior_channels::channel_names;
 use veyndo_shop::service::read_cache::config;
-
-/// The longest title of a view.
-const TITLE: usize = 120;
 
 /// What reading a view needs of the server.
 pub struct Views<'a> {
@@ -104,12 +102,13 @@ impl Views<'_> {
     fn sentence(&self, person: &Person<'_>) -> Vec<Lost> {
         let lost = |reason| Lost::new(Part::Sentence, "sentence", reason);
         if !self.ai {
-            vec![lost(Reason::Ai)]
-        } else if !person.may("assistant.use") {
-            vec![lost(Reason::Right).about("assistant.use")]
-        } else {
-            Vec::new()
+            return vec![lost(Reason::Ai)];
         }
+        let missing = ASSISTANT.into_iter().find(|right| !person.may(right));
+        missing
+            .map(|right| lost(Reason::Right).about(right))
+            .into_iter()
+            .collect()
     }
 
     async fn list(&self, person: &Person<'_>) -> Result<Value> {
@@ -131,17 +130,11 @@ impl Views<'_> {
     /// The lists, filters, columns, orders and steps the person can put into a view now.
     async fn offer(&self, person: &Person<'_>) -> Result<Value> {
         let a = self.core();
-        let may = |right: &str| person.may(right);
         let mut sources = Vec::new();
-        for source in self.sources(person, None).await? {
-            if source.missing(&may).is_some() {
-                continue;
-            }
-            let mut offered = json!(source.offered(&may));
-            if let (Some(object), Some(fields)) = (object_of(source.name), offered.as_object_mut())
-            {
-                let apps = readable_fields(a, person.h, object).await?;
-                fields.insert("appFields".into(), json!(apps));
+        for Offered { source, fields } in offered(a, person).await? {
+            let mut offered = json!(source);
+            if let (Some(_), Some(facts)) = (object_of(source.name), offered.as_object_mut()) {
+                facts.insert("appFields".into(), json!(fields));
             }
             sources.push(offered);
         }
@@ -156,67 +149,6 @@ impl Views<'_> {
             Vec::new()
         };
         Ok(json!({"sources": sources, "roles": roles, "lost": self.sentence(person)}))
-    }
-
-    /// The lists of the shop, or the one a view shows, as they stand now.
-    async fn sources(&self, person: &Person<'_>, only: Option<&str>) -> Result<Vec<Source>> {
-        let a = self.core();
-        let t = person.tenant;
-        let wanted = |name: &str| only.is_none_or(|only| only == name);
-        let mut choices = Choices::default();
-        if wanted("orders") {
-            let states = current_order(&a.db, t).await?.states;
-            choices.states = states
-                .into_iter()
-                .map(|state| Choice::named(state.id, Some(json!(state.label))))
-                .collect();
-            let mut tx = a.db.begin().await?;
-            choices.channels = channel_names(&mut *tx, t)
-                .await?
-                .into_iter()
-                .map(|channel| Choice::named(channel.id, Some(channel.name)))
-                .collect();
-            tx.commit().await?;
-        }
-        if wanted("customers") {
-            let (settings, _) = config(a, t).await?;
-            choices.groups = settings
-                .customer_groups
-                .iter()
-                .map(|group| Choice::named(group.id.as_str(), Some(json!(group.translations))))
-                .collect();
-        }
-        if wanted("products") {
-            choices.categories = categories::tree(a, t)
-                .await?
-                .into_iter()
-                .map(|category| {
-                    let names = category.data.get("translations").cloned();
-                    Choice::named(category.id, names)
-                })
-                .collect();
-        }
-        let mut sources: Vec<Source> = native(&choices).into();
-        if only.is_none_or(|only| object_of(only).is_none()) {
-            sources.extend(business_records()?.sources(a, t).await?);
-        }
-        Ok(sources)
-    }
-
-    /// What of a definition the person gets now.
-    pub async fn resolve(
-        &self,
-        person: &Person<'_>,
-        view: &Definition,
-    ) -> Result<(Resolved, Vec<Source>)> {
-        let sources = self.sources(person, Some(&view.source)).await?;
-        let may = |right: &str| person.may(right);
-        let may: May<'_> = &may;
-        let apps = match object_of(&view.source) {
-            Some(object) => standings(self.core(), person.h, object, &view.app_fields()).await?,
-            None => Default::default(),
-        };
-        Ok((view.resolve(&sources, &apps, may), sources))
     }
 
     async fn read(&self, person: &Person<'_>, wanted: &Read) -> Result<Value> {
@@ -263,7 +195,7 @@ impl Views<'_> {
         view: &Definition,
         page: &Page,
     ) -> Result<Map<String, Value>> {
-        let (resolved, sources) = self.resolve(person, view).await?;
+        let (resolved, sources) = resolve(self.core(), person, view).await?;
         let source = sources.iter().find(|source| source.name == view.source);
         let mut shown = Map::new();
         let columns: Vec<Value> = resolved
@@ -336,7 +268,7 @@ impl Views<'_> {
             return Err(bad("A view needs an id and the revision it was read at"));
         }
         let titles = self.titles(person, &saved.titles).await?;
-        let (resolved, _) = self.resolve(person, &saved.definition).await?;
+        let (resolved, _) = resolve(self.core(), person, &saved.definition).await?;
         let manages = person.may("team.manage");
         let (mut tx, reader) =
             store::begin(self.core(), person.tenant, person.user, manages).await?;
@@ -407,6 +339,121 @@ impl Views<'_> {
             return Err(bad("A view needs a title"));
         }
         Ok(kept)
+    }
+}
+
+/// The lists of the shop, or the one a view shows, as they stand now.
+async fn sources(a: &State, t: &str, only: Option<&str>) -> Result<Vec<Source>> {
+    let wanted = |name: &str| only.is_none_or(|only| only == name);
+    let mut choices = Choices::default();
+    if wanted("orders") {
+        let states = current_order(&a.db, t).await?.states;
+        choices.states = states
+            .into_iter()
+            .map(|state| Choice::named(state.id, Some(json!(state.label))))
+            .collect();
+        let mut tx = a.db.begin().await?;
+        choices.channels = channel_names(&mut *tx, t)
+            .await?
+            .into_iter()
+            .map(|channel| Choice::named(channel.id, Some(channel.name)))
+            .collect();
+        tx.commit().await?;
+    }
+    if wanted("customers") {
+        let (settings, _) = config(a, t).await?;
+        choices.groups = settings
+            .customer_groups
+            .iter()
+            .map(|group| Choice::named(group.id.as_str(), Some(json!(group.translations))))
+            .collect();
+    }
+    if wanted("products") {
+        choices.categories = categories::tree(a, t)
+            .await?
+            .into_iter()
+            .map(|category| {
+                let names = category.data.get("translations").cloned();
+                Choice::named(category.id, names)
+            })
+            .collect();
+    }
+    let mut sources: Vec<Source> = native(&choices).into();
+    if only.is_none_or(|only| object_of(only).is_none()) {
+        sources.extend(business_records()?.sources(a, t).await?);
+    }
+    Ok(sources)
+}
+
+/// What of a definition the person gets now.
+async fn resolve(
+    a: &State,
+    person: &Person<'_>,
+    view: &Definition,
+) -> Result<(Resolved, Vec<Source>)> {
+    let sources = sources(a, person.tenant, Some(&view.source)).await?;
+    let may = |right: &str| person.may(right);
+    let may: May<'_> = &may;
+    let apps = match object_of(&view.source) {
+        Some(object) => standings(a, person.h, object, &view.app_fields()).await?,
+        None => Default::default(),
+    };
+    Ok((view.resolve(&sources, &apps, may), sources))
+}
+
+/// The lists the person can read now, each with the filters, columns, orders and steps they can choose and the app
+/// fields they can read.
+async fn offered(a: &State, person: &Person<'_>) -> Result<Vec<Offered>> {
+    let may = |right: &str| person.may(right);
+    let mut offered = Vec::new();
+    for source in sources(a, person.tenant, None).await? {
+        if source.missing(&may).is_some() {
+            continue;
+        }
+        let fields = match object_of(source.name) {
+            Some(object) => readable_fields(a, person.h, object).await?,
+            None => Vec::new(),
+        };
+        offered.push(Offered {
+            source: source.offered(&may),
+            fields,
+        });
+    }
+    Ok(offered)
+}
+
+/// What the planner needs to describe a view: the schema of its answer and the words of the lists this person can read.
+pub async fn described(a: &State, tenant: &str, h: &RequestContext) -> Result<(Value, String)> {
+    let person = Person {
+        h,
+        tenant,
+        user: "",
+    };
+    let (settings, _) = config(a, tenant).await?;
+    let offered = offered(a, &person).await?;
+    Ok((
+        described_view::schema(&offered),
+        described_view::words(&offered, &settings.main_locale),
+    ))
+}
+
+/// Admits a described view as a draft: every part exists and this person may use it. An answer that names something else
+/// is refused with the names, so the planner corrects it once.
+pub async fn admit(a: &State, tenant: &str, h: &RequestContext, view: &Described) -> Result<()> {
+    let title = view.title.trim();
+    if title.is_empty() || title.chars().count() > TITLE || title.chars().any(char::is_control) {
+        return Err(bad("saved_view needs a title of at most 120 characters"));
+    }
+    view.definition.validate()?;
+    let person = Person {
+        h,
+        tenant,
+        user: "",
+    };
+    let (resolved, _) = resolve(a, &person, &view.definition).await?;
+    match described_view::refusal(&resolved.lost) {
+        Some(refusal) => Err(bad(refusal)),
+        None => Ok(()),
     }
 }
 

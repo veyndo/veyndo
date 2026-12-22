@@ -109,6 +109,9 @@ pub struct FilterField {
     /// carry it. Without it a value that is no choice cannot be asked for.
     #[serde(skip)]
     pub outlives: Option<Reason>,
+    /// What the filter compares, where its name and words do not say it.
+    #[serde(skip)]
+    pub meaning: &'static str,
 }
 
 impl FilterField {
@@ -118,7 +121,13 @@ impl FilterField {
             entry,
             choices: Vec::new(),
             outlives: None,
+            meaning: "",
         }
+    }
+
+    pub fn meaning(mut self, meaning: &'static str) -> Self {
+        self.meaning = meaning;
+        self
     }
 
     pub fn of(mut self, choices: Vec<Choice>) -> Self {
@@ -178,6 +187,9 @@ pub struct Step {
 #[serde(rename_all = "camelCase")]
 pub struct Source {
     pub name: &'static str,
+    /// What the list holds, in a few words.
+    #[serde(skip)]
+    pub about: &'static str,
     #[serde(skip)]
     pub rights: &'static [&'static str],
     pub filters: Vec<FilterField>,
@@ -278,7 +290,7 @@ impl Lost {
         self
     }
 
-    fn kept(mut self) -> Self {
+    pub(super) fn kept(mut self) -> Self {
         self.kept = true;
         self
     }

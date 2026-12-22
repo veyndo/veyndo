@@ -125,24 +125,44 @@ fn filters(kind: Kind, active: &ActiveModels) -> Vec<FilterField> {
                 .outliving(Reason::Model),
         );
     }
-    let mut words = |name, values: &[&str]| {
+    let mut words = |name, values: &[&str], meaning| {
         if !values.is_empty() {
-            filters.push(FilterField::new(name, Entry::Words).of(Choice::all(values)));
+            let field = FilterField::new(name, Entry::Words).of(Choice::all(values));
+            filters.push(field.meaning(meaning));
         }
     };
-    words("state", kind.states());
-    words("risk", kind.risks());
+    words("state", kind.states(), "");
+    words(
+        "risk",
+        kind.risks(),
+        "overdue: handed over and past its agreed end, needed: handed over and the next booking cannot be served without it, not_collected: reserved and past its start",
+    );
     if kind.is_due() {
         let days = DueDay::ALL.map(DueDay::name);
-        filters.push(FilterField::new("due", Entry::Word).of(Choice::all(&days)));
+        let due = FilterField::new("due", Entry::Word).of(Choice::all(&days));
+        filters
+            .push(due.meaning("the day of the agreed end; week is today and the six days after"));
     }
-    filters.push(FilterField::new("query", Entry::Text));
+    filters.push(FilterField::new("query", Entry::Text).meaning("part of a reference"));
     filters
+}
+
+fn about(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Rentals => "things lent to customers with the agreed start and end",
+        Kind::Entitlements => "access a customer bought, such as passes and subscriptions",
+        Kind::Reservations => "time slots of a resource that are booked or held",
+        Kind::Pools => "the resources with their capacity",
+        Kind::Usage => "measured consumption by period, open until it is billed",
+        Kind::Splits => "orders whose amount is shared out, with the payout of each party",
+        Kind::Agreements => "contracts of orders with the steps still owed",
+    }
 }
 
 fn source(kind: Kind, active: &ActiveModels) -> Source {
     Source {
         name: kind.name(),
+        about: about(kind),
         rights: kind.rights(),
         filters: filters(kind, active),
         columns: columns(kind),

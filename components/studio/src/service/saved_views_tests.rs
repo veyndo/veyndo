@@ -50,6 +50,7 @@ fn sharing_belongs_to_who_manages_the_team() {
 fn a_lost_part_may_stay_in_a_view_and_cannot_be_put_into_one() {
     let source = Source {
         name: "rentals",
+        about: "",
         rights: &[],
         filters: Vec::new(),
         columns: vec![Column::new("machine", &["resourceKey"])],
@@ -72,6 +73,7 @@ fn a_lost_part_may_stay_in_a_view_and_cannot_be_put_into_one() {
 fn a_row_carries_the_chosen_columns_steps_and_app_fields() {
     let source = Source {
         name: "splits",
+        about: "",
         rights: &[],
         filters: Vec::new(),
         columns: vec![

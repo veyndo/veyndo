@@ -27,6 +27,7 @@ const VIEWS: &[(&str, &str, &[&str])] = &[
     ("orders", "orders.read", &["orders", "checkout"]),
     ("customers", "customers.read", &["customers"]),
     ("overview", "overview.read", &["studio"]),
+    ("savedViews", "read", &["studio"]),
     ("knowledge", "knowledge.read", &["intelligence"]),
     (
         "commerce",

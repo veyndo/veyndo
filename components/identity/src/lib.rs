@@ -57,16 +57,16 @@ pub fn person(h: &RequestContext) -> bool {
 }
 
 /// The rights every assistant conversation needs together.
+pub const ASSISTANT: [&str; 4] = [
+    "assistant.use",
+    "catalog.read",
+    "orders.read",
+    "knowledge.read",
+];
+
+/// Refuses who lacks one of them.
 pub fn assistant_access(h: &RequestContext) -> Result<()> {
-    for right in [
-        "assistant.use",
-        "catalog.read",
-        "orders.read",
-        "knowledge.read",
-    ] {
-        permit(h, right)?;
-    }
-    Ok(())
+    ASSISTANT.into_iter().try_for_each(|right| permit(h, right))
 }
 
 #[cfg(test)]

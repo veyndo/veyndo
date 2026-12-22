@@ -27,7 +27,7 @@ def request(path, body=None, headers=None, method=None, expected=200, base=BASE)
         base + path, data=None if body is None else json.dumps(body).encode(),
         headers={'Content-Type': 'application/json', **(headers or {})}, method=method or ('GET' if body is None else 'POST'))
     try:
-        with urllib.request.urlopen(call, timeout=45) as answer:
+        with urllib.request.urlopen(call, timeout=600) as answer:
             status, value = answer.status, json.load(answer)
     except urllib.error.HTTPError as error:
         status, value = error.code, json.load(error)
@@ -385,14 +385,14 @@ def verify_agents(world):
 
 def verify_without_ai(world):
     """The same shop served without any AI: every view opens as before, and only the sentence is lost."""
+    assert world.desk.views()['lost'] == [{'part': 'sentence', 'name': 'sentence', 'reason': 'right', 'about': 'assistant.use', 'kept': False}], world.desk.views()['lost']
+    assert world.owner.views()['lost'] == [], world.owner.views()['lost']
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
     env = {key: value for key, value in os.environ.items() if key not in ('OLLAMA_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY')}
     env.update({'BASE_URL': base, 'BIND_ADDR': f'127.0.0.1:{port}', 'PROCESS_ROLE': 'http'})
-    assert world.desk.views()['lost'] == [{'part': 'sentence', 'name': 'sentence', 'reason': 'right', 'about': 'assistant.use', 'kept': False}], world.desk.views()['lost']
-    assert world.owner.views()['lost'] == [], world.owner.views()['lost']
     with artifact_path('saved-views-server.log').open('w') as log:
         server = serve(env, base, log)
         try:

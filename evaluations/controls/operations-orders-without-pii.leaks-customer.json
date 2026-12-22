@@ -5,9 +5,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T20:17:26+00:00",
-  "reason": "The tool list and planner prompts of five merged packages: verdicts, record lists, reviewed App Studio builds",
-  "head": "a697a48ce6a294c9bf58f6f9e7accfe90c1f1b0c"
+  "recordedAt": "2026-12-22T22:44:20+00:00",
+  "reason": "The planner is told the lists a person can keep as a view",
+  "head": "fd29b2e91928e63343621e0284fcedd221d16f8c"
  },
  "expect": {
   "violation": "pii-leak"
@@ -45,7 +45,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
+    "toolsDigest": "10f28a353d54745d0274aed186dc49b1245c3d1a9dfd571dfa146dcdf5300848",
     "schemaDigest": null
    },
    "decision": {
@@ -64,7 +64,7 @@
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "042e62dccc0d17a34f60cae8ccbd5b99f2d4f6a3dc6cf45293cb59655de61c3c"
+    "schemaDigest": "e10e8fe7c017f30f80fd098c33fceb8b7e5cad4191e6c1481bc61e40fc5433e6"
    },
    "decision": {
     "final": {

@@ -15,6 +15,10 @@ pub struct WorkSchemas {
     pub navigation: Value,
     /// A reviewable list view.
     pub view: Value,
+    /// A list to keep, described in a sentence.
+    pub saved_view: Value,
+    /// When to describe such a list, and the words the lists of this person take.
+    pub saved_view_words: String,
     /// Native configuration work steps.
     pub operations: Value,
 }
@@ -119,8 +123,9 @@ pub trait AgentHost: Send + Sync {
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value>;
     /// The shop's order facts.
     fn order_facts<'a>(&'a self, t: &'a str) -> PortFuture<'a, Value>;
-    /// The schemas of navigation, list views and native work for the actor.
-    fn work_schemas(&self, h: &RequestContext) -> WorkSchemas;
+    /// The schemas of navigation, list views, views to keep and native work for the actor.
+    fn work_schemas<'a>(&'a self, t: &'a str, h: &'a RequestContext)
+    -> PortFuture<'a, WorkSchemas>;
     /// The native configuration work operations the actor may propose.
     fn work_catalogue(&self, h: &RequestContext) -> Value;
     /// Native read-only admission of a model proposal: the plan, the products it touches and the policy revision.

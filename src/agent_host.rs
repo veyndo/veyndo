@@ -97,12 +97,22 @@ impl AgentHost for Host<'_> {
     fn order_facts<'a>(&'a self, t: &'a str) -> PortFuture<'a, Value> {
         Box::pin(studio::facts::load(self.0, t))
     }
-    fn work_schemas(&self, h: &RequestContext) -> WorkSchemas {
-        WorkSchemas {
-            navigation: agent_runs::navigation::schema(),
-            view: agent_runs::view::schema(auth::allowed(h, "knowledge.read")),
-            operations: agent_runs::work_plan::schema(),
-        }
+    fn work_schemas<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+    ) -> PortFuture<'a, WorkSchemas> {
+        Box::pin(async move {
+            let (saved_view, saved_view_words) =
+                veyndo_studio::service::saved_views::described(&self.0.core, t, h).await?;
+            Ok(WorkSchemas {
+                navigation: agent_runs::navigation::schema(),
+                view: agent_runs::view::schema(auth::allowed(h, "knowledge.read")),
+                saved_view,
+                saved_view_words,
+                operations: agent_runs::work_plan::schema(),
+            })
+        })
     }
     fn work_catalogue(&self, h: &RequestContext) -> Value {
         json!(agent_runs::work_plan::catalogue(self.0, h))

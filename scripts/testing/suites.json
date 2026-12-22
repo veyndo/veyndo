@@ -98,6 +98,7 @@
     "ui_documents",
     "durable_agents",
     "need_verdicts",
+    "saved_view_sentences",
     "agent_authorities",
     "proposal_simulation",
     "agent_evaluation",

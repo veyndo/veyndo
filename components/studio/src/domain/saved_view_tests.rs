@@ -10,6 +10,7 @@ use veyndo_app_platform::domain::extension_fields::{ExtensionField, Standing, St
 fn source() -> Source {
     Source {
         name: "usage",
+        about: "",
         rights: &["orders.read"],
         filters: vec![
             FilterField::new("model", Entry::Word)

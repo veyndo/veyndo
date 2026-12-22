@@ -549,6 +549,7 @@ async fn persist(
         operations: vec![],
         view: None,
         view_document: None,
+        saved_view: None,
         summary: r.summary.to_string(),
         rationale: None,
         changes: vec![],

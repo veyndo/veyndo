@@ -1,4 +1,5 @@
 //! Typed proposals, list views and reviewed work steps, with their checks before persistence or execution.
+use super::described_view::Described;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_app_platform::domain::planning::AppChange;
@@ -101,6 +102,9 @@ pub struct Proposal {
     /// The admitted view as a validated A2UI document of the native workspace controls; set by admission only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view_document: Option<Value>,
+    /// A list to keep, described in a sentence. Nothing of it is stored before the person saves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_view: Option<Described>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     /// Reviewed native work.
     pub operations: Vec<Step>,
@@ -152,10 +156,9 @@ impl Proposal {
             on("merchant.translations.create".into());
         }
         let work = !rests_on.is_empty();
-        let opens = self
-            .navigation
-            .as_ref()
-            .map(|target| target.view.clone())
+        let kept = self.saved_view.as_ref().map(|_| "savedViews".to_owned());
+        let opens = kept
+            .or_else(|| Some(self.navigation.as_ref()?.view.clone()))
             .or_else(|| {
                 let entity = self.view.as_ref()?.entity.as_str();
                 Some(
