@@ -4940,6 +4940,63 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "knowledge.domain.search"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "domain": {
+                                "enum": [
+                                  "enterprise",
+                                  "business_model",
+                                  "software_architecture",
+                                  "experience"
+                                ],
+                                "type": "string"
+                              },
+                              "query": {
+                                "maxLength": 2000,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "knowledge.source.detail"
                           },
                           "arguments": {
@@ -6336,6 +6393,162 @@
                             },
                             "required": [
                               "id"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.run.pause"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "maxLength": 64,
+                                "type": "string"
+                              },
+                              "inference": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "model": {
+                                    "maxLength": 128,
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "provider": {
+                                    "enum": [
+                                      "platform",
+                                      "ollama",
+                                      "openai",
+                                      "anthropic"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "provider"
+                                ],
+                                "type": "object"
+                              },
+                              "instruction": {
+                                "maxLength": 4000,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "requestId": {
+                                "maxLength": 64,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "workspaceContext": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "selected": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "id": {
+                                        "maxLength": 160,
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "product",
+                                          "order",
+                                          "customer",
+                                          "company",
+                                          "app",
+                                          "page",
+                                          "flow"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "id"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "view": {
+                                    "enum": [
+                                      "assistant",
+                                      "workspace",
+                                      "setup",
+                                      "overview",
+                                      "knowledge",
+                                      "agents",
+                                      "commerce",
+                                      "design",
+                                      "productData",
+                                      "products",
+                                      "orders",
+                                      "customers",
+                                      "b2b",
+                                      "pos",
+                                      "storyfronts",
+                                      "channels",
+                                      "automation",
+                                      "apps",
+                                      "developers",
+                                      "environments",
+                                      "users"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "view"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "revision",
+                              "approve"
                             ],
                             "type": "object"
                           }
@@ -22166,6 +22379,29 @@
             },
             "type": "object"
           },
+          "knowledge.domain.search": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "knowledge.source.detail": {
             "properties": {
               "claims": {
@@ -22828,6 +23064,50 @@
             "type": "object"
           },
           "merchant.run.explain": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.pause": {
             "properties": {
               "elements": {
                 "items": {

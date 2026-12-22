@@ -178,6 +178,11 @@ class IntelligenceApi:
         """`POST /api/agent/runs/{id}/cancel`. Permission `assistant.use`."""
         return self._transport.request("POST", "/api/agent/runs/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_agent_runs_by_id_pause(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/runs/{id}/pause`. Permission `assistant.use`."""
+        return self._transport.request("POST", "/api/agent/runs/{id}/pause", {"id": id}, body=body, query=query, headers=headers)
+
     def post_agent_runs_by_id_resume(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/runs/{id}/resume`. Permission `assistant.use`."""
@@ -247,6 +252,11 @@ class IntelligenceApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/knowledge/documents/upload`. Permission `knowledge.write`."""
         return self._transport.request("POST", "/api/knowledge/documents/upload", {}, body=body, query=query, headers=headers)
+
+    def post_knowledge_domains_search(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/knowledge/domains/search`. Permission `knowledge.read`."""
+        return self._transport.request("POST", "/api/knowledge/domains/search", {}, body=body, query=query, headers=headers)
 
     def post_knowledge_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

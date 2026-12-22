@@ -4780,6 +4780,26 @@ class KnowledgePreviewOutput:
 
 
 @dataclass
+class KnowledgeDomainSearchInput:
+    """Input of the `knowledge.domain.search` tool contract."""
+    TOOL: ClassVar[str] = "knowledge.domain.search"
+    domain: Optional[Literal["enterprise", "business_model", "software_architecture", "experience"]] = field(default=None, metadata={"json": "domain"})
+    query: Optional[str] = field(default=None, metadata={"json": "query"})
+
+
+@dataclass
+class KnowledgeDomainSearchOutput:
+    """Part of the `KnowledgeDomainSearchOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeSourceDetailInput:
     """Input of the `knowledge.source.detail` tool contract."""
     TOOL: ClassVar[str] = "knowledge.source.detail"
@@ -5080,6 +5100,55 @@ class MerchantRunExplainInput:
 @dataclass
 class MerchantRunExplainOutput:
     """Part of the `MerchantRunExplainOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantRunPauseInputInference:
+    """Part of the `MerchantRunPauseInputInference` tool contract."""
+    provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
+    model: Optional[Optional[str]] = field(default=None, metadata={"json": "model"})
+
+
+@dataclass
+class MerchantRunPauseInputWorkspaceContextSelected:
+    """Part of the `MerchantRunPauseInputWorkspaceContextSelected` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    kind: Literal["product", "order", "customer", "company", "app", "page", "flow"] = field(metadata={"json": "kind"})
+
+
+@dataclass
+class MerchantRunPauseInputWorkspaceContext:
+    """Part of the `MerchantRunPauseInputWorkspaceContext` tool contract."""
+    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    selected: Optional[MerchantRunPauseInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
+
+
+@dataclass
+class MerchantRunPauseInput:
+    """Input of the `merchant.run.pause` tool contract."""
+    TOOL: ClassVar[str] = "merchant.run.pause"
+    approve: bool = field(metadata={"json": "approve"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    inference: Optional[MerchantRunPauseInputInference] = field(default=None, metadata={"json": "inference"})
+    instruction: Optional[str] = field(default=None, metadata={"json": "instruction"})
+    request_id: Optional[str] = field(default=None, metadata={"json": "requestId"})
+    workspace_context: Optional[MerchantRunPauseInputWorkspaceContext] = field(default=None, metadata={"json": "workspaceContext"})
+
+
+@dataclass
+class MerchantRunPauseOutput:
+    """Part of the `MerchantRunPauseOutput` tool contract."""
     elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -7085,6 +7154,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "knowledge.product": {"component": "intelligence", "read_only": True, "input": KnowledgeProductInput, "description": "Read product facts and graph evidence with source scope"},
     "knowledge.workspace": {"component": "intelligence", "read_only": True, "input": KnowledgeWorkspaceInput, "description": "Read tenant-wide knowledge totals, cursor sources, activity and permissions"},
     "knowledge.preview": {"component": "intelligence", "read_only": False, "input": KnowledgePreviewInput, "description": "Preview scoped lexical evidence without provider calls or mutations"},
+    "knowledge.domain.search": {"component": "intelligence", "read_only": True, "input": KnowledgeDomainSearchInput, "description": "Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness"},
     "knowledge.source.detail": {"component": "intelligence", "read_only": True, "input": KnowledgeSourceDetailInput, "description": "Read own source content and translations"},
     "knowledge.source.create": {"component": "intelligence", "read_only": False, "input": KnowledgeSourceCreateInput, "description": "Create private enabled-language knowledge source"},
     "knowledge.source.edit": {"component": "intelligence", "read_only": False, "input": KnowledgeSourceEditInput, "description": "Revision-bound source edit, invalidating embeddings and public review"},
@@ -7095,8 +7165,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.run.create": {"component": "intelligence", "read_only": False, "input": MerchantRunCreateInput, "description": "Queue a durable native planning task; no automatic business writes"},
     "merchant.run.status": {"component": "intelligence", "read_only": True, "input": MerchantRunStatusInput, "description": "Read a saved run and completed proposal with current rights"},
     "merchant.run.explain": {"component": "intelligence", "read_only": True, "input": MerchantRunExplainInput, "description": "Read why a saved run acted: rationale and source references of each tool call, proposal, twin simulation and applied change"},
+    "merchant.run.pause": {"component": "intelligence", "read_only": False, "input": MerchantRunPauseInput, "description": "Pause a saved run with its expected revision; a running step finishes and is saved first"},
     "merchant.run.cancel": {"component": "intelligence", "read_only": False, "input": MerchantRunCancelInput, "description": "Cancel a saved run with its expected revision"},
-    "merchant.run.resume": {"component": "intelligence", "read_only": False, "input": MerchantRunResumeInput, "description": "Explicitly resume a failed or ambiguous run from completed checkpoints"},
+    "merchant.run.resume": {"component": "intelligence", "read_only": False, "input": MerchantRunResumeInput, "description": "Explicitly resume a paused, failed or ambiguous run from completed checkpoints"},
     "merchant.scenario.create": {"component": "intelligence", "read_only": False, "input": MerchantScenarioCreateInput, "description": "Run a bounded fictional customer cohort in a private sandbox"},
     "merchant.scenario.status": {"component": "intelligence", "read_only": True, "input": MerchantScenarioStatusInput, "description": "Read actor-private customer journey observations"},
     "merchant.scenario.list": {"component": "intelligence", "read_only": True, "input": MerchantScenarioListInput, "description": "List the current actor's sandbox scenarios"},

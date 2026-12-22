@@ -33,31 +33,13 @@ export interface Inputs6 {
     productId?: string;
     query?: string;
   };
+  "knowledge.domain.search": {
+    domain?:
+      "enterprise" | "business_model" | "software_architecture" | "experience";
+    query?: string;
+  };
   "knowledge.source.detail": { id?: string };
   "knowledge.source.create": {
-    content?: string;
-    id?: string;
-    kind?:
-      | "document"
-      | "datasheet"
-      | "manual"
-      | "care"
-      | "faq"
-      | "shipping"
-      | "returns"
-      | "warranty"
-      | "brand"
-      | "guidance";
-    locale?: string;
-    productId?: string | null;
-    revision?: number;
-    title?: string;
-    translations?: Record<
-      string,
-      { content?: string | null; title?: string | null }
-    >;
-  };
-  "knowledge.source.edit": {
     content?: string;
     id?: string;
     kind?:

@@ -318,6 +318,21 @@ impl IntelligenceApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent/runs/{id}/pause` · permission `assistant.use`
+    pub async fn post_agent_runs_by_id_pause(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/runs/{id}/pause",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/agent/runs/{id}/resume` · permission `assistant.use`
     pub async fn post_agent_runs_by_id_resume(
         &self,
@@ -464,6 +479,15 @@ impl IntelligenceApi<'_> {
                 &[],
                 options,
             )
+            .await
+    }
+    /// `POST /api/knowledge/domains/search` · permission `knowledge.read`
+    pub async fn post_knowledge_domains_search(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/knowledge/domains/search", &[], options)
             .await
     }
     /// `POST /api/knowledge/preview` · permission `knowledge.read`

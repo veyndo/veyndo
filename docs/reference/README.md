@@ -32,7 +32,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 84 | 9 | 1 |
-| [Intelligence](intelligence.md) | 57 | 44 | 0 |
+| [Intelligence](intelligence.md) | 59 | 46 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 56 | 22 | 1 |
@@ -181,6 +181,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`knowledge.claim.review`](intelligence.md#tool-knowledge-claim-review) | intelligence | merchant | yes | medium | no |
 | [`knowledge.claims`](intelligence.md#tool-knowledge-claims) | intelligence | merchant | no | low | no |
 | [`knowledge.compile`](intelligence.md#tool-knowledge-compile) | intelligence | merchant | yes | medium | no |
+| [`knowledge.domain.search`](intelligence.md#tool-knowledge-domain-search) | intelligence | merchant | no | low | no |
 | [`knowledge.experiment.create`](intelligence.md#tool-knowledge-experiment-create) | intelligence | merchant | yes | medium | yes |
 | [`knowledge.experiment.finish`](intelligence.md#tool-knowledge-experiment-finish) | intelligence | merchant | yes | medium | yes |
 | [`knowledge.experiment.report`](intelligence.md#tool-knowledge-experiment-report) | intelligence | merchant | no | low | no |
@@ -282,6 +283,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.run.cancel`](intelligence.md#tool-merchant-run-cancel) | intelligence | merchant | yes | medium | yes |
 | [`merchant.run.create`](intelligence.md#tool-merchant-run-create) | intelligence | merchant | yes | low | no |
 | [`merchant.run.explain`](intelligence.md#tool-merchant-run-explain) | intelligence | merchant | no | low | no |
+| [`merchant.run.pause`](intelligence.md#tool-merchant-run-pause) | intelligence | merchant | yes | low | no |
 | [`merchant.run.resume`](intelligence.md#tool-merchant-run-resume) | intelligence | merchant | yes | low | no |
 | [`merchant.run.status`](intelligence.md#tool-merchant-run-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.attacks`](intelligence.md#tool-merchant-scenario-attacks) | intelligence | merchant | no | low | no |

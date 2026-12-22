@@ -32,7 +32,8 @@
     "consumers": [
       "audit",
       "apps",
-      "flows"
+      "flows",
+      "cognition"
     ],
     "kind": "intelligence.experiment.result",
     "producers": [

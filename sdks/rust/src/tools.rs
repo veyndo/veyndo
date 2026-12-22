@@ -9480,6 +9480,44 @@ impl Tool for KnowledgePreviewInput {
     type Output = KnowledgePreviewOutput;
 }
 
+/// Input of `knowledge.domain.search`: Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeDomainSearchInput {
+    #[serde(rename = "domain", default, skip_serializing_if = "Option::is_none")]
+    pub domain: Option<String>,
+    #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+}
+
+/// Part of the `knowledge.domain.search` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeDomainSearchOutput {
+    #[serde(rename = "claims", default, skip_serializing_if = "Option::is_none")]
+    pub claims: Option<Vec<Value>>,
+    #[serde(rename = "documents", default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    #[serde(
+        rename = "experiments",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for KnowledgeDomainSearchInput {
+    const NAME: &'static str = "knowledge.domain.search";
+    type Output = KnowledgeDomainSearchOutput;
+}
+
 /// Input of `knowledge.source.detail`: Read own source content and translations
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeSourceDetailInput {
@@ -10055,6 +10093,95 @@ impl Tool for MerchantRunExplainInput {
     type Output = MerchantRunExplainOutput;
 }
 
+/// Part of the `merchant.run.pause` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunPauseInputInference {
+    #[serde(rename = "model", default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(rename = "provider")]
+    pub provider: String,
+}
+
+/// Part of the `merchant.run.pause` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunPauseInputWorkspaceContextSelected {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "kind")]
+    pub kind: String,
+}
+
+/// Part of the `merchant.run.pause` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunPauseInputWorkspaceContext {
+    #[serde(rename = "selected", default, skip_serializing_if = "Option::is_none")]
+    pub selected: Option<MerchantRunPauseInputWorkspaceContextSelected>,
+    #[serde(rename = "view")]
+    pub view: String,
+}
+
+/// Input of `merchant.run.pause`: Pause a saved run with its expected revision; a running step finishes and is saved first
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunPauseInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "inference", default, skip_serializing_if = "Option::is_none")]
+    pub inference: Option<MerchantRunPauseInputInference>,
+    #[serde(
+        rename = "instruction",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instruction: Option<String>,
+    #[serde(rename = "requestId", default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(
+        rename = "workspaceContext",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub workspace_context: Option<MerchantRunPauseInputWorkspaceContext>,
+}
+
+/// Part of the `merchant.run.pause` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunPauseOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantRunPauseInput {
+    const NAME: &'static str = "merchant.run.pause";
+    type Output = MerchantRunPauseOutput;
+}
+
 /// Part of the `merchant.run.cancel` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantRunCancelInputInference {
@@ -10171,7 +10298,7 @@ pub struct MerchantRunResumeInputWorkspaceContext {
     pub view: String,
 }
 
-/// Input of `merchant.run.resume`: Explicitly resume a failed or ambiguous run from completed checkpoints
+/// Input of `merchant.run.resume`: Explicitly resume a paused, failed or ambiguous run from completed checkpoints
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantRunResumeInput {
     #[serde(rename = "approve")]
@@ -13535,6 +13662,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("knowledge.product", "intelligence", true),
     ("knowledge.workspace", "intelligence", true),
     ("knowledge.preview", "intelligence", false),
+    ("knowledge.domain.search", "intelligence", true),
     ("knowledge.source.detail", "intelligence", true),
     ("knowledge.source.create", "intelligence", false),
     ("knowledge.source.edit", "intelligence", false),
@@ -13545,6 +13673,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.run.create", "intelligence", false),
     ("merchant.run.status", "intelligence", true),
     ("merchant.run.explain", "intelligence", true),
+    ("merchant.run.pause", "intelligence", false),
     ("merchant.run.cancel", "intelligence", false),
     ("merchant.run.resume", "intelligence", false),
     ("merchant.scenario.create", "intelligence", false),

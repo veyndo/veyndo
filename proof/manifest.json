@@ -1102,8 +1102,8 @@
     },
     "components/apps/src/http/packages.rs": {
       "status": "unproved",
-      "sha256": "b9d597caac501399522428807454c865875fed6d7fde43cf45f1bead5247aa2b",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "539762d5a4bf96247e1c5938d1f25de73fb0a7235f6a8a36825e2955c6ff4868",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/apps/src/http/record_history.rs": {
       "status": "unproved",
@@ -1347,8 +1347,8 @@
     },
     "components/apps/src/store/app_host_reads.rs": {
       "status": "unproved",
-      "sha256": "dafddde7e4aee4467cae2b70ba8981d4dbfb7a55e776c3c0d2b6da6e1f4ff3b5",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "3ac2a79c7d6fe87f8044fee5345a0e2acb6a32bccf16a7930db468cf4e06e21a",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/apps/src/store/asset_references.rs": {
       "status": "unproved",
@@ -1587,8 +1587,8 @@
     },
     "components/apps/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "8ceb1598fdcf78cd88d72bd8287482675d663e230d75083362c5d271883edae3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2fcdbaf695d97bbc05aec473eb35e9e5a7438893cadcdfb20d6aae63957bdd0c",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/apps/src/store/storage_usage.rs": {
       "status": "unproved",
@@ -1632,8 +1632,8 @@
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "82cb1ed88ed64abc6957ee4a11b13c4e378d123c6f25094608442014fd7b82a9",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "de90d4028be97dcd4e456090df6646aa6393c42a328057ede5efc8c768547f79",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/apps/src/types.rs": {
       "status": "unproved",
@@ -2752,8 +2752,8 @@
     },
     "components/core/src/public_reads.rs": {
       "status": "unproved",
-      "sha256": "99bb1548c8995ff94880078aa6ba888a709e6a29b7bdcd2b8f0489726db3b07d",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "71082d21d024b841a4e6e77c0c0bbf032e365c885648a10c9fd26d1bdff23cfc",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/core/src/rate_limit/tests.rs": {
       "status": "unproved",
@@ -3442,8 +3442,18 @@
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
-      "sha256": "0f3c6966d1403e985c0004551e83c82826ba99f72cb05bf79441535e1fce897b",
-      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "038f971102fb84060bbfb975974e7fc7659901d140ca87827d2757d596b9ec3e",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/src/domain/knowledge_domain.rs": {
+      "status": "unproved",
+      "sha256": "82df257262916537a996c0a5b508d2c402c9b04ca13276f52e8fdc8b0892f063",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/src/domain/knowledge_projection.rs": {
+      "status": "unproved",
+      "sha256": "234e0904dd9d9a0d8c6c75cf9d3c273100dfb2e9fa740590e7f7bb8465275514",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -3467,8 +3477,8 @@
     },
     "components/intelligence/src/domain/run_result.rs": {
       "status": "unproved",
-      "sha256": "023f4c0cbccda775a97239fb9010433b832f9cc1cefb54ece7e237bcc2a8e75d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "6196fdcc0c666fd6ca79f03298ff19a34b650174a6ca61b25285694079eb9421",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/domain/source_content.rs": {
       "status": "unproved",
@@ -3487,13 +3497,13 @@
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
-      "sha256": "e6bfadfbfc748ba4f4b01ce1d7ad9c2e0288f7b4adab1c1befaf73c3ada26a1d",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "b7bf882330b89c66d97b359b3d9cd71649f3f208fa96612ebfa6abe76e64e3ee",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
-      "sha256": "fe8a12d6b109cee0e562ffa204bb1ca06fd1307fce2300cdbfd049bae785bf62",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "9e941b10be394f0f68d3992a8d7f6730e2b1975e1820afe4423e1536ab900d23",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/http/behavior_capture.rs": {
       "status": "unproved",
@@ -3562,8 +3572,8 @@
     },
     "components/intelligence/src/knowledge/search.rs": {
       "status": "unproved",
-      "sha256": "cf8028270106bd1456bfeed3c1f651e382c606605c6c3029e0bf56c91c15b375",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0b8d565f3a2e41166be99c5cc3e1f01944726737aa46a1584733f4bcd6edd575",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/knowledge/vector_cache.rs": {
       "status": "unproved",
@@ -3577,8 +3587,8 @@
     },
     "components/intelligence/src/knowledge/vectors.rs": {
       "status": "unproved",
-      "sha256": "61ac88760bd6d5b7ca91e012f466e510a6b52bc1dda241f116127c150c805415",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "711c2755abaad0d6fbbe9accfa7c39d2bb8ea9b76656f77bac4cb2ebebd616fd",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/knowledge.rs": {
       "status": "unproved",
@@ -3607,8 +3617,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "3bbe588aeb8353496ff89a684a5b4ca81a58cc91ac92917573128e592a2ee9a6",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "ac369151e39c570455998925112c9a02151f86aef96f742d0c50c288a7ab68f5",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3675,6 +3685,11 @@
       "sha256": "18f5992dae3fb252275a713f5265c1d65d0154a330afee9541a1afb009dfa37f",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
     },
+    "components/intelligence/src/service/domain_search.rs": {
+      "status": "unproved",
+      "sha256": "3cadc062cadecd3d3fb3b20fb6a6e64a273a847f98cee531368026389a716c60",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
       "sha256": "705d7a6fcf0ff729087c3543b31edbb1015f140ad8ca8f2a9aeb825992d4f973",
@@ -3702,8 +3717,8 @@
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
-      "sha256": "1f36ab8392964ed305017626273d09388399038275b83e3d0846ba4d98f4b0a9",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "991536c49581fe8ce396c724967ae43bc6586f06048cffb08feefeccfdb2138c",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/media_captions.rs": {
       "status": "unproved",
@@ -3727,8 +3742,13 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "a007a4694dc122b5664ca74e8d817ab554fb2c3e7c5b2db67b8b78b0279193c5",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "54071c6b21955832e6834b69cc31b35f02adb2f12bb46df4beb4228219d699de",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/src/service/planning_knowledge.rs": {
+      "status": "unproved",
+      "sha256": "e0d498b7cbc4cbbcbc7b0ce04c8ec6fee7fb5e2813f18586af966948b050de31",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
@@ -3737,8 +3757,8 @@
     },
     "components/intelligence/src/service/product_questions.rs": {
       "status": "unproved",
-      "sha256": "a019056b0833f3f9d48eab00f73ef48392a76183bfe62a430d4491421ee239ee",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c6da570957663d0c60b923b53736748182a698854327ab778367f7a5dfe876b4",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/read_rounds.rs": {
       "status": "unproved",
@@ -3747,13 +3767,13 @@
     },
     "components/intelligence/src/service/retrieval.rs": {
       "status": "unproved",
-      "sha256": "4568c24485114c35f4bfd32d3e33594729895617d4c1f5aef2f47f77f9fcf946",
-      "review": "P3-P5 live offerPlan wiring to Admin nav and DesignerView, fix retrieve_domain array envelope and wire into planner"
+      "sha256": "60c0e5af478881db4735f36ec700dafb5a7a27ede12f267a409711f44a0adb8f",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
-      "sha256": "7aeeeb97d2b31ed126fc1c26f11c2402d76106b3953f995111ef8de720fed4bb",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "4e4f4e5d77e40a9b670f7783d58e424f955ec16c6a8dda0cc96f67eab1619fc8",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/service/scenarios/attack_store.rs": {
       "status": "unproved",
@@ -3817,18 +3837,18 @@
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
-      "sha256": "4c6dabbe9e3355305da6c49d8b529fd62e225bfc0948364f203d4cf00dd4ea41",
-      "review": "F11: server wiring assigned to host; remaining server SQL moved into component stores"
+      "sha256": "0fe79349b2ef57d9a59124a9db05465f236211ca39cce47e7a87a7a4c414ab03",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
-      "sha256": "54ee4b13339ed211d7c2d2ea6b53106ce06ccc90c052d174d9122858219d5fbf",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "355f90947c449170c7ddaebd5d570960d0a333dd641887b7ebcc824133df3e1b",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "25c763299f74442921e873102c9b47a4f38204c5cc9ff17eb74601a87dc30229",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "fd2300b6e0d95e62f9a1fab5ca926925fab5ecffc2a486d1edc931da5517358b",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -3872,8 +3892,8 @@
     },
     "components/intelligence/src/store/documents.rs": {
       "status": "unproved",
-      "sha256": "003ac5843d6226330e072254965b2e77c7c2812b85362f397fc4ca4988ce2597",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "cb3cb05be0507d8472389687054636373b812ec1abd1c74851ccd9ee7a7286d5",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
@@ -3887,8 +3907,8 @@
     },
     "components/intelligence/src/store/evidence.rs": {
       "status": "reviewed-binding",
-      "sha256": "3456f9c08b018c4a790d361c77515a73dacecd0399a3ee600f48ac20bfd8cdfb",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "a92b500c861e75b68a78e0ee661ec698d47a3d68fd3f25cfe2b934028c41d2ee",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/experiment_release.rs": {
       "status": "unproved",
@@ -3909,6 +3929,11 @@
       "status": "unproved",
       "sha256": "400b078aeecc2336e586004b965eaf7628ba0c35d8d34b5a0a4a405344f4e182",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/intelligence/src/store/knowledge_projection.rs": {
+      "status": "unproved",
+      "sha256": "d6b9b3ebd891603dc90e0aa265b459cc7e2ce65fa70681cb793fa76b8ed0ddec",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
@@ -3937,13 +3962,13 @@
     },
     "components/intelligence/src/store/preferences.rs": {
       "status": "unproved",
-      "sha256": "15b072d2b377bf98ab630996ad55d09791c05a3b9a2060c0f549bf2db377561f",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "16d5c5c5b09741debc3a787229410505b4fbcc09d2528fc022752a10dbc8a1f9",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
-      "sha256": "00a8fb07016fd39f2a4c118540c06b2b7e49fd1352b8324529ba64f03d061c12",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "7eed389c813109cd9390d46b484929c2740b33f37315577d6de4bffde64e30ec",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/provisioning.rs": {
       "status": "unproved",
@@ -3967,33 +3992,33 @@
     },
     "components/intelligence/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "537ff177771ea34cabf9b93348a3bd4e9b3e84db2f196d6d3c78d0f6722de490",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0ecb86c0cccb41bf30921ff86c6cddcfd9f69227ee521a6db472eb51e4578b2d",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
-      "sha256": "3e685a3975daa2468e38114e4e73f91eb8d946852c38ef58e16fda67e462b8f1",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "015612909e53b3426c2b3dce484076a1935918ff4ca20412c9e9538e63a1ef62",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
-      "sha256": "b3713466df281a3863ee070babb6b0125b3d2d2f5c89ed570b9272c092e37709",
-      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
+      "sha256": "0f50a07f2fc20fda72d82d8814d701d936c553ae00ab384efd0303bb6a743e44",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store/workspace.rs": {
       "status": "unproved",
-      "sha256": "cfc3cb7b6f58454fdc5993ad80aa8ecbbcdb12e89acd81778b20cf3d0e256f00",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "67874405855bb0bd2ed82e4c1d024e13b999c501a1cef079cf16a4894bc664ee",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "dbc89b704159d3fe27e592ebe0d02513376c950a1ef3d44b8c0cccd20e19b8b3",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ee4d92aca9ba4ee19e3f1729053540f6e5585b95c4a7a42fe5f2b7f704e34450",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "15e2692407763baca278fc10c26e948f659d31f851f0735d29beeea24d2804ff",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "6fe812fcb994666af8d3b3ddd78426f631a08f3836ba4024091c83aad1bae7d5",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/intelligence/src/types.rs": {
       "status": "unproved",
@@ -4647,8 +4672,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "71d340f36bda8fe98787581ee02c8b25de1634eb46051e39bd40717031438d12",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "73f36da71d6fba42f523354750e4783acf5176cdbf06a5fc23dd18569f1cd8c8",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4782,8 +4807,8 @@
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "5b1a196ac69281e3f625beef0315fad493c0c74519e8bd5767a15e789d4cffd1",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "d33b4095d75fe9eead88f37225d9dc0ba598fbe3b3e95aa2562af78232476755",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
@@ -6222,13 +6247,13 @@
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
-      "sha256": "bd1f222ee1481428404e17bc1c77ae26d18fb7db0cb7a9605e297f26330fc157",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b9bca2125c0cdf4abcd741b4bbcdb5cddc1f15f68e912b5de6ff1155e2dae36b",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/studio/src/service/work_execution.rs": {
       "status": "unproved",
-      "sha256": "9ea54e452f268bf1aa42188d02252bac8e3c0118d769b0c43edc48be6d9d4ea1",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "de9ed0e79ae821dff61eaf4a21301cba10071639759e93149527b1bf2721bcc6",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
@@ -6362,8 +6387,8 @@
     },
     "components/studio/src/store/work_runs.rs": {
       "status": "unproved",
-      "sha256": "58db0eeda17fd3a83de35d59dc73c575fc6cc9e140be78ec8a7167cf108cfdad",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "937dce9a9317a7d641d7fd5da836ddede7f5761677f2bea94cddb31f5c75a3c1",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components/studio/src/store/workspaces.rs": {
       "status": "unproved",
@@ -8872,8 +8897,8 @@
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
-      "sha256": "ad259c480a0215145f3ed4ee74e2c9c1360fb0d4bdee3304aedbe55aa7406266",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "8c924fdd60ffec0fcb4f0d2ebbcc228daacf71cb23127c05340381e103f4af78",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/agent_runs/controls.rs": {
       "status": "unproved",
@@ -9492,8 +9517,8 @@
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "a007e75da52dc0f2ac875d2a16adf7126d477d08d74eb95c8b41e751b4cf651b",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "f59c98505f12f67603f6aa7b8510623234e663648191f33eff3f53692ad17dcf",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -9507,8 +9532,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "dfe58825160ec183bafb6fba198f2454edd18c79a8d68cca64154b10feb94782",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "2b01aa7de018b520b6bdf093d2b79824833d5ef94c80443708d3f95f96379cea",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9522,8 +9547,8 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "fd32d2b347ef3c8775061bd13050dac0314ff8d3d22434f4242eb80564973a67",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "5ab2f744b9bb608799cb4a78bec14c63999bb35171ccd5daec44d0206feb0d60",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9670,10 +9695,15 @@
       "sha256": "b6af1149428496f55459118950719dd10a999d539cc833f95ca5cb20e0dc954a",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/cognition/knowledge_origins.rs": {
+      "status": "unproved",
+      "sha256": "3e7fc21c4baba05f3a9fe4f04d063d2d4cf0ab47772ab22b2ed7d6fd09034f75",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "src/cognition/mod.rs": {
       "status": "unproved",
-      "sha256": "60101ff375e1ffbf19d80a36bfeee1c43661eb9aabf5a8baa6630367fa6f1bbc",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "1948bc4923167549259eeaf58006694d0fbd434a6684835726e708323d4a7736",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/cognition/preferences.rs": {
       "status": "unproved",
@@ -9682,8 +9712,8 @@
     },
     "src/cognition/projection.rs": {
       "status": "unproved",
-      "sha256": "c618aaf3aee6a435d955756fc30e5c0d147f8f8b75f216c6af5df4158909b773",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "2fba3e0b0ee90446ee924ff5cc6eb6372bb0ed2f22d6554845436cced1b943c1",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/cognition/recommendations.rs": {
       "status": "unproved",
@@ -9930,6 +9960,11 @@
       "sha256": "7663118596ca7772b1fdb0d2be4dcce6cc04bf4b14eec979f29def2e5963e339",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "src/documents/domain_search.rs": {
+      "status": "unproved",
+      "sha256": "0a92fa938f564143fc2bf8fa2134c5e32bcd114543dc062f6fe7b77edad4b63b",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "src/documents/ingestion.rs": {
       "status": "unproved",
       "sha256": "dbc2a37f16258164fd483f9e1eb0cd981ad9508a39e474d6c36c6dda5d131ca1",
@@ -9947,8 +9982,8 @@
     },
     "src/documents/mod.rs": {
       "status": "unproved",
-      "sha256": "145634ea3c67ccfc9854bc45a86915e101e45c561a6ff08c9d5da27186d9fc9a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "f7101fd75a92953365148b03541cfc19a3f13514405144f82d33e6143e0aa3e2",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/documents/parser.rs": {
       "status": "unproved",
@@ -9977,13 +10012,13 @@
     },
     "src/documents/tools.rs": {
       "status": "unproved",
-      "sha256": "b6395b1cbd6fc294d006f85883029d81429705ede1fe643e1cc8cba9159c84b6",
-      "review": "F41 typed server and extension inputs: proof bindings unchanged"
+      "sha256": "c20882636980493a6512b86f795c4b58e8b82ee00710c424c0ad93fe0ed7e583",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/events.rs": {
       "status": "unproved",
-      "sha256": "ab54b36f5b3e7f0ea52067a1f7139279a3b6214e424c9e4b5f9db7e31ed72835",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "e1bc14fc84d35783f4f2e8b6647ee03352a316431bfa7fc8d5768f6cf37ce62c",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/experience.rs": {
       "status": "unproved",
@@ -10262,8 +10297,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "a416fc26a833f89a36801919cdca2e743a8d115f468a4f629d137424689ab6e0",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "7c785320c131be67588f1b54f2a90f7aa54c1771e44b35f60e0ce236e76d1be8",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11255,6 +11290,14 @@
       "sha256": "d87dd544408ca9ce6e4b287982d73540de7a05f9599b8f1b8cca564549f79184",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/intelligence/migrations/0025-knowledge-domains.sql": {
+      "sha256": "a8322f25aa22f0d925ea42b922920fa00c82ecb7fa49408b25544cb6f3ba6bcc",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
+    "components/intelligence/migrations/0026-paused-agent-runs.sql": {
+      "sha256": "a36005575332d8f7721a05e640154e6d916930ff9c24695b95238403c327f053",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+    },
     "components/inventory/migrations/0001-baseline.sql": {
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11352,8 +11395,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "ab0164cf15e3aeac494bbae1a97d1e82c21b4320a4320fd45a574a4a780bcdb2",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11724,8 +11767,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "6439ab2e17ee941cc541f7d9d52c15415dc3b48c277c3d342dd035200261f856",
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

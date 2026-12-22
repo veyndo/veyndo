@@ -1215,6 +1215,14 @@ ALTER TABLE ONLY public.knowledge_product_lexemes
 
 ALTER TABLE ONLY public.knowledge_product_lexemes FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.knowledge_projections
+    ADD CONSTRAINT knowledge_projections_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.knowledge_projections
+    ADD CONSTRAINT knowledge_projections_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.knowledge_projections FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.knowledge_receipts
     ADD CONSTRAINT knowledge_receipts_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.outbox(id);
 
@@ -2490,6 +2498,8 @@ ALTER TABLE public.knowledge_nodes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_product_lexemes ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.knowledge_projections ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.knowledge_receipts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_relation_history ENABLE ROW LEVEL SECURITY;
@@ -2727,8 +2737,6 @@ CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON publ
 
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.customers DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('customer', 'email');
 
-CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.knowledge_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('source', 'id');
-
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('order', 'id');
 
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.product_categories DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('product', 'product_id');
@@ -2742,6 +2750,10 @@ CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON publ
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.receipt_settings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('company', 'tenant');
 
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.sales_channels DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('channel', 'id');
+
+CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR UPDATE ON public.knowledge_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
+
+CREATE CONSTRAINT TRIGGER history_after_delete AFTER DELETE ON public.knowledge_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
 
 CREATE CONSTRAINT TRIGGER trg_kernel_ledger_conservation AFTER INSERT OR DELETE OR UPDATE ON public.kernel_ledger_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.kernel_check_ledger_conservation();
 
@@ -4289,6 +4301,8 @@ CREATE INDEX knowledge_confirmed_query_text ON public.knowledge_relations USING 
 
 CREATE INDEX knowledge_confirmed_query_type ON public.knowledge_relations USING btree (tenant, target_kind, confidence) WHERE ((kind = 'CLAIMS'::text) AND (state = 'confirmed'::text));
 
+CREATE INDEX knowledge_documents_domain ON public.knowledge_documents USING btree (tenant, domain, archived);
+
 CREATE INDEX knowledge_documents_workspace ON public.knowledge_documents USING btree (tenant, archived, id);
 
 CREATE INDEX knowledge_index_deltas_tenant ON public.knowledge_index_deltas USING btree (tenant, id);
@@ -4737,6 +4751,8 @@ CREATE POLICY authenticated_scope ON public.knowledge_nodes AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.knowledge_product_lexemes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.knowledge_projections AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.knowledge_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_relation_history AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5168,6 +5184,8 @@ CREATE POLICY core_tenant_scope ON public.knowledge_index_status USING (((curren
 CREATE POLICY core_tenant_scope ON public.knowledge_nodes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_product_lexemes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.knowledge_projections USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7061,6 +7079,13 @@ CREATE TABLE public.knowledge_documents (
     locale text DEFAULT 'en-GB'::text NOT NULL,
     translations jsonb DEFAULT '{}'::jsonb NOT NULL,
     archived boolean DEFAULT false NOT NULL,
+    domain text DEFAULT 'enterprise'::text NOT NULL,
+    origin_kind text,
+    origin_id text,
+    origin_digest text,
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT knowledge_documents_domain_check CHECK ((domain = ANY (ARRAY['enterprise'::text, 'business_model'::text, 'software_architecture'::text, 'experience'::text]))),
+    CONSTRAINT knowledge_documents_origin_check CHECK ((((origin_kind IS NULL) AND (origin_id IS NULL) AND (origin_digest IS NULL)) OR ((origin_kind IS NOT NULL) AND (origin_id IS NOT NULL) AND (origin_digest IS NOT NULL) AND (visibility = 'private'::text) AND (product_id IS NULL)))),
     CONSTRAINT knowledge_documents_visibility_check CHECK ((visibility = ANY (ARRAY['private'::text, 'public'::text])))
 );
 
@@ -7104,6 +7129,13 @@ CREATE TABLE public.knowledge_product_lexemes (
     tenant text NOT NULL,
     product_id text NOT NULL,
     lexeme text NOT NULL
+);
+
+CREATE TABLE public.knowledge_projections (
+    tenant text NOT NULL,
+    version integer NOT NULL,
+    requested_at timestamp with time zone DEFAULT now() NOT NULL,
+    completed_at timestamp with time zone
 );
 
 CREATE TABLE public.knowledge_receipts (
@@ -8323,9 +8355,10 @@ CREATE TABLE public.tasks (
     conversation_id text,
     run_trace text DEFAULT COALESCE(NULLIF(current_setting('veyndo.trace_id'::text, true), ''::text), replace((gen_random_uuid())::text, '-'::text, ''::text)) NOT NULL,
     run_after timestamp with time zone DEFAULT now() NOT NULL,
+    run_pause boolean DEFAULT false NOT NULL,
     CONSTRAINT tasks_run_checkpoint_limit CHECK ((octet_length((run_checkpoint)::text) <= 1048576)),
     CONSTRAINT tasks_run_request_limit CHECK ((octet_length((run_request)::text) <= 32768)),
-    CONSTRAINT tasks_run_state_check CHECK ((run_state = ANY (ARRAY['queued'::text, 'running'::text, 'ready'::text, 'failed'::text, 'uncertain'::text, 'cancelled'::text]))),
+    CONSTRAINT tasks_run_state_check CHECK ((run_state = ANY (ARRAY['queued'::text, 'running'::text, 'paused'::text, 'ready'::text, 'failed'::text, 'uncertain'::text, 'cancelled'::text]))),
     CONSTRAINT tasks_run_trace_check CHECK ((run_trace ~ '^[a-f0-9]{32}$'::text))
 );
 
@@ -8611,8 +8644,6 @@ CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.custom
 
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.customers FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('customer', 'email');
 
-CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_documents FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('source', 'id');
-
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('order', 'id');
 
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('product', 'product_id');
@@ -8628,6 +8659,10 @@ CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.receip
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.sales_channels FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('channel', 'id');
 
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.workspace_roles FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('role', 'id');
+
+CREATE TRIGGER history_before BEFORE INSERT OR UPDATE ON public.knowledge_documents FOR EACH ROW WHEN ((new.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
+
+CREATE TRIGGER history_before_delete BEFORE DELETE ON public.knowledge_documents FOR EACH ROW WHEN ((old.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
 
 CREATE TRIGGER intelligence_capture_clock BEFORE INSERT OR UPDATE ON public.payment_attempts FOR EACH ROW EXECUTE FUNCTION public.intelligence_capture_clock();
 
@@ -8764,6 +8799,8 @@ CREATE UNIQUE INDEX connector_stripe_intents_remote ON public.connector_stripe_i
 CREATE UNIQUE INDEX connector_stripe_operations_sequence ON public.connector_stripe_operations USING btree (tenant, environment, attempt_id, kind, seq);
 
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
+
+CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
 
 CREATE UNIQUE INDEX product_number_unique ON public.products USING btree (tenant, product_number);
 
@@ -9159,7 +9196,7 @@ COPY public.knowledge_chunk_lexemes (tenant, document_id, "position", lexeme) FR
 COPY public.knowledge_chunks (tenant, document_id, "position", text, embedding, embedding_model, locale) FROM stdin;
 
 
-COPY public.knowledge_documents (tenant, id, product_id, title, content_hash, content, visibility, source_type, revision, created_at, kind, locale, translations, archived) FROM stdin;
+COPY public.knowledge_documents (tenant, id, product_id, title, content_hash, content, visibility, source_type, revision, created_at, kind, locale, translations, archived, domain, origin_kind, origin_id, origin_digest, updated_at) FROM stdin;
 
 
 COPY public.knowledge_hypotheses (tenant, id, kind, evidence, state, revision, updated_at) FROM stdin;
@@ -9176,6 +9213,9 @@ COPY public.knowledge_nodes (tenant, kind, id, data, revision) FROM stdin;
 
 
 COPY public.knowledge_product_lexemes (tenant, product_id, lexeme) FROM stdin;
+
+
+COPY public.knowledge_projections (tenant, version, requested_at, completed_at) FROM stdin;
 
 
 COPY public.knowledge_receipts (tenant, event_id) FROM stdin;
@@ -9474,7 +9514,7 @@ COPY public.studio_workspace_versions (tenant, user_id, revision, data, created_
 COPY public.studio_workspaces (tenant, user_id, revision, data, updated_at) FROM stdin;
 
 
-COPY public.tasks (id, tenant, proposal, applied, created_at, applied_at, run_state, run_request, run_actor, run_key, run_fingerprint, run_scopes, run_credential, run_personal, run_checkpoint, run_pending, run_lease, run_until, run_revision, run_error, run_updated, conversation_id, run_trace, run_after) FROM stdin;
+COPY public.tasks (id, tenant, proposal, applied, created_at, applied_at, run_state, run_request, run_actor, run_key, run_fingerprint, run_scopes, run_credential, run_personal, run_checkpoint, run_pending, run_lease, run_until, run_revision, run_error, run_updated, conversation_id, run_trace, run_after, run_pause) FROM stdin;
 
 
 COPY public.tenant_ai_usage (tenant, day, attempts) FROM stdin;

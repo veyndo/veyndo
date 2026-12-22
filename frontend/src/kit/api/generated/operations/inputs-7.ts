@@ -2,6 +2,29 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs7 {
+  "knowledge.source.edit": {
+    content?: string;
+    id?: string;
+    kind?:
+      | "document"
+      | "datasheet"
+      | "manual"
+      | "care"
+      | "faq"
+      | "shipping"
+      | "returns"
+      | "warranty"
+      | "brand"
+      | "guidance";
+    locale?: string;
+    productId?: string | null;
+    revision?: number;
+    title?: string;
+    translations?: Record<
+      string,
+      { content?: string | null; title?: string | null }
+    >;
+  };
   "knowledge.source.visibility": {
     approve?: boolean;
     id?: string;
@@ -40,12 +63,5 @@ export interface Inputs7 {
     sort?: "created" | "number" | "customer" | "total" | "state";
     state?: string;
     to?: string;
-  };
-  "merchant.media.caption": {
-    alt?: string;
-    caption?: string;
-    context: string;
-    imageUrl?: string;
-    locale: string;
   };
 }

@@ -2,6 +2,17 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
+    agreementId: string;
+    revision: number;
+  } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {
     resourceKey: string;
     totalCapacity: number;
@@ -59,14 +70,4 @@ export interface Inputs19 {
     string,
     JsonValue
   >;
-  "commerce.splits.release": {
-    orderId: string;
-    partyId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.splits.refund": {
-    orderId: string;
-    refundMinor: number;
-    revision: number;
-  } & Record<string, JsonValue>;
 }
