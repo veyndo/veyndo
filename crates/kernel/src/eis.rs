@@ -476,6 +476,13 @@ fn evaluate_mandate_permission(
 /// Parameters that name the unit price of an offer; without one of them any other `*Minor` amount counts.
 const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
 
+/// The tax rate a parameter set states, under the name offers use or the one the retail blueprint declares.
+fn published_tax_bps(params: &BTreeMap<String, Value>) -> Option<i64> {
+    ["taxBps", "taxRateBps"]
+        .into_iter()
+        .find_map(|name| params.get(name).and_then(Value::as_i64))
+}
+
 /// The amounts a parameter set states, by name.
 fn stated_amounts(params: &BTreeMap<String, Value>) -> impl Iterator<Item = (&str, i64)> {
     params
@@ -533,15 +540,8 @@ fn default_valuation_input(
         })
         .unwrap_or_else(|| "EUR".into());
     let tax_bps = offer
-        .and_then(|o| o.parameters.get("taxBps").and_then(Value::as_i64))
-        .or_else(|| {
-            model_lock.and_then(|m| {
-                m.definition
-                    .parameters
-                    .get("taxBps")
-                    .and_then(Value::as_i64)
-            })
-        })
+        .and_then(|o| published_tax_bps(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_tax_bps(&m.definition.parameters)))
         .unwrap_or(0);
     json!({
         "selectionKey": selection,
@@ -1686,6 +1686,20 @@ fn resolve_valuation_port_including_retired(
     )))
 }
 
+/// The sum of debits minus credits per unit; zero for every unit of a conserved ledger.
+#[cfg(feature = "postgres")]
+fn net_by_unit(transactions: &[LedgerTransaction]) -> BTreeMap<String, i64> {
+    let mut net = BTreeMap::new();
+    for entry in transactions.iter().flat_map(|tx| &tx.entries) {
+        let signed = match entry.side {
+            crate::ledger::EntrySide::Debit => entry.amount_minor,
+            crate::ledger::EntrySide::Credit => -entry.amount_minor,
+        };
+        *net.entry(entry.unit.clone()).or_insert(0) += signed;
+    }
+    net
+}
+
 /// Build an ActionSpaceReport against live PostgreSQL Ring-0 kernel tables and active KernelRegistry.
 #[cfg(feature = "postgres")]
 pub async fn build_action_space_report(
@@ -1740,6 +1754,12 @@ pub async fn build_action_space_report(
         &effects,
         &mandates,
     );
+    let is_buyer = match &agreement {
+        Some(agreement) if scope.role == buyer::BUYER => {
+            buyer::is_buyer_of(store, scope, agreement).await?
+        }
+        _ => false,
+    };
     let offered = buyer::Offered {
         registry,
         evaluators: &evaluators,
@@ -1747,6 +1767,7 @@ pub async fn build_action_space_report(
         locks: &model_locks,
         mandates: &mandates,
         obligations: &obligations,
+        buyer: is_buyer,
     };
     buyer::shape(&mut report, scope, &offered);
     Ok(report)
@@ -1840,9 +1861,12 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
-            let offers = store
-                .list_offers(&scope.tenant, parsed.model_id.as_deref())
-                .await?;
+            let offers = buyer::listed_offers(
+                scope,
+                store
+                    .list_offers(&scope.tenant, parsed.model_id.as_deref())
+                    .await?,
+            );
             let model_locks = store.list_model_locks(&scope.tenant).await?;
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
@@ -1886,30 +1910,27 @@ async fn eis_exec_discovery_verb(
             let mut accounts = store
                 .read_ledger_accounts(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
-            buyer::visible_accounts(store, scope, parsed.agreement_id.as_deref(), &mut accounts)
+            let mut txs = store
+                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
+            let agreement_net = net_by_unit(&txs);
+            buyer::own_statement(
+                store,
+                scope,
+                parsed.agreement_id.as_deref(),
+                &mut accounts,
+                &mut txs,
+            )
+            .await?;
             if let Some(acc_filter) = parsed.account_id.as_deref() {
                 accounts.retain(|a| a.id == acc_filter);
             }
-            let txs = store
-                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
-                .await?;
             for a in &accounts {
                 st.affected_ids.push(a.id.clone());
             }
             let net_by_unit: BTreeMap<String, i64> =
                 if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
-                    let mut acc = BTreeMap::new();
-                    for tx in &txs {
-                        for e in &tx.entries {
-                            let signed = match e.side {
-                                crate::ledger::EntrySide::Debit => e.amount_minor,
-                                crate::ledger::EntrySide::Credit => -e.amount_minor,
-                            };
-                            *acc.entry(e.unit.clone()).or_insert(0) += signed;
-                        }
-                    }
-                    acc
+                    agreement_net
                 } else {
                     accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
                         *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;

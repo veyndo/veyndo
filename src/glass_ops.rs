@@ -757,7 +757,7 @@ async fn glass_create_run_http(
         .get_model_lock(&t, &req.model_lock_id)
         .await
         .map_err(crate::modular_commerce::map_kernel_err)?;
-    if req.principal_id.is_some() {
+    if req.principal_id.is_some() || req.agreement_id.is_some() {
         crate::auth::permit(&h, "orders.read")?;
     }
     let pid = req.principal_id.unwrap_or_else(|| {
@@ -1116,6 +1116,17 @@ async fn glass_merchant_active_http(
     }
 }
 
+/// Only storefront and embed deployments are public; an admin deployment needs a merchant credential.
+fn public_surface(surface: &str) -> Result<()> {
+    if matches!(surface, "storefront" | "embed") {
+        return Ok(());
+    }
+    Err(Error(
+        StatusCode::FORBIDDEN,
+        "only storefront or embed deployments may load unauthenticated".into(),
+    ))
+}
+
 async fn glass_storefront_active_http(
     State(a): State<App>,
     h: RequestContext,
@@ -1123,6 +1134,7 @@ async fn glass_storefront_active_http(
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let surface = q.surface.unwrap_or_else(|| "storefront".to_string());
+    public_surface(&surface)?;
     let mut tx = a.core.db.begin().await?;
     let active = get_active_deployment(&mut tx, &t, &surface).await?;
     tx.commit().await?;
@@ -1607,12 +1619,7 @@ async fn glass_frame_document_http(
             "cross-tenant glass frame denied".into(),
         ));
     }
-    if !matches!(surface.as_str(), "storefront" | "embed") {
-        return Err(Error(
-            StatusCode::FORBIDDEN,
-            "only storefront or embed deployments may load unauthenticated".into(),
-        ));
-    }
+    public_surface(&surface)?;
     if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad("invalid artifact digest"));
     }

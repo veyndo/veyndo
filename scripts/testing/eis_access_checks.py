@@ -144,7 +144,8 @@ def provision(shop, one, two, wat):
         "offers": [
             {"id": "offer-access", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1500, "taxBps": 1000, "currency": "USD"}, "active": True},
             {"id": "offer-pinned", "modelLockId": "access-pinned@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1500, "currency": "USD"}, "active": True},
-            {"id": "offer-unpriced", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {}, "active": True}],
+            {"id": "offer-unpriced", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {}, "active": True},
+            {"id": "offer-draft", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1700, "currency": "USD"}, "active": False}],
     }, headers=shop.admin, expected=200)
     return setup["callerPrincipalId"]
 
@@ -340,8 +341,8 @@ def pinned_evaluator(shop, person):
         shop.allowed(f"advertised {action['actionId']} executes", lambda a=action: shop.execute(person["headers"], a["verb"], a["defaults"]))
 
 
-def checkout_agreement(shop, person, stranger):
-    """The agreement of a signed-in checkout belongs to the customer's principal, without any mandate."""
+def place_order(shop, person):
+    """A signed-in customer buys a new product; the answer holds the order response, its total and the cart token."""
     http, base, auth = shop.http, shop.base, {"Authorization": f"Bearer {shop.owner}", **shop.public}
     sku = str(uuid.uuid4())
     http(base, "/api/merchant/products", {
@@ -357,8 +358,15 @@ def checkout_agreement(shop, person, stranger):
     chosen = {**cart["checkout"], "customerEmail": person["email"], "address": person["address"], "billingAddress": person["address"]}
     _, cart = http(base, "/store-api/checkout/context", {"revision": cart["revision"], "checkout": chosen}, headers=buyer, method="PUT", expected=200)
     total = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
-    _, order = http(base, "/store-api/checkout/order", {}, headers={
-        **buyer, "Idempotency-Key": "access-" + sku, "x-commerce-cart-revision": str(cart["revision"]), "x-commerce-total-minor": total, "x-commerce-currency": "EUR"}, expected=200)
+    status, order = http(base, "/store-api/checkout/order", {}, headers={
+        **buyer, "Idempotency-Key": "access-" + sku, "x-commerce-cart-revision": str(cart["revision"]), "x-commerce-total-minor": total, "x-commerce-currency": "EUR"})
+    return status, order, total, cart["token"]
+
+
+def checkout_agreement(shop, person, stranger):
+    """The agreement of a signed-in checkout belongs to the customer's principal, without any mandate."""
+    status, order, total, token = place_order(shop, person)
+    assert status == 200, (status, order)
     made = shop.sql(f"SELECT id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND idempotency_key='checkout:order:{order['id']}'")
     ledger = shop.allowed("a customer reads the ledger of their checkout", lambda: shop.execute(person["headers"], "read_ledger_statement", {"agreementId": made}))
     shop.holds("the checkout ledger shows the customer's receivable", ledger and [str(a["balanceMinor"]) for a in ledger["result"]["accounts"]] == [total], ledger)
@@ -370,13 +378,95 @@ def checkout_agreement(shop, person, stranger):
         shop.refused(f"a customer attests {node} of their checkout", 403, lambda o=obligation_id: shop.execute(
             person["headers"], "submit_attestation", {"agreementId": made, "obligationId": o, "attestationType": "manual", "proofDigest": "0" * 64}))
     shop.refused("another customer reads that ledger", 404, lambda: shop.execute(stranger["headers"], "read_ledger_statement", {"agreementId": made}))
-    shop.refused("the cart token alone is no kernel identity", 401, lambda: shop.execute({**shop.public, "sw-context-token": cart["token"]}, "read_ledger_statement", {"agreementId": made}))
+    shop.refused("the cart token alone is no kernel identity", 401, lambda: shop.execute({**shop.public, "sw-context-token": token}, "read_ledger_statement", {"agreementId": made}))
+
+
+def shop_named_principal(shop, person, mapped):
+    """A customer keeps the principal the shop gave their account, in the state the shop gave it."""
+    own = "cust-" + uuid.uuid4().hex[:8]
+    def name(principal, party, active=True):
+        shop.http(shop.base, f"{MERCHANT}/setup", {
+            "principals": [{"id": principal, "partyRef": party, "displayKind": "customer", "active": active}], "mandates": [], "pools": [], "blueprints": [], "offers": []}, headers=shop.admin, expected=200)
+    name(own, person["id"])
+    status, order, *_ = place_order(shop, person)
+    shop.holds("a customer with a principal named by the shop can order", status == 200, order)
+    made = status == 200 and shop.sql(f"SELECT id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND idempotency_key='checkout:order:{order['id']}'")
+    shop.allowed("that customer reads the ledger of the order", lambda: shop.execute(person["headers"], "read_ledger_statement", {"agreementId": made or "missing"}))
+    name(own, person["id"], active=False)
+    status, order, *_ = place_order(shop, person)
+    state = shop.sql(f"SELECT active FROM kernel_principals WHERE tenant='{shop.tenant}' AND id='{own}'")
+    shop.holds("an order leaves a deactivated principal deactivated", status == 200 and state == "f", [status, state])
+    name(mapped["principal"], "crm-" + uuid.uuid4().hex[:8])
+    _, listed = shop.http(shop.base, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, headers=mapped["headers"])
+    tools = [tool["name"] for tool in listed.get("result", {}).get("tools", [])]
+    shop.holds("a customer whose principal belongs to another party keeps every other tool", len(tools) > 0 and not any(t.startswith("eis.") for t in tools), tools or listed)
+
+
+def further_parties(shop, one, two):
+    """A further party reads the agreement, but neither answers for its buyer nor sees totals that span agreements."""
+    def agreement(person, parties=()):
+        def act(verb, args, key=None):
+            status, receipt = shop.execute(shop.admin, verb, args, key, principal=person["principal"], path=f"{MERCHANT}/execute")
+            assert status == 200, (verb, status, receipt)
+            return receipt["result"]
+        quote = act("request_quote", {**quote_args(**PUBLISHED), "valuationPortId": "eval.linear@1.0.0"})["quote"]["id"]
+        order = "order-" + uuid.uuid4().hex
+        return order, act("commit_agreement", {"quoteId": quote, "partyIds": list(parties)}, order)["agreement"]["id"]
+    _, shared = agreement(one, [two["principal"]])
+    due = shop.sql(f"SELECT id FROM kernel_obligations WHERE tenant='{shop.tenant}' AND agreement_id='{shared}' AND node_key='accept'")
+    accept = attestation({"agreement": shared, "accept": due})
+    shop.refused("a further party attests what the buyer owes", 403, lambda: shop.execute(two["headers"], "submit_attestation", accept))
+    space = shop.allowed("a further party inspects the agreement", lambda: shop.space(two["headers"], f"?agreementId={shared}"))
+    shop.holds("the action space offers a further party no attestation of the buyer", space and attestations(space) == [], space and attestations(space))
+    shop.allowed("the buyer attests it", lambda: shop.execute(one["headers"], "submit_attestation", accept))
+    supplier = "supplier-" + uuid.uuid4().hex[:8]
+    sold = [(person, *agreement(person)) for person in (one, two)]
+    for (_, order, _), gross in zip(sold, (1000, 90000)):
+        shares = [{"partyId": party, "role": role, "obligationId": f"ob-{role}", "shareMinor": minor, "providerVerified": True}
+                  for party, role, minor in ((supplier, "executor", gross - 100), ("platform", "commission", 100))]
+        shop.http(shop.base, "/api/merchant/commerce/splits", {"orderId": order, "split": {"currency": "USD", "currencyScale": 2, "grossMinor": gross, "shares": shares}}, headers=shop.admin, expected=200)
+    posted = shop.sql(f"SELECT count(*) FROM kernel_ledger_accounts WHERE tenant='{shop.tenant}' AND holder_ref='{supplier}' AND agreement_id='{sold[0][2]}'")
+    shop.holds("the supplier's account collects both splits", posted == "1", posted)
+    for person, _, made in sold:
+        ledger = shop.allowed("a customer reads the ledger of an agreement with a split", lambda p=person, m=made: shop.execute(p["headers"], "read_ledger_statement", {"agreementId": m}))
+        shown = ledger["result"] if ledger else {"accounts": [], "transactions": []}
+        ids = {account["id"] for account in shown["accounts"]}
+        shop.holds("the statement shows the customer's receivable only", [a["balanceMinor"] for a in shown["accounts"]] == [1650], shown["accounts"])
+        shop.holds("its postings touch no other account", {e["accountId"] for t in shown["transactions"] for e in t["entries"]} == ids, shown["transactions"])
+        asked = shop.allowed("a customer asks for the supplier's account", lambda p=person, m=made: shop.execute(p["headers"], "read_ledger_statement", {"agreementId": m, "accountId": f"acct:party:{supplier}:USD"}))
+        shop.holds("the supplier's account stays with the shop", asked and asked["result"]["accounts"] == [], asked)
+
+
+def public_doors(shop, mine):
+    """Public routes beside the EIS dispatcher show free capacity, published offers and storefront deployments, nothing of an order, a draft or the admin."""
+    http, base, pool = shop.http, shop.base, "access-room"
+    http(base, "/api/merchant/commerce/capacity/pools", {"resourceKey": pool, "totalCapacity": 5}, headers=shop.admin, expected=200)
+    window = {"resourceKey": pool, "startsAt": 1_900_000_000, "endsAt": 1_900_003_600, "quantity": 1}
+    http(base, "/api/merchant/commerce/capacity/reserve", {**window, "orderId": "order-of-someone"}, headers=shop.admin, expected=200)
+    reserve = "/store-api/commerce/capacity/reserve"
+    for field in ("orderId", "id"):
+        shop.refused(f"a storefront hold with {field}", 400, lambda f=field: http(base, reserve, {**window, f: "someone"}, headers=shop.public))
+    shop.allowed("a visitor books a window", lambda: http(base, reserve, window, headers=shop.public))
+    seen = shop.allowed("a visitor sees the taken windows", lambda: http(base, f"/store-api/commerce/capacity/{pool}", headers=shop.public))
+    taken = seen["allocations"] if seen else []
+    shop.holds("a taken window names time, quantity and state only", len(taken) == 2 and all(set(row) == {"startsAt", "endsAt", "quantity", "state"} for row in taken), taken)
+    active = "/store-api/commerce/glass/active?surface="
+    shop.refused("a visitor reads the admin deployment", 403, lambda: http(base, active + "admin", headers=shop.public))
+    shop.allowed("a visitor reads the storefront deployment", lambda: http(base, active + "storefront", headers=shop.public))
+    channels = shop.key(["channels.read", "channels.manage"])
+    shop.refused("a channels key builds an experience for an agreement", 403, lambda: http(
+        base, "/api/merchant/commerce/glass/runs", {"modelLockId": "access-plan@1.0.0", "surface": "admin", "agreementId": mine["agreement"]}, headers=channels))
+    for name, headers, drafts in (("a visitor", shop.public, False), ("a merchant", shop.admin, True)):
+        found = shop.allowed(f"{name} discovers offers", lambda h=headers, d=drafts: shop.execute(h, "discover_offers", {}, path=f"{MERCHANT}/query" if d else EXECUTE))
+        ids = {row["offer"]["id"] for row in found["result"]["offers"]} if found else set()
+        shop.holds(f"{name} sees drafts: {drafts}", "offer-access" in ids and ("offer-draft" in ids) == drafts, sorted(ids))
 
 
 def check(base, sql, http, register, flat_wat):
     """Run every rule and report all deviations together."""
     shop = Shop(base, sql, http, register)
     one, two, buyer = shop.customer("one"), shop.customer("two"), shop.customer("checkout")
+    named, mapped = shop.customer("named"), shop.customer("mapped")
     operator = provision(shop, one, two, flat_wat)
     mine, theirs = agreement_for(shop, one), agreement_for(shop, two)
     anonymous_rules(shop, one, mine)
@@ -387,5 +477,8 @@ def check(base, sql, http, register, flat_wat):
     keys_are_private(shop, one, two)
     pinned_evaluator(shop, one)
     checkout_agreement(shop, buyer, one)
+    shop_named_principal(shop, named, mapped)
+    further_parties(shop, one, two)
+    public_doors(shop, mine)
     assert not shop.wrong, f"{len(shop.wrong)} of {shop.results} EIS access rules do not hold:\n" + "\n".join(shop.wrong)
     return {"rules": shop.results}

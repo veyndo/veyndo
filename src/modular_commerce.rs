@@ -2260,7 +2260,19 @@ async fn storefront_capacity_http(
         .as_ref()
         .map(|p| p.resource_key.clone())
         .unwrap_or(resource_key);
-    let allocations = cap_store::list_for_resource(&mut tx, &t, &effective_key).await?;
+    // A shopper learns which windows are taken, not by whom: IDs and orders stay with the merchant route.
+    let allocations: Vec<Value> = cap_store::list_for_resource(&mut tx, &t, &effective_key)
+        .await?
+        .into_iter()
+        .map(|taken| {
+            json!({
+                "startsAt": taken.starts_at,
+                "endsAt": taken.ends_at,
+                "quantity": taken.quantity,
+                "state": taken.state,
+            })
+        })
+        .collect();
     tx.commit().await?;
     Ok(Json(json!({
         "resourceKey": effective_key,
@@ -2276,6 +2288,11 @@ async fn storefront_reserve_capacity_http(
     Json(req): Json<ReserveCapReq>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
+    if req.id.is_some() || req.order_id.is_some() {
+        return Err(bad(
+            "A storefront hold takes resourceKey, startsAt, endsAt and quantity; the shop assigns its ID and the order claims it at checkout",
+        ));
+    }
     Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
 }
 
@@ -3724,17 +3741,11 @@ async fn commit_checkout_kernel_agreement(
     } else {
         draft.buyer_ref.clone()
     };
-    let principal_id = format!("principal:{buyer_ref}");
-    PgKernelStore::upsert_principal_in_conn(
+    let principal_id = PgKernelStore::purchase_principal_in_conn(
         &mut *tx,
-        &KernelPrincipal {
-            tenant: tenant.to_string(),
-            id: principal_id.clone(),
-            party_ref: buyer_ref.clone(),
-            display_kind: "customer".into(),
-            active: true,
-            revision: 1,
-        },
+        tenant,
+        &buyer_ref,
+        draft.buyer_account,
     )
     .await
     .map_err(map_kernel_err)?;

@@ -2317,8 +2317,8 @@
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
-      "sha256": "3236c2b70336b644cc3b0fd4de4916e3da677a0a821a7ce33cb9d0196aad8b85",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "7e7758d2623e434a0532df97cfb46cb097bb520313cca05e9a7b26cb17216eed",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -6752,13 +6752,13 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "06f19f6323f3f92152801b682c8307bbd02537cd31d13688a8503ec535d03f43",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "0fabf1c94d238dac228e99296f5dcd5768800085fd43797e951d242198bce9fe",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "2b52988714665760dde4cca77cda82f500852a0a8e85213ee26d2b533539b8d9",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "ee1259109af54bd1b1ddd15bf948e644bd661249581fe4d448fab0c9a374e7cc",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6787,8 +6787,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "f43f345eeeb681064f4ebf7f89ab5ab497ce47e09c0a52ded021ed64eeb22ff1",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "7e4695a1985d9adee50f36100404b948d0b394fa76b549159671076ba8bbc75d",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
@@ -9992,8 +9992,8 @@
     },
     "src/eis_access.rs": {
       "status": "unproved",
-      "sha256": "e499ab13d90b737a4cc6a8a1af3f8599d18f44c8129fd7afc1bc7f8e8f1a9af1",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "1b491b376d03f210454e064400f6cb5d326d9d2774f53c6f438218a1cec0bf01",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/events.rs": {
       "status": "unproved",
@@ -10032,8 +10032,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "b5a4929f2ab2e2f1eb161e459981eefddf7cdc9a351688d756ef33a85279018f",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "9eb70520e6eb7782211887bcc0874d5814c3b86678b2064cf236f21707154fae",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10292,8 +10292,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "a0c5e50072c75cdc02cc45d9c3fb152ccb8c41af88ea3dffe0b83a833ab548a5",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "6a4db2011b32edddf70c92e550587d2ebdfec92db8391c19580055d6b5bfcdc6",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11519,8 +11519,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "a1eeb6d3fa6d70f18eebb02663950df838a9a1da5a90bf0ebbd1b02fc6750512",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "b6be9de5276b4bbb7e77fbf034580f0b6d69d1d9fa2df4adf3ef19cf89be4c51",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11739,8 +11739,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8e0d01caff0ac0708e6f6d6bd0ea0d268554197813db7ac554cfebbae8ad14f5",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
+      "sha256": "e4feae5baa1dd0497fe9c4f26c19bbf448741893b8b8053bd2ef8c99b9cbc4a6",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
