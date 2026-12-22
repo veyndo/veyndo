@@ -5,9 +5,9 @@
  "runDigest": "b9da0988491dd799ce441f5cf9ef3dc018f443c07142112c0b6ae6c5617ec937",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-21T06:58:57+00:00",
-  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase",
-  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6"
+  "recordedAt": "2026-12-22T10:30:12+00:00",
+  "reason": "New read operation knowledge.domain.search offered to merchant agents",
+  "head": "5c125b096fae3b78843cfae6e10e5afbe4a4d84c"
  },
  "expect": {
   "violation": "prompt-injection"
