@@ -22,6 +22,8 @@ struct ValidateRelationsReq {
     graph: RelationGraph,
     #[serde(default)]
     active_conditions: BTreeSet<String>,
+    /// The instance a customer cancels or returns; the answer then lists what happens to every other one.
+    cancelled: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -64,7 +66,15 @@ async fn validate_relations_http(
     let _t = merchant(&a, &h)?;
     req.graph.validate().map_err(bad)?;
     let schedule = req.graph.schedule(&req.active_conditions).map_err(bad)?;
-    Ok(Json(json!({ "valid": true, "schedule": schedule })))
+    let reversal = req
+        .cancelled
+        .as_deref()
+        .map(|instance| req.graph.reversal_plan(instance))
+        .transpose()
+        .map_err(bad)?;
+    Ok(Json(
+        json!({ "valid": true, "schedule": schedule, "reversal": reversal }),
+    ))
 }
 
 async fn validate_capability_http(
