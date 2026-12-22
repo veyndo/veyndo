@@ -1884,7 +1884,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "c4c26b3f6777d2ac27323a0f0a19dbf60dfb69561eff741aacbda73402fc5718",
+    "sourceHash": "d7f7d5d047eab6eaafb8ba54aa12ffec41650d15d191bfadda9b546ae367c314",
     "studio": [
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
@@ -2597,7 +2597,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "ccc69cbc7bf12f30b34a7a0c4b92e1abe18cab3910b5be67ba0c797d97033e4e",
+    "sourceHash": "af0e05d4520bea5c0aa1842f9ea72a9e708c55215fa881d27e6da8041db67823",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -4342,7 +4342,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "8a98a51f7c3cc72e085ebd127b742063f50411fb27329d27e53a63c4c25c5b17",
+    "sourceHash": "b4fb1c1a935c33ee31443d3810170b0d21ec092e3c4e34d78772ab0b90feee2b",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

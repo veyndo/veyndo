@@ -3312,8 +3312,8 @@
     },
     "components/identity/src/service/simulated_members.rs": {
       "status": "unproved",
-      "sha256": "7f79b2494a94166b0853341c9178ffd4118e9cc5e48a101205efe2a81491f668",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "c6800f2d141729972b6988364ff1c298275e7054e3211982bbaf8be974f20ec8",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/identity/src/service.rs": {
       "status": "unproved",
@@ -3427,8 +3427,8 @@
     },
     "components/identity/src/store/simulated_members.rs": {
       "status": "unproved",
-      "sha256": "60870adfb949ca304eb325fd65106ca02d5ae7f43ea094441e2e8fcaed83eac8",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "40bc7f68830a3d9621cfeca24ef46e09558575824bd0877187ede4d891a33f24",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/identity/src/store.rs": {
       "status": "unproved",
@@ -3822,28 +3822,33 @@
     },
     "components/intelligence/src/service/scenarios/business/desk.rs": {
       "status": "unproved",
-      "sha256": "2d48c8596c1b2c0b22e5576297db155ddca14d29d1a913f9e0ee11e98fb2c55b",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "337fca97b6df0eaf88c99364e6d0656c793a71c925a8e1fc43698a1f1a96634a",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business/moves/lookup.rs": {
+      "status": "unproved",
+      "sha256": "b715f84bfd7c81b825376755a211ef1248a337ff709f8d3bd0fe610b171ed991",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
-      "sha256": "ca8f9400102a68ef4bb3157aacb5a4fb1a5bb671c3e892691719e16cf78095a3",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "abd96c4200464a01127c11a77cbdf6c1297b0a7de49abe7f1cb946e352783fb2",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/service/scenarios/business/plan.rs": {
       "status": "unproved",
-      "sha256": "aa4671c5602218383c86d7c02aa5d0f55384aa1a33de281965c531b365b0b9a9",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "167214a0d7ad930242e1e25e999cd491e6c1157bf6ce4cd343cf6d822e69f256",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/service/scenarios/business/run.rs": {
       "status": "unproved",
-      "sha256": "7bad77f4be3b6b392e36f5343549d5c7a6893e96ad71fe9701458c8dea75f592",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "8811c6288d9158520eeb198dadad8c5d3ef8ecc1642ca58e4b7263a37e8bf2f0",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/service/scenarios/business.rs": {
       "status": "unproved",
-      "sha256": "cfe0648b2d3eb0980aba0016f0ee97bcd2202661a7406bb8125a4af27763ed0b",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "a45afbe0e1dfbe7726375782cd836836f47f65bd38a735ec72924b83cd41b402",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/service/scenarios/catalogue.rs": {
       "status": "unproved",
@@ -3912,8 +3917,8 @@
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "25c763299f74442921e873102c9b47a4f38204c5cc9ff17eb74601a87dc30229",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "890572452b5cdaf6651be1be5ec7dec5638d47804d6019fa931b6f01cf1615b0",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -6307,8 +6312,8 @@
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "8c8bca80bbda65e4251bd9815f10658aa88d98f020a59ad672bbd5ef168b1c0a",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "6c0c573c2220258f2117ef7565ec4b69afce05879948eb4a5e3adf084dcdc744",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -11949,8 +11954,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1f001c06f8be284bcb398c75923eeb48e0a6dee82ce1bea5b871e6ae8acb8a62",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "c9289334a7de3a11527be6c0c879f9513aa04471928d9c38ac47b23cbc256872",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. The project catalogue lists the new source file. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
