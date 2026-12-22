@@ -361,6 +361,12 @@ impl StudioApi<'_> {
             .request(Method::POST, "/api/merchant/site/edit", &[], options)
             .await
     }
+    /// `POST /api/merchant/site/merge` · permission `channels.manage`
+    pub async fn post_merchant_site_merge(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/site/merge", &[], options)
+            .await
+    }
     /// `POST /api/merchant/site/plan` · permission `channels.manage`
     pub async fn post_merchant_site_plan(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

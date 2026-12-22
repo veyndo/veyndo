@@ -42,6 +42,8 @@ pub enum ProblemKind {
     InternalError,
     /// `revision_conflict`
     RevisionConflict,
+    /// `merge_conflict`
+    MergeConflict,
     /// `output_contract_error`
     OutputContractError,
     /// A kind added by a newer server.
@@ -66,6 +68,9 @@ pub struct Problem {
     /// `currentRevision`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_revision: Option<i64>,
+    /// `documents`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
     /// `code`
     pub code: String,
     /// `status`

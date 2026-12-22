@@ -33,6 +33,7 @@ export const routeSources = {
   "GET /api/agent/scenarios/{id}": "src/agent_runs/scenarios.rs",
   "GET /api/agent/tasks": "src/routes.rs",
   "POST /api/agent/tasks/{id}/apply": "src/routes.rs",
+  "POST /api/agent/tasks/{id}/merge": "src/routes.rs",
   "GET /api/apps": "src/apps/routes.rs",
   "POST /api/apps": "src/apps/routes.rs",
   "POST /api/apps/capability-contracts/merge-action":
@@ -369,6 +370,8 @@ export const routeSources = {
     "extensions/apps/site-builder/design_agent.rs",
   "GET /api/merchant/site/media": "src/assets/mod.rs",
   "POST /api/merchant/site/media": "src/assets/mod.rs",
+  "POST /api/merchant/site/merge":
+    "extensions/apps/site-builder/design_agent.rs",
   "POST /api/merchant/site/plan":
     "extensions/apps/site-builder/design_agent.rs",
   "POST /api/merchant/site/propose":

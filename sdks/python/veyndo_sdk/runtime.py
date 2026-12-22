@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-ProblemKind = Literal["validation_error", "authentication_required", "permission_denied", "not_found", "conflict", "quota_exceeded", "rate_limited", "temporarily_unavailable", "provider_unavailable", "internal_error", "revision_conflict", "output_contract_error"]
+ProblemKind = Literal["validation_error", "authentication_required", "permission_denied", "not_found", "conflict", "quota_exceeded", "rate_limited", "temporarily_unavailable", "provider_unavailable", "internal_error", "revision_conflict", "merge_conflict", "output_contract_error"]
 
 
 @dataclass(frozen=True)
@@ -40,13 +40,14 @@ class Problem:
     scope: Optional[str] = None
     pointer: Optional[str] = None
     current_revision: Optional[int] = None
+    documents: Optional[list] = None
 
     @staticmethod
     def parse(value: dict) -> "Problem":
         return Problem(**{f.name: value.get(_CAMEL[f.name]) for f in fields(Problem)})
 
 
-_CAMEL = {"kind": "kind", "retryable": "retryable", "scope": "scope", "pointer": "pointer", "current_revision": "currentRevision", "code": "code", "status": "status", "detail": "detail"}
+_CAMEL = {"kind": "kind", "retryable": "retryable", "scope": "scope", "pointer": "pointer", "current_revision": "currentRevision", "documents": "documents", "code": "code", "status": "status", "detail": "detail"}
 
 
 def _problems(body: Any) -> list[Problem]:

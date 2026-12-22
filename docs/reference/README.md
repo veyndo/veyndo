@@ -32,8 +32,8 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 87 | 9 | 1 |
-| [Intelligence](intelligence.md) | 59 | 46 | 0 |
-| [Studio](studio.md) | 41 | 16 | 0 |
+| [Intelligence](intelligence.md) | 60 | 46 | 0 |
+| [Studio](studio.md) | 42 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 61 | 22 | 1 |
 
@@ -62,11 +62,12 @@ Every failure is `{"errors":[Problem, …]}` on HTTP and inside `structuredConte
 | `scope` | no |
 | `pointer` | no |
 | `currentRevision` | no |
+| `documents` | no |
 | `code` | yes |
 | `status` | yes |
 | `detail` | yes |
 
-Kinds: `validation_error`, `authentication_required`, `permission_denied`, `not_found`, `conflict`, `quota_exceeded`, `rate_limited`, `temporarily_unavailable`, `provider_unavailable`, `internal_error`, `revision_conflict`, `output_contract_error`.
+Kinds: `validation_error`, `authentication_required`, `permission_denied`, `not_found`, `conflict`, `quota_exceeded`, `rate_limited`, `temporarily_unavailable`, `provider_unavailable`, `internal_error`, `revision_conflict`, `merge_conflict`, `output_contract_error`.
 
 ## MCP tool catalog
 

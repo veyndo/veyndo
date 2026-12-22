@@ -287,7 +287,7 @@
         "src/packages.rs": "dcf68c2b9c8ebac672947ea98e20391241edbfe2f8bac56bab9c3c55b13c82b4",
         "src/progress.rs": "f0ca8a83abd5af4ef6e400889dae962d6f4b287a23f7bc454d7192ba5e2fd915",
         "src/queries.rs": "bb7ae1421c83fc5a8549d8aa54efa9a106c40b7a69ce61ecf36e882990bd6579",
-        "src/record_history.rs": "d84b36b6d85041c85c924785b4e7d3f40b670b7a95deaf9b1cd157b076951bae",
+        "src/record_history.rs": "71a6543b36eaf1cbd4d4c950409cee7d9360cb5eb2923bfd6cd95f5730f32f16",
         "src/record_query.rs": "de078652a607e7d57b1d0f189657c7add8c2baf618cbfe6101065ea5070c77f6",
         "src/records.rs": "9011d65b21ed7bc81d5c94065fe33ba328e12469ba926540aea24f173bf402b2",
         "src/schema_upgrade.rs": "9b62759a3bfb0c1f737875e28c093fec5b3ed356df8846f720dd4810470ec781",

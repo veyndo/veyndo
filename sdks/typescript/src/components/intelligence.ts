@@ -164,6 +164,10 @@ export class IntelligenceApi {
   postAgentTasksByIdApply(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/tasks/{id}/apply", params, options);
   }
+  /** `POST /api/agent/tasks/{id}/merge` · permission `assistant.use` */
+  postAgentTasksByIdMerge(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/tasks/{id}/merge", params, options);
+  }
   /** `POST /api/concierge` · permission `public` */
   postConcierge(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/concierge", {}, options);
