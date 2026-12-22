@@ -105,6 +105,21 @@ export function useAppProposal({
         next = await merge(proposal.build, proposal.accept);
       if (current === epoch.current) setProposal(next);
     },
+    /** Installs the open proposal in its sandbox to try its service; the canvas and the review stay as they are. */
+    stageProposal: async () => {
+      if (!proposal) return;
+      const { id, digest } = proposal.build;
+      await request(`/api/developer/builds/${id}/stage`, {
+        approve: true,
+        digest,
+      });
+      setProposal((p) =>
+        p?.build.id === id
+          ? { ...p, build: { ...p.build, state: "staged" } }
+          : p,
+      );
+      dispatchEvent(new Event("commerce.apps.changed"));
+    },
     acceptProposal: async () => {
       if (!proposal || stale) return;
       const current = epoch.current,

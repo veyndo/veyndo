@@ -225,6 +225,18 @@ The review lists every changed member of the definition with its old and new val
 and shows source code line by line. Generation counts every provider call, the
 repair included, against the shop's daily AI quota.
 
+### Try modules and services before a release
+
+**Connections** has a test bench for sandboxed modules. It runs every situation of
+the open draft in the real module, shows expected and observed results and takes
+over an observed result on request ([business capabilities](business-capabilities.md)).
+The same section edits a typed product configuration. A version is refused while a
+situation differs.
+
+**Versions & releases** shows for a service app whether the operator approved the
+version for the sandbox and for the live shop, and calls the version installed in the
+sandbox ([service apps in a sandbox](app-platform.md#service-apps-in-a-sandbox)).
+
 ## Limits and tests
 
 ### Assembled app lifecycle test

@@ -2,7 +2,7 @@
 use crate::domain::consent::actor_permissions;
 use crate::domain::generation_merge::Proposal;
 use crate::domain::native_lifecycle::validate_locale;
-use crate::domain::{build_admission, design_context};
+use crate::domain::{build_admission, design_context, service_endpoint};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::build_lineage::{self, Author, Lineage};
 use crate::service::package_verification::verify_package;
@@ -142,6 +142,7 @@ pub async fn save(
     build_admission::main_language(&m, &input.summary, origin.main)?;
     verify_package(&m).await?;
     let manifest = json!(m);
+    let service = service_endpoint::report(&m, &process_config::get().services);
     let id = uid();
     let retained = design_context::stored(prompt, origin.evidence);
     let mut tx = a.db.begin().await?;
@@ -171,7 +172,7 @@ pub async fn save(
     .map_err(error)?;
     tx.commit().await?;
     Ok(
-        json!({"id":id,"app":m.id,"version":m.version,"digest":digest,"manifest":manifest,"summary":input.summary,"state":"draft","environment":stage,"origin":origin.author.name(),"parent":origin.parent,"designEvidence":origin.evidence}),
+        json!({"id":id,"app":m.id,"version":m.version,"digest":digest,"manifest":manifest,"summary":input.summary,"state":"draft","environment":stage,"origin":origin.author.name(),"parent":origin.parent,"designEvidence":origin.evidence,"service":service}),
     )
 }
 
@@ -303,8 +304,13 @@ struct Numbered<'a> {
     version: &'a str,
 }
 
+/// A stored version as the Studio lists it; `service` says what the operator prepared for a service package.
 fn build(r: &PgRow) -> Value {
-    json!({"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":r.get::<Value,_>("manifest"),"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"origin":r.get::<Option<String>,_>("origin"),"parent":r.get::<Option<String>,_>("parent_digest"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
+    let manifest = r.get::<Value, _>("manifest");
+    let service = serde_json::from_value::<Manifest>(manifest.clone())
+        .ok()
+        .and_then(|m| service_endpoint::report(&m, &process_config::get().services));
+    json!({"service":service,"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":manifest,"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"origin":r.get::<Option<String>,_>("origin"),"parent":r.get::<Option<String>,_>("parent_digest"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
 }
 
 /// The current and the archived builds of a shop, newest first.

@@ -1,6 +1,7 @@
 //! Atomic installation and additive schema upgrades; required hooks preserve compiler/trust, commerce, schema, default-record and schedule admission in the shared transaction.
 use crate::domain::manifest_validation::validate;
 use crate::domain::package_contract::{Contract, Rollback};
+use crate::domain::service_endpoint::Audience;
 use crate::domain::{approval, field_values};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::configuration_runtime::validate_fee;
@@ -12,6 +13,7 @@ use crate::store::{
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_storage::installation::{HookFuture, InstallError, InstallHooks};
+use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, Result, bad, conflict, process_config};
 
 /// The checks and side effects of one installation, run by the shared installer in its transaction.
@@ -37,7 +39,8 @@ impl<'db> InstallHooks<'db> for Host<'_> {
             crate::store::locks::tenant_scope(tx, t).await?;
             let config = process_config::get();
             validate(m, &config.publishers)?;
-            approval::installation(m, &config.services)?;
+            let stage = live_parent(tx, t).await?.is_some();
+            approval::installation(m, &config.services, Audience::of(stage))?;
             verify_package(m).await?;
             self.commerce.lock(tx, t).await?;
             self.commerce.install(tx, t, m).await?;

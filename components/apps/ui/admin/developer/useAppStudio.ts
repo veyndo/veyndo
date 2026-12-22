@@ -14,6 +14,14 @@ import { useDraftStorage } from "./useDraftStorage";
 import { useAppProposal, type Conflict } from "./useAppProposal";
 import { compile, editHistory, template } from "./app-model";
 import { nextAppVersion } from "./app-version";
+/** Whether the operator configured an endpoint and approved exactly this package for it. */
+type ServiceSide = { configured: boolean; approved: boolean };
+export type ServiceReport = {
+  /** The fingerprint an operator pins for this package. */
+  digest: string;
+  live: ServiceSide;
+  sandbox: ServiceSide;
+};
 export type Build = {
   id: string;
   environment: string;
@@ -38,6 +46,8 @@ export type Build = {
   model?: string;
   origin?: "person" | "model" | "agent" | null;
   parent?: string | null;
+  /** For a package with its own service: what the operator prepared for it. */
+  service?: ServiceReport | null;
   /** Only in the answer to a proposal: the places a reviewer decides. */
   conflicts?: Conflict[];
 };

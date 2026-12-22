@@ -16,6 +16,7 @@ A visual workbench over the **same versioned Manifest** consumed by the Rust run
 - `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
 - `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.
 - `AppVersions.tsx`: version inspection, digest-approved staging and selective package release.
+- `AppServiceStatus.tsx`, `AppServiceTest.tsx`, `service-input.ts`: digest to pin and approval on each side for a service app, and a real call of the version installed in the sandbox through the app gateway.
 - `SandboxPreview.tsx`: authoritative installed-registry resolution, including rejection of a stale preview version.
 
 The actual renderer is in `shared/apps/native/`, shared by the sandbox preview and released admin/storefront views. Freely executable app services retain the isolated iframe/service path; the native builder does not execute scripts or start a shell.

@@ -12,6 +12,9 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 - [`app-assistant-i18n.ts`](app-assistant-i18n.ts): App assistants and extension permissions use the same EN/DE/FR/ES vocabulary.
 - [`app-i18n.ts`](app-i18n.ts): App and evidence UI vocabulary, shared by store, merchant and payment components.
 - [`app-library-i18n.ts`](app-library-i18n.ts): App library vocabulary and built-in summaries; no inferred connection or payment readiness.
+- [`app-bench-i18n.ts`](app-bench-i18n.ts): Test bench and product configuration vocabulary of the App Studio.
+- [`app-review-i18n.ts`](app-review-i18n.ts): Names of definition members, changes and merge conflicts in the proposal review.
+- [`app-service-i18n.ts`](app-service-i18n.ts): Approval status and test call of service apps in a private sandbox.
 - [`app-studio-i18n.ts`](app-studio-i18n.ts): App Studio and native runtime vocabulary; every key ships EN/DE/FR/ES.
 - [`automation-fields.ts`](automation-fields.ts): Localized labels for original rule and native flow parameter fields.
 - [`automation-i18n.ts`](automation-i18n.ts): Four-language automation editor vocabulary keeps source identifiers stable and user labels readable.

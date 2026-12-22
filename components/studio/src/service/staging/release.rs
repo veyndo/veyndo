@@ -15,11 +15,12 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
+use veyndo_app_platform::domain::service_endpoint;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
-use veyndo_core::{RequestContext, Result, bad, conflict, hash, uid};
+use veyndo_core::{RequestContext, Result, bad, conflict, hash, process_config, uid};
 use veyndo_identity::permit;
 use veyndo_marketing::types::promotion::preserve_import;
 use veyndo_orders::domain::order_machine::{OrderMachine, OrderMachineValidation};
@@ -39,6 +40,19 @@ struct Selection {
 struct Release {
     approve: bool,
     selections: Vec<Selection>,
+}
+/// A service package goes live only after its service did: the operator approved exactly this package for the live
+/// endpoint. As with a direct installation, that takes the right to manage the team.
+fn deployed(h: &RequestContext, m: &Manifest) -> Result<()> {
+    if m.runtime == "declarative" {
+        return Ok(());
+    }
+    let live = service_endpoint::report(m, &process_config::get().services)
+        .is_some_and(|service| service.live.approved);
+    if !live {
+        return Err(bad("External services need a separate deployment"));
+    }
+    permit(h, "users")
 }
 /// A channel unit's operational kind.
 #[derive(Deserialize, Default)]
@@ -204,9 +218,7 @@ async fn publish_unit<H: ReleaseHost>(
         let unit: AppUnit = view(value);
         let m: Manifest =
             serde_json::from_value(unit.manifest).map_err(|_| bad("Invalid app package"))?;
-        if m.runtime != "declarative" {
-            return Err(bad("External services need a separate deployment"));
-        }
+        deployed(h, &m)?;
         actor_permissions(h, &m)?;
         host.install_app(tx, t, m).await?;
         db::set_app_active(tx, t, app, unit.active).await?;

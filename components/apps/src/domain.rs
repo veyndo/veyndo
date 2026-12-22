@@ -54,6 +54,7 @@ pub mod relations;
 pub mod schedule;
 pub mod schema_changes;
 pub mod secret_kinds;
+pub mod service_endpoint;
 pub mod service_policy;
 pub mod service_ui;
 pub mod surface_grant;

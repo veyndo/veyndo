@@ -1,4 +1,5 @@
 //! Operator service authority is bound to immutable package content, never to a merchant-chosen ID.
+use crate::domain::service_endpoint::{Audience, entry};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_app_model::manifest::Manifest;
@@ -141,10 +142,13 @@ pub fn approved(m: &Manifest, service: &Value) -> bool {
     .any(|original| canonical_digest(&original) == digest);
     veyndo_kernel::verified_kernel::app_package_authorized(pinned, bundled)
 }
-/// Refuses a package that claims a reserved app ID or an operator service without its approved content.
-pub fn installation(m: &Manifest, services: &Value) -> Result<()> {
+/// Refuses a package that claims a reserved app ID or an operator service without its approved content. A private
+/// stage also takes content the operator approved for the sandbox endpoint only; releasing it needs the live approval.
+pub fn installation(m: &Manifest, services: &Value, audience: Audience) -> Result<()> {
     let service = &services[&m.id];
-    if (built_in(&m.id).is_some() || !service.is_null()) && !approved(m, service) {
+    let accepted = approved(m, service)
+        || audience == Audience::Stage && approved(m, &entry(services, &m.id, audience));
+    if (built_in(&m.id).is_some() || !service.is_null()) && !accepted {
         return Err(Error(
             StatusCode::FORBIDDEN,
             "Package digest is not approved for this service or reserved app ID".into(),
@@ -155,6 +159,7 @@ pub fn installation(m: &Manifest, services: &Value) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{approved, built_in, canonical_digest, installation, legacy_built_in};
+    use crate::domain::service_endpoint::Audience;
     use serde_json::json;
     use veyndo_app_model::manifest::Manifest;
     use veyndo_core::StatusCode;
@@ -193,17 +198,26 @@ mod tests {
     #[test]
     fn installation_admits_unreserved_apps_and_only_approved_reserved_ones() {
         let mut m: Manifest = serde_json::from_str(built_in("slack").unwrap()).unwrap();
-        assert!(installation(&m, &json!({})).is_ok());
+        assert!(installation(&m, &json!({}), Audience::Live).is_ok());
         m.permissions.push("customers.pii".into());
         assert_eq!(
-            installation(&m, &json!({})).err().map(|e| e.0),
+            installation(&m, &json!({}), Audience::Live)
+                .err()
+                .map(|e| e.0),
             Some(StatusCode::FORBIDDEN)
         );
         m.id = "own_app".into();
-        assert!(installation(&m, &json!({})).is_ok());
-        assert!(installation(&m, &json!({"own_app":{"url":"https://service.example"}})).is_err());
+        assert!(installation(&m, &json!({}), Audience::Live).is_ok());
+        assert!(
+            installation(
+                &m,
+                &json!({"own_app":{"url":"https://service.example"}}),
+                Audience::Live
+            )
+            .is_err()
+        );
         let pinned = json!({"own_app":{"approvedDigests":[canonical_digest(&m)]}});
-        assert!(installation(&m, &pinned).is_ok());
+        assert!(installation(&m, &pinned, Audience::Live).is_ok());
     }
     #[test]
     fn earlier_manifests_are_kept_for_the_apps_that_shipped_them() {

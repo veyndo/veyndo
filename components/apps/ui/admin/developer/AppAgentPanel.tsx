@@ -246,6 +246,7 @@ export default function AppAgentPanel({
           request={request}
           sandboxRequest={sandboxRequest}
           onRepair={setPrompt}
+          onStage={() => void studio.run(studio.stageProposal)}
         />
       )}
       {task && (

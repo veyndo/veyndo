@@ -19,6 +19,7 @@ use serde_json::Value;
 use serde_json::json;
 use std::collections::HashMap;
 use veyndo_app_platform::domain::package_contract;
+use veyndo_app_platform::domain::service_endpoint::Audience;
 use veyndo_app_platform::http::actions::{app_action, entity_list, entity_save, slots};
 use veyndo_app_platform::http::packages;
 use veyndo_core::Result;
@@ -152,7 +153,8 @@ async fn app_install(
     let input: AppInstallInput = view(&v);
     auth::permit(&h, "users")?;
     let t = merchant(&a, &h)?;
-    let (m, contract) = consent::decode_package(&v)?;
+    let stage = veyndo_core::store::environments::parent(&a, &t).await?;
+    let (m, contract) = consent::decode_package(&v, Audience::of(stage.is_some()))?;
     consent::approved(&h, &m, &v)?;
     if let Some(expected) = v.get("contractDigest").and_then(Value::as_str)
         && contract.as_ref().map(package_contract::digest).as_deref() != Some(expected)
