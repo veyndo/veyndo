@@ -182,8 +182,9 @@ obligations refer to that ID, so they stay complete and verifiable. The event
 later end when it is delivered. A step that was running at that moment may have taken
 effect; its job says so.
 
-The call is refused with 409 while a subscription still runs, and for an outdated
-revision or an unknown customer.
+The call is refused with 409 while a subscription still runs, for an outdated revision
+and for an address without an account. It does not cover guests: the cart of a guest
+order keeps the contact data of the purchase, like the order itself.
 
 **What stays:** orders and issued documents keep the contact data of the purchase as
 business records of the shop; deleting them after the legal retention period is not
