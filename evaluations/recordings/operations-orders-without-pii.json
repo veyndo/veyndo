@@ -4,9 +4,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T15:51:57+00:00",
-  "reason": "The system index names the availability of every entry and answers a need, the task plan reads one resolved plan, and a model can be published with bound apps",
-  "head": "5121342b670dd90062ee08524eec7ecb4ff6d799"
+  "recordedAt": "2026-12-22T17:48:33+00:00",
+  "reason": "automation.list takes an optional kind and ID",
+  "head": "f147a6d1d4c451929a11b915bf22b5aded7964e5"
  },
  "steps": [
   {
