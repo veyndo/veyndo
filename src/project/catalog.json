@@ -282,7 +282,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "627b79bbf03f1dad85aa1b1686f6eb25173ccbd33d477c8fa833e94c91459070",
+    "sourceHash": "faae5c37d313b7173c6ba4829cc6bb25e22578131666dd0d8a4ed3d2f9c43a12",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -2961,7 +2961,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "f7b226a60357519c02877e36d9424a4ac10b365c05af4d4c3238b6d4d4732df3",
+    "sourceHash": "dad1da8691a23d108695c654c373ac98c5e02cbb5b1890b976539af4d8e156c1",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
