@@ -10452,8 +10452,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "b7b89d752fdce1f439ee0bc9390361c19dd667c0367aec9b36dcb8e5b0359503",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled or attested only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "03d56a7eb5905f03700dbc4b37596a996934025e7c7e222def05a5ead72ff293",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled or attested by a merchant only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
