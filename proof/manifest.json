@@ -4602,8 +4602,8 @@
     },
     "components/orders/src/domain/record_steps.rs": {
       "status": "unproved",
-      "sha256": "4cbc48f5ae93b88a2c78ec158d11f9d6cd60a3752ad4062242a36123f266cc3a",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "41a3db80bb1ad616d12f9efc012953367f9f2fdc2b37a8d67f78890878362452",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "components/orders/src/domain/rentals.rs": {
       "status": "unproved",
@@ -4697,8 +4697,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "a2bb421630e6b71a6c1f863dc9c892a51afc2d28c23a809609ff8263bff7add2",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "637d38d2ee8a02f370a5314e082caaa9bbefb42d0f9f052f4ae7387eb5076a20",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4942,8 +4942,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "b53dbeef6100f9357561d3894941a160e004f40a290d5620addb76aa3b12ed56",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "5bb43753ad2f42009eee91bf0da9abe430628d2cb77564c4053acda7c88927f1",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5227,8 +5227,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "4d082ede6b7536df9284da47536a0025c749f9f3411a2b1da78a9cf14196e88b",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "cb09305c094f7200d6d3c2a6154cba5b606d4b832287e4b4c5f6454af4682d83",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -5237,8 +5237,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "245e36bbcd2e6a846b47bd45dcab16389c1432b81312f3abcf611067ab59e9b7",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "c9c06fda68deaad7241ffe374520a997f2591a3f409e3f9d11303697cf23d711",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -10422,8 +10422,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "44dc572c09cf374701bc09724794e087bf85f26389e15d8b37b256c41f1f7e93",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "16442078f58507d37e15856443081d538084ee881e47c033b975c694db8f640d",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -10432,8 +10432,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "c56232a96d7027a57d220927c5bf57981065321f4554b80449d16c84a50bf4cc",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "ba727185eb6db29b1476239524de74d8e9c80b70afa870e95702fdd891ccb89b",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -10442,18 +10442,18 @@
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
-      "sha256": "46ed88440e3f0cdf28f3fa43edea6cdda7ffe719499927002bbaca41acc305e0",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "9e36b1fc1bb6708fad20566c241743c261de1451176bdae6da5dd4b37eedfbf4",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "38f164492aef18fb49148378ba80a21ef1c078027926f9aadfd01a20d3cb0870",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "b89e1614e54c2bf236f61df9879de7c859e89465728c6d9cf5ef34d20598ed7f",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "e369d1adc20d5b3cd2dc4ef40470d706a7af55af906fd442c8e9c85f944955d7",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "c19b0378348fb3b2b14a93ae0dfee2fe2e860823ddbfbf4af96212c38e613f0d",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10927,8 +10927,8 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "a9f3fbb6b2af42050f1409f615e9b929271a2cc9e816bc78e47a91af51ab09f1",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "500768017402d910184ef0469315bd801b7b7a4a7d2cbff9002ead22f5f8b64e",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -11868,8 +11868,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "aef91fa3c5c755b96f53ba7731d3e8f6bb301766417ffa36bd459cba03822ef6",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "ea5a84cc0e6f88df7a1aab383ab217f6669474caf32ec9ab6918d63133a6b8a5",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11952,8 +11952,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "95625b0587cc46396c69357a97a2971534863c2816eea9e8ffe9c235eba2d250",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "93443f89407ed50bc7f519ea7dc77667e03bed6816ad8f31c00be2ed5c8c9225",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

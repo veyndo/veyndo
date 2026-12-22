@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
-| payments | 132 | 3 | 129 |
-| orders | 82 | 4 | 78 |
-| **all** | **377** | **20** | **357** |
+| payments | 133 | 3 | 130 |
+| orders | 83 | 4 | 79 |
+| **all** | **379** | **20** | **359** |
 
 ## Functions that bind proved rules
 
@@ -132,7 +132,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (92)
+### decision-outside-subset (94)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -148,7 +148,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
-- `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `rental_after`
+- `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
@@ -157,7 +157,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/disputes.rs`: `event_kind`, `needs_response`, `rank`, `terminal`, `transition`
 - `components/payments/src/domain/instructions.rs`: `admit`
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
-- `components/payments/src/domain/payouts.rs`: `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
+- `components/payments/src/domain/payouts.rs`: `SettlementSplit::refunded_parts`, `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
 - `components/payments/src/domain/risk.rs`: `combine`, `decline_action`, `hits`, `holds`, `provider_decision`, `score`, `verdict`

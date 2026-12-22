@@ -17,8 +17,8 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | Rule files | 8 | 0.4 % | The files that contain the proved rules |
 | Reviewed callers | 84 | 4.0 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 1991 | 95.2 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2092 | 100 % | |
+| **Unproved files** | 2003 | 95.2 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2104 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -44,12 +44,12 @@ rounding still has to be argued by tests rather than by the type.
 | --- | ---: | ---: | ---: | ---: |
 | Money primitives and discounts | 18 | 6 | 12 | 2 |
 | Cart and prices | 12 | 3 | 9 | 2 |
-| Checkout, delivery and orders | 39 | 6 | 33 | 4 |
+| Checkout, delivery and orders | 40 | 6 | 34 | 4 |
 | Promotions | 1 | 0 | 1 | 1 |
 | Payments and refunds | 51 | 3 | 48 | 2 |
 | Currencies and taxes | 16 | 1 | 15 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **142** | **20** | **122** | **15** |
+| **Money path in total** | **143** | **20** | **123** | **15** |
 
 The money path is also checked by tests that are not shown here: the
 differential comparison against the original PHP price calculation and the
