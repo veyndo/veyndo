@@ -171,6 +171,8 @@
     "testing/model_algebra",
     "testing/kernel_invariants",
     "testing/recovery_and_release",
-    "testing/glass_browser_suite"
+    "testing/glass_browser_suite",
+    "testing/app_hook_programs",
+    "testing/app_release_reviews"
   ]
 }
