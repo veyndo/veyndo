@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_inbox i SET data='{}' FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND i.tenant=p.tenant AND i.provider=p.provider AND (i.data->>'attemptId'=p.id OR p.provider_order IN (i.data#>>'{resource,supplementary_data,related_ids,order_id}',i.data#>>'{resource,id}'))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7dc4ae0db9c8d7691df8bd577f75f788e03fe26501fe6ca13402c23ff89458e2"
+}

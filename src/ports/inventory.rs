@@ -7,6 +7,7 @@ use veyndo_inventory::{
     InventoryLines,
     store::{attempt_reservations, reservations},
 };
+use veyndo_orders::domain::returns::Quantity;
 use veyndo_orders::ports::OrderReservations;
 use veyndo_payments::ports::PaymentReservations;
 use veyndo_pricing::cart::Item;
@@ -45,6 +46,26 @@ impl OrderReservations for Inventory {
         order: &'a str,
     ) -> PortFuture<'a, ()> {
         Box::pin(reservations::release(conn, tenant, order))
+    }
+    fn release_part<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        parts: &'a [Quantity],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let (ids, quantities): (Vec<String>, Vec<i32>) = parts
+                .iter()
+                .map(|part| {
+                    (
+                        part.id.clone(),
+                        i32::try_from(part.quantity).unwrap_or(i32::MAX),
+                    )
+                })
+                .unzip();
+            reservations::release_part(conn, tenant, order, &ids, &quantities).await
+        })
     }
 }
 

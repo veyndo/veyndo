@@ -96,6 +96,23 @@ event! {
     }
 }
 
+event! {
+    /// Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look
+    /// at the provider's own records. `jobId` names the operation in the shop's payment records.
+    #[event(kinds = ["payment.clarification_required"], version = 1)]
+    pub struct ClarificationRequired<'a> {
+        order_id: &'a str => "orderId",
+        attempt_id: &'a str => "attemptId",
+        job_id: &'a str => "jobId",
+        operation: &'a str => "operation",
+        amount_minor: i64 => "amountMinor",
+        currency: &'a str => "currency",
+        currency_scale: i16 => "currencyScale",
+        provider: &'a str => "provider",
+        environment: &'a str => "environment",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -106,6 +123,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         DisputeRecorded::SPEC,
         SubscriptionChanged::SPEC,
         RiskChanged::SPEC,
+        ClarificationRequired::SPEC,
     ]
 };
 

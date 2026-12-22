@@ -16,6 +16,13 @@ struct ErasedCustomer {
     customer_id: String,
 }
 
+/// The orders of an erased guest.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ErasedGuest {
+    order_ids: Vec<String>,
+}
+
 /// The subscribers that live outside the core crate.
 struct Components;
 impl veyndo_core::store::outbox::Projector for Components {
@@ -48,6 +55,10 @@ impl veyndo_core::store::outbox::Projector for Components {
                     if kind == "customer.erased" {
                         let erased: ErasedCustomer = view(data);
                         retention::forget(tx, tenant, &erased.customer_id, None).await?;
+                    }
+                    if kind == "customer.guest_erased" {
+                        let erased: ErasedGuest = view(data);
+                        retention::forget_guest(tx, tenant, &erased.order_ids, None).await?;
                     }
                     marketing::project_flows(tx, tenant, event, kind, data).await
                 }

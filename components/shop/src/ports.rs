@@ -102,6 +102,10 @@ pub struct WithdrawalReview<'a> {
     pub order_reference: &'a str,
     pub state: &'a str,
     pub reviewer: &'a str,
+    /// The withdrawn pieces by article; without any the withdrawal covers everything that is left of the order.
+    pub positions: &'a [(String, u64)],
+    /// Whether the goods that had left are back already.
+    pub goods_received: bool,
 }
 
 /// The order a withdrawal belongs to.
@@ -112,8 +116,9 @@ pub struct WithdrawnOrder {
 }
 
 pub trait Dependants: Send + Sync {
-    /// Records the review of a withdrawal on its order in the caller's transaction: an accepted one cancels the
-    /// order, or opens the return and refund of what was delivered and paid. An unknown order is refused.
+    /// Records the review of a withdrawal on its order in the caller's transaction: an accepted one keeps the goods
+    /// that did not leave, opens the return and refund of what was delivered and paid, and cancels an order nothing is
+    /// left of. An unknown order is refused.
     fn review_withdrawal<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

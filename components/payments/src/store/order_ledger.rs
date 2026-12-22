@@ -117,7 +117,7 @@ pub async fn update_order(
     if state == "captured" {
         host.reward_capture(tx, &p.tenant, cart).await?;
     }
-    Ok(())
+    kernel_ledger::conclude(tx, &current).await
 }
 /// The risk state of the order's payment: written by the risk layer, read by fulfillment as its hold.
 #[derive(Serialize)]

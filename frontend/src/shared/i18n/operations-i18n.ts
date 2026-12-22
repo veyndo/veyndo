@@ -100,6 +100,12 @@ export const operationWords = {
     "Traitement en cours. Vérifiez cette même opération.",
     "La operación sigue en curso. Consulta la misma solicitud.",
   ],
+  providerAsked: [
+    "The provider did not confirm this yet. The shop keeps asking and sends nothing a second time.",
+    "Der Anbieter hat das noch nicht bestätigt. Der Shop fragt weiter nach und sendet nichts ein zweites Mal.",
+    "Le prestataire n’a pas encore confirmé. La boutique continue de demander et n’envoie rien une seconde fois.",
+    "El proveedor aún no lo ha confirmado. La tienda sigue preguntando y no envía nada por segunda vez.",
+  ],
   checkOperation: [
     "Check operation",
     "Anfrage prüfen",

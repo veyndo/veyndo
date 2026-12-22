@@ -169,7 +169,8 @@ pub(crate) async fn declare(
     obligations(conn, tenant, agreement).await
 }
 
-/// Cancel every obligation that is still open, and say how many there were.
+/// Cancel every obligation that is still open, and say how many there were. What an accepted withdrawal owes in either
+/// direction outlives the order.
 pub(super) async fn cancel_open(
     conn: &mut PgConnection,
     tenant: &str,
@@ -182,7 +183,9 @@ pub(super) async fn cancel_open(
     let open: Vec<String> = obligations(&mut *conn, tenant, agreement)
         .await?
         .into_iter()
-        .filter(|(_, node)| is_open(node.state))
+        .filter(|(_, node)| {
+            is_open(node.state) && LineKind::of_step(&node.type_uri) != Some(LineKind::Return)
+        })
         .map(|(_, node)| node.node_key)
         .collect();
     let count = open.len();

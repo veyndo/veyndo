@@ -35,7 +35,7 @@ pub async fn insert(
 pub async fn forget_reviewer(
     conn: &mut PgConnection,
     tenant: &str,
-    customer: &str,
+    customer: Option<&str>,
     carts: &[String],
 ) -> Result<()> {
     sqlx::query!(

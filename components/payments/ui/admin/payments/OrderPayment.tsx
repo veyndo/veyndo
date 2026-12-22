@@ -35,6 +35,11 @@ export default function OrderPayment({
         retry.current = undefined;
         return true;
       }
+      if (result.state === "uncertain" && result.asking) {
+        // The shop asks the provider itself; this operation is not sent again.
+        setFeedback(o("providerAsked"));
+        return false;
+      }
       if (["failed", "uncertain"].includes(result.state)) {
         setPendingJob(undefined);
         throw new Error(explain(result.error) ?? o("providerFailed"));

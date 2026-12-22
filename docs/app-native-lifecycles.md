@@ -88,6 +88,14 @@ actor's current rights and the current native financial/fulfillment checks. This
 preserves a way to finish work without running removed app code. It deliberately
 does not retrofit new rules onto historical objects. Orders predating this contract, and new orders without an active order-lifecycle app, retain the existing shop-machine behavior. Ordinary manual shop workflow changes therefore keep their original semantics.
 
+A version that drops a workflow, a state or a step, leads a step elsewhere or asks for
+another permission or fact, is incompatible with the one before: on new orders the shop,
+its flows and its agents could no longer work as they did. Installation refuses it with 409 unless it is a new
+major version ([Compatible versions](app-platform.md#compatible-versions)). The major
+version announces the change for future objects only. An order or RFQ that is already
+running finishes with the steps it started with, also when the new version has no
+workflow at all.
+
 Order activity records the contributed app/version/digest for an accepted
 transition. RFQ history and messages preserve the actor, from/to state and source
 policy; `b2b.quote_changed` and native order events use the existing outbox.
@@ -137,7 +145,9 @@ own regression evidence. This is not a proof of arbitrary app code.
 
 The registered `native_lifecycles` HTTP/PostgreSQL suite covers real app consent,
 orders, native completion denials, stale revisions, foreign shops, current role
-changes, MCP completion, pinned old/new versions, conflicting replacements,
+changes, MCP completion, pinned old/new versions, a version without its workflows
+that is refused as a patch and accepted as a new major version while a running
+order and RFQ finish with their steps, conflicting replacements,
 invalid financial quote states, real buyer/company/cart RFQs and selected package
 publication. A fifth main-language case rejects missing Italian state/action
 labels in builds and installation, then creates an Italian-bound native order.

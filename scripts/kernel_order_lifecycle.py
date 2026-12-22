@@ -44,10 +44,10 @@ def key():
     return uuid.uuid4().hex
 
 
-def call(path, body=None, h=None, method=None, expected=200):
-    request = urllib.request.Request(BASE + path, data=None if body is None else json.dumps(body).encode(),
+def call(path, body=None, h=None, method=None, expected=200, raw=None):
+    request = urllib.request.Request(BASE + path, data=raw or (None if body is None else json.dumps(body).encode()),
                                      headers={'Content-Type': 'application/json', **(h or {})},
-                                     method=method or ('GET' if body is None else 'POST'))
+                                     method=method or ('GET' if body is None and raw is None else 'POST'))
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             status, raw = response.status, response.read()
@@ -81,11 +81,15 @@ def passed(text):
 
 
 class Provider(Fixture):
-    """The neutral provider, which can also keep silent: it captures, and nobody hears about it."""
+    """The neutral provider, which can also keep silent: it does what it is asked, and nobody hears about it."""
 
     def __init__(self, secret):
         super().__init__(secret)
         self.silent, self.captured = set(), set()
+        # Attempts whose operations never reach the provider, and those it answers with a refusal.
+        self.deaf, self.refusing = set(), set()
+        # attemptId -> refunds made at the provider itself
+        self.refunds = {}
 
     def answer(self, path, b):
         status, answer = super().answer(path, b)
@@ -93,18 +97,38 @@ class Provider(Fixture):
         return status, {**answer, 'methods': ['card']} if 'methods' in answer else answer
 
     def execute(self, b):
-        attempt = b['attemptId']
+        attempt, operation = b['attemptId'], b['operation']
+        money = operation in ('capture', 'refund')
+        if money and attempt in self.deaf:
+            return 503, {'error': 'fixture never got the operation'}
+        if money and attempt in self.refusing:
+            return 422, {'error': 'fixture refuses the operation'}
         status, answer = super().execute(b)
-        if b['operation'] == 'capture':
+        if operation == 'capture':
             self.captured.add(attempt)
-        if attempt in self.silent and b['operation'] in ('capture', 'reconcile'):
+        if operation == 'refund':
+            made = self.refunds.setdefault(attempt, [])
+            if not any(r.get('requestKey') == b['requestKey'] for r in made):
+                made.append({**answer['refund'], 'requestKey': b['requestKey']})
+        if attempt in self.silent and operation in ('capture', 'refund', 'reconcile'):
             return 503, {'error': 'fixture lost the answer'}
-        if b['operation'] == 'reconcile' and attempt in self.captured:
-            answer.update(status='captured', captureId='CAP-' + attempt, settledAmountMinor=b['amountMinor'])
+        if operation == 'reconcile':
+            if attempt in self.captured:
+                answer.update(status='captured', captureId='CAP-' + attempt, settledAmountMinor=b['amountMinor'],
+                              refunds=self.refunds.get(attempt, []))
+            asked = b['input'].get('effect')
+            if asked:
+                done = attempt in self.captured if asked['operation'] == 'capture' else \
+                    any(r.get('requestKey') == asked['requestKey'] for r in self.refunds.get(attempt, []))
+                answer['effect'] = {'requestKey': asked['requestKey'], 'state': 'confirmed' if done else 'none'}
         return status, answer
 
+    def sent(self, attempt, operation):
+        """The request keys of every call of one operation, repeated ones included."""
+        return [c['requestKey'] for c in self.calls if c.get('attemptId') == attempt and c['operation'] == operation]
+
     def captures(self, attempt):
-        return len({c['requestKey'] for c in self.calls if c.get('attemptId') == attempt and c['operation'] == 'capture'})
+        return len(set(self.sent(attempt, 'capture')))
 
 
 class Order:
@@ -244,6 +268,7 @@ def captured_unheard(provider, order):
 
 def refund(order, minor, state):
     call(f'/api/payments/{order.attempt()}/refund', {'approve': True, 'amountMinor': minor}, {**AH, 'Idempotency-Key': key()})
+    idle(order)
     until(lambda: order.payment() == state, 'refund booked')
 
 
@@ -599,6 +624,128 @@ def generic_provider(provider, goods):
     passed('a payment the buyer gives up ends the order and its receivable')
 
 
+def unclear(order, operation):
+    """The operation of the order whose result nobody knows, as the shop lists it."""
+    listed = call('/api/payments/unclear', h=AH)
+    return next((o for o in listed['operations'] if o['orderId'] == order.id and o['operation'] == operation), None)
+
+
+def later(order, seconds):
+    """So much time passes for the unclear operations of the order."""
+    sql("""UPDATE payment_jobs SET unclear_since=unclear_since-make_interval(secs=>:'seconds'::int), available_at=now()
+        WHERE tenant=:'shop' AND attempt_id=:'attempt' AND state='uncertain' AND unclear_since IS NOT NULL;""", attempt=order.attempt(), seconds=str(seconds))
+
+
+def job(order, operation):
+    return sql("SELECT state FROM payment_jobs WHERE tenant=:'shop' AND attempt_id=:'attempt' AND operation=:'operation' ORDER BY created_at DESC LIMIT 1;",
+               attempt=order.attempt(), operation=operation)
+
+
+def give_back(order, minor):
+    call(f'/api/payments/{order.attempt()}/refund', {'approve': True, 'amountMinor': minor}, {**AH, 'Idempotency-Key': key()})
+
+
+def unheard_operations(provider, goods):
+    """Operations whose answer got lost: the shop asks, sends nothing twice, and ends with the truth or with a person."""
+    order = place([goods], CARD)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    attempt, total = order.attempt(), order.read()['money']['minor']
+    captured_unheard(provider, order)
+    for asked in range(1, 4):
+        until(lambda: len(provider.sent(attempt, 'reconcile')) >= asked, 'the provider is asked')
+        until(lambda: unclear(order, 'capture')['checks'] == asked and job(order, 'capture') == 'uncertain', 'the question stays open')
+        later(order, 1)
+    waiting = unclear(order, 'capture')
+    assert waiting['amountMinor'] == total and waiting['nextCheckAt'] and waiting['reviewSince'] is None, waiting
+    status = call(f"/api/payments/jobs/{waiting['id']}", h=AH)
+    assert status['state'] == 'uncertain' and status['asking'] is True, status
+    call(f'/store-api/payments/{attempt}/capture', {}, {**order.h, 'Idempotency-Key': key()}, expected=409)
+    provider.silent.discard(attempt)
+    later(order, 1)
+    until(lambda: order.payment() == 'captured', 'the provider confirms by itself')
+    idle(order)
+    assert job(order, 'capture') == 'succeeded' and provider.sent(attempt, 'capture') == [waiting['id']]
+    assert order.balances() == {'cash': total, 'revenue': -total} and order.posted('capture') == 1 and unclear(order, 'capture') is None
+    passed('a capture without an answer is asked about until the provider confirms it, and it is sent once')
+
+    provider.silent.add(attempt)
+    give_back(order, 300)
+    until(lambda: job(order, 'refund') == 'uncertain', 'the refund is unclear')
+    assert order.balances() == {'cash': total, 'revenue': -total}
+    call(f'/api/payments/{attempt}/refund', {'approve': True, 'amountMinor': total}, {**AH, 'Idempotency-Key': key()}, expected=409)
+    provider.silent.discard(attempt)
+    until(lambda: order.payment() == 'partially_refunded', 'the refund is confirmed')
+    assert len(provider.sent(attempt, 'refund')) == 1 and order.balances() == {'cash': total - 300, 'refunds': 300, 'revenue': -total}
+    order.balanced()
+    passed('a refund without an answer holds its amount back and is booked once the provider lists it')
+
+    provider.deaf.add(attempt)
+    give_back(order, 400)
+    until(lambda: job(order, 'refund') == 'uncertain', 'the second refund is unclear')
+    before = len(provider.sent(attempt, 'reconcile'))
+    until(lambda: len(provider.sent(attempt, 'reconcile')) > before, 'the provider does not know it')
+    until(lambda: unclear(order, 'refund')['checks'] > 0, 'asked')
+    assert job(order, 'refund') == 'uncertain' and len(provider.sent(attempt, 'refund')) == 2, 'a request on its way may still arrive'
+    provider.deaf.discard(attempt)
+    later(order, 90)
+    until(lambda: job(order, 'refund') == 'succeeded', 'the refund is sent again')
+    idle(order)
+    first, *again = provider.sent(attempt, 'refund')[1:]
+    assert again == [first] and order.balances() == {'cash': total - 700, 'refunds': 700, 'revenue': -total}
+    order.balanced()
+    passed('a refund the provider does not know is sent again with its key once it cannot arrive any more')
+
+    provider.refusing.add(attempt)
+    give_back(order, 100)
+    until(lambda: job(order, 'refund') == 'failed', 'the refusal is final')
+    provider.refusing.discard(attempt)
+    assert len(provider.sent(attempt, 'refund')) == 4 and unclear(order, 'refund') is None
+    passed('a refusal the provider confirms ends the operation without a second try')
+    return order
+
+
+def person_decides(provider, order):
+    """After a day of silence a person decides, and only what the provider confirms counts as done."""
+    attempt, total = order.attempt(), order.read()['money']['minor']
+
+    def handed_over():
+        until(lambda: job(order, 'refund') == 'uncertain', 'the refund is unclear')
+        call(f"/api/payments/unclear/{unclear(order, 'refund')['id']}", {'decision': 'not_executed', 'approve': True}, AH, expected=409)
+        later(order, 25 * 3600)
+        until(lambda: unclear(order, 'refund')['reviewSince'], 'a person is asked')
+        return unclear(order, 'refund')
+
+    provider.silent.add(attempt)
+    provider.deaf.add(attempt)
+    give_back(order, 200)
+    task = handed_over()
+    path = '/api/payments/unclear/' + task['id']
+    assert task['nextCheckAt'] is None and task['canDecide'] and call('/api/payments/unclear', h=AH)['waiting'] == 1
+    told = json.loads(sql("SELECT jsonb_agg(data) FROM outbox WHERE tenant=:'shop' AND kind='payment.clarification_required' AND data->>'orderId'=:'order';", order=order.id))
+    assert len(told) == 1 and told[0]['jobId'] == task['id'] and told[0]['operation'] == 'refund' and told[0]['amountMinor'] == 200, told
+    asked = len(provider.sent(attempt, 'reconcile'))
+    sql("UPDATE payment_jobs SET available_at=now() WHERE tenant=:'shop' AND id=:'id';", id=task['id'])
+    time.sleep(2)
+    assert len(provider.sent(attempt, 'reconcile')) == asked, 'the worker leaves it to the person'
+    call(path, {'decision': 'not_executed'}, AH, expected=400)
+    call(path, {'decision': 'executed', 'approve': True}, AH, expected=400)
+    call('/api/payments/unclear/' + key(), {'decision': 'ask', 'approve': True}, AH, expected=404)
+    call(path, {'decision': 'ask', 'approve': True}, AH)
+    until(lambda: len(provider.sent(attempt, 'reconcile')) > asked, 'asked once more')
+    until(lambda: unclear(order, 'refund')['reviewSince'], 'and still unclear')
+    call(path, {'decision': 'not_executed', 'approve': True}, AH)
+    call(path, {'decision': 'not_executed', 'approve': True}, AH, expected=404)
+    assert job(order, 'refund') == 'failed' and order.balances() == {'cash': total - 700, 'refunds': 700, 'revenue': -total}
+    decided = json.loads(sql("SELECT response FROM payment_jobs WHERE tenant=:'shop' AND id=:'id';", id=task['id']))
+    assert decided['notExecutedBy'], decided
+    provider.deaf.discard(attempt)
+    provider.silent.discard(attempt)
+    refund(order, total - 700, 'refunded')
+    assert order.balances() == {'refunds': total, 'revenue': -total}
+    order.balanced()
+    passed('after a day without a word a person is asked once, decides, and the refund can be started anew')
+
+
 def broken_kernel(provider, goods):
     """While the kernel refuses to book, no payment changes either."""
     order, manual = place([goods], CARD), place([goods], MANUAL)
@@ -629,24 +776,76 @@ def broken_kernel(provider, goods):
     passed('a kernel error rolls the payment update back; the same payment is booked once the kernel works again')
 
 
-def kernel_notice(provider, goods):
-    """A notice about a kernel effect is no second way to book the money of an order."""
-    order = paid(provider, [goods])
-    before = order.everything()
-    body = json.dumps({'eventId': key(), 'eventType': 'payment.captured', 'agreementId': order.kernel()['agreement']['id'], 'amountMinor': 100, 'unit': 'EUR'}).encode()
+def notice(expected=200, **body):
+    """A signed notice about a kernel effect."""
+    raw = json.dumps({'eventId': key(), 'eventType': 'payment.refunded', **body}).encode()
     stamp = str(int(time.time()))
-    signature = hmac.new(SECRET.encode(), stamp.encode() + b'.' + body, hashlib.sha256).hexdigest()
-    request = urllib.request.Request(BASE + COMMERCE + '/ops/psp/webhook', data=body, method='POST',
-                                     headers={'Content-Type': 'application/json', **AH, 'X-Psp-Signature': f't={stamp},v1={signature}'})
-    try:
-        urllib.request.urlopen(request, timeout=30).close()
-        raise AssertionError('the notice was booked')
-    except urllib.error.HTTPError as error:
-        with error:
-            assert error.code == 409 and b'payment provider' in error.read()
+    signature = hmac.new(SECRET.encode(), stamp.encode() + b'.' + raw, hashlib.sha256).hexdigest()
+    return call(COMMERCE + '/ops/psp/webhook', h={**AH, 'X-Psp-Signature': f't={stamp},v1={signature}'}, raw=raw, expected=expected)
+
+
+def kernel_effects(provider, goods):
+    """An effect of a kernel agreement that moves money ends with the shop's payment records, and with nothing else."""
+    order = paid(provider, [goods])
+    attempt, total, before = order.attempt(), order.read()['money']['minor'], order.everything()
+    answer = notice(409, agreementId=order.kernel()['agreement']['id'], amountMinor=100, unit='EUR')
+    assert 'payment provider' in answer['errors'][0]['detail'], answer
     assert order.everything() == before
-    order.balanced()
     passed('a signed notice about a kernel effect cannot book money on an order')
+
+    model, me = 'effects-' + SUFFIX, 'effects-merchant'
+    call(COMMERCE + '/eis/setup', {
+        'principals': [{'id': me, 'partyRef': 'party:' + me, 'displayKind': 'operator', 'active': True}],
+        'mandates': [{'id': 'm-' + me, 'principalId': me, 'role': 'merchant', 'allowedActions': ['*'], 'active': True}],
+        'blueprints': [{**json.loads((ROOT / 'profiles/dtc-retail/blueprint.json').read_text()), 'modelId': model, 'version': '1.0.0'}],
+        'offers': [{'id': model, 'modelLockId': model + '@1.0.0', 'offerVersion': 1, 'parameters': {'unitMinor': 2500, 'currency': 'EUR'}, 'active': True}],
+    }, AH)
+
+    def execute(verb, args, expected=200):
+        return call(COMMERCE + '/eis/execute', {'verb': verb, 'args': args, 'principalId': me, 'idempotencyKey': key()}, AH, expected=expected)
+
+    def effect(minor):
+        """A refund the agreement asks for, right after it was handed to the payment ledger."""
+        quote = execute('request_quote', {'offerId': model, 'offerVersion': 1, 'valuationInput': {
+            'selectionKey': key(), 'unitMinor': 2500, 'quantity': 1, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR'}})
+        agreement = execute('commit_agreement', {'quoteId': quote['result']['quote']['id']})['result']['agreement']['id']
+        space = call(f'{COMMERCE}/eis/action-space?agreementId={agreement}&principalId={me}', h=AH)
+        step = next(a['defaults'] for a in space['actions'] if a['verb'] == 'submit_attestation')
+        return execute('submit_attestation', {
+            'agreementId': agreement, 'obligationId': step['obligationId'], 'attestationType': step['attestationType'], 'proofDigest': '3' * 64,
+            'outboxEffect': {'adapterId': 'effect.psp', 'action': 'refund', 'payload': {'orderId': order.id, 'amountMinor': minor}, 'dispatchOutsideTx': True},
+        })['result']['outboxEffect']
+
+    def stored(one):
+        return json.loads(sql("SELECT jsonb_build_object('state',state,'externalRef',external_ref) FROM kernel_outbox_effects WHERE tenant=:'shop' AND id=:'id';", id=one['id']))
+
+    # The worker settles the effect with the payment job; nobody asks for it.
+    first = effect(100)
+    until(lambda: stored(first)['state'] == 'confirmed', 'the effect ends with its payment')
+    made = sql("SELECT response->'refund'->>'id' FROM payment_jobs WHERE tenant=:'shop' AND attempt_id=:'attempt' AND operation='refund';", attempt=attempt)
+    assert made and stored(first)['externalRef'] == made and len(provider.sent(attempt, 'refund')) == 1, (made, stored(first), provider.sent(attempt, 'refund'))
+    passed('an effect of the kernel is confirmed by the payment worker with the reference of its refund')
+
+    # While the provider is silent no notice confirms the effect, whatever reference it names.
+    provider.silent.add(attempt)
+    second = effect(200)
+    until(lambda: job(order, 'refund') == 'uncertain', 'the refund of the effect is unclear')
+    for reference in ('invented-reference', made):
+        notice(409, effectId=second['id'], externalRef=reference)
+    assert stored(second) == {'state': 'unknown', 'externalRef': None}, stored(second)
+    provider.silent.discard(attempt)
+    later(order, 90)
+    until(lambda: stored(second)['state'] == 'confirmed', 'the answer of the provider settles the effect')
+    known = stored(second)['externalRef']
+    assert known not in ('', made) and len(set(provider.sent(attempt, 'refund'))) == 2
+    notice(409, effectId=second['id'], externalRef='invented-reference')
+    notice(409, effectId=second['id'], externalRef=known, agreementId=order.kernel()['agreement']['id'])
+    heard = notice(effectId=second['id'], externalRef=known)
+    assert heard['duplicate'] and not heard['applied'] and heard['effect'] == {'id': second['id'], 'state': 'confirmed', 'externalRef': known}, heard
+    idle(order)
+    assert order.balances() == {'cash': total - 300, 'refunds': 300, 'revenue': -total}
+    order.balanced()
+    passed('a notice confirms only what the payment records of the shop already know')
 
 
 def paypal(url, goods):
@@ -663,6 +862,25 @@ def paypal(url, goods):
     assert order.balances() == {'cash': total - 300, 'refunds': 300, 'revenue': -total}
     order.balanced()
     passed('PayPal captures and refunds book under their receipts')
+
+    def paypal_does(path):
+        with urllib.request.urlopen(urllib.request.Request(f'{url}/fixture/{path}', data=b'{}', method='PUT'), timeout=10) as answer:
+            assert answer.status == 200
+
+    paypal_does('lose/refund')
+    give_back(order, 500)
+    until(lambda: job(order, 'refund') == 'succeeded', 'PayPal lists the refund it did not confirm')
+    assert order.balances() == {'cash': total - 800, 'refunds': 800, 'revenue': -total}
+    # The merchant refunds the rest at PayPal, which reports it with the order.
+    rest = f'{(total - 800) / 100:.2f}'
+    paypal_does(f'refund/MOCK-{order.attempt()}/{rest}')
+    reconcile(order)
+    until(lambda: order.payment() == 'refunded', 'the refund at PayPal is booked')
+    reconcile(order)
+    idle(order)
+    assert order.balances() == {'refunds': total, 'revenue': -total} and order.posted('refund') == 3
+    order.balanced()
+    passed('a refund at PayPal itself, and one whose answer got lost, are booked once from the order PayPal reports')
 
 
 def disputes(provider, goods):
@@ -692,17 +910,46 @@ def disputes(provider, goods):
     passed('a dispute moves the withdrawn money once, and once more when it is won or lost')
 
 
+def file(order):
+    """The buyer declares the withdrawal at the storefront."""
+    policy = call('/store-api/legal', h=order.h)
+    assert policy['policyVersion']
+    return call('/store-api/legal/requests', {'kind': 'withdrawal', 'name': 'Fixture Buyer', 'email': 'fixture@example.test', 'reference': 'as claimed',
+                                              'message': 'I withdraw', 'requestKey': key()}, order.h)['id']
+
+
+def review(request, state, revision=1, expected=200, **more):
+    return call(f'/api/merchant/legal/requests/{request}', {'revision': revision, 'state': state, 'note': 'Checked', **more}, AH, 'PUT', expected)
+
+
+def withdraw(order, **more):
+    """The shop accepts a withdrawal of the order; the entry its document keeps."""
+    request = file(order)
+    review(request, 'completed', orderReference=order.id, **more)
+    return next(entry for entry in order.read()['returns'] if entry['id'] == request)
+
+
+def back(order, entry, **more):
+    """The goods of a withdrawal arrived."""
+    return order.move('return', 'received', returnId=entry['id'], **more)
+
+
+def parcels(order):
+    return [parcel['state'] for parcel in order.read()['deliveries']]
+
+
+def returned(order):
+    """The steps of the withdrawals of an order."""
+    return {name: state for name, state in order.states().items() if name.startswith('return_')}
+
+
+def owed(order):
+    """What the order screen says is still to be paid back, by step."""
+    return {step['nodeKey']: step['owed']['amountMinor'] for step in order.read()['workflow']['openObligations'] if step.get('owed')}
+
+
 def withdrawals(provider, goods):
     """The review of a withdrawal ends the contract or opens the return."""
-    def file(order):
-        policy = call('/store-api/legal', h=order.h)
-        assert policy['policyVersion']
-        return call('/store-api/legal/requests', {'kind': 'withdrawal', 'name': 'Fixture Buyer', 'email': 'fixture@example.test', 'reference': 'as claimed',
-                                                  'message': 'I withdraw', 'requestKey': key()}, order.h)['id']
-
-    def review(request, state, revision=1, expected=200, **more):
-        return call(f'/api/merchant/legal/requests/{request}', {'revision': revision, 'state': state, 'note': 'Checked', **more}, AH, 'PUT', expected)
-
     open_order = place([goods], MANUAL)
     request, before = file(open_order), open_order.everything()
     review(request, 'completed', expected=409, orderReference='no-such-order')
@@ -710,31 +957,57 @@ def withdrawals(provider, goods):
     number = open_order.read()['orderNumber']
     answer = review(request, 'completed', orderReference=number)
     assert (answer['orderId'], answer['orderNumber']) == (open_order.id, number), answer
-    assert open_order.read()['state'] == 'cancelled' and open_order.balances() == {}
+    assert open_order.read()['state'] == 'cancelled' and open_order.balances() == {} and parcels(open_order) == ['withdrawn']
     open_order.balanced()
 
     declined = place([goods], MANUAL)
     review(file(declined), 'declined', orderReference=declined.id)
     assert declined.states()['capture_payment'] == 'ready' and len(declined.facts('withdrawal.declined')) == 1
 
-    shipped = paid(provider, [goods])
-    total = shipped.read()['money']['minor']
-    shipped.move('delivery', 'shipped')
-    shipped.move('delivery', 'delivered')
-    review(file(shipped), 'completed', orderReference=shipped.id)
-    assert {k: v for k, v in shipped.states().items() if k not in RETAIL} == {'return_1_receive': 'satisfied', 'return_1_refund': 'ready'}, shipped.states()
-    refund(shipped, total, 'refunded')
-    assert shipped.states()['return_1_refund'] == 'satisfied' and shipped.balances() == {'refunds': total, 'revenue': -total}
-    shipped.balanced()
+    # A parcel that left is a return; the order ends once the goods are back and the money was returned, in any order.
+    ends = []
+    for goods_first in (True, False):
+        shipped = paid(provider, [goods])
+        total = shipped.read()['money']['minor']
+        shipped.move('delivery', 'shipped')
+        shipped.move('delivery', 'delivered')
+        on_hand = stock(goods)
+        entry = withdraw(shipped)
+        assert entry['state'] == 'expected' and entry['whole'] and entry['refundMinor'] == total, entry
+        assert returned(shipped) == {'return_1_receive': 'ready', 'return_1_refund': 'pending'}, shipped.states()
+        assert shown(shipped) == ['return_1_receive', 'return_1_refund'] and owed(shipped) == {'return_1_refund': total}
+        if goods_first:
+            back(shipped, entry)
+            assert parcels(shipped) == ['returned'] and returned(shipped)['return_1_refund'] == 'ready'
+        refund(shipped, total, 'refunded')
+        if not goods_first:
+            assert shipped.read()['state'] == 'placed' and shown(shipped) == ['return_1_receive', 'return_1_refund'] and owed(shipped) == {}
+            back(shipped, entry)
+        until(lambda: shipped.read()['state'] == 'cancelled', 'the withdrawn order is over')
+        assert shipped.read()['payment']['state'] == 'refunded' and stock(goods) == on_hand, 'the shop restocks what came back itself'
+        assert returned(shipped) == dict.fromkeys(('return_1_receive', 'return_1_refund'), 'satisfied')
+        assert shipped.balances() == {'refunds': total, 'revenue': -total}
+        back(shipped, entry, expected=409)
+        shipped.balanced()
+        ends.append(shipped)
 
+    # A paid order nothing left of: its parcel stays, also for a carrier and an agent, and the refund ends it.
     captured = paid(provider, [goods])
-    review(file(captured), 'completed', orderReference=captured.id)
+    on_hand = stock(goods)
+    entry = withdraw(captured)
+    assert entry['state'] == 'received' and stock(goods) == on_hand + 1 and parcels(captured) == ['withdrawn']
     states = captured.states()
     assert (states['ship_parcel'], states['attest_delivery'], states['return_1_refund']) == ('cancelled', 'cancelled', 'ready'), states
+    before = captured.everything()
+    captured.move('delivery', 'shipped', expected=409)
+    captured.move('delivery', 'delivered', expected=409)
+    refused = tool('merchant.order.transition', {'id': captured.id, 'revision': captured.read()['revision'], 'kind': 'delivery', 'state': 'shipped'})
+    assert refused['isError'] and captured.everything() == before, refused
     refund(captured, total, 'refunded')
-    assert not {'ready', 'pending'} & set(captured.states().values())
+    assert captured.read()['state'] == 'cancelled' and not {'ready', 'pending'} & set(captured.states().values())
+    assert stock(goods) == on_hand + 1
     captured.balanced()
-    passed('an accepted withdrawal cancels an open order, and takes back and refunds what was shipped or paid; a declined one is documented')
+    passed('an accepted withdrawal keeps parcels in the shop, takes back what was shipped, and the refund ends the order')
 
     # An accepted withdrawal stays with its order, and accepting it again changes nothing there.
     other = place([goods], MANUAL)
@@ -752,25 +1025,35 @@ def withdrawals(provider, goods):
     unpaid = place([goods], MANUAL)
     on_hand = stock(goods)
     unpaid.move('delivery', 'shipped')
-    accepted = file(unpaid)
-    review(accepted, 'completed', orderReference=unpaid.id)
-    assert unpaid.read()['state'] == 'cancelled' and unpaid.balances() == {} and shown(unpaid) == [], (unpaid.balances(), shown(unpaid))
+    entry = withdraw(unpaid)
+    assert unpaid.balances() == {} and shown(unpaid) == ['return_1_receive', 'return_1_refund'] and owed(unpaid) == {}
+    back(unpaid, entry)
+    assert unpaid.read()['state'] == 'cancelled' and shown(unpaid) == [], (unpaid.balances(), shown(unpaid))
     assert stock(goods) == on_hand
-    assert {k: v for k, v in unpaid.states().items() if k not in RETAIL} == dict.fromkeys(('return_1_receive', 'return_1_refund'), 'satisfied')
+    assert returned(unpaid) == dict.fromkeys(('return_1_receive', 'return_1_refund'), 'satisfied')
+    unpaid.balanced()
+    # With goods that are back already the review alone ends the order.
+    unpaid = place([goods], MANUAL)
+    unpaid.move('delivery', 'shipped')
+    accepted = file(unpaid)
+    review(accepted, 'completed', orderReference=unpaid.id, goodsReceived=True)
+    assert unpaid.read()['state'] == 'cancelled' and parcels(unpaid) == ['returned'] and shown(unpaid) == []
     after = unpaid.everything()
     review(accepted, 'completed', 2, orderReference=unpaid.id)
     assert unpaid.everything() == after
     unpaid.balanced()
 
-    # A review that is saved again records no return for a parcel that left after it.
-    late = paid(provider, [goods])
-    refund(late, total, 'refunded')
-    accepted = file(late)
-    review(accepted, 'completed', orderReference=late.id)
-    late.move('delivery', 'shipped')
-    before = late.everything()
-    review(accepted, 'completed', 2, orderReference=late.id)
-    assert late.everything() == before and 'return_1_receive' not in late.states()
+    # Money that went back before the withdrawal was accepted counts for it: nothing leaves and nothing stays open.
+    early = paid(provider, [goods])
+    refund(early, total, 'refunded')
+    accepted = file(early)
+    review(accepted, 'completed', orderReference=early.id)
+    assert early.read()['state'] == 'cancelled' and parcels(early) == ['withdrawn'] and shown(early) == []
+    early.move('delivery', 'shipped', expected=409)
+    before = early.everything()
+    review(accepted, 'completed', 2, orderReference=early.id)
+    assert early.everything() == before and early.posted('refund') == 1
+    early.balanced()
 
     # Two requests about one paid order ask for its money once.
     twice = paid(provider, [goods])
@@ -779,9 +1062,10 @@ def withdrawals(provider, goods):
     review(first, 'completed', orderReference=twice.id)
     before = twice.everything()
     review(first, 'completed', 2, orderReference=twice.id)
-    assert twice.everything() == before and twice.states()['return_1_refund'] == 'ready'
+    assert twice.everything() == before and returned(twice)['return_1_receive'] == 'ready'
     review(file(twice), 'completed', orderReference=twice.id)
-    assert len([k for k, v in twice.states().items() if k.endswith('_refund') and v == 'ready']) == 1, twice.states()
+    assert sorted(returned(twice)) == ['return_1_receive', 'return_1_refund'], twice.states()
+    back(twice, twice.read()['returns'][0])
     refund(twice, total, 'refunded')
     assert shown(twice) == [] and twice.balances() == {'refunds': total, 'revenue': -total}
     twice.balanced()
@@ -799,6 +1083,151 @@ def withdrawals(provider, goods):
     assert paying.balances() == {} and len(paying.facts('withdrawal.accepted')) == 1
     paying.balanced()
     passed('an accepted withdrawal keeps its order, owes nothing back that was not paid, and asks for paid money once')
+
+
+def single_pieces(provider, goods):
+    """A withdrawal of some pieces keeps, takes back and pays only those; the rest of the order goes on."""
+    three = {'referencedId': goods, 'quantity': 3}
+    order = paid(provider, [three, 'notebook'])
+    read = order.read()
+    total, lines = read['money']['minor'], {line['referencedId']: line for line in read['lineItems']}
+    piece = round(lines[goods]['price']['totalPrice'] * 100) // 3
+    on_hand = stock(goods)
+    for wrong, status in (([], 400), ([{'id': goods, 'quantity': 0}], 400), ([{'id': goods}], 400), ('all', 400),
+                          ([{'id': goods, 'quantity': 4}], 409), ([{'id': 'unknown', 'quantity': 1}], 409)):
+        before = order.everything()
+        review(file(order), 'completed', expected=status, orderReference=order.id, positions=wrong)
+        assert order.everything() == before, wrong
+
+    # One piece stays in the shop; the parcel leaves with what is left of it.
+    first = withdraw(order, positions=[{'id': goods, 'quantity': 1}])
+    assert (first['whole'], first['state'], first['refundMinor']) == (False, 'received', piece), first
+    assert parcels(order) == ['open', 'withdrawn'] and stock(goods) == on_hand + 1
+    assert order.read()['deliveries'][0]['positions'][0] == {'id': goods, 'quantity': 2}, order.read()['deliveries']
+    assert 'return_1_refund' in shown(order) and owed(order) == {'return_1_refund': piece}
+    order.move('delivery', 'shipped', deliveryIndex=1, expected=409)
+    order.move('delivery', 'shipped', deliveryIndex=0)
+    order.move('delivery', 'delivered', deliveryIndex=0)
+    states = order.states()
+    assert (states['ship_parcel'], states['attest_delivery']) == ('satisfied', 'satisfied'), states
+
+    # A partial refund pays its part and leaves the rest open with its amount.
+    refund(order, 100, 'partially_refunded')
+    assert order.states()['return_1_refund'] == 'ready' and owed(order) == {'return_1_refund': piece - 100}
+    order.balanced()
+
+    # A second piece is with the buyer: it comes back by its own return, filed through the agent's tool.
+    request = file(order)
+    accepted = tool('merchant.legal.review', {'id': request, 'revision': 1, 'state': 'completed', 'note': 'Checked', 'orderReference': order.id,
+                                              'positions': [{'id': goods, 'quantity': 1}]})
+    assert not accepted.get('isError'), accepted
+    second = next(entry for entry in order.read()['returns'] if entry['id'] == request)
+    assert second['coming'] == [{'deliveryIndex': 0, 'id': goods, 'quantity': 1}] and second['refundMinor'] == piece, second
+    assert returned(order) == {'return_1_receive': 'satisfied', 'return_1_refund': 'ready', 'return_2_receive': 'ready', 'return_2_refund': 'pending'}
+    # The oldest withdrawal is paid first, the next one gets the rest.
+    refund(order, piece, 'partially_refunded')
+    assert owed(order) == {'return_2_refund': piece - 100} and order.states()['return_1_refund'] == 'satisfied'
+    received = [action for action in order.read()['workflow']['actions'] if action['kind'] == 'return']
+    assert [action['returnId'] for action in received] == [second['id']], received
+    back(order, second)
+    assert parcels(order) == ['delivered', 'withdrawn'] and stock(goods) == on_hand + 1
+    order.move('order', 'in_progress')
+    assert order.move('order', 'completed', expected=409)['errors'][0]['detail'] == names(['return_2_refund'])
+    refund(order, piece - 100, 'partially_refunded')
+    assert shown(order) == [] and order.balances() == {'cash': total - 2 * piece, 'refunds': 2 * piece, 'revenue': -total}
+    order.move('order', 'completed')
+    order.balanced()
+    passed('a withdrawal of single pieces keeps or takes back only those, and each refund pays the oldest one that waits')
+
+    # What was not paid yet is not owed any more; the buyer pays the rest.
+    invoice = place([three], MANUAL)
+    total = invoice.read()['money']['minor']
+    entry = withdraw(invoice, positions=[{'id': goods, 'quantity': 2}])
+    assert (entry['creditMinor'], entry['refundMinor']) == (2 * piece, 0) and returned(invoice) == {}, entry
+    assert invoice.balances() == {'receivable': total - 2 * piece, 'revenue': 2 * piece - total}
+    invoice.balanced()
+    invoice.move('payment', 'paid')
+    assert invoice.balances() == {'cash': total - 2 * piece, 'revenue': 2 * piece - total}
+    invoice.move('delivery', 'shipped', deliveryIndex=0)
+    invoice.move('delivery', 'delivered', deliveryIndex=0)
+    invoice.move('order', 'in_progress')
+    invoice.move('order', 'completed')
+    # The money the shop took itself goes back by its word, also after the order is over, and never more than was paid.
+    last = withdraw(invoice)
+    assert last['whole'] and last['refundMinor'] == total - 2 * piece and owed(invoice) == {'return_1_refund': total - 2 * piece}, last
+    back(invoice, last)
+    offered = next(action for action in invoice.read()['workflow']['actions'] if action['id'] == 'record_refund')
+    assert offered['amountMinor'] == total - 2 * piece
+    invoice.move('payment', 'refunded', expected=409, amountMinor=total)
+    invoice.move('payment', 'refunded', expected=400)
+    invoice.move('payment', 'refunded', amountMinor=50)
+    assert invoice.read()['payment']['state'] == 'partially_refunded' and owed(invoice) == {'return_1_refund': total - 2 * piece - 50}
+    invoice.move('payment', 'refunded', amountMinor=total - 2 * piece - 50)
+    assert invoice.read()['payment']['state'] == 'refunded' and shown(invoice) == [] and invoice.posted('refund') == 2
+    assert invoice.read()['state'] == 'completed' and parcels(invoice) == ['returned', 'withdrawn']
+    invoice.balanced()
+
+    # Withdrawing the last piece ends the contract like a withdrawal of everything.
+    piecewise = place([three], MANUAL)
+    for left in (2, 1, 0):
+        entry = withdraw(piecewise, positions=[{'id': goods, 'quantity': 1}])
+        assert entry['whole'] is (left == 0)
+    assert piecewise.read()['state'] == 'cancelled' and piecewise.balances() == {} and set(parcels(piecewise)) == {'withdrawn'}
+    piecewise.balanced()
+    passed('unpaid pieces are waived, money without a provider goes back by the word of the shop, and the last piece ends the order')
+
+
+def same_books(provider, goods):
+    """However the money goes back to the buyer, the order and its books end the same way."""
+    def dashboard(order, *amounts):
+        """The merchant refunds at the provider itself; its next receipt lists the refunds."""
+        provider.refunds[order.attempt()] = [{'id': f'DASH-{order.id}-{n}', 'amountMinor': amount, 'currency': 'EUR'} for n, amount in enumerate(amounts)]
+        webhook(order)
+        webhook(order)
+        idle(order)
+
+    def lost(order, amount):
+        for state in (('needs_response',), ('lost', amount, 0)):
+            provider.dispute(order.attempt(), amount, *state, id='dp-' + order.id)
+            webhook(order, topic='dispute')
+            idle(order)
+
+    def by_shop(order, total):
+        refund(order, 700, 'partially_refunded')
+        refund(order, total - 700, 'refunded')
+
+    def by_provider(order, total):
+        dashboard(order, 700)
+        assert owed(order) == {'return_1_refund': total - 700}
+        dashboard(order, 700, total - 700)
+
+    def mixed(order, total):
+        refund(order, 700, 'partially_refunded')
+        lost(order, total - 700)
+
+    ends = {}
+    for name, pay in (('shop', by_shop), ('provider', by_provider), ('dispute', lambda order, total: lost(order, total)), ('refund and dispute', mixed)):
+        order = paid(provider, [goods])
+        total = order.read()['money']['minor']
+        entry = withdraw(order)
+        assert entry['refundMinor'] == total and owed(order) == {'return_1_refund': total}
+        pay(order, total)
+        until(lambda: order.read()['state'] == 'cancelled', f'{name}: the withdrawn order is over')
+        paid_back = max(fact['paidMinor'] for fact in order.facts('return.refunded'))
+        ends[name] = (order.balances(), order.states(), paid_back, parcels(order))
+        order.balanced()
+    assert ends['shop'][0] == {'refunds': total, 'revenue': -total} and ends['shop'][2] == total, ends['shop']
+    assert all(end == ends['shop'] for end in ends.values()), ends
+    # Without a withdrawal nobody owed the money, so a lost dispute stays a loss.
+    kept = paid(provider, [goods])
+    lost(kept, total)
+    assert kept.balances() == {'dispute_losses': total, 'revenue': -total} and kept.read()['state'] == 'placed'
+    # A withdrawal after it owes only what the bank did not take already: nothing.
+    withdraw(kept)
+    until(lambda: kept.read()['state'] == 'cancelled', 'the bank paid the buyer already')
+    assert kept.balances() == {'refunds': total, 'revenue': -total}
+    kept.balanced()
+    passed('several refunds, refunds at the provider and a lost dispute leave the same order and the same books')
 
 
 def renewals(provider):
@@ -906,11 +1335,14 @@ def verify(provider, paypal_url):
     earlier_release(goods)
     rental(gear)
     generic_provider(provider, goods)
+    person_decides(provider, unheard_operations(provider, goods))
     broken_kernel(provider, goods)
-    kernel_notice(provider, goods)
+    kernel_effects(provider, goods)
     paypal(paypal_url, goods)
     disputes(provider, goods)
     withdrawals(provider, goods)
+    single_pieces(provider, goods)
+    same_books(provider, goods)
     renewals(provider)
     other_sources()
 

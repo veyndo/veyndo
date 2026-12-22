@@ -17,7 +17,20 @@ const customer = {
   orders: [],
 };
 
-function open(permissions: string[], erase = async () => ({ erased: true })) {
+const guest = {
+  guest: true,
+  email: customer.email,
+  revision: 1,
+  profile: { name: "Ada Guest" },
+  company: null,
+  orders: [],
+};
+
+function open(
+  permissions: string[],
+  erase = async () => ({ erased: true }),
+  found: object = customer,
+) {
   const request = vi.fn(
     async (path: string, _body?: unknown, method?: string) => {
       if (method === "DELETE") return erase();
@@ -26,7 +39,7 @@ function open(permissions: string[], erase = async () => ({ erased: true })) {
       if (
         path === `/api/merchant/customers/${encodeURIComponent(customer.email)}`
       )
-        return structuredClone(customer);
+        return structuredClone(found);
       return { elements: [], mainLocale: "en-GB" };
     },
   );
@@ -68,6 +81,25 @@ it("erases at the shown revision after a confirmation and leaves the profile", a
   await waitFor(() => expect(back).toHaveBeenCalled());
   expect(erased()).toEqual([
     [`/api/merchant/customers/ada%40example.test`, { revision: 7 }, "DELETE"],
+  ]);
+});
+
+it("erases a guest by the address of their orders and says that an account stays", async () => {
+  const user = userEvent.setup();
+  const { back, erased } = open([...WRITER, "customers.pii"], undefined, guest);
+  await user.click(
+    await screen.findByRole("button", { name: "Erase customer" }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(
+    within(dialog).getByText(/A customer account with this address stays/),
+  ).toBeInTheDocument();
+  await user.click(
+    within(dialog).getByRole("button", { name: "Erase customer" }),
+  );
+  await waitFor(() => expect(back).toHaveBeenCalled());
+  expect(erased()).toEqual([
+    [`/api/merchant/customers/ada%40example.test`, { guest: true }, "DELETE"],
   ]);
 });
 

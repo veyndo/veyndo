@@ -1,7 +1,9 @@
 //! Once a minute: expired sign-in buckets, behaviour evidence and delivered outbox payloads are retired.
 use crate::foundation::App;
 use sqlx::PgConnection;
-use veyndo_core::store::outbox::retention::{RetentionGuard, person_pattern, retire_mentions};
+use veyndo_core::store::outbox::retention::{
+    RetentionGuard, guest_pattern, person_pattern, retire_mentions,
+};
 use veyndo_core::{PortFuture, Result};
 
 struct AppsRetention;
@@ -88,10 +90,23 @@ pub(crate) async fn forget(
     account: &str,
     email: Option<&str>,
 ) -> Result<()> {
-    let person = person_pattern(account, email);
+    drop_mentions(conn, tenant, &person_pattern(account, email)).await
+}
+
+/// The same for a guest, who is known by their orders and address.
+pub(crate) async fn forget_guest(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: &[String],
+    email: Option<&str>,
+) -> Result<()> {
+    drop_mentions(conn, tenant, &guest_pattern(orders, email)).await
+}
+
+async fn drop_mentions(conn: &mut PgConnection, tenant: &str, person: &str) -> Result<()> {
     // The flows come first: a job that waited for its next step would otherwise keep the payload of its event.
-    veyndo_marketing::store::outbox_retention::forget(&mut *conn, tenant, &person).await?;
-    retire_mentions(conn, tenant, &person, &guards()).await
+    veyndo_marketing::store::outbox_retention::forget(&mut *conn, tenant, person).await?;
+    retire_mentions(conn, tenant, person, &guards()).await
 }
 
 pub(super) async fn once(a: &App) -> Result<()> {

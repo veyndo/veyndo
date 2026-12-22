@@ -31,6 +31,7 @@ EXPECTED_KERNEL_TABLES = sorted([
     "kernel_offers",
     "kernel_quotes",
     "kernel_agreements",
+    "kernel_agreement_acts",
     "kernel_agreement_terms",
     "kernel_amendments",
     "kernel_obligations",
@@ -239,7 +240,7 @@ def main():
         )
         print("PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, A3 crash recovery")
         print("PASS pg_authority: one limit under parallel actions, delegated limits, single-use approvals by another person")
-        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy")
+        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy, references in place of words")
         tenants = verify_replay_of_every_tenant(scratch_url)
         print(f"PASS replay: {tenants} tenants rebuilt from their history; only the edited one differs")
     finally:

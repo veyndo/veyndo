@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs SET review_since=NULL,unclear_since=coalesce(unclear_since,now()),available_at=now() WHERE tenant=$1 AND id=$2 AND state='uncertain'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4712f19ff51337d10811d43a77d074839b426fd38853ddc665832a59d3de7832"
+}

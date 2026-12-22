@@ -14,6 +14,7 @@
         "channel_metrics",
         "channel_metrics_hourly",
         "custom_types",
+        "kernel_agreement_acts",
         "kernel_agreement_terms",
         "kernel_agreements",
         "kernel_allocations",
@@ -842,6 +843,7 @@
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
+        "kernel_outbox_effects": "read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },

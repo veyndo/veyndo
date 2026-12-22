@@ -4,9 +4,10 @@ use crate::domain::money_moves::moved;
 use crate::domain::settlements;
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{Result, conflict};
+use veyndo_core::{RequestContext, Result, conflict};
 use veyndo_orders::ports::{booked_total, kernel};
 use veyndo_orders::service::kernel_lifecycle::{self as lifecycle, Dispute, Receipt};
+use veyndo_orders::service::withdrawals;
 
 fn receipt<'a>(p: &'a Attempt, key: &'a str, amount_minor: i64) -> Receipt<'a> {
     Receipt {
@@ -66,9 +67,19 @@ pub async fn follow(
     Ok(())
 }
 
+/// The money that went back may be the last thing a withdrawn order waited for: then the order ends. The provider's
+/// receipt is what ends it, so the record names the provider.
+pub async fn conclude(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, p: &Attempt) -> Result<()> {
+    let mut h = RequestContext::new();
+    h.principal.user = Some(format!("payment:{}", p.provider));
+    withdrawals::conclude(tx, &h, (&p.tenant, &p.order))
+        .await
+        .map(drop)
+}
+
 /// Book what a dispute moved. The totals are the stored ones, so an older report changes nothing.
 pub async fn disputed(
-    conn: &mut PgConnection,
+    conn: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     p: &Attempt,
     id: &str,
     lost: bool,
@@ -78,7 +89,7 @@ pub async fn disputed(
         return Ok(());
     }
     let order =
-        veyndo_orders::store::payment_ledger::order_document(&mut *conn, &p.tenant, &p.order)
+        veyndo_orders::store::payment_ledger::order_document_locked(conn, &p.tenant, &p.order)
             .await?;
     kernel()?
         .ensure_agreement(&mut *conn, &p.tenant, &order)
@@ -90,5 +101,6 @@ pub async fn disputed(
         reinstated_minor,
         lost,
     };
-    lifecycle::disputed(conn, &p.tenant, &p.order, dispute).await
+    lifecycle::disputed(&mut *conn, &p.tenant, &p.order, dispute).await?;
+    conclude(conn, p).await
 }

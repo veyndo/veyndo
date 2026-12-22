@@ -98,15 +98,24 @@ fn known<T>(found: Result<T, KernelError>, what: &str) -> Result<T, KernelError>
     })
 }
 
-/// The idempotency key as stored: two storefront callers with the same key never meet each other's rows.
-pub(super) fn own_key(scope: &RequestScope, key: &str) -> Result<String, KernelError> {
+/// The idempotency key as stored: two storefront callers with the same key never meet each other's rows, and neither do
+/// two people who act for one company.
+pub(super) fn own_key(
+    scope: &RequestScope,
+    person: Option<&str>,
+    key: &str,
+) -> Result<String, KernelError> {
     if !is_storefront(scope) {
         impersonal("idempotencyKey", key)?;
         return Ok(key.to_owned());
     }
     // Visitors share one principal; what tells them apart is the agreement they have proven.
-    let digest = match scope.agreement.as_ref().filter(|_| scope.role == GUEST) {
-        Some(agreement) => crate::traits::canonical_sha256(&(&scope.principal_id, agreement, key)),
+    let own = person.or_else(|| {
+        let proven = scope.agreement.as_deref();
+        proven.filter(|_| scope.role == GUEST)
+    });
+    let digest = match own {
+        Some(own) => crate::traits::canonical_sha256(&(&scope.principal_id, own, key)),
         None => crate::traits::canonical_sha256(&(&scope.principal_id, key)),
     }
     .map_err(KernelError::internal)?;
@@ -158,55 +167,31 @@ pub(super) async fn admit(
     Ok(args)
 }
 
-/// The agreement, the proposed change and the quote a verb's arguments concern, read as the verb itself reads them; arguments it refuses name none.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Subject {
-    pub agreement: Option<String>,
-    pub amendment: Option<String>,
-    pub quote: Option<String>,
-}
-
-impl Subject {
-    pub fn of(verb: &str, args: &Value) -> Self {
-        let args = args.clone();
-        let mut amendment = None;
-        let agreement =
-            match normalize_eis_verb_name(verb) {
-                Some("inspect_action_space") => {
-                    parse_typed_args::<InspectActionSpaceArgs>(verb, args).map(|a| a.agreement_id)
-                }
-                Some("read_ledger_statement") => {
-                    parse_typed_args::<ReadLedgerStatementArgs>(verb, args).map(|a| a.agreement_id)
-                }
-                Some("submit_attestation") => parse_typed_args::<SubmitAttestationArgs>(verb, args)
-                    .map(|a| Some(a.agreement_id)),
-                Some("propose_amendment") => parse_typed_args::<ProposeAmendmentArgs>(verb, args)
-                    .map(|a| Some(a.agreement_id)),
-                Some("accept_amendment") => parse_typed_args::<AcceptAmendmentArgs>(verb, args)
-                    .map(|a| {
-                        amendment = Some(a.amendment_id);
-                        Some(a.agreement_id)
-                    }),
-                Some("commit_agreement") => {
-                    return Self {
-                        agreement: None,
-                        amendment,
-                        quote: parse_typed_args::<CommitAgreementArgs>(verb, args)
-                            .ok()
-                            .map(|a| a.quote_id),
-                    };
-                }
-                _ => Ok(None),
-            };
-        Self {
-            agreement: agreement
-                .ok()
-                .flatten()
-                .filter(|agreement| !agreement.trim().is_empty()),
-            amendment,
-            quote: None,
+/// The agreement a verb's arguments concern, read as the verb itself reads them; arguments it refuses name none.
+pub fn agreement_of(verb: &str, args: &Value) -> Option<String> {
+    let args = args.clone();
+    let agreement = match normalize_eis_verb_name(verb)? {
+        "inspect_action_space" => {
+            parse_typed_args::<InspectActionSpaceArgs>(verb, args).map(|a| a.agreement_id)
         }
-    }
+        "read_ledger_statement" => {
+            parse_typed_args::<ReadLedgerStatementArgs>(verb, args).map(|a| a.agreement_id)
+        }
+        "submit_attestation" => {
+            parse_typed_args::<SubmitAttestationArgs>(verb, args).map(|a| Some(a.agreement_id))
+        }
+        "propose_amendment" => {
+            parse_typed_args::<ProposeAmendmentArgs>(verb, args).map(|a| Some(a.agreement_id))
+        }
+        "accept_amendment" => {
+            parse_typed_args::<AcceptAmendmentArgs>(verb, args).map(|a| Some(a.agreement_id))
+        }
+        _ => return None,
+    };
+    agreement
+        .ok()
+        .flatten()
+        .filter(|agreement| !agreement.trim().is_empty())
 }
 
 /// Whether the caller comes from the storefront and these rules restrict them.
@@ -815,11 +800,17 @@ mod tests {
 
     #[test]
     fn storefront_keys_are_separate_per_principal_and_merchant_keys_stay() {
-        let one = own_key(&scope(BUYER, "principal:one"), "key").unwrap();
-        assert_eq!(one, own_key(&scope(BUYER, "principal:one"), "key").unwrap());
-        assert_ne!(one, own_key(&scope(BUYER, "principal:two"), "key").unwrap());
+        let one = own_key(&scope(BUYER, "principal:one"), None, "key").unwrap();
         assert_eq!(
-            own_key(&scope("merchant", "operator"), "key").unwrap(),
+            one,
+            own_key(&scope(BUYER, "principal:one"), None, "key").unwrap()
+        );
+        assert_ne!(
+            one,
+            own_key(&scope(BUYER, "principal:two"), None, "key").unwrap()
+        );
+        assert_eq!(
+            own_key(&scope("merchant", "operator"), None, "key").unwrap(),
             "key"
         );
         let visitor = |agreement: Option<&str>| RequestScope {
@@ -828,7 +819,7 @@ mod tests {
         };
         let keys: BTreeSet<String> = [None, Some("one"), Some("two")]
             .into_iter()
-            .map(|agreement| own_key(&visitor(agreement), "key").unwrap())
+            .map(|agreement| own_key(&visitor(agreement), None, "key").unwrap())
             .collect();
         assert_eq!(
             keys.len(),
@@ -838,8 +829,8 @@ mod tests {
     }
 
     #[test]
-    fn the_subject_of_a_call_is_what_its_verb_reads() {
-        let agreement = |verb: &str, args: Value| Subject::of(verb, &args).agreement;
+    fn the_agreement_of_a_call_is_what_its_verb_reads() {
+        let agreement = |verb: &str, args: Value| agreement_of(verb, &args);
         assert_eq!(
             agreement("read_ledger_statement", json!({"agreement_id": "a"})),
             Some("a".into())
@@ -854,14 +845,10 @@ mod tests {
             None
         );
         let answer = json!({"agreementId": "a", "amendmentId": "m", "proposalDigest": "d"});
-        let answer = Subject::of("accept_amendment", &answer);
-        assert_eq!(answer.agreement, Some("a".into()));
-        assert_eq!(answer.amendment, Some("m".into()));
-        let commit = Subject::of("commit_agreement", &json!({"quote_id": "q"}));
-        assert_eq!(commit.quote, Some("q".into()));
+        assert_eq!(agreement("accept_amendment", answer), Some("a".into()));
         assert_eq!(
-            Subject::of("commit_agreement", &json!({"quoteId": "q", "more": 1})),
-            Subject::default()
+            agreement("commit_agreement", json!({"quote_id": "q"})),
+            None
         );
     }
 

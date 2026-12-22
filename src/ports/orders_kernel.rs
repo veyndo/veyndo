@@ -11,6 +11,7 @@ use veyndo_orders::ports::{
     OrderPosting, agreement_key,
 };
 
+pub(crate) mod buyer_names;
 pub(crate) mod capacity;
 pub(crate) mod document;
 pub(crate) mod facts;

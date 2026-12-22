@@ -17,6 +17,13 @@ pub struct Erased<'a> {
     pub email: &'a str,
 }
 
+/// What an erasure of a guest found: the orders that stay and the number of their carts.
+#[derive(Debug, Default)]
+pub struct Forgotten {
+    pub orders: Vec<String>,
+    pub carts: usize,
+}
+
 /// What a customer's order metrics, guest contacts, buyer sign-in and erasure need from the components above the customers component.
 pub trait Purchases: Send + Sync {
     /// The cart of a context token under an update lock.
@@ -58,6 +65,14 @@ pub trait Purchases: Send + Sync {
         t: &'a str,
         person: Erased<'a>,
     ) -> PortFuture<'a, ()>;
+    /// Removes a guest, who is known by their address only, from what the components above keep: contact data and
+    /// choices of their carts, reviews, observations, provider answers and events. The orders stay and are returned.
+    fn forget_guest<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        email: &'a str,
+    ) -> PortFuture<'a, Forgotten>;
     /// Count, total amount and latest date of the orders bound to the account ID.
     fn order_totals<'a>(
         &'a self,

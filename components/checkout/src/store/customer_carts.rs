@@ -30,10 +30,15 @@ pub async fn bind(conn: &mut PgConnection, id: &str, data: &Value, token: &str) 
     Ok(())
 }
 
-/// Locks every cart of an account, in one order for every caller.
-pub async fn hold(conn: &mut PgConnection, t: &str, customer: &str, email: &str) -> Result<()> {
+/// Locks every cart of an account, or every guest cart of an address, in one order for every caller.
+pub async fn hold(
+    conn: &mut PgConnection,
+    t: &str,
+    customer: Option<&str>,
+    email: &str,
+) -> Result<()> {
     sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND (data->>'customer_id'=$2 OR data->>'email'=$3) ORDER BY id FOR UPDATE"#,
+        r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND ($2::text IS NOT NULL AND (data->>'customer_id'=$2 OR data->>'email'=$3) OR $2::text IS NULL AND data->>'customer_id' IS NULL AND lower(data->>'email')=$3) ORDER BY id FOR UPDATE"#,
         t,
         customer,
         email
@@ -43,21 +48,25 @@ pub async fn hold(conn: &mut PgConnection, t: &str, customer: &str, email: &str)
     Ok(())
 }
 
-/// Removes the buyer of an account from all its carts and rotates their tokens with `salt`; returns the cart IDs.
+/// Removes a buyer from their carts and rotates the tokens with `salt`; returns the cart IDs. An account has the carts
+/// bound to it, a guest those with their address and `ordered`, the carts of their orders.
 /// A completed cart keeps the reference to its order and no copy of it, as after compaction.
 pub async fn forget(
     conn: &mut PgConnection,
     t: &str,
-    customer: &str,
-    email: &str,
+    (customer, email): (Option<&str>, &str),
+    ordered: &[String],
     salt: &str,
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
-        r#"UPDATE carts SET token=md5(id||$1),data=data||'{"email":null,"customer_id":null,"group":"consumer","company":null,"buyer":null,"b2b":null,"checkout":null,"session":"erased"}'||CASE WHEN status='completed' THEN jsonb_build_object('order',jsonb_build_object('id',data->'order'->'id','compact',true)) ELSE '{}' END,revision=revision+1 WHERE tenant=$2 AND (data->>'customer_id'=$3 OR data->>'email'=$4) RETURNING id AS "id!""#,
+        r#"UPDATE carts SET token=md5(id||$1),data=data||'{"email":null,"customer_id":null,"group":"consumer","company":null,"buyer":null,"b2b":null,"checkout":null,"session":"erased"}'||CASE WHEN status='completed' THEN jsonb_build_object('order',jsonb_build_object('id',data->'order'->'id','compact',true)) ELSE '{}' END,revision=revision+1
+           WHERE tenant=$2 AND ($3::text IS NOT NULL AND (data->>'customer_id'=$3 OR data->>'email'=$4)
+             OR $3::text IS NULL AND data->>'customer_id' IS NULL AND (lower(data->>'email')=$4 OR id=ANY($5))) RETURNING id AS "id!""#,
         salt,
         t,
         customer,
-        email
+        email,
+        ordered
     )
     .fetch_all(conn)
     .await?)

@@ -237,6 +237,15 @@ pub(crate) fn buyer_of(terms: &Terms<'_>) -> String {
     }
 }
 
+/// What the lists of the kernel call a buyer with this reference.
+pub(crate) fn display_kind(buyer: &str) -> &str {
+    match buyer.split_once(':') {
+        Some((kind @ ("company" | "order"), _)) => kind,
+        Some(("cart", _)) => "guest",
+        _ => "customer",
+    }
+}
+
 /// The principal the buyer trades as. A purchase is refused while the shop has it deactivated; an order that
 /// exists already keeps its record and leaves the principal as it is.
 async fn buyer_principal(
@@ -245,14 +254,10 @@ async fn buyer_principal(
     terms: &Terms<'_>,
     buyer: &str,
 ) -> Result<String> {
-    let kind = match buyer.split_once(':') {
-        Some((kind @ ("company" | "order"), _)) => kind,
-        Some(("cart", _)) => "guest",
-        _ => "customer",
-    };
-    let principal = PgKernelStore::party_principal_in_conn(conn, tenant, buyer, kind)
-        .await
-        .map_err(kernel_error)?;
+    let principal =
+        PgKernelStore::party_principal_in_conn(conn, tenant, buyer, display_kind(buyer))
+            .await
+            .map_err(kernel_error)?;
     if !principal.active && terms.origin == Origin::Checkout {
         return Err(Error(
             StatusCode::FORBIDDEN,

@@ -199,6 +199,13 @@ impl LineKind {
         format!("{}_{index}", self.name())
     }
 
+    /// The number of a line of this kind, such as 2 for `return_2`.
+    pub fn place(self, line: &str) -> usize {
+        line.strip_prefix(self.name())
+            .and_then(|rest| rest.strip_prefix('_')?.parse().ok())
+            .unwrap_or(usize::MAX)
+    }
+
     /// The obligations of the `index`-th line of this kind, each waiting for the one before it.
     pub fn line(self, index: usize) -> (Vec<ObligationNode>, Vec<ObligationEdge>) {
         let line = self.line_name(index);

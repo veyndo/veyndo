@@ -8,6 +8,7 @@ Files and their individual responsibilities are listed in [the generated source 
 
 - [`OrderDetail.tsx`](OrderDetail.tsx): Order workspace: server actions, exact-once commands, provider progress and visible event history.
 - [`OrderPaymentDelivery.tsx`](OrderPaymentDelivery.tsx): Payment jobs are observed until confirmation. Delivery actions share the server state machine.
+- [`OrderReturns.tsx`](OrderReturns.tsx): Accepted withdrawals with their pieces and money, the arrival of the goods and money the shop paid back without a provider.
 - [`OrderWorkflow.tsx`](OrderWorkflow.tsx): Server-owned transitions: one source for permitted actions, labels, business guards, what the order still owes and which of it is confirmed here.
 - [`OrdersManager.tsx`](OrdersManager.tsx): Order operations UI. All changes call the same domain endpoints exposed through MCP.
 - [`ReceiptPanel.tsx`](ReceiptPanel.tsx): Seller configuration and version-bound receipt creation/download.

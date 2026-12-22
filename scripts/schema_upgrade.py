@@ -204,6 +204,27 @@ def settled(container, user, database, tenant, timeout=60):
         time.sleep(0.2)
 
 
+def name_buyer(container, user, database, tenant, reference, words):
+    """Leaves the agreement of a purchase as a release did that wrote down who bought in words, history included."""
+    named = ' '.join(f"UPDATE {table} SET {column} = replace({column}::text, '{reference}', '{words}')::{kind} "
+                     f"WHERE tenant = '{tenant}' AND strpos({column}::text, '{reference}') > 0;"
+                     for table, column, kind in (('kernel_principals', 'id', 'text'), ('kernel_principals', 'party_ref', 'text'),
+                                                 ('kernel_quotes', 'principal_id', 'text'), ('kernel_agreements', 'parties', 'jsonb'),
+                                                 ('kernel_ledger_accounts', 'holder_ref', 'text'),
+                                                 ('kernel_state_events', 'entity_id', 'text'), ('kernel_state_events', 'payload', 'jsonb')))
+    psql(container, user, database, f"BEGIN; SET LOCAL session_replication_role = replica; {named} COMMIT;")
+
+
+def mentions(container, user, database, tenant, words):
+    """The kernel tables of a shop that hold these words, with how many of their rows and events do."""
+    tables = psql(container, user, database, "SELECT relname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid "
+                  "WHERE relkind = 'r' AND relname LIKE 'kernel\\_%' AND attname = 'tenant' ORDER BY relname;").splitlines()
+    found = psql(container, user, database, ' UNION ALL '.join(
+        f"SELECT '{table}', count(*) FROM {table} k WHERE k.tenant = '{tenant}' AND strpos(to_jsonb(k)::text, '{words}') > 0" for table in tables) + ';')
+    counted = dict(line.rsplit('|', 1) for line in found.splitlines())
+    return {table: int(count) for table, count in counted.items() if count != '0'}
+
+
 def schema_only(container, user, database, release_roles):
     dump = subprocess.run(_pg_dump_cmd(container, user, database, '--no-owner', '--schema-only'),
                           capture_output=True, text=True, check=True).stdout
@@ -293,6 +314,11 @@ def main():
             # The new release also names what the order still owes. The payment the previous release took is not among it.
             still_open = after['order']['workflow'].pop('openObligations')
             assert [step['nodeKey'] for step in still_open] == ['ship_parcel', 'attest_delivery'], still_open
+            # It also records money the shop paid back by hand: all of what this order was paid.
+            actions = after['order']['workflow']['actions']
+            [refund] = [action for action in actions if action['id'] == 'record_refund']
+            assert refund['amountMinor'] == after['order']['money']['minor'], refund
+            actions.remove(refund)
         assert after == before, 'see artifacts/schema-upgrade/order-before.json and order-after.json'
         check('The new release serves the same products, storefront prices and the complete merchant order document, '
               'including its payment')
@@ -344,6 +370,24 @@ def main():
               'agreement books that payment once')
         check('Old and new release serve together: each reads the price the other wrote, both list the same storefront '
               'prices, price the same order equally and read each other\'s orders')
+
+        # 5. An earlier release named the buyer of an agreement in words. The worker of the new release refers to them.
+        old.stop()
+        new.stop()
+        buyer, words = 'cart:' + fourth['cart']['id'], f'Ada Lovelace {tag}'
+        name_buyer(container, user, name, tenant, buyer, words)
+        named = mentions(container, user, name, tenant, words)
+        assert len(named) == 5 and not mentions(container, user, name, tenant, buyer), named
+        new.start()
+        deadline = time.monotonic() + 60
+        while left := mentions(container, user, name, tenant, words):
+            assert time.monotonic() < deadline, f'kernel rows still name the buyer in words: {left}'
+            time.sleep(0.5)
+        assert mentions(container, user, name, tenant, buyer) == named
+        found = new.call(f"/api/merchant/commerce/agreements/{fourth['id']}?verify=replay", h=h)
+        assert found['replay']['matches'], found['replay']
+        check(f'{sum(named.values())} kernel rows and events that name a buyer in words name the cart of the purchase soon after the start, '
+              'and the history still rebuilds every row')
     finally:
         old.stop()
         new.stop()

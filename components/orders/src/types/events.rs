@@ -44,6 +44,21 @@ event! {
 }
 
 event! {
+    /// The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.
+    #[event(kinds = ["order.return_changed"], version = 1)]
+    pub struct ReturnChanged<'a> {
+        order_id: &'a str => "orderId",
+        return_id: &'a str => "returnId",
+        state: &'a str => "state",
+        whole: bool => "whole",
+        positions: Value => "positions",
+        coming: Value => "coming",
+        refund_minor: i64 => "refundMinor",
+        revision: i64 => "revision",
+    }
+}
+
+event! {
     /// A receipt (invoice, delivery note, cancellation) was issued for an order.
     #[event(kinds = ["document.created"], version = 1)]
     pub struct ReceiptCreated<'a> {
@@ -112,6 +127,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         OrderUpdated::SPEC,
         StateChanged::SPEC,
         DeliverySplit::SPEC,
+        ReturnChanged::SPEC,
         ReceiptCreated::SPEC,
         CarrierDocumentCreated::SPEC,
         MasterDataSaved::SPEC,

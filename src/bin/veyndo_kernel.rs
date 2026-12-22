@@ -79,15 +79,11 @@ async fn main() {
         .await
         .expect("apply standalone kernel migrations");
 
-    let mut inner_reg = registry.into_inner();
-    let _ = inner_reg.register_effect_adapter(Arc::new(
-        veyndo_kernel::effects::DeterministicEffectAdapter::new("payout.webhook", "1.0.0"),
-    ));
-    // `effect.psp` stays unbound: this binary has no payment ledger, so a money effect remains pending.
+    // No effect adapter is bound: this binary has no payment records, so an effect stays pending instead of being confirmed.
     let ledger_root = env::current_dir().unwrap_or_default();
     let state = KernelServerState {
         store,
-        registry: Arc::new(std::sync::RwLock::new(inner_reg)),
+        registry: Arc::new(std::sync::RwLock::new(registry.into_inner())),
         project_lock_digest: lock_digest,
         commit_sha: option_env!("GIT_SHA").unwrap_or("working-tree").into(),
     };

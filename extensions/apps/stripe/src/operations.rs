@@ -32,7 +32,21 @@ pub async fn capture(c: &Call<'_>) -> Outcome<Value> {
         "succeeded" | "canceled" => return observe(c, Some(pi)).await,
         _ => return Err(Failure::Conflict("Payment is not authorized yet")),
     }
-    let done: i64 = recorded(c).await?.iter().map(|r| r.amount).sum();
+    if let Ok(confirmed) = receipts::captures(&c.inv, &pi, &recorded(c).await?) {
+        let confirmed: Vec<String> = confirmed.into_iter().map(|r| r.id).collect();
+        let scope = (&*c.inv.tenant, &*c.env.name, &*c.inv.attempt);
+        let mut tx = c.store.tx(&c.inv.tenant).await?;
+        store::drop_missing_captures(&mut tx, scope, &confirmed).await?;
+        tx.commit().await?;
+    }
+    // An earlier try of this same capture took nothing, or Stripe would not leave the amount open.
+    let key = &c.inv.request_key;
+    let done: i64 = recorded(c)
+        .await?
+        .iter()
+        .filter(|r| r.request_key.as_ref() != Some(key))
+        .map(|r| r.amount)
+        .sum();
     let capturable = c.inv.core(&pi["amount_capturable"])?;
     let amount = c.input()["amountMinor"].as_i64().unwrap_or(capturable);
     if amount <= 0 || amount > capturable || done + amount > c.inv.amount {
@@ -48,7 +62,6 @@ pub async fn capture(c: &Call<'_>) -> Outcome<Value> {
     let charge = charge(&pi)
         .ok_or(Failure::Rejected("Authorized charge missing"))?
         .to_owned();
-    let key = &c.inv.request_key;
     let mut tx = c.store.tx(&c.inv.tenant).await?;
     store::reserve_operation(
         &mut tx,
@@ -79,7 +92,8 @@ pub async fn capture(c: &Call<'_>) -> Outcome<Value> {
         )
         .await
     {
-        Ok(_) => observe(c, None).await,
+        // Captured: whatever fails now must not look like a refusal.
+        Ok(_) => observe(c, None).await.map_err(|_| Failure::Uncertain),
         Err(e @ Failure::Stripe { .. }) => {
             let mut tx = c.store.tx(&c.inv.tenant).await?;
             store::delete_operation(
@@ -130,7 +144,7 @@ pub async fn cancel(c: &Call<'_>) -> Outcome<Value> {
                     &c.key("cancel", ""),
                 )
                 .await?;
-            observe(c, Some(pi)).await
+            observe(c, Some(pi)).await.map_err(|_| Failure::Uncertain)
         }
         "canceled" => observe(c, Some(pi)).await,
         "processing" => Err(Failure::Conflict("Stripe is still processing this payment")),
@@ -238,7 +252,7 @@ pub async fn refund(c: &Call<'_>) -> Outcome<Value> {
     )
     .await?;
     tx.commit().await?;
-    receipts::refund(&c.inv, &id, &r)
+    receipts::refund(&c.inv, &id, &r).map_err(|_| Failure::Uncertain)
 }
 
 fn rfc3339(seconds: &Value) -> Option<String> {

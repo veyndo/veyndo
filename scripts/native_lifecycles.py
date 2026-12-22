@@ -43,10 +43,13 @@ assert action(o,'approve')['enabled'] is False
 transition(o,'completed',status=409)
 call('/api/merchant/orders/'+o['id']+'/transition',{'revision':0,'kind':'order','state':'completed'},h,status=409)
 call('/api/merchant/orders/'+o['id']+'/transition',{'revision':o['revision'],'kind':'order','state':'cancelled'},other,status=404)
-# A right that an accepted step did not ask for before is a change callers have to know about.
-v2=copy.deepcopy(manifest); v2['version']='1.0.1'; v2['lifecycles'][0]['transitions'][1]['requiredPermissions']=['settings.write']
-call('/api/apps',{'manifest':v2},h,status=409)
-v2['version']='2.0.0';call('/api/apps',{'manifest':v2},h)
+v2=copy.deepcopy(manifest); v2['version']='2.0.0'; v2['lifecycles'][0]['transitions'][1]['requiredPermissions']=['settings.write']
+def unannounced(candidate,headers):
+    refused=call('/api/apps',{'manifest':candidate},headers,status=409)['errors'][0]
+    assert 'new major version' in refused['detail'] and 'lifecycle.order' in refused['detail'] and refused['pointer']=='/manifest/version',refused
+# A step that asks for another permission stops staff on new orders, so only a new major version may bring it.
+unannounced({**v2,'version':'1.0.1'},h)
+call('/api/apps',{'manifest':v2},h)
 fresh=call('/api/merchant/orders/'+o['id'],h=h)
 assert fresh['nativeLifecycle']==accepted and action(fresh,'approve')['source']['version']=='1.0.0'
 new=order(); assert next(e for e in new['nativeLifecycle']['machine']['transitions'] if e['id'].endswith('_approve'))['policy']['version']=='2.0.0'
@@ -98,6 +101,8 @@ call('/api/b2b/quote.offer',{'id':q['id'],'revision':q['revision'],'data':{}},h,
 call('/store-api/b2b/quote.accept',{'id':q['id'],'revision':q['revision'],'cartRevision':c['revision']},bh,status=409)
 v3=copy.deepcopy(v2);v3['version']='3.0.0';v3['lifecycles']=[]
 stage=call('/api/environments',{'name':'Lifecycle release'},h)['id'];sh={**h,'x-tenant':stage}
+# New orders would silently lose their review steps, so only a new major version may drop them.
+unannounced({**v3,'version':'2.0.1'},sh)
 call('/api/apps',{'manifest':v3},sh)
 diff=call('/api/environments/'+stage+'/diff',h=h)['changes']
 selected=next(d for d in diff if d['key']=='app:production_review')
@@ -110,7 +115,15 @@ q=call('/api/b2b/quote.offer',{'id':q['id'],'revision':q['revision'],'data':{'li
 c=call('/store-api/b2b/quote.accept',{'id':q['id'],'revision':q['revision'],'cartRevision':c['revision']},bh)
 assert c['b2b']['quoteId']==q['id']
 assert 'nativeLifecycle' not in order()
-print('PASS quote preparation cannot forge offers/acceptance; selected sandbox release does not rewrite running native orders or RFQs',flush=True)
+# The order that started with 2.0.0 still walks through the steps of 2.0.0 and ends with them.
+kept=new['nativeLifecycle']; running=transition(new,'in_progress'); review=action(running,'review')
+assert running['nativeLifecycle']==kept and review['source']['version']=='2.0.0'
+running=transition(running,review['state'],action=review['id'])
+transition(running,'completed',status=409)
+for state in ('shipped','delivered'): running=transition(running,state,'delivery')
+approve=action(running,'approve'); running=transition(running,approve['state'],action=approve['id'])
+assert running['state']=='completed' and running['nativeLifecycle']==kept
+print('PASS quote preparation cannot forge offers/acceptance; a version without its lifecycles is a new major version, and running orders and RFQs finish with the steps they started with',flush=True)
 
 # A fifth shop main language must be present in every native state/action label.
 ih=owner('italian-lifecycle');ipub={'x-tenant':ih['x-tenant']}

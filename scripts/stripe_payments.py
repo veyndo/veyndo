@@ -269,6 +269,90 @@ def authorization(ids):
     print('PASS Manual capture: authorization, multicapture in two exact parts, and void releasing the authorization')
 
 
+def sent(path):
+    """The idempotency keys of every POST to one Stripe path."""
+    return [c['key'] for c in state.calls if c['method'] == 'POST' and c['path'] == path]
+
+
+def asked_later(attempt, operation):
+    """The provider did not know the operation; so much time passes that it cannot arrive any more."""
+    where = f"tenant='workshop' AND attempt_id='{attempt}' AND operation='{operation}' AND state='uncertain'"
+    wait(lambda: sql(f"SELECT count(*) FROM payment_jobs WHERE {where} AND checks>0 AND lease_until IS NULL;") == '1', operation + ' asked about')
+    sql(f"UPDATE payment_jobs SET unclear_since=now()-interval '2 minutes',available_at=now() WHERE {where};")
+
+
+def unheard(ids):
+    """Stripe's answers get lost: the core asks, Stripe's own records answer, and nothing is charged or refunded twice."""
+    activate({'stripe-card'}, 'authorize')
+    o, h, attempt = purchase()
+    state_of(attempt, h, 'ready')
+    pi = stripe_intent(attempt)
+    stripe_fixture.settle(pi)
+    deliver('payment_intent.amount_capturable_updated', public(pi), ids['account'])
+    total = state_of(attempt, h, 'authorized')['amountMinor']
+    path = f"/v1/payment_intents/{pi['id']}/capture"
+
+    def ask(operation, **body):
+        call(f'/api/payments/{attempt}/{operation}', {'approve': True, **body}, {**ah, 'Idempotency-Key': uuid.uuid4().hex})
+
+    state.behavior['lose:' + path] = True
+    ask('capture', amountMinor=500, finalCapture=False)
+    assert state_of(attempt, h, 'partially_captured')['capturedMinor'] == 500
+    assert len(sent(path)) == 1 and pi['amount_received'] == 500
+    state.behavior['swallow:' + path] = True
+    ask('capture', amountMinor=total - 500, finalCapture=True)
+    asked_later(attempt, 'capture')
+    state_of(attempt, h, 'captured')
+    first, second, again = sent(path)
+    assert second == again != first and pi['amount_received'] == total
+    print('PASS Lost capture answers: Stripe is asked with the same payment, a part it has is booked once, a part it never got is sent again with its key')
+
+    one = {'captureId': pi['_charge'] + '.1'}
+    made = lambda: [r['amount'] for r in state.refunds.values() if r['payment_intent'] == pi['id']]
+    before = len(sent('/v1/refunds'))
+    state.behavior['lose:/v1/refunds'] = True
+    ask('refund', amountMinor=100, **one)
+    assert state_of(attempt, h, 'partially_refunded')['refundedMinor'] == 100 and made() == [100] and len(sent('/v1/refunds')) == before + 1
+    state.behavior['swallow:/v1/refunds'] = True
+    ask('refund', amountMinor=200, **one)
+    asked_later(attempt, 'refund')
+    wait(lambda: payment(attempt, h)['refundedMinor'] == 300, 'the second refund')
+    assert made() == [100, 200] and len(sent('/v1/refunds')) == before + 3
+    activate({'stripe-card'}, 'capture')
+    print('PASS Lost refund answers: a refund Stripe lists is booked once, one it does not list is made once')
+
+
+def unheard_creation(create, credential):
+    """A charge without the buyer whose creation nobody heard: Stripe's list of payments answers for it."""
+    def new(prefix):
+        token = f'{prefix}_{uuid.uuid4().hex[:8]}'
+        given = {**credential, 'token': token, 'tokenDigest': 'sha256:' + hashlib.sha256(token.encode()).hexdigest()}
+        return {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'requestKey': 'lost-' + uuid.uuid4().hex[:8], 'input': {'delegatedCredential': given}}
+
+    def question(body, age=5):
+        effect = {'operation': 'create', 'requestKey': body['requestKey'], 'ageSeconds': age}
+        return {**body, 'operation': 'reconcile', 'requestKey': 'ask-' + uuid.uuid4().hex[:8], 'input': {**body['input'], 'effect': effect}}
+
+    lost = new('spt_fixture')
+    state.behavior['lose:/v1/payment_intents'] = True
+    rpc('payments/execute', lost, expected=502)
+    # Other payments are newer than the one that is looked for, and Stripe lists them page by page.
+    rpc('payments/execute', new('spt_fixture'))
+    state.behavior['page'] = 1
+    found = rpc('payments/execute', question(lost))
+    mine = [pi for pi in state.intents.values() if pi['metadata'].get('veyndo_attempt') == lost['attemptId']]
+    assert len(mine) == 1 and found['status'] == 'captured' and found['reference'] == mine[0]['id'] and found['delegatedCredential']['consumed'], found
+    assert rpc('payments/execute', question(lost))['reference'] == mine[0]['id'], 'the service knows the payment now'
+    declined = new('spt_declined')
+    state.behavior['swallow:/v1/payment_intents'] = True
+    rpc('payments/execute', declined, expected=502)
+    unknown = rpc('payments/execute', question(declined))
+    assert unknown['effect'] == {'requestKey': declined['requestKey'], 'state': 'none'} and unknown['reference'] == 'unissued:' + declined['attemptId'], unknown
+    assert question(declined, 3600) and rpc('payments/execute', question(lost, 3600))['status'] == 'captured'
+    state.behavior.pop('page')
+    print('PASS Lost creation answers: a charge without the buyer is found by its attempt in the payments of that time, or reported as never made')
+
+
 def merchant_contracts(body, ids, pi):
     stripe_fixture.dispute(state, pi['id'])
     sync = rpc('payments/execute', {**body, 'operation': 'dispute_sync', 'requestKey': 'dsync-' + uuid.uuid4().hex[:8], 'input': {}})
@@ -303,6 +387,7 @@ def delegated(body, ids):
     refused = rpc('payments/execute', {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': {**credential, 'token': declined, 'tokenDigest': 'sha256:' + hashlib.sha256(declined.encode()).hexdigest()}}})
     assert refused['status'] == 'failed' and refused['delegatedCredential']['consumed'] is False and refused['delegatedCredential']['refusal'] == 'credential_declined'
     rpc('payments/execute', {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': {**credential, 'tokenDigest': 'sha256:' + '0' * 64}}}, expected=400)
+    unheard_creation(create, credential)
     print('PASS Shared Payment Tokens: confirmed once with exact echo, token never stored, declined and forged credentials refused')
 
 
@@ -334,6 +419,7 @@ try:
     body = refunds(attempt, h, pi, v, ids)
     negative_controls(body, ids, pi)
     authorization(ids)
+    unheard(ids)
     merchant_contracts(body, ids, pi)
     delegated(body, ids)
     gone = call('/api/payment-providers/stripe/onboarding', {'operation': 'disconnect', 'channel': 'default', 'requestKey': uuid.uuid4().hex, 'approve': True}, ah)

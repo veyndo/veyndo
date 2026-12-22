@@ -17,6 +17,7 @@ import Icon from "../../shared/ui/Icon";
 import CustomerAccount from "../../../../components/customers/ui/storefront/account/CustomerAccount";
 import PrivacyProvider from "../../../../components/shop/ui/storefront/legal/PrivacyProvider";
 import LegalDocument from "../../../../components/shop/ui/storefront/legal/LegalDocument";
+import ConfirmErasure from "../../../../components/shop/ui/storefront/legal/ConfirmErasure";
 import ConsumerRequestForm from "../../../../components/shop/ui/storefront/legal/ConsumerRequestForm";
 import BehaviorAnalytics from "./BehaviorAnalytics";
 import ShopAnalytics from "../../../../extensions/apps/google-analytics/storefront/ShopAnalytics";
@@ -175,6 +176,8 @@ export default function Storefront(props: { onMerchant: () => void }) {
                         token={cart?.token}
                         withdrawal={appPath === "#withdrawal"}
                       />
+                    ) : appPath.startsWith("#privacy-erase/") ? (
+                      <ConfirmErasure path={appPath} />
                     ) : appPath.startsWith("#legal/") ? (
                       <LegalDocument kind={appPath.slice(7)} />
                     ) : appPath === "#legal" ? (

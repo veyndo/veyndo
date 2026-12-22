@@ -31,6 +31,17 @@ pub struct OpenObligation {
     /// How the order screen records the step, when no payment, parcel or return does.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub confirm: Option<Confirmation>,
+    /// The money that still has to go back before a refund is complete.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owed: Option<OwedMoney>,
+}
+
+/// An amount in the smallest unit of its currency.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwedMoney {
+    pub amount_minor: i64,
+    pub currency: String,
 }
 
 /// What a merchant confirms to settle a step that is ready.
@@ -116,6 +127,7 @@ mod tests {
             state: "pending".into(),
             recorded,
             confirm: None,
+            owed: None,
         }
     }
 

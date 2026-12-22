@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.unit_id FROM b2b_members m JOIN b2b_units u ON u.tenant=m.tenant AND u.id=m.unit_id WHERE m.tenant=$1 AND u.company_id=$2 AND m.customer_id=$3 ORDER BY m.unit_id FOR SHARE OF m",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "b2b_members",
+            "name": "unit_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "47ed4fbadbd286c9b1677983c0095d32b0d690f99fa12f1b68f5410820b62586"
+}

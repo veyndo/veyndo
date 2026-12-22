@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.kernel_quotes SET principal_id = $3 WHERE tenant = $1 AND id = $2 AND principal_id = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "60c747bfb0d79cc30ba9b62b1129918c58c7cea2a6b83efedf663a14e0e90a1a"
+}

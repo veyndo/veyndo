@@ -15,7 +15,7 @@ use sha2::Sha256;
 use std::collections::VecDeque;
 use std::sync::{Mutex, OnceLock};
 use veyndo_core::shop_scope::{header as req_header, tenant};
-use veyndo_core::{Error, RequestContext, Result, bad, conflict, validate_tenant};
+use veyndo_core::{Error, RequestContext, Result, bad, validate_tenant};
 use veyndo_host::glass::GlassExecutionRole;
 use veyndo_host::glass_regions::DOCUMENT;
 use veyndo_identity::route_policy::SecureRoutes;
@@ -304,19 +304,6 @@ pub(crate) struct RollbackGlassReq {
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct ActiveGlassQuery {
     surface: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct PspWebhookReq {
-    event_id: String,
-    event_type: String,
-    tenant: Option<String>,
-    effect_id: Option<String>,
-    agreement_id: Option<String>,
-    external_ref: Option<String>,
-    amount_minor: Option<i64>,
-    unit: Option<String>,
 }
 
 fn require_secret_value(name: &str, value: Option<String>) -> Result<String> {
@@ -613,38 +600,9 @@ async fn ops_psp_webhook_core(
     let sig_header = req_header(h, "x-psp-signature").unwrap_or("");
     let secret = require_secret_env("PSP_WEBHOOK_SECRET")?;
     verify_timed(&secret, sig_header, raw, "PSP webhook")?;
-    let ev: PspWebhookReq = serde_json::from_slice(raw)
+    let notice = serde_json::from_slice(raw)
         .map_err(|e| bad(format!("invalid PSP webhook JSON payload: {e}")))?;
-    if ev.event_id.trim().is_empty() || ev.event_type.trim().is_empty() {
-        return Err(bad("PSP webhook requires eventId and eventType"));
-    }
-    let store = crate::modular_commerce::kernel_store_for_app(a);
-    // The money of an order is booked with its payment; a notice about a kernel effect would book it again.
-    if let Some(id) = ev.agreement_id.as_deref() {
-        let agreement = store
-            .get_agreement(t, id)
-            .await
-            .map_err(crate::modular_commerce::map_kernel_err)?;
-        if veyndo_orders::ports::is_order(&agreement) {
-            return Err(conflict(
-                "The payment of an order is reported to its payment provider's webhook",
-            ));
-        }
-    }
-    let out = store
-        .apply_psp_webhook_event(
-            t,
-            &ev.event_id,
-            ev.effect_id.as_deref(),
-            ev.agreement_id.as_deref(),
-            &ev.event_type,
-            ev.external_ref.as_deref(),
-            ev.amount_minor,
-            ev.unit.as_deref(),
-        )
-        .await
-        .map_err(crate::modular_commerce::map_kernel_err)?;
-    Ok(Json(out))
+    Ok(Json(crate::glass_ops_psp::heard(a, t, &notice).await?))
 }
 
 async fn store_psp_webhook_http(

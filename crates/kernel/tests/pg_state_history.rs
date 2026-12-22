@@ -7,15 +7,17 @@ use std::env;
 use veyndo_kernel::allocation::{AllocationState, ResourcePool, ResourceRef, TimeWindow};
 use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion, SELLER_PARTY};
 use veyndo_kernel::effects::{
-    Attestation, AttestationMode, DeterministicEffectAdapter, MeterReading,
+    Attestation, AttestationMode, EffectOutcome, MeterReading, OutboxEffect,
 };
 use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::EntityKind;
+use veyndo_kernel::store::party_names::NamedParty;
 use veyndo_kernel::store::{Acceptance, NewOutboxEffect, PeriodClose, PeriodSide, PgKernelStore};
 use veyndo_kernel::traits::{
-    KernelError, ProjectSpec, VersionedPortId, canonical_sha256, compile_model, resolve_project,
+    EffectAdapterPort, KernelError, PortRuntimeKind, ProjectSpec, VersionedPortId,
+    canonical_sha256, compile_model, resolve_project,
 };
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput, bundled_rules};
 
@@ -24,6 +26,24 @@ struct Shop {
     store: PgKernelStore,
     tenant: String,
     agreement: String,
+}
+
+/// An effect adapter whose other side always answers.
+struct Notified(VersionedPortId);
+
+#[veyndo_kernel::async_trait::async_trait]
+impl EffectAdapterPort for Notified {
+    fn adapter_id(&self) -> &VersionedPortId {
+        &self.0
+    }
+    async fn dispatch(&self, effect: &OutboxEffect) -> EffectOutcome {
+        EffectOutcome::Confirmed {
+            external_ref: format!("notice-{}", effect.id),
+        }
+    }
+    async fn reconcile(&self, effect: &OutboxEffect) -> EffectOutcome {
+        self.dispatch(effect).await
+    }
 }
 
 async fn connect_store() -> PgKernelStore {
@@ -389,7 +409,15 @@ async fn replay_rebuilds_every_row_and_names_each_unexplained_change() {
         .dispatch_effect_outside_tx(
             &shop.tenant,
             "effect",
-            &DeterministicEffectAdapter::new("notify", "1.0.0"),
+            &Notified(
+                VersionedPortId::new(
+                    "notify",
+                    "1.0.0",
+                    PortRuntimeKind::NativeRust,
+                    "0".repeat(64),
+                )
+                .unwrap(),
+            ),
         )
         .await
         .unwrap();
@@ -691,6 +719,203 @@ async fn windows_share_capacity_only_while_they_overlap() {
     book(100, 200, "f").await.unwrap();
 }
 
+/// The words an earlier release wrote down for a buyer.
+const WORDS: &str = "Ada-Lovelace";
+
+impl Shop {
+    /// An agreement that names its buyer in words, as an earlier release opened it. One account names the agreement,
+    /// the other belongs to it by its entry only.
+    async fn worded(&self, key: &str) -> NamedParty {
+        let principal = format!("principal:{WORDS}");
+        let mut tx = self.begin().await;
+        PgKernelStore::party_principal_in_conn(&mut tx, &self.tenant, WORDS, "customer")
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        let quote = self
+            .store
+            .create_quote(
+                &self.tenant,
+                &format!("quote:{key}"),
+                "offer",
+                1,
+                &principal,
+                &ReferenceLinearValuation::new("eval.linear", "1.0.0"),
+                ValuationInput {
+                    selection_key: "unit".into(),
+                    unit_minor: 100,
+                    quantity: 1,
+                    usage_units: 0,
+                    tax_bps: 0,
+                    currency: "EUR".into(),
+                    time_epoch_secs: 1_800_000_000,
+                    context: BTreeMap::new(),
+                },
+                120,
+            )
+            .await
+            .unwrap();
+        let agreement = self
+            .store
+            .commit_agreement(
+                &self.tenant,
+                &quote.id,
+                &[],
+                vec![principal.clone(), "seller".into()],
+                BTreeMap::new(),
+                None,
+                Vec::new(),
+                key,
+            )
+            .await
+            .unwrap()
+            .id;
+        let accounts = [
+            (format!("deposit:{key}"), Some(agreement.clone())),
+            (format!("receivable:{key}"), None),
+        ];
+        for (id, agreement_id) in accounts {
+            self.store
+                .ensure_ledger_account(&LedgerAccount {
+                    tenant: self.tenant.clone(),
+                    id,
+                    agreement_id,
+                    holder_ref: WORDS.into(),
+                    account_kind: "receivable".into(),
+                    unit: "EUR".into(),
+                    balance_minor: 0,
+                    revision: 1,
+                })
+                .await
+                .unwrap();
+        }
+        self.store
+            .post_ledger_transaction(&LedgerTransaction {
+                agreement_id: Some(agreement.clone()),
+                entries: vec![
+                    LedgerEntry::debit(format!("receivable:{key}"), "EUR", 100),
+                    LedgerEntry::credit("revenue", "EUR", 100),
+                ],
+                ..self.posting(&format!("placed:{key}"), &format!("placed:{key}"), 100)
+            })
+            .await
+            .unwrap();
+        NamedParty {
+            tenant: self.tenant.clone(),
+            agreement,
+            idempotency_key: key.into(),
+            principal,
+            party_ref: WORDS.into(),
+        }
+    }
+
+    /// How many rows and events hold the words.
+    async fn mentions(&self) -> i64 {
+        let mut tx = self.begin().await;
+        sqlx::query_scalar(
+            "SELECT count(*) FROM (
+               SELECT to_jsonb(k)::text AS stored FROM kernel_principals k WHERE tenant = $1
+               UNION ALL SELECT to_jsonb(k)::text FROM kernel_quotes k WHERE tenant = $1
+               UNION ALL SELECT to_jsonb(k)::text FROM kernel_agreements k WHERE tenant = $1
+               UNION ALL SELECT to_jsonb(k)::text FROM kernel_ledger_accounts k WHERE tenant = $1
+               UNION ALL SELECT to_jsonb(k)::text FROM kernel_state_events k WHERE tenant = $1) entries
+             WHERE strpos(stored, $2) > 0",
+        )
+        .bind(&self.tenant)
+        .bind(WORDS)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap()
+    }
+
+    async fn refer(&self, named: &NamedParty, reference: &str) -> bool {
+        let mut tx = self.begin().await;
+        let changed = PgKernelStore::refer_to_party_in_conn(&mut tx, named, reference, "guest")
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        changed
+    }
+}
+
+/// A reference takes the place of the words in every row and in the history, which still explains the rows.
+#[tokio::test]
+async fn a_buyer_named_in_words_becomes_a_reference() {
+    let shop = Shop::open("words").await;
+    shop.account("revenue").await;
+    let (first, second) = (shop.worded("order:1").await, shop.worded("order:2").await);
+    let (all, listed) = (shop.mentions().await, async |after: &str| {
+        let mut tx = shop.begin().await;
+        PgKernelStore::named_parties_in_conn(&mut tx, "order:", (&shop.tenant, after), 10)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|named| named.tenant == shop.tenant)
+            .map(|named| named.agreement)
+            .collect::<Vec<_>>()
+    });
+    let mut both = vec![first.agreement.clone(), second.agreement.clone()];
+    both.sort();
+    assert_eq!(listed("").await, both);
+    assert_eq!(listed(&both[0]).await, both[1..]);
+
+    assert!(shop.refer(&first, "cart:1").await);
+    let left = shop.mentions().await;
+    assert!(
+        0 < left && left < all,
+        "the other agreement keeps its words for now"
+    );
+    assert_eq!(listed("").await, std::slice::from_ref(&second.agreement));
+    assert!(shop.refer(&second, "customer-2").await);
+    assert!(!shop.refer(&second, "customer-2").await, "it happens once");
+    assert_eq!(shop.mentions().await, 0);
+    for (named, principal) in [
+        (&first, "principal:cart:1"),
+        (&second, "principal:customer-2"),
+    ] {
+        let mut tx = shop.begin().await;
+        let agreement =
+            PgKernelStore::get_agreement_in_conn(&mut tx, &shop.tenant, &named.agreement)
+                .await
+                .unwrap();
+        assert_eq!(agreement.parties, [principal, "seller"]);
+    }
+    let whole = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(whole.matches, "{:?}", whole.differences);
+
+    // Naming a party opens the history for that one replacement and for nothing else.
+    let words = json!({"namedPrincipal": "buyer", "named": "x", "principal": "principal:cart:3", "reference": "cart:3"});
+    let reference = json!({"namedPrincipal": "principal:cart:1", "named": "cart:1", "principal": "principal:x", "reference": "x"});
+    for (party, sql) in [
+        (
+            &words,
+            "UPDATE kernel_state_events SET payload = public.kernel_referred(payload, $2) || '{\"state\": \"ended\"}' WHERE tenant = $1 AND entity_kind = 'agreement'",
+        ),
+        (
+            &words,
+            "DELETE FROM kernel_state_events WHERE tenant = $1 AND entity_id = 'buyer' AND $2::jsonb IS NOT NULL",
+        ),
+        (
+            &reference,
+            "UPDATE kernel_state_events SET payload = public.kernel_referred(payload, $2) WHERE tenant = $1 AND entity_kind = 'agreement'",
+        ),
+    ] {
+        let mut tx = shop.begin().await;
+        sqlx::query("SELECT set_config('rac.kernel_party', $1, true)")
+            .bind(party.to_string())
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let refused = sqlx::query(sql)
+            .bind(&shop.tenant)
+            .bind(party)
+            .execute(&mut *tx)
+            .await
+            .unwrap_err();
+        assert!(refused.to_string().contains("append-only"), "{refused}");
+    }
+}
+
 /// The standalone and the commerce migrations create the same tables and guards; only the policies differ.
 #[test]
 fn both_migration_sets_carry_the_same_kernel() {
@@ -717,6 +942,11 @@ fn both_migration_sets_carry_the_same_kernel() {
             include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
             include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
             60,
+        ),
+        (
+            include_str!("../../../migrations/kernel/0005-kernel-aftermath.sql"),
+            include_str!("../../../components/core/migrations/0031-kernel-aftermath.sql"),
+            40,
         ),
     ] {
         let standalone = body(standalone);

@@ -445,22 +445,35 @@ production runtime role.
 2. A sweep over every tenant table each component declares in `components.json` (135
    tables in 16 components): under shop B no row of another shop is visible and an update
    or delete aimed at a holding shop touches no row; under that shop a row cannot be moved
-   to another shop (row security `WITH CHECK`, SQLSTATE 42501). Every tenant table must
-   force row security and belong to a component.
-3. Negative control: a `BYPASSRLS` login sees shop A's products under the same probe.
+   to another shop (row security `WITH CHECK`, SQLSTATE 42501, or a table that keeps the
+   row as it is). The probe looks at the row afterwards, not at what the command reports.
+   Every tenant table must force row security and belong to a component.
+3. Negative controls: a `BYPASSRLS` login sees shop A's products under the same probe, and
+   a table with an open policy is found because its row leaves the shop.
 
 On an isolated run only seeded tables hold rows, so update, delete and move probes are
 meaningful for the tables that report "hold shop rows" (35 of 135 on the 25 November run);
 the visibility probe applies to all. In the complete registry the suite runs after the
 HTTP suites have filled the database.
 
+### Erasing a person
+
+`legal_privacy` erases a customer and a guest, by the shop and with the link from the mail, and then
+searches every table of the shop for the person's name, address and e-mail address
+([`erasure_checks.py`](../scripts/testing/erasure_checks.py),
+[`guest_erasure.py`](../scripts/testing/guest_erasure.py)). Only the business records the
+[guide](european-operation.md#erase-a-customer) names may still hold them, and the books must
+balance afterwards. `schema_upgrade` checks that agreements of an earlier release lose the names
+they carried.
+
 ### One order through every path
 
 `kernel_order_lifecycle` (provider group) starts its own server with a neutral payment
 provider and a local PayPal fixture. It places orders with a manual payment, the simulated
 card, both providers, a subscription renewal, a cash register, an onX partner and a
-historical import, and takes them through parcels, completion, cancellation, a rental, a
-withdrawal and a dispute. After each path, and for all orders at the end, it checks that
+historical import, and takes them through parcels, completion, cancellation, a rental,
+whole and partial withdrawals before and after the parcel left, refunds in parts, from the provider's
+dashboard and by hand, a dispute, and payment operations whose answer never arrived. After each path, and for all orders at the end, it checks that
 
 - every order has a kernel agreement,
 - the kernel ledger of the order equals its payment ledger, and

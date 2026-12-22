@@ -1,5 +1,6 @@
 //! Independently deployable worker roles; leases and durable receipts coordinate replicas.
 use crate::foundation::App;
+use crate::ports::orders_kernel::buyer_names;
 use crate::{agent_runs, assets, cognition, outbox, payments, runtime_config, translations};
 use std::env;
 use std::sync::Arc;
@@ -62,6 +63,31 @@ fn start_projections(a: &App) {
                 }
             },
         ));
+    }
+    if crate::project::process_includes("orders") {
+        // Agreements of an earlier release that name their buyer in words get the buyer's reference. An older
+        // process can still write such words while a release is rolled out, so the pass runs again once a day.
+        let keeper = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut position = buyer_names::Position::default();
+            loop {
+                let wait = match buyer_names::once(&keeper.db, position.clone()).await {
+                    Ok(Some(next)) => {
+                        position = next;
+                        std::time::Duration::from_millis(200)
+                    }
+                    Ok(None) => {
+                        position = buyer_names::Position::default();
+                        std::time::Duration::from_secs(24 * 60 * 60)
+                    }
+                    Err(e) => {
+                        eprintln!("buyer references status={}", e.0.as_u16());
+                        std::time::Duration::from_secs(60)
+                    }
+                };
+                tokio::time::sleep(wait).await;
+            }
+        });
     }
     if crate::project::process_includes("checkout") {
         // Completed carts drop their order copy in bounded batches (the order row keeps it); the

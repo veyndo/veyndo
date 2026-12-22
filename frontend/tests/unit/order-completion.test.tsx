@@ -1,4 +1,4 @@
-/** The order workspace names what an order still owes and confirms the steps nothing else records, and a withdrawal review sends the order it is about. */
+/** The order workspace names what an order still owes and confirms the steps nothing else records; what a withdrawal takes back is recorded there, and its review sends the order and the pieces it is about. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import ConsumerRequests from "../../../components/shop/ui/admin/legal/ConsumerRequests";
@@ -317,4 +317,189 @@ it("asks for no order on another kind of request", async () => {
   fireEvent.submit(screen.getByLabelText("Review note").closest("form")!);
   await waitFor(() => expect(sent(request)).toBeTruthy());
   expect(sent(request)).not.toHaveProperty("orderReference");
+});
+
+const withdrawnOrder = {
+  id: "order-1",
+  orderNumber: "10023",
+  revision: 5,
+  state: "in_progress",
+  createdAt: "2026-12-20T10:00:00Z",
+  cart: { price: { currency: "EUR", totalPrice: 75 }, lineItems: [] },
+  lineItems: [{ id: "mug", referencedId: "mug", label: "Blue mug" }],
+  payment: { state: "paid" },
+  activity: [],
+  deliveries: [
+    {
+      state: "delivered",
+      shippingMethod: { name: "Parcel" },
+      positions: [{ id: "mug", quantity: 2 }],
+    },
+    {
+      state: "withdrawn",
+      shippingMethod: { name: "Parcel" },
+      positions: [{ id: "mug", quantity: 1 }],
+    },
+  ],
+  returns: [
+    {
+      id: "w-1",
+      state: "expected",
+      whole: false,
+      positions: [{ id: "mug", quantity: 2 }],
+      coming: [{ deliveryIndex: 0, id: "mug", quantity: 1 }],
+      creditMinor: 0,
+      refundMinor: 5000,
+    },
+  ],
+  workflow: {
+    states: order.workflow.states,
+    actions: [
+      {
+        id: "return_w-1_received",
+        kind: "return",
+        state: "received",
+        from: "expected",
+        returnId: "w-1",
+        enabled: true,
+      },
+      {
+        id: "record_refund",
+        kind: "payment",
+        state: "refunded",
+        from: "paid",
+        amountMinor: 7500,
+        enabled: true,
+      },
+    ],
+    openObligations: [
+      {
+        nodeKey: "return_1_refund",
+        obligation: "veyndo:return:refund",
+        state: "ready",
+        recorded: false,
+        owed: { amountMinor: 4900, currency: "EUR" },
+      },
+    ],
+  },
+};
+
+it.each([
+  ["en-GB", "Goods are back", "Record the refund", /Refund the return €49\.00/],
+  [
+    "de-DE",
+    "Ware ist zurück",
+    "Erstattung eintragen",
+    /Rücksendung erstatten 49,00\s€/,
+  ],
+  [
+    "fr-FR",
+    "Marchandise reçue",
+    "Enregistrer le remboursement",
+    /Rembourser le retour 49,00\s€/,
+  ],
+  [
+    "es-ES",
+    "Mercancía recibida",
+    "Registrar el reembolso",
+    /Reembolsar la devolución 49,00\s€/,
+  ],
+] as const)(
+  "records what came back and what was paid back in %s",
+  async (locale, arrived, refunded, owed) => {
+    const posted: any[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") posted.push(JSON.parse(String(init.body)));
+        return Response.json(
+          url.includes("/orders/order-1") ? withdrawnOrder : { elements: [] },
+        );
+      }),
+    );
+    const { container } = render(
+      <LocaleScope locale={locale}>
+        <OrderDetail
+          id="order-1"
+          request={createStudioRequest("token", "shop-a", locale)}
+          rights={["orders.read", "orders.write"]}
+          onBack={() => {}}
+          download={async () => {}}
+        />
+      </LocaleScope>,
+    );
+    const arrival = await screen.findByRole("button", { name: arrived });
+    expect(container.textContent).toMatch(owed);
+    expect(container.textContent).not.toMatch(/withdrawn|expected|record_/);
+    fireEvent.click(arrival);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({
+      kind: "return",
+      state: "received",
+      returnId: "w-1",
+      revision: 5,
+    });
+    const record = screen.getByRole("button", { name: refunded });
+    await waitFor(() => expect(record).toBeEnabled());
+    const amount = screen.getByDisplayValue("75.00");
+    // More than the buyer paid, or no amount, is not sent.
+    for (const wrong of ["75.01", "0", "ten"]) {
+      fireEvent.change(amount, { target: { value: wrong } });
+      expect(record).toBeDisabled();
+    }
+    fireEvent.change(amount, { target: { value: "49,00" } });
+    fireEvent.click(record);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toMatchObject({
+      kind: "payment",
+      state: "refunded",
+      amountMinor: 4900,
+    });
+  },
+);
+
+it("accepts a withdrawal of single pieces that are still part of the order", async () => {
+  const request = vi.fn(async (path: string, _body?: any, _method?: string) => {
+    if (path.includes("/api/merchant/orders?"))
+      return {
+        elements: [
+          { id: "order-1", orderNumber: "10023" },
+          { id: "order-2", orderNumber: "100234" },
+        ],
+      };
+    if (path.endsWith("/orders/order-1")) return withdrawnOrder;
+    return { elements: [{ ...filed, kind: "withdrawal" }] };
+  });
+  render(
+    <LocaleScope locale="en-GB">
+      <ConsumerRequests request={request as any} canWrite />
+    </LocaleScope>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: /Ada Buyer/ }));
+  fireEvent.change(screen.getByLabelText("Review note"), {
+    target: { value: "Checked" },
+  });
+  fireEvent.change(screen.getByLabelText("Order number of this withdrawal"), {
+    target: { value: "10023" },
+  });
+  // Only an accepted withdrawal takes goods out of its order.
+  expect(screen.queryByLabelText("Only some of the articles")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "completed" },
+  });
+  fireEvent.click(screen.getByLabelText("Only some of the articles"));
+  const save = screen.getByRole("button", { name: "Save review" });
+  expect(save).toBeDisabled();
+  // Two were delivered and one of them is on its way back already.
+  const pieces = await screen.findByLabelText("Blue mug (≤ 1)");
+  fireEvent.change(pieces, { target: { value: "1" } });
+  fireEvent.click(screen.getByLabelText("The shipped goods are back already"));
+  fireEvent.click(save);
+  await waitFor(() => expect(sent(request)).toBeTruthy());
+  expect(sent(request)).toMatchObject({
+    state: "completed",
+    orderReference: "10023",
+    positions: [{ id: "mug", quantity: 1 }],
+    goodsReceived: true,
+  });
 });

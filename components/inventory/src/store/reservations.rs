@@ -35,6 +35,43 @@ pub async fn release(tx: &mut PgConnection, tenant: &str, order: &str) -> Result
     veyndo_catalog::store::stock::put_back(tx, tenant, &ids, &quantities).await
 }
 
+/// Frees the named pieces of an order's reservations and puts them back into stock. What the order holds of an article
+/// is the limit, and an article it holds nothing of is left alone.
+pub async fn release_part(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    ids: &[String],
+    quantities: &[i32],
+) -> Result<()> {
+    let freed = sqlx::query!(
+        r#"WITH held AS (
+             SELECT r.product_id,r.quantity,LEAST(r.quantity,f.quantity) AS part
+             FROM order_inventory_reservations r JOIN unnest($3::text[],$4::int[]) AS f(product_id,quantity) ON f.product_id=r.product_id
+             WHERE r.tenant=$1 AND r.order_id=$2 AND r.released_at IS NULL AND f.quantity>0
+             ORDER BY r.product_id FOR UPDATE OF r)
+           UPDATE order_inventory_reservations r
+           SET quantity=CASE WHEN held.part<held.quantity THEN held.quantity-held.part ELSE r.quantity END,
+               released_at=CASE WHEN held.part<held.quantity THEN NULL ELSE now() END
+           FROM held WHERE r.tenant=$1 AND r.order_id=$2 AND r.product_id=held.product_id
+           RETURNING r.product_id,held.part AS "part!""#,
+        tenant,
+        order,
+        ids,
+        quantities
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    if freed.is_empty() {
+        return Ok(());
+    }
+    let (ids, parts): (Vec<String>, Vec<i32>) = freed
+        .into_iter()
+        .map(|row| (row.product_id, row.part))
+        .unzip();
+    veyndo_catalog::store::stock::put_back(tx, tenant, &ids, &parts).await
+}
+
 /// Checkout already holds product locks in ID order; do not release/reacquire them here.
 pub async fn consume(
     tx: &mut PgConnection,

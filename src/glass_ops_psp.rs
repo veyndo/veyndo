@@ -2,17 +2,19 @@
 //!
 //! The adapter owns no provider protocol, address or credential. A capture, authorization, void or refund
 //! names an existing payment; the payments component admits it, its worker calls the provider the operator
-//! configured, and the kernel effect is confirmed only by the reference that provider returned.
+//! configured, and the kernel effect is confirmed only by the reference that provider returned. The payment worker
+//! settles an effect once its payment job has ended, and a signed notice only makes the shop look at that job earlier.
 use crate::foundation::App;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{RequestContext, Result, hash};
+use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, hash};
 use veyndo_kernel::effects::{EffectOutcome, EffectState, OutboxEffect};
 use veyndo_kernel::traits::{EffectAdapterPort, KernelRegistry, PortRuntimeKind, VersionedPortId};
 use veyndo_payments::domain::attempt::Attempt;
-use veyndo_payments::store::{attempts, commands, jobs};
+use veyndo_payments::store::{attempts, commands, jobs, kernel_effects};
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 const ADAPTER: &str = "effect.psp";
 
@@ -24,16 +26,20 @@ pub(crate) fn install(a: &App) {
     let _ = LEDGER.set(a.core.clone());
 }
 
-/// Registers `effect.psp` in the host's kernel registry.
-pub(crate) fn register(reg: &mut KernelRegistry) {
-    let _ = reg.register_effect_adapter(Arc::new(PaymentLedgerEffectAdapter {
+fn adapter() -> PaymentLedgerEffectAdapter {
+    PaymentLedgerEffectAdapter {
         id: VersionedPortId {
             port_id: ADAPTER.into(),
             version: "2.0.0".into(),
             runtime_kind: PortRuntimeKind::NativeRust,
             digest: hash("effect.psp:2.0.0:payment-ledger"),
         },
-    }));
+    }
+}
+
+/// Registers `effect.psp` in the host's kernel registry.
+pub(crate) fn register(reg: &mut KernelRegistry) {
+    let _ = reg.register_effect_adapter(Arc::new(adapter()));
 }
 
 /// The adapter an EIS call asks for, as far as the admission needs it.
@@ -118,7 +124,7 @@ fn operation(action: &str) -> Option<&'static str> {
 
 /// One effect is one payment command, however often it is dispatched.
 fn ledger_key(effect: &OutboxEffect) -> String {
-    format!("kernel-effect:{}", hash(&effect.idempotency_key))
+    format!("{}{}", kernel_effects::KEY, hash(&effect.idempotency_key))
 }
 
 /// The provider's own reference for a finished operation.
@@ -147,7 +153,7 @@ fn outcome_of(job: &jobs::Outcome, p: &Attempt) -> EffectOutcome {
             p,
         ) {
             Some(external_ref) => EffectOutcome::Confirmed { external_ref },
-            None => uncertain("The payment succeeded without a provider reference"),
+            None => uncertain(kernel_effects::NO_REFERENCE),
         },
         "failed" => refused(
             job.error
@@ -270,10 +276,83 @@ impl EffectAdapterPort for PaymentLedgerEffectAdapter {
     }
 }
 
+/// Reads what the payment records say about an effect and keeps it with the effect.
+async fn look_up(a: &App, tenant: &str, effect: &str) -> Result<OutboxEffect> {
+    crate::modular_commerce::kernel_store_for_app(a)
+        .reconcile_effect_outside_tx(tenant, effect, &adapter())
+        .await
+        .map_err(crate::modular_commerce::map_kernel_err)
+}
+
+/// One step of the payment worker: an effect whose payment job has ended takes over its result.
+pub(crate) async fn settle_one(a: &App) -> Result<bool> {
+    let Some((tenant, effect)) = kernel_effects::ended(&a.core.db, ADAPTER).await? else {
+        return Ok(false);
+    };
+    let settled = scoped(Scope::Tenant(tenant.clone()), look_up(a, &tenant, &effect)).await?;
+    Ok(!settled.state.requires_reconciliation())
+}
+
+/// A signed notice that a kernel effect took place or failed. It carries no amount: money is booked from the
+/// receipt its payment provider reported.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct Notice {
+    event_id: String,
+    event_type: String,
+    effect_id: Option<String>,
+    agreement_id: Option<String>,
+    external_ref: Option<String>,
+}
+
+/// A notice settles nothing by itself: the shop reads its payment records, and the notice has to name what they say.
+pub(crate) async fn heard(a: &App, tenant: &str, notice: &Notice) -> Result<Value> {
+    if notice.event_id.trim().is_empty() || notice.event_type.trim().is_empty() {
+        return Err(bad("PSP webhook requires eventId and eventType"));
+    }
+    let Some(id) = notice.effect_id.as_deref() else {
+        return Err(conflict(
+            "A payment is reported to the webhook of its payment provider; this notice names no kernel effect",
+        ));
+    };
+    let before = crate::modular_commerce::kernel_store_for_app(a)
+        .get_outbox_effect(tenant, id)
+        .await
+        .map_err(|failed| match failed.code.as_str() {
+            "validation_error" => Error(StatusCode::NOT_FOUND, "Effect not found".into()),
+            _ => crate::modular_commerce::map_kernel_err(failed),
+        })?;
+    if before.adapter_id != ADAPTER
+        || notice.agreement_id.is_some() && notice.agreement_id != before.agreement_id
+    {
+        return Err(conflict("This notice belongs to another effect"));
+    }
+    let after = look_up(a, tenant, id).await?;
+    let known = match after.state {
+        EffectState::Confirmed => {
+            notice.external_ref.is_some() && notice.external_ref == after.external_ref
+        }
+        EffectState::Failed => notice.external_ref.is_none(),
+        _ => false,
+    };
+    if !known {
+        return Err(conflict(
+            "The payment records of this shop do not know this result of the effect",
+        ));
+    }
+    let applied = before.state != after.state;
+    Ok(json!({
+        "eventId": notice.event_id,
+        "eventType": notice.event_type,
+        "applied": applied,
+        "duplicate": !applied,
+        "effect": { "id": after.id, "state": after.state, "externalRef": after.external_ref },
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     fn effect(action: &str, payload: Value) -> OutboxEffect {
         OutboxEffect {
@@ -289,17 +368,6 @@ mod tests {
             external_ref: None,
             attempts: 1,
             last_error: None,
-        }
-    }
-
-    fn adapter() -> PaymentLedgerEffectAdapter {
-        PaymentLedgerEffectAdapter {
-            id: VersionedPortId {
-                port_id: ADAPTER.into(),
-                version: "2.0.0".into(),
-                runtime_kind: PortRuntimeKind::NativeRust,
-                digest: String::new(),
-            },
         }
     }
 

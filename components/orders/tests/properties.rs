@@ -179,7 +179,7 @@ proptest! {
         prop_assert_eq!(guard(&o, &m, "order", "cancelled").is_none(), cancellation_blocker(&o).is_none());
     }
 
-    /// Completion needs ready money and every delivery delivered.
+    /// Completion needs money that arrived, also when some of it went back, and every delivery delivered.
     #[test]
     fn completion_needs_payment_and_delivery(
         pay in payment_state(),
@@ -187,7 +187,7 @@ proptest! {
     ) {
         let m = default_machine();
         let o = order("in_progress", pay, "manual", &deliveries);
-        let ready = ["paid", "captured"].contains(&pay) && deliveries.iter().all(|d| *d == "delivered");
+        let ready = ["paid", "captured", "partially_refunded", "refunded"].contains(&pay) && deliveries.iter().all(|d| *d == "delivered");
         prop_assert_eq!(guard(&o, &m, "order", "completed").is_none(), ready);
     }
 

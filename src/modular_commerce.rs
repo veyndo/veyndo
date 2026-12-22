@@ -32,8 +32,9 @@ use veyndo_kernel::binding::{
     Agreement as KernelAgreement, ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
 };
-use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
-use veyndo_kernel::eis::buyer::{BUYER_VERBS, Subject as EisSubject, is_storefront};
+use veyndo_kernel::effects::AttestationMode;
+use veyndo_kernel::eis::buyer::{self, BUYER_VERBS, is_storefront};
+use veyndo_kernel::eis::caller::Caller;
 use veyndo_kernel::eis::{
     EisExecutionTrace, EvaluatorSummary, all_eis_verbs, build_action_space_report, build_mcp_tools,
     execute_eis_verb_traced, normalize_eis_verb_name, published_rule,
@@ -85,6 +86,7 @@ pub(crate) mod figures;
 mod listing;
 mod metering;
 mod offers;
+mod partner_accounts;
 mod plans;
 mod published;
 mod publishing;
@@ -1284,25 +1286,37 @@ impl ProjectionQuery {
     }
 }
 
-/// Add the revision a settlement names and, when asked for, the replay of the agreement.
+/// What the views of an agreement add to its projection: the revision a settlement names, who acted for its parties, what
+/// is left out for this member and, when asked for, the replay of the agreement.
 async fn describe_kernel_state(
     conn: &mut sqlx::PgConnection,
+    h: &RequestContext,
     tenant: &str,
-    projection: &veyndo_kernel::store::AgreementProjection,
+    projection: &mut veyndo_kernel::store::AgreementProjection,
     query: &ProjectionQuery,
 ) -> Result<Vec<(&'static str, Value)>> {
+    let withheld = partner_accounts::withheld(h);
+    partner_accounts::leave_out(withheld, projection);
     let agreement = &projection.agreement;
+    let acts = PgKernelStore::list_acts_in_conn(&mut *conn, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
     let mut fields = vec![
         ("orderId", json!(order_of(agreement))),
         (
             "settlementRevision",
             json!(settlement_revision(agreement, &projection.obligations)),
         ),
+        ("acts", json!(acts)),
+        ("withheld", json!(withheld)),
     ];
     if query.wants_replay()? {
-        let report = veyndo_orders::ports::kernel()?
+        let mut report = veyndo_orders::ports::kernel()?
             .replay(conn, tenant, &agreement.id)
             .await?;
+        report
+            .differences
+            .retain(|found| partner_accounts::names(withheld, found.entity_kind));
         fields.push(("replay", json!(report)));
     }
     Ok(fields)
@@ -1316,15 +1330,15 @@ async fn get_agreement(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let projection = veyndo_orders::ports::kernel()?
+    let mut projection = veyndo_orders::ports::kernel()?
         .rebuild_order_projection(&mut tx, &t, &id)
         .await?;
     let mirror = projection
         .as_ref()
         .map_or_else(|| id.clone(), |found| mirror_of(&found.agreement));
     let legacy = order_store::get_agreement(&mut tx, &t, &mirror).await?;
-    let fields = match &projection {
-        Some(projection) => describe_kernel_state(&mut tx, &t, projection, &q).await?,
+    let fields = match &mut projection {
+        Some(projection) => describe_kernel_state(&mut tx, &h, &t, projection, &q).await?,
         None => Vec::new(),
     };
     tx.commit().await?;
@@ -1343,7 +1357,7 @@ async fn order_kernel_projection(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let projection = veyndo_orders::ports::kernel()?
+    let mut projection = veyndo_orders::ports::kernel()?
         .rebuild_order_projection(&mut tx, &t, &id)
         .await?
         .ok_or_else(|| {
@@ -1352,7 +1366,7 @@ async fn order_kernel_projection(
                 "Order kernel projection not found".into(),
             )
         })?;
-    let fields = describe_kernel_state(&mut tx, &t, &projection, &q).await?;
+    let fields = describe_kernel_state(&mut tx, &h, &t, &mut projection, &q).await?;
     tx.commit().await?;
     let mut val = serde_json::to_value(projection).map_err(|e| bad(e.to_string()))?;
     if let Some(obj) = val.as_object_mut() {
@@ -1610,7 +1624,7 @@ fn build_split_ledger_tx(
         id: escrow_id.clone(),
         agreement_id: Some(agreement_id.into()),
         holder_ref: "escrow".into(),
-        account_kind: "escrow".into(),
+        account_kind: partner_accounts::ESCROW.into(),
         unit: split.currency.clone(),
         balance_minor: 0,
         revision: 1,
@@ -1628,7 +1642,7 @@ fn build_split_ledger_tx(
             id: acct_id.clone(),
             agreement_id: Some(agreement_id.into()),
             holder_ref: share.party_id.clone(),
-            account_kind: "payable".into(),
+            account_kind: partner_accounts::PAYABLE.into(),
             unit: split.currency.clone(),
             balance_minor: 0,
             revision: 1,
@@ -1672,7 +1686,7 @@ fn build_payout_ledger_tx(
             id: party_acct.clone(),
             agreement_id: Some(agreement_id.into()),
             holder_ref: party_id.into(),
-            account_kind: "payable".into(),
+            account_kind: partner_accounts::PAYABLE.into(),
             unit: currency.into(),
             balance_minor: 0,
             revision: 1,
@@ -1682,7 +1696,7 @@ fn build_payout_ledger_tx(
             id: settled_acct.clone(),
             agreement_id: Some(agreement_id.into()),
             holder_ref: party_id.into(),
-            account_kind: "settled".into(),
+            account_kind: partner_accounts::SETTLED.into(),
             unit: currency.into(),
             balance_minor: 0,
             revision: 1,
@@ -1726,7 +1740,7 @@ fn build_refund_split_ledger_tx(
         id: escrow_id.clone(),
         agreement_id: Some(agreement_id.into()),
         holder_ref: "escrow".into(),
-        account_kind: "escrow".into(),
+        account_kind: partner_accounts::ESCROW.into(),
         unit: currency.into(),
         balance_minor: 0,
         revision: 1,
@@ -1739,7 +1753,7 @@ fn build_refund_split_ledger_tx(
             id: acct_id.clone(),
             agreement_id: Some(agreement_id.into()),
             holder_ref: party_id.clone(),
-            account_kind: "payable".into(),
+            account_kind: partner_accounts::PAYABLE.into(),
             unit: currency.into(),
             balance_minor: 0,
             revision: 1,
@@ -2814,10 +2828,6 @@ pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>>
             "1.0.0",
         )));
         let _ = reg.register_valuation(Arc::new(SettledTaxValuation::new()));
-        let _ = reg.register_effect_adapter(Arc::new(DeterministicEffectAdapter::new(
-            "payout.webhook",
-            "1.0.0",
-        )));
         crate::glass_ops_psp::register(&mut reg);
         Arc::new(RwLock::new(reg))
     })
@@ -3056,6 +3066,15 @@ async fn eis_execute_core(
     if enforce_merchant_rbac {
         crate::glass_ops_psp::admit_effect_request(h, &args)?;
     }
+    let person = actor.person.clone();
+    let caller = Caller {
+        person: person.as_ref().map(eis_access::Employee::person),
+        withheld_accounts: if enforce_merchant_rbac {
+            partner_accounts::withheld(h)
+        } else {
+            &[]
+        },
+    };
     let scope = actor.scope(tenant_id.clone());
     // The kernel itself keeps a buyer to the obligations of the buyer side.
     if resolved_canon == Some("submit_attestation") && !is_storefront(&scope) {
@@ -3090,6 +3109,7 @@ async fn eis_execute_core(
         verb,
         args,
         KernelIdempotencyKey(idempotency),
+        caller,
     )
     .await
     .map_err(map_kernel_err)?;
@@ -3358,10 +3378,7 @@ async fn storefront_eis_action_space_http(
     let claim = eis_access::Claim {
         principal: q.principal_id.as_deref(),
         verb: "inspect_action_space",
-        subject: EisSubject {
-            agreement: agreement.clone(),
-            ..EisSubject::default()
-        },
+        agreement: agreement.clone(),
     };
     let actor = eis_access::storefront(&a, &h, &claim).await?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
@@ -3405,7 +3422,7 @@ async fn storefront_eis_execute_http(
     let claim = eis_access::Claim {
         principal: req.principal_id.as_deref(),
         verb: canon,
-        subject: EisSubject::of(canon, &req.args),
+        agreement: buyer::agreement_of(canon, &req.args),
     };
     let actor = eis_access::storefront(&a, &h, &claim).await?;
     let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
@@ -3511,7 +3528,7 @@ pub(crate) async fn invoke_eis_mcp(
     let claim = eis_access::Claim {
         principal: None,
         verb: canon,
-        subject: EisSubject::of(canon, input),
+        agreement: buyer::agreement_of(canon, input),
     };
     let actor = eis_access::storefront(a, h, &claim).await?;
     eis_execute_core(a, h, t, actor, name, input.clone(), effective_idem, false).await

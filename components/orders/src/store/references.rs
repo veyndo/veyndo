@@ -1,6 +1,7 @@
 //! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show.
 use sqlx::PgConnection;
 use veyndo_core::Result;
+use veyndo_core::party::PartyRef;
 
 /// Orders whose snapshot at `snapshot` or checkout selection `selection` names the method; with a channel, only orders of that channel's carts.
 pub async fn method_orders(
@@ -158,6 +159,47 @@ pub async fn find_by_reference(
         order: row.id.unwrap_or_default(),
         number: row.number,
     }))
+}
+
+/// Who bought an order, as the server recorded it.
+pub struct RecordedBuyer {
+    pub tenant: String,
+    pub order: String,
+    pub company: Option<String>,
+    pub account: Option<String>,
+    pub cart: Option<String>,
+}
+
+impl RecordedBuyer {
+    /// The reference agreements name this buyer by.
+    pub fn reference(&self) -> Option<String> {
+        PartyRef::buyer(
+            &self.tenant,
+            self.company.as_deref(),
+            self.account.as_deref(),
+            self.cart.as_deref(),
+        )
+        .map(|buyer| buyer.reference())
+    }
+}
+
+/// The recorded buyers of these orders; an order that does not exist is left out.
+pub async fn recorded_buyers(
+    conn: &mut PgConnection,
+    tenants: &[String],
+    ids: &[String],
+) -> Result<Vec<RecordedBuyer>> {
+    Ok(sqlx::query_as!(
+        RecordedBuyer,
+        r#"SELECT o.tenant AS "tenant!", o.id AS "order!", o.data->'b2b'->>'companyId' AS company,
+                  o.data->'orderCustomer'->>'customerId' AS account, o.data->'cart'->>'id' AS cart
+           FROM orders o
+           JOIN unnest($1::text[], $2::text[]) AS p(tenant, id) ON o.tenant = p.tenant AND o.id = p.id"#,
+        tenants,
+        ids
+    )
+    .fetch_all(conn)
+    .await?)
 }
 
 /// Subset of `(tenant, order_id)` pairs that currently exist in `orders`.

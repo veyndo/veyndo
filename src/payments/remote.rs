@@ -55,21 +55,48 @@ pub(crate) async fn call(
         .json(body)
         .send()
         .await
-        .map_err(|_| {
-            Error(
-                StatusCode::BAD_GATEWAY,
-                "Payment service outcome uncertain; reconcile with the same request key".into(),
-            )
+        .map_err(|e| {
+            // Without a connection the request never left the shop.
+            let status = if e.is_connect() {
+                StatusCode::SERVICE_UNAVAILABLE
+            } else {
+                StatusCode::BAD_GATEWAY
+            };
+            Error(status, UNHEARD.into())
         })?;
-    if !r.status().is_success() {
+    let answered = r.status();
+    if !answered.is_success() {
         let diagnostic = http_limits::json_body(r)
             .await
             .map(|body| super::diagnostics::response(&body))
             .unwrap_or("Payment service rejected operation");
-        return Err(Error(StatusCode::BAD_GATEWAY, diagnostic.into()));
+        let status = if path == "payments/execute" {
+            refusal(answered)
+        } else {
+            StatusCode::BAD_GATEWAY
+        };
+        return Err(Error(status, diagnostic.into()));
     }
-    http_limits::json_body(r).await
+    // The operation can have taken place even when its answer is unreadable.
+    http_limits::json_body(r)
+        .await
+        .map_err(|e| Error(StatusCode::BAD_GATEWAY, e.1))
 }
+
+const UNHEARD: &str = "Payment service outcome uncertain; reconcile with the same request key";
+
+/// What the status of an operation's answer says: refused by the provider, not accepted for processing, or unknown.
+fn refusal(status: StatusCode) -> StatusCode {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => {
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+        StatusCode::REQUEST_TIMEOUT => StatusCode::BAD_GATEWAY,
+        status if status.is_client_error() => StatusCode::UNPROCESSABLE_ENTITY,
+        _ => StatusCode::BAD_GATEWAY,
+    }
+}
+
 pub(crate) async fn execute(
     a: &App,
     p: &Attempt,
@@ -78,4 +105,26 @@ pub(crate) async fn execute(
     input: &Value,
 ) -> Result<Value> {
     veyndo_payments::service::remote::execute(&super::host::Gateway(a), a, p, op, key, input).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refusal;
+    use axum::http::StatusCode;
+
+    #[test]
+    fn only_a_clear_answer_counts_as_a_refusal() {
+        for status in [400, 402, 404, 409, 422] {
+            let status = StatusCode::from_u16(status).unwrap();
+            assert_eq!(refusal(status), StatusCode::UNPROCESSABLE_ENTITY);
+        }
+        for status in [401, 403, 429] {
+            let status = StatusCode::from_u16(status).unwrap();
+            assert_eq!(refusal(status), StatusCode::SERVICE_UNAVAILABLE);
+        }
+        for status in [408, 500, 502, 503, 504] {
+            let status = StatusCode::from_u16(status).unwrap();
+            assert_eq!(refusal(status), StatusCode::BAD_GATEWAY);
+        }
+    }
 }

@@ -575,6 +575,22 @@
         "audit",
         "apps"
       ],
+      "description": "A guest was erased from the shop's records; their orders stay and refer to nobody else.",
+      "file": "customer.guest_erased.v1.json",
+      "kind": "customer.guest_erased",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "A merchant updated a customer's profile, group or activity.",
       "file": "customer.updated.v1.json",
       "kind": "customer.updated",
@@ -1082,6 +1098,22 @@
     {
       "consumers": [
         "audit",
+        "apps"
+      ],
+      "description": "The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.",
+      "file": "order.return_changed.v1.json",
+      "kind": "order.return_changed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps",
         "flows"
       ],
@@ -1138,6 +1170,22 @@
       "description": "The payment ledger recorded a provider state for an attempt; `payment.captured` marks the first capture. `order` is the order snapshot without the cart token.",
       "file": "payment.captured.v1.json",
       "kind": "payment.captured",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look at the provider's own records. `jobId` names the operation in the shop's payment records.",
+      "file": "payment.clarification_required.v1.json",
+      "kind": "payment.clarification_required",
       "producers": [
         "payments"
       ],
