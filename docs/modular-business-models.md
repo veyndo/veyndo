@@ -268,7 +268,7 @@ Instead of overwhelming an agent context window with all tool schemas, agents ca
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
 
 - `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests.
-- `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. The import answers `409` for a stopped plan, and for other content under a version that already exists.
+- `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.
 
 ---
 

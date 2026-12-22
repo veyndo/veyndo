@@ -391,6 +391,10 @@ def bound_models(h, other):
     wider = call(COMPILE, {**compose('erp_wider', '1.0.0', ['erp_bundle', 'rental'], 'engraving'), 'previewOnly': True}, h)
     assert [b['app'] for b in wider['boundApps']] == ['engraving', 'erp_handoff'], wider['boundApps']
 
+    # Another combined offer of the shop, bound to an app that shop B will have switched off.
+    partner = compose('edi_bundle', '1.0.0', ['physical-goods', 'digital-access'], 'edi')
+    call(COMPILE, {**partner, 'reviewedDigest': call(COMPILE, {**partner, 'previewOnly': True}, h)['reviewedDigest']}, h)
+
     # A version the installed app does not have, and an app nobody installed, stop the model before anything is stored.
     stored = lambda: {(m['id'], m['version']) for m in call('/store-api/commerce/models', h=public)['models']}
     before = stored()
@@ -428,7 +432,13 @@ def bound_models(h, other):
     assert reasons(bring(409)) == [('missing_capability', 'app.erp_handoff')]
     assert 'erp_offer' not in {m['id'] for m in call('/store-api/commerce/models', h=elsewhere)['models']}
     switch('erp_handoff', True, other)
+    switch('edi', False, other)
     assert bring()['planDigest'] == exported['planDigest'] == erp['planDigest']
+    # The combined offers that came along can be sold as far as shop B can run them; the other one is stored.
+    offers = json.dumps(tool('commerce.eis.discover_offers', {}, other)['result']['structuredContent'])
+    assert 'erp_offer@1.0.0' in offers and 'erp_bundle@1.0.0' in offers and 'edi_bundle@1.0.0' not in offers, offers
+    assert {'erp_bundle', 'edi_bundle'} <= {m['id'] for m in call('/store-api/commerce/models', h=elsewhere)['models']}
+    switch('edi', True, other)
     assert digests('erp_offer', other, elsewhere) == names
     print(f'PASS a model runs only the apps bound to it; {len(names)} routes, tools and bundles name one plan in two shops, and {refused} refuse it with the same reason while its app is off')
 

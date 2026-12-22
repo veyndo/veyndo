@@ -162,15 +162,12 @@ async fn store_definitions(
     Ok(())
 }
 
-/// Stores the definitions and publishes the compiled model itself with its default offer.
-async fn publish_model(
+/// Publishes a compiled model with its default offer, so that an agreement can bind it.
+async fn publish_offer(
     tx: &mut sqlx::PgConnection,
     t: &str,
-    registry: &ModelRegistry,
-    definitions: &[ModelDefinition],
     compiled: &CompiledModel,
 ) -> Result<()> {
-    store_definitions(tx, t, registry, definitions).await?;
     let lock = kernel_lock(compiled)?;
     veyndo_orders::ports::kernel()?
         .store_model_lock(&mut *tx, t, &lock)
@@ -248,7 +245,8 @@ pub(super) async fn exec_compile_models(
         return Err(conflict("offer or surface changed; preview again"));
     }
     let mut tx = a.core.db.begin().await?;
-    publish_model(&mut tx, t, &registry, &req.definitions, &compiled).await?;
+    store_definitions(&mut tx, t, &registry, &req.definitions).await?;
+    publish_offer(&mut tx, t, &compiled).await?;
     tx.commit().await?;
     let mut published = wire(&compiled)?;
     if let Some(fields) = published.as_object_mut() {
@@ -375,6 +373,31 @@ fn verified_model(
     Ok((builtin, None))
 }
 
+/// The other combined offers of a bundle that have a plan in this shop. The rest is stored and can be
+/// published once the shop has what it needs.
+fn runnable_compositions(
+    definitions: &[ModelDefinition],
+    registry: &ModelRegistry,
+    shop: &ShopCapabilities,
+    exported: &BusinessModelProfile,
+) -> Result<Vec<CompiledModel>> {
+    let mut runnable = Vec::new();
+    for def in definitions {
+        if (&def.id, &def.version) == (&exported.id, &exported.version)
+            || !def.values.contains_key("composedOf")
+        {
+            continue;
+        }
+        let compiled = registry
+            .compile(&def.id, &format!("={}", def.version))
+            .map_err(bad)?;
+        if shop.plan(&compiled_profile(compiled.clone())?).is_ok() {
+            runnable.push(compiled);
+        }
+    }
+    Ok(runnable)
+}
+
 pub(super) async fn handover_import_http(
     State(a): State<App>,
     h: RequestContext,
@@ -403,15 +426,16 @@ pub(super) async fn handover_import_http(
         registry.register(def.clone()).map_err(bad)?;
     }
     let (profile, compiled) = verified_model(&import, &registry)?;
-    let plan = ShopCapabilities::load(&a, &h, &t).await?.plan(&profile)?;
+    let shop = ShopCapabilities::load(&a, &h, &t).await?;
+    let plan = shop.plan(&profile)?;
+    let offered = runnable_compositions(&import.definitions, &registry, &shop, &profile)?;
     profile
         .freeze(crate::project::host_catalog())
         .map_err(bad)?;
     let mut tx = a.core.db.begin().await?;
-    if let Some(compiled) = &compiled {
-        publish_model(&mut tx, &t, &registry, &import.definitions, compiled).await?;
-    } else {
-        store_definitions(&mut tx, &t, &registry, &import.definitions).await?;
+    store_definitions(&mut tx, &t, &registry, &import.definitions).await?;
+    for model in compiled.iter().chain(&offered) {
+        publish_offer(&mut tx, &t, model).await?;
     }
     tx.commit().await?;
     let storefront = plan.surface(veyndo_host::tasks::SurfaceChannel::Storefront);
