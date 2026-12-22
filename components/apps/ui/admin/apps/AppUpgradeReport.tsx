@@ -22,7 +22,7 @@ function Breaks({ title, breaks }: { title: string; breaks: UpgradeBreak[] }) {
           <Stack
             as="li"
             gap="1"
-            key={`${b.capability}:${b.consumer}:${b.kind}:${b.subject}`}
+            key={`${b.capability}:${b.consumer}:${b.kind}:${b.subject}:${b.from}`}
           >
             {explain(b)}
             <small>
