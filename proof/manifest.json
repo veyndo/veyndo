@@ -6488,8 +6488,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "afb9a317c68ce17bc325bf52ec53f42088cdd75f2949b9ad73b58c815514d322",
-      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
+      "sha256": "6202644abe3c51e8428f638794233e2a5553f0c8a7e9819ddb387e53180d8f1e",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6618,8 +6618,8 @@
     },
     "components/studio/src/service/staging/manifest.rs": {
       "status": "unproved",
-      "sha256": "17559237dc275a9ed2886fbd84a7cb7bb66ac697272212bf1370e3e43da5887f",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "e20d0945b03f82414e08b47884c449a3112be06233d1462ddf85a4569b1b7187",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
@@ -6628,8 +6628,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "03cba0caff5e283547e4d197db88694aa49e2e70741a22e41211d46854fd63b1",
-      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
+      "sha256": "a3a327a371e9f5be1096244bdc5aedf69429b64da838bf7095723490057dff5a",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -11073,8 +11073,8 @@
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "39fc226d16ede24ab9f26a8989e7c1a37d775ec46f7d5cd3931d1f6363358329",
-      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
+      "sha256": "928eba440853dc175555af5a6252c71ff25ccfe4f93cae4f3353cbc512ac9a26",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
@@ -11778,8 +11778,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "cd293d7700b31bf83f2dfcfe6eb4f68f8887ee8b9067000f1aeabf8b84ec4256",
-      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
+      "sha256": "c11d1d2a3ba2b2a9398f077829506c48dc45dca9917df8d22fe90886234ef9aa",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -12704,8 +12704,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "7ed54dfa3d12a3cee71f43534340483bc65440b700dc007d7f0d32c73ca448db",
-      "review": "Agent review: buyers over EIS are offered and quoted only the model version the shop settings name, and open agreements are read with the version of their lock; no amount, rounding, digest or state rule changed."
+      "sha256": "cfa78629f93cc2d36152a02918f8f8675a18eeb289502546a1b3b27f19a4932f",
+      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
