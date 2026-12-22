@@ -3,7 +3,7 @@ use crate::types::events::ModelCompiled;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,6 +47,13 @@ pub struct StoredRental {
     pub revision: i64,
 }
 
+/// A published version is never replaced, whoever published it.
+pub fn published_with_other_content(model_id: &str, version: &str) -> Error {
+    conflict(&format!(
+        "{model_id}@{version} is already published with other content; choose a new version"
+    ))
+}
+
 /// Persist a compiled versioned business-model definition (N05) and announce it, so the knowledge
 /// projection of the model follows in the same shop's outbox order. A version is published once: the
 /// same content again changes nothing, other content under the same version is refused.
@@ -85,9 +92,7 @@ pub async fn save_model_definition(
         {
             Ok(())
         } else {
-            Err(conflict(&format!(
-                "{model_id}@{version} is already published with other content; choose a new version"
-            )))
+            Err(published_with_other_content(model_id, version))
         };
     }
     let compiled = ModelCompiled {

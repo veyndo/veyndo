@@ -1,4 +1,5 @@
 /** Why the server has no plan for a business model, cause by cause, and what a plan leaves out. The reasons are the server's; nothing is decided here. */
+import { useEffect, useRef } from "react";
 import { Notice } from "../../../../../frontend/src/kit/ui";
 import { usePlanText } from "./plan-i18n";
 
@@ -23,26 +24,33 @@ export function planReasons(error: unknown): PlanReason[] {
 
 export function PlanReasons({ reasons }: { reasons: PlanReason[] }) {
   const { p, reason: explain } = usePlanText();
+  const shown = useRef<HTMLDivElement>(null);
+  // The button that asked for the plan can be far below on this long page.
+  useEffect(() => {
+    shown.current?.scrollIntoView?.({ block: "center" });
+  }, [reasons]);
   if (!reasons.length) return null;
   return (
-    <Notice tone="danger" title={p("refused")}>
-      <ul>
-        {reasons.map((reason) => (
-          <li
-            key={[reason.code, reason.capabilityId, reason.requiredBy].join()}
-          >
-            {explain(reason.code, reason.capabilityId)}{" "}
-            {reason.requiredBy &&
-              p("requiredBy", { capability: reason.requiredBy })}{" "}
-            {reason.message && (
-              <small>
-                <code>{reason.message}</code>
-              </small>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Notice>
+    <div ref={shown}>
+      <Notice tone="danger" title={p("refused")}>
+        <ul>
+          {reasons.map((reason) => (
+            <li
+              key={[reason.code, reason.capabilityId, reason.requiredBy].join()}
+            >
+              {explain(reason.code, reason.capabilityId)}{" "}
+              {reason.requiredBy &&
+                p("requiredBy", { capability: reason.requiredBy })}{" "}
+              {reason.message && (
+                <small>
+                  <code>{reason.message}</code>
+                </small>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Notice>
+    </div>
   );
 }
 

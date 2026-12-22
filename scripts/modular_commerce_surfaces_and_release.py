@@ -74,9 +74,9 @@ def plan_digests(profile, auth, public):
 
 def stored(tenant, model):
     """The published rows of a model as the database holds them."""
-    query = "SELECT jsonb_agg(to_jsonb(d) ORDER BY version) FROM business_model_definitions d WHERE tenant=:'shop' AND model_id=:'model';"
+    query = "SELECT coalesce(jsonb_agg(to_jsonb(d) ORDER BY version), '[]') FROM business_model_definitions d WHERE tenant=:'shop' AND model_id=:'model';"
     command = psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}", "-v", f"model={model}")
-    return json.loads(subprocess.run(command, input=query, text=True, capture_output=True, check=True).stdout or "null")
+    return json.loads(subprocess.run(command, input=query, text=True, capture_output=True, check=True).stdout)
 
 
 def main():
@@ -245,7 +245,21 @@ def main():
     again = mcp("commerce.models.compile", dearer, auth_a)
     assert again["isError"] and again["structuredContent"]["errors"][0]["status"] == 409, again
     assert stored(tenant_a, "handover-custom-bundle") == rows
-    check("INV3 A published version keeps its row, its parts and its digest; changed content is refused over HTTP and MCP")
+    # A new model cannot bring other content for a part that is already published.
+    parts = [{**definitions[0], "parameters": {"included": {**definitions[0]["parameters"]["included"], "default": 500}}},
+             {**definitions[1], "version": "1.2.0"}]
+    published_parts = stored(tenant_a, "handover-sub-usage")
+    refused = req(compile_path, {**request, "versionReq": "=1.2.0", "definitions": parts}, headers=auth_a, expected=409)
+    assert "handover-sub-usage@1.0.0 is already published" in refused["errors"][0]["detail"], refused
+    assert stored(tenant_a, "handover-custom-bundle") == rows and stored(tenant_a, "handover-sub-usage") == published_parts
+    # The version of a built-in model is published too: a shop cannot give it other content, only a version of its own.
+    own = lambda version: {**dearer, "rootId": "rental", "versionReq": f"={version}",
+                           "definitions": [definitions[0], {**definitions[1], "id": "rental", "version": version}]}
+    rental = plan_digests("rental", auth_a, public_a)
+    refused = req(compile_path, own("1.0.0"), headers=auth_a, expected=409)
+    assert "rental@1.0.0 is already published" in refused["errors"][0]["detail"], refused
+    assert stored(tenant_a, "rental") == [] and plan_digests("rental", auth_a, public_a) == rental
+    check("INV3 A published version, also a built-in one, keeps its row, its parts and its digest; changed content is refused over HTTP and MCP")
     # Tenant A can execute TaskSpec & Storefront surface immediately on its newly compiled custom model
     custom_sf = req("/store-api/commerce/tasks/handover-custom-bundle", headers=public_a)
     assert custom_sf["profileId"] == "handover-custom-bundle" and len(custom_sf["blocks"]) >= 1, custom_sf
@@ -308,6 +322,11 @@ def main():
     for reseal, reason in [(lambda b: b, "digest of the bundle"), (lambda b: {**b, "digest": bundle_digest(b)}, "handover-custom-bundle@1.0.0")]:
         answer = req("/api/merchant/commerce/handover/import", reseal(changed), headers=auth_b, expected=409)
         assert reason in answer["errors"][0]["detail"], answer
+    # The digest a bundle states for a part is compared as well.
+    misnamed = json.loads(json.dumps(exported))
+    misnamed["modelDigests"]["handover-sub-usage@1.0.0"] = "0" * 64
+    answer = req("/api/merchant/commerce/handover/import", {**misnamed, "digest": bundle_digest(misnamed)}, headers=auth_b, expected=409)
+    assert "handover-sub-usage@1.0.0" in answer["errors"][0]["detail"], answer
     # With every digest computed by the written rule it is a well-formed bundle of an existing version.
     changed["profile"]["parameters"]["monthly"] = root["values"]["monthly"]
     changed["profile"]["parameters"]["bindings"][""]["monthly"] = root["values"]["monthly"]
@@ -315,6 +334,12 @@ def main():
     answer = req("/api/merchant/commerce/handover/import", sealed(changed), headers=auth_b, expected=409)
     assert "already published" in answer["errors"][0]["detail"], answer
     assert stored(tenant_b, "handover-custom-bundle") == kept, "a refused import changed the published version"
+    # Nor does a bundle bring other content for a version every shop already has.
+    shadow = json.loads(json.dumps(exported))
+    shadow["definitions"].append({**shadow["definitions"][0], "id": "rental", "version": "1.0.0"})
+    answer = req("/api/merchant/commerce/handover/import", sealed(shadow), headers=auth_b, expected=409)
+    assert "rental@1.0.0 is already published" in answer["errors"][0]["detail"], answer
+    assert stored(tenant_b, "rental") == []
     # The same content under a new version is a new model.
     root["version"] = changed["profile"]["version"] = "1.1.0"
     changed["profile"]["parameters"]["compiledDigest"] = model_digest(changed["definitions"], root["id"], root["version"])

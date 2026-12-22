@@ -137,8 +137,8 @@ fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
     })
 }
 
-/// Stores every definition under its own digest. A version that is already published with other content
-/// refuses the whole transaction.
+/// Stores every definition under its own digest. A version that is already published with other content,
+/// by this shop or as a built-in model, refuses the whole transaction.
 async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
@@ -146,6 +146,12 @@ async fn store_definitions(
     definitions: &[ModelDefinition],
 ) -> Result<()> {
     for def in definitions {
+        if load_builtin_profile(&def.id).is_ok_and(|built_in| built_in.version == def.version) {
+            return Err(order_store::published_with_other_content(
+                &def.id,
+                &def.version,
+            ));
+        }
         let own = registry
             .compile(&def.id, &format!("={}", def.version))
             .map_err(bad)?;

@@ -16,8 +16,8 @@ activation, first product), product with variants and prices, nested categories 
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template edited, previewed, installed in a sandbox and released, a Wasm
 pricing app changed in its test bench and released to the storefront cart, a service app
-called in a sandbox and released, system index and an installed app's capability taken into
-a draft, sandbox change reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
+called in a sandbox and released, system index with the search by need, a business model with a bound
+app and the reasons once that app is off, an installed app's capability taken into a draft, sandbox change reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag

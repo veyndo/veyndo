@@ -285,6 +285,38 @@ fn every_built_in_profile_offers_only_callable_tasks_on_every_channel_under_one_
 }
 
 #[test]
+fn a_shopper_is_offered_only_what_a_shopper_may_call_whatever_a_contract_claims() {
+    let desk = declared(
+        "desk.returns",
+        "1.0.0",
+        "desk",
+        "ring2-transactional",
+        &SurfaceChannel::ALL,
+        &["orders.write"],
+        &[
+            ("find", "catalog.search", "open", "found"),
+            ("refund", "merchant.payment", "found", "refunded"),
+        ],
+    );
+    let registry = registry([contracts(), vec![desk]].concat());
+    let model = profile(json!([{"id": "desk.returns", "version": "^1"}]), json!([]));
+    let plan = resolved(&model, &registry, &BTreeMap::new()).unwrap();
+    for channel in SurfaceChannel::ALL {
+        let tasks = plan.surface(channel).tasks;
+        let offers = |operation: &str| {
+            let mut actions = tasks.iter().flat_map(|t| &t.actions);
+            actions.any(|action| action.operation == operation)
+        };
+        assert!(offers("catalog.search"), "{channel:?}");
+        assert_eq!(
+            offers("merchant.payment"),
+            matches!(channel, Admin | Agent),
+            "{channel:?}"
+        );
+    }
+}
+
+#[test]
 fn a_requirement_without_provider_or_in_another_version_stops_the_plan() {
     let registry = registry(contracts());
     let none = BTreeMap::new();

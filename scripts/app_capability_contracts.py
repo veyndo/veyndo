@@ -279,7 +279,7 @@ def needs(h, fresh):
     assert all(not o['available'] for m in listed for o in m['operations'])
     for need in NEEDS.values():
         answer = first(fresh, need)
-        assert (answer['name'], answer['availability']) == ('app.slack', 'installable'), (need, answer['name'])
+        assert answer and (answer['name'], answer['availability']) == ('app.slack', 'installable'), (need, answer)
         assert answer['origin']['publisher'] == 'veyndo' and answer['origin']['verified'] is True
         assert answer['origin']['digest'] == digest(packages['slack'][0]), answer['origin']
         # Shop A has it switched off.

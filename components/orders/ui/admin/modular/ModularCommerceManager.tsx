@@ -427,14 +427,16 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 async () => {
+                  // A model of its own: a published version, built-in ones included, never changes.
+                  const linked = `${profile}-linked`;
                   const compiled = (await request(
                     "/api/merchant/commerce/models/compile",
                     {
-                      rootId: profile,
+                      rootId: linked,
                       versionReq: "^1.0.0",
                       definitions: [
                         {
-                          id: `${profile}-sub`,
+                          id: `${linked}-sub`,
                           version: "1.0.0",
                           parameters: {},
                           entries: [
@@ -448,7 +450,7 @@ export default function ModularCommerceManager({
                           exports: ["linked"],
                         },
                         {
-                          id: profile,
+                          id: linked,
                           version: "1.0.0",
                           parameters: {},
                           entries: [
@@ -461,7 +463,7 @@ export default function ModularCommerceManager({
                             {
                               kind: "sub_model",
                               instanceId: "sub",
-                              modelId: `${profile}-sub`,
+                              modelId: `${linked}-sub`,
                               version: "^1.0.0",
                               bindings: {},
                             },
@@ -473,7 +475,7 @@ export default function ModularCommerceManager({
                   )) as { digest: string };
                   await request("/api/merchant/commerce/agreements", {
                     agreementId: `agr-${profile}-${Date.now()}`,
-                    modelId: profile,
+                    modelId: linked,
                     modelVersion: "1.0.0",
                     compiledDigest: compiled.digest,
                     providers: { [subCapability]: "1.0.0" },
