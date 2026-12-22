@@ -15,9 +15,8 @@ record lifecycles are distinct from extensible native order/offer state machines
 
 The canonical Manifest now accepts optional `capability` version 1: localized
 `intent`, localized `assumptions` and up to twelve frozen pure-decision `examples`.
-App Studio exposes an **App idea** tab in the same editor. Its compact cards show
-the declared input, expected money adjustment and acceptance, not fabricated pass
-badges. Goal/assumption edits use the existing content-language inheritance and
+App Studio exposes an **App idea** tab in the same editor. Its test bench edits the
+situations and expected decisions; a result appears only after a real run. Goal/assumption edits use the existing content-language inheritance and
 immutable version save. A package without this field retains its old serialization.
 
 Before a development version is saved or a package is installed, declared examples
@@ -27,6 +26,13 @@ or build is created. Native staging and selected publication use that same
 installation owner. Existing AI presentation edits preserve the complete contract
 and its cases rather than rewriting expectations to obtain a pass. Ordinary
 coding-agent imports can propose explicit new contracts for merchant review.
+
+An author runs the same cases before saving: `POST /api/developer/examples`
+(`developer.manage`, `{manifest}`) executes every commerce and configuration
+example of a draft in its real component and returns, per case, the expected and
+the observed value or the reason for no answer. It stores nothing and never changes
+the gate. A component that does not compile is reported with its compiler message
+under `/commerceHooks/source` or `/configuration/wasmSource`.
 
 The `snapshot-pricing` 1.1.0 package demonstrates five synthetic cases: an empty
 cart, two subtotal amounts, zero-decimal JPY and zero-money validation. Its real
@@ -64,8 +70,8 @@ copy a translation into another language or weaken native save validation.
 [Mobile brief](assets/app-idea-20261016/mobile.jpg)
 
 **Optional automatic rule checks** contains existing frozen pure-decision cases.
-They are collapsed initially and label stored expectations as expectations, never
-as successful test results. A display app with no cases is directed to its private
+They are collapsed initially. **Run the test situations** shows expected and observed
+values side by side; every later edit of the draft discards the shown result. A display app with no cases is directed to its private
 preview; absent cases still do not verify business behavior. The rule-check button
 prepares an agent request, not fabricated fixtures or a replacement executor.
 
@@ -74,7 +80,8 @@ prepares an agent request, not fabricated fixtures or a replacement executor.
 2. Choose the content language, edit intent or assumptions and save a new version.
    These edits use the same immutable Manifest as the visual editor and agent task.
 3. Review declared synthetic cases. For example, a EUR 100.00 subtotal expects a
-   EUR 1.00 adjustment; JPY uses zero decimal places. Cards show expectations.
+   EUR 1.00 adjustment; JPY uses zero decimal places. Change a situation, add one
+   or run them; the module itself is edited under **Connections → Server modules**.
 4. Saving executes those cases through the existing WIT component. A wrong result
    blocks the save and identifies its case. Passing cases do not prove all inputs.
 5. Stage and publish through the existing selected-release review. Installation

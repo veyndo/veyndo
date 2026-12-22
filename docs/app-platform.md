@@ -766,6 +766,38 @@ record changes from app record history. No payloads, field values or secrets are
 returned. The panel also lists the shop's published versions and offers the
 explicit rollback where the installed version declares one.
 
+## Service apps in a sandbox
+
+A private stage never reaches the live service of an app. An operator can add a
+`sandbox` object to the app's `APP_SERVICES` entry with its own `url`, `token`,
+`approvedDigests` and optional test `settings`; the format is in
+[app security](app-security.md). The server refuses to start when the address is
+not admitted or the token is missing or equal to the live one.
+
+| Caller | Endpoint, token | Package approval | `_appSettings` |
+| --- | --- | --- | --- |
+| Live shop | `url`, stored secret or `token` | `approvedDigests` | what the shop saved |
+| Private stage | `sandbox.url`, `sandbox.token` | `sandbox.approvedDigests` | `sandbox.settings`, declared keys only |
+
+Calls of a stage carry `x-app-environment: sandbox` and the stage ID as
+`x-tenant`. Without a `sandbox` object they are refused; nothing falls back to the
+live address, credential or settings. Event deliveries, schedules, signed webhooks
+and payments stay off in stages.
+
+A package approved only for the sandbox can be staged but not installed or
+released live. The release of a service package needs the live approval of exactly
+that digest and the right to manage the team.
+
+The Studio keeps an imported service package exactly as it was written, so the
+fingerprint of the publisher's file stays the one the operator approved. The first
+edit in the Studio makes a new version with its own fingerprint.
+
+Every Studio version of a service app reports `service`: the digest to pin and
+whether each side is configured and approved. **Versions & releases** calls an
+action of the installed version with JSON input; the gateway checks it against the
+declared schema before anything is sent. `scripts/app_assistants.py` and the
+`app-studio-service` browser journey prove the separation with two loopback services.
+
 ### Developer guide: ship a signed, versioned package
 
 1. Give the package a semantic `version` and, for a publisher namespace, a

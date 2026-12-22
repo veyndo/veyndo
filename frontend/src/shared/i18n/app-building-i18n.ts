@@ -194,12 +194,6 @@ export const buildingWords = {
     "Conserver mon brouillon",
     "Conservar mi borrador",
   ],
-  conflict: [
-    "The draft changed while AI was working. Keep it or generate a fresh proposal.",
-    "Der Entwurf wurde während der KI-Erstellung geändert. Behalte ihn oder erzeuge einen neuen Vorschlag.",
-    "Le brouillon a changé pendant la génération. Conservez-le ou générez une nouvelle proposition.",
-    "El borrador cambió durante la generación. Consérvalo o genera una nueva propuesta.",
-  ],
   models: [
     "Data models",
     "Datenmodelle",

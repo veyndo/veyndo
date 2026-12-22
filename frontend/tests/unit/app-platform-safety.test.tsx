@@ -19,22 +19,30 @@ afterEach(() => vi.useRealTimers());
 it("restores the latest actor draft before edits and persists later edits with its actual revision", async () => {
   vi.useFakeTimers();
   const manifest = template(),
+    origin = { parent: "a".repeat(64) },
     restore = vi.fn();
   const request = vi.fn(async (path: string, body?: any) =>
     path.endsWith("drafts")
       ? {
           drafts: [
-            { id: manifest.id, manifest, environment: "sandbox", revision: 9 },
+            {
+              id: manifest.id,
+              manifest,
+              environment: "sandbox",
+              revision: 9,
+              lineage: origin,
+            },
           ],
         }
       : { revision: body.revision + 1 },
   );
   const { result, rerender } = renderHook(
-    ({ m, edited }) => useDraftStorage(request, m, "sandbox", edited, restore),
+    ({ m, edited }) =>
+      useDraftStorage(request, m, "sandbox", edited, () => origin, restore),
     { initialProps: { m: manifest, edited: false } },
   );
   await act(async () => {});
-  expect(restore).toHaveBeenCalledWith(manifest, "sandbox");
+  expect(restore).toHaveBeenCalledWith(manifest, "sandbox", origin);
   expect(result.current.restored).toBe(true);
   const next = { ...manifest, name: { en: "Changed" } };
   rerender({ m: next, edited: true });
@@ -47,7 +55,7 @@ it("restores the latest actor draft before edits and persists later edits with i
   });
   expect(request).toHaveBeenLastCalledWith(
     `/api/developer/drafts/${manifest.id}`,
-    { manifest: next, environment: "sandbox", revision: 9 },
+    { manifest: next, environment: "sandbox", revision: 9, lineage: origin },
     "PUT",
   );
   expect(result.current.pending).toBe(false);
@@ -61,7 +69,7 @@ it("keeps the unload warning and visible error after an optimistic draft conflic
   const manifest = template(),
     restore = vi.fn();
   const { result } = renderHook(() =>
-    useDraftStorage(request, manifest, "sandbox", true, restore),
+    useDraftStorage(request, manifest, "sandbox", true, () => ({}), restore),
   );
   await act(async () => {});
   await act(async () => {

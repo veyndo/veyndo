@@ -202,6 +202,10 @@ export type Manifest = {
     enabled: boolean;
   }[];
   webhooks?: { id: string; action: string }[];
+  schemaMigrations?: {
+    fromVersion: string;
+    steps: Record<string, unknown>[];
+  }[];
   entities: Entity[];
   slots: { location: string; component: string; label: Text }[];
   actions?: Action[];

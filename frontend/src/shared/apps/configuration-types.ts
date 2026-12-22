@@ -15,6 +15,11 @@ export type InputField = {
 };
 export type ConfigurationContract = {
   entity: string;
+  /** Record that holds the price; the storefront projection leaves it and the source out. */
+  record?: string;
+  priceField?: string;
+  wasmSource?: string;
+  defaultFields?: Record<string, unknown>;
   inputField: string;
   label: Record<string, string>;
   hint: Record<string, string>;

@@ -389,7 +389,7 @@ def run():
             sh = {**h, "x-tenant": stage}
             call(f"/api/apps/{app_id}/actions/recommend", args, sh, expected=400)
             call(settings_path,settings_body,sh,expected=403,method="PUT")
-            passed("Reviewed external app manifests can be staged; private sandboxes cannot execute live service actions")
+            passed("Reviewed external app manifests can be staged; a private sandbox without its own service cannot execute service actions")
             call("/api/apps", {"manifest": busy}, h)
             with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
                 tasks = [pool.submit(call, f"/api/apps/{app_id}/actions/slow", {}, h) for _ in range(8)]

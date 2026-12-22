@@ -287,7 +287,9 @@ back through the API:
 | `coupon-in-cart` | A coupon from *Rules & flows* is redeemed in the storefront cart and ordered | Coupon saved, order total after discount |
 | `b2b-quote` | The merchant answers a company buyer's quote request | Offered lines; the buyer's accepted cart carries the price |
 | `pos-sale` | A cash sale on the POS register | POS order, amount, stock decrement |
-| `app-studio-template` | An App Studio template is saved as a version and installed in a private sandbox | Installed in the sandbox, not live |
+| `app-studio-template` | A person renames a button of an App Studio template, tries it in the private preview, saves a version, installs it in a sandbox and releases it | No version after the preview; installed in the sandbox and not live; the released package carries the new label and keeps the other languages |
+| `app-studio-wasm` | A Wasm pricing app is imported and its rule changed from one to two percent. The test bench names the differing situations, saving is refused until the new results are taken over, then the app is installed in a sandbox and released | A guest's storefront cart stays at 169.00 with the sandbox app and shows 172.31 with the four hook results after the release |
+| `app-studio-service` | A service app is imported; the Studio shows the operator's approvals, installs it in a sandbox, calls the sandbox service and releases the version | Two loopback services record the calls: the sandbox service only the Studio call, the live service only the call after the release |
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
 | `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
 | `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |

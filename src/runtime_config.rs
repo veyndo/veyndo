@@ -2,6 +2,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 use std::env;
+use veyndo_app_platform::domain::service_endpoint;
 use veyndo_core::document::{lenient, view};
 pub(crate) use veyndo_core::process_config::Config;
 
@@ -40,8 +41,8 @@ pub(crate) fn get() -> &'static Config {
                 .expect("Invalid APP_SERVICES JSON");
         assert!(services.is_object(), "APP_SERVICES must be an object");
         let private_service_origins = env::var("APP_SERVICE_PRIVATE_ORIGINS").unwrap_or_default();
-        for (_, service) in services.as_object().unwrap() {
-            let service: ServiceAddress = view(service);
+        for configured in services.as_object().unwrap().values() {
+            let service: ServiceAddress = view(configured);
             let parsed =
                 reqwest::Url::parse(service.url.as_deref().expect("App service URL required"))
                     .expect("Invalid app service URL");
@@ -49,6 +50,12 @@ pub(crate) fn get() -> &'static Config {
                 crate::apps::service_origin_allowed(&parsed, &private_service_origins),
                 "App service origin not approved"
             );
+            let fault = service_endpoint::sandbox_fault(configured, |url| {
+                reqwest::Url::parse(url).is_ok_and(|url| {
+                    crate::apps::service_origin_allowed(&url, &private_service_origins)
+                })
+            });
+            assert!(fault.is_none(), "{}", fault.unwrap_or_default());
             if let Some(ui) = service.ui_url.as_deref() {
                 let ui = reqwest::Url::parse(ui).expect("Invalid app UI URL");
                 assert!(

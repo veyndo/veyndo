@@ -10,7 +10,13 @@ A visual workbench over the **same versioned Manifest** consumed by the Rust run
 - `AppConnections.tsx`: HTTP routes, AI grounding/tools and Flow Builder opt-in.
 - `AppAgentPanel.tsx`: current-manifest prompting, Codex/Claude task export, authoritative schema download and agent JSON round-trip.
 - `useAppStudio.ts`: immutable build lifecycle and exact saved-snapshot checks.
+- `useAppProposal.ts`: origin of the open draft, proposals merged with a person's edits, conflict choices and merging again.
+- `app-proposal.ts`, `AppProposalReview.tsx`, `AppProposalConflicts.tsx`, `AppProposalValues.tsx`: complete comparison of two definitions, open decisions and readable values.
+- `AppExampleBench.tsx`, `useExampleRun.ts`, `AppCommerceExamples.tsx`, `AppConfigurationExamples.tsx`, `AppExampleInputs.tsx`, `app-examples.ts`: test bench that edits situations and runs the draft in its real module through `POST /api/developer/examples`. A result counts only for the draft it was made from.
+- `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
+- `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.
 - `AppVersions.tsx`: version inspection, digest-approved staging and selective package release.
+- `AppServiceStatus.tsx`, `AppServiceTest.tsx`, `service-input.ts`: digest to pin and approval on each side for a service app, and a real call of the version installed in the sandbox through the app gateway.
 - `SandboxPreview.tsx`: authoritative installed-registry resolution, including rejection of a stale preview version.
 
 The actual renderer is in `shared/apps/native/`, shared by the sandbox preview and released admin/storefront views. Freely executable app services retain the isolated iframe/service path; the native builder does not execute scripts or start a shell.

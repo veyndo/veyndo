@@ -1,9 +1,11 @@
 //! Native current-actor/trust/connected-frontend/commerce admission for the shared package-state transaction; original configuration lock order retained.
+use crate::domain::service_endpoint::Audience;
 use crate::domain::{approval, consent};
 use crate::ports::CommerceInstall;
 use crate::store::packages::package_on;
 use crate::store::{commerce_hooks, dependencies, native_lifecycle, package_contracts};
 use veyndo_app_storage::{activation as shared, installation::HookFuture};
+use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, bad, conflict, process_config};
 
 /// The admission of one activation or deactivation, run by the shared package-state change.
@@ -35,7 +37,8 @@ impl<'db> shared::StateHooks<'db> for Host<'_> {
             let m = package_on(&mut **tx, self.tenant, self.app, false).await?;
             consent::actor_permissions(self.actor, &m)?;
             let config = process_config::get();
-            approval::installation(&m, &config.services)?;
+            let stage = live_parent(tx, self.tenant).await?.is_some();
+            approval::installation(&m, &config.services, Audience::of(stage))?;
             dependencies::check(tx, self.tenant, &m, &config.publishers).await?;
             commerce_hooks::admission(tx, self.tenant, &m).await?;
             native_lifecycle::admission(tx, self.tenant, &m).await?;

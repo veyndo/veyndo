@@ -5670,6 +5670,67 @@
         ]
       }
     },
+    "/api/developer/builds/{id}/merge": {
+      "post": {
+        "operationId": "postDeveloperBuildsByIdMerge",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/developer/builds/{id}/stage": {
       "post": {
         "operationId": "postDeveloperBuildsByIdStage",
@@ -5838,6 +5899,59 @@
               "type": "string"
             }
           },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/examples": {
+      "post": {
+        "operationId": "postDeveloperExamples",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
           {
             "$ref": "#/components/parameters/Tenant"
           }
@@ -32805,11 +32919,20 @@
       "DeveloperImportInput": {
         "additionalProperties": false,
         "properties": {
+          "current": {
+            "description": "The definition the change was made on when it is a later, unsaved state of parent.",
+            "type": "object"
+          },
           "environment": {
             "type": "string"
           },
           "manifest": {
             "type": "object"
+          },
+          "parent": {
+            "description": "Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts.",
+            "maxLength": 64,
+            "type": "string"
           },
           "prompt": {
             "type": "string"
@@ -32972,6 +33095,10 @@
           },
           "manifest": {
             "type": "object"
+          },
+          "parent": {
+            "maxLength": 64,
+            "type": "string"
           },
           "prompt": {
             "maxLength": 8000,

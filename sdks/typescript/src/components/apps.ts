@@ -240,9 +240,17 @@ export class AppsApi {
   postDeveloperAppsByIdRestore(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/apps/{id}/restore", params, options);
   }
+  /** `POST /api/developer/builds/{id}/merge` · permission `developer.manage` */
+  postDeveloperBuildsByIdMerge(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/builds/{id}/merge", params, options);
+  }
   /** `POST /api/developer/builds/{id}/stage` · permission `developer.manage` */
   postDeveloperBuildsByIdStage(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/builds/{id}/stage", params, options);
+  }
+  /** `POST /api/developer/examples` · permission `developer.manage` */
+  postDeveloperExamples(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/examples", {}, options);
   }
   /** `POST /api/developer/generate` · permission `developer.manage` */
   postDeveloperGenerate(options?: RequestOptions): Promise<JsonValue> {

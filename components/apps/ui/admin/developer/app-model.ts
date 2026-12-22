@@ -1,6 +1,7 @@
 /** Pure schema edits preserve unsupported extension properties; compilation binds native UI to real actions. */
 import { modelActions } from "./app-model-actions";
 import { addAssetActions } from "./asset-actions";
+import { followEntity } from "./app-configuration";
 import { calls, inheritedContext, renameCalls } from "./control-model";
 import { isDataBlock } from "../../../../../frontend/src/shared/apps/native/types";
 import {
@@ -228,7 +229,7 @@ export function removeEntity(m: Manifest, name: string): Manifest {
   const actions = m.actions?.filter((a) => a.entity !== name) ?? [],
     allowed = new Set(actions.map((a) => a.name));
   return compile({
-    ...m,
+    ...followEntity(m, name),
     entities: m.entities.filter((e) => e.name !== name),
     actions,
     views: m.views?.map((v) => ({
@@ -303,7 +304,7 @@ export function renameEntity(m: Manifest, from: string, to: string): Manifest {
         ? `save_${to.slice(0, 27)}`
         : name;
   return compile({
-    ...m,
+    ...followEntity(m, from, to),
     entities: m.entities.map((e) => ({
       ...e,
       name: e.name === from ? to : e.name,

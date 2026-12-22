@@ -118,6 +118,19 @@ pub fn stored(prompt: &str, evidence: Option<&Value>) -> String {
         |e| json!({"designEvidence":e,"instruction":prompt}).to_string(),
     )
 }
+/// The instruction and the design evidence a stored prompt was written with.
+pub fn reopened(prompt: &str) -> (String, Option<Value>) {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Stored {
+        design_evidence: Value,
+        instruction: String,
+    }
+    serde_json::from_str::<Stored>(prompt).map_or_else(
+        |_| (prompt.into(), None),
+        |stored| (stored.instruction, Some(stored.design_evidence)),
+    )
+}
 /// The design evidence a stored prompt carries, or null.
 pub fn restored(prompt: &str) -> Value {
     serde_json::from_str::<Value>(prompt)
@@ -180,7 +193,7 @@ mod legacy {
 }
 #[cfg(test)]
 mod tests {
-    use super::{receipt, restored, stored, validate};
+    use super::{receipt, reopened, restored, stored, validate};
     use serde_json::{Value, json};
     #[test]
     fn selection_is_manifest_and_locale_bound() {
@@ -192,6 +205,16 @@ mod tests {
         assert!(validate(&input, &["fr-FR".into()]).is_err());
         input["context"]["channel"] = json!("other");
         assert!(validate(&input, &["de-DE".into()]).is_err());
+    }
+    #[test]
+    fn a_stored_prompt_reopens_with_its_evidence() {
+        let evidence = json!({"version":1});
+        for given in [None, Some(&evidence)] {
+            let (prompt, kept) = reopened(&stored("Move the title", given));
+            assert_eq!((prompt.as_str(), kept.as_ref()), ("Move the title", given));
+        }
+        // An instruction that happens to be JSON stays the instruction.
+        assert_eq!(reopened("{\"a\":1}"), ("{\"a\":1}".into(), None));
     }
     #[test]
     fn retained_evidence_has_no_source_body() {

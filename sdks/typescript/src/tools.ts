@@ -3917,8 +3917,12 @@ export interface DeveloperBuildsOutput {
 
 /** Input of `developer.import`. */
 export interface DeveloperImportInput {
+  /** The definition the change was made on when it is a later, unsaved state of parent. */
+  "current"?: JsonValue;
   "environment": string;
   "manifest": JsonValue;
+  /** Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts. */
+  "parent"?: string;
   "prompt": string;
   "summary": JsonValue;
 }
@@ -3978,6 +3982,7 @@ export interface DeveloperTaskInput {
   "context"?: DeveloperTaskInputContext;
   "environment": string;
   "manifest"?: JsonValue;
+  "parent"?: string;
   "prompt": string;
   "references"?: DeveloperTaskInputReferences;
 }

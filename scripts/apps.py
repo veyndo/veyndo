@@ -195,8 +195,11 @@ for body in [
     {'manifest':{**draft,'unregistered':True},'revision':1},
     {'manifest':{**draft,'id':'another_draft'},'revision':1},
 ]:call(path,body,h,'PUT',400)
-# The existing HTTP envelope limit can reject before JSON/domain decoding.
-oversized={'manifest':{**draft,'name':{'en':'x'*65536}},'revision':1}
+# The envelope may also carry the pattern a draft started from; the definition keeps its own 64 KiB budget.
+call(path,{'manifest':{**draft,'name':{'en':'x'*65536}},'revision':1},h,'PUT',400)
+call(path,{'manifest':draft,'revision':1,'lineage':{'start':{'id':'x'*67000}}},h,'PUT',400)
+# The HTTP envelope limit rejects before JSON/domain decoding.
+oversized={'manifest':{**draft,'name':{'en':'x'*(256*1024)}},'revision':1}
 request=urllib.request.Request(BASE+path,data=json.dumps(oversized).encode(),headers={'Content-Type':'application/json',**h},method='PUT')
 try:
     urllib.request.urlopen(request,timeout=30)
@@ -206,7 +209,8 @@ assert call('/api/developer/drafts',h=h)['drafts'][0]['revision']==1
 own_stage=call('/api/environments',{'name':'Private draft target'},h)['id']
 foreign_stage=call('/api/environments',{'name':'Foreign draft target'},oh)['id']
 call(path,{'manifest':draft,'environment':foreign_stage,'revision':1},h,'PUT',400)
-assert call(path,{'manifest':draft,'environment':own_stage,'revision':1},h,'PUT')['revision']==2
+assert call(path,{'manifest':draft,'environment':own_stage,'revision':1,'lineage':{'start':draft}},h,'PUT')['revision']==2
+assert call('/api/developer/drafts',h=h)['drafts'][0]['lineage']=={'start':draft}
 # Two actual HTTP windows contend for the same expected revision.
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier

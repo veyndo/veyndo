@@ -4491,6 +4491,8 @@ class DeveloperImportInput:
     manifest: Any = field(metadata={"json": "manifest"})
     prompt: str = field(metadata={"json": "prompt"})
     summary: Any = field(metadata={"json": "summary"})
+    current: Optional[Any] = field(default=None, metadata={"json": "current"})
+    parent: Optional[str] = field(default=None, metadata={"json": "parent"})
 
 
 @dataclass
@@ -4557,6 +4559,7 @@ class DeveloperTaskInput:
     prompt: str = field(metadata={"json": "prompt"})
     context: Optional[DeveloperTaskInputContext] = field(default=None, metadata={"json": "context"})
     manifest: Optional[Any] = field(default=None, metadata={"json": "manifest"})
+    parent: Optional[str] = field(default=None, metadata={"json": "parent"})
     references: Optional[DeveloperTaskInputReferences] = field(default=None, metadata={"json": "references"})
 
 

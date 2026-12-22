@@ -86,10 +86,19 @@ manifest digest and exact UI path/digest server-side:
     "uiUrl": "https://apps.example.test",
     "token": "SERVER_SECRET_INJECTED_BY_OPERATOR",
     "approvedDigests": ["RUST_CANONICAL_PACKAGE_SHA256"],
-    "uiDigests": {"index.html": "SELF_CONTAINED_HTML_SHA256"}
+    "uiDigests": {"index.html": "SELF_CONTAINED_HTML_SHA256"},
+    "sandbox": {
+      "url": "https://sandbox.apps.example.test",
+      "token": "ANOTHER_SERVER_SECRET",
+      "approvedDigests": ["RUST_CANONICAL_PACKAGE_SHA256"],
+      "settings": {"api_token": "TEST_ACCOUNT_VALUE"}
+    }
   }
 }
 ```
+
+The optional `sandbox` object is the only endpoint a private stage can reach; see
+[service apps in a sandbox](app-platform.md#service-apps-in-a-sandbox).
 
 `APP_SERVICES` is operator-owned. A merchant cannot replace its URL or become that
 service by choosing its app ID. Exact bundled and frozen historical manifests remain

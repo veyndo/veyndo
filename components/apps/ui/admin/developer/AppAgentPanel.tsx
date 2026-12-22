@@ -22,9 +22,8 @@ import AgentTaskTransfer from "../../../../../frontend/src/shared/agents/AgentTa
 import { useAppStudioText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
-import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import type { AppStudio } from "./useAppStudio";
-import { compile } from "./app-model";
+import { importedManifest } from "./app-import";
 export function downloadJson(name: string, value: unknown) {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
@@ -162,7 +161,6 @@ export default function AppAgentPanel({
                     "",
                   mode,
                   { context, references },
-                  () => currentScope.current === scope,
                 );
               else {
                 const value = await request("/api/developer/task", {
@@ -170,6 +168,7 @@ export default function AppAgentPanel({
                   prompt,
                   agent,
                   manifest: studio.manifest,
+                  parent: studio.originOf(studio.manifest.id).parent,
                   context,
                   references,
                 });
@@ -247,6 +246,7 @@ export default function AppAgentPanel({
           request={request}
           sandboxRequest={sandboxRequest}
           onRepair={setPrompt}
+          onStage={() => void studio.run(studio.stageProposal)}
         />
       )}
       {task && (
@@ -255,17 +255,9 @@ export default function AppAgentPanel({
           name={`${studio.manifest.id}-agent-task.json`}
           busy={studio.busy}
           onImport={async (value) => {
-            const parsed = value as { manifest?: Manifest };
-            const m = (parsed.manifest ?? parsed) as Manifest;
-            if (
-              !m ||
-              !["declarative", "service"].includes(m.runtime) ||
-              !Array.isArray(m.entities) ||
-              !Array.isArray(m.views) ||
-              !Array.isArray(m.surfaces)
-            )
-              throw Error(a("invalid"));
-            await studio.run(() => studio.proposeImport(compile(m)));
+            const m = importedManifest(value);
+            if (!m) throw Error(a("invalid"));
+            await studio.run(() => studio.proposeImport(m));
           }}
         />
       )}
@@ -309,17 +301,9 @@ export default function AppAgentPanel({
             disabled={!json || !studio.env || studio.busy}
             onClick={() => {
               try {
-                const parsed = JSON.parse(json),
-                  m = (parsed.manifest ?? parsed) as Manifest;
-                if (
-                  !m ||
-                  !["declarative", "service"].includes(m.runtime) ||
-                  !Array.isArray(m.entities) ||
-                  !Array.isArray(m.views) ||
-                  !Array.isArray(m.surfaces)
-                )
-                  throw Error(a("invalid"));
-                void studio.run(() => studio.proposeImport(compile(m)));
+                const m = importedManifest(JSON.parse(json));
+                if (!m) throw Error(a("invalid"));
+                void studio.run(() => studio.proposeImport(m));
                 studio.setError("");
               } catch (e) {
                 studio.setError((e as Error).message);

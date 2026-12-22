@@ -268,4 +268,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0025-kernel-state-events",
         include_str!("../../components/core/migrations/0025-kernel-state-events.sql"),
     ),
+    (
+        "apps/0025-build-lineage",
+        include_str!("../../components/apps/migrations/0025-build-lineage.sql"),
+    ),
 ];

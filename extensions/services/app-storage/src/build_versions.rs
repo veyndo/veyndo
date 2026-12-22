@@ -20,6 +20,16 @@ pub struct Build<'a> {
     pub provider: &'a str,
     pub model: Option<&'a str>,
     pub summary: &'a Value,
+    pub lineage: Lineage<'a>,
+}
+/// Who wrote a version and what it descends from; review metadata, never an approval.
+#[derive(Clone, Copy)]
+pub struct Lineage<'a> {
+    pub origin: &'a str,
+    /// Digest of the version of the same app the author started from.
+    pub parent: Option<&'a str>,
+    /// The merge documents of the host; opaque here and never part of the package digest.
+    pub document: Option<&'a Value>,
 }
 pub async fn save(tx: &mut PgConnection, build: &Build<'_>) -> Result<String, Error> {
     if build.manifest["id"].as_str() != Some(build.scope.app)
@@ -30,8 +40,8 @@ pub async fn save(tx: &mut PgConnection, build: &Build<'_>) -> Result<String, Er
         ));
     }
     let digest = digest(build.manifest);
-    let changed=sqlx::query("INSERT INTO developer_builds(id,tenant,environment,app,version,digest,manifest,prompt,provider,model,summary) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(tenant,app,version) DO NOTHING")
-        .bind(build.id).bind(build.scope.tenant).bind(build.environment).bind(build.scope.app).bind(build.version).bind(&digest).bind(build.manifest).bind(build.prompt).bind(build.provider).bind(build.model).bind(build.summary).execute(tx).await?.rows_affected();
+    let changed=sqlx::query("INSERT INTO developer_builds(id,tenant,environment,app,version,digest,manifest,prompt,provider,model,summary,origin,parent_digest,lineage) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(tenant,app,version) DO NOTHING")
+        .bind(build.id).bind(build.scope.tenant).bind(build.environment).bind(build.scope.app).bind(build.version).bind(&digest).bind(build.manifest).bind(build.prompt).bind(build.provider).bind(build.model).bind(build.summary).bind(build.lineage.origin).bind(build.lineage.parent).bind(build.lineage.document).execute(tx).await?.rows_affected();
     if changed != 1 {
         return Err(Error::Conflict(
             "Development version already exists; use a new version",
@@ -46,11 +56,46 @@ pub async fn list(
     archived: bool,
 ) -> Result<Vec<PgRow>, sqlx::Error> {
     let sql = if archived {
-        "SELECT id,environment,app,version,digest,manifest,prompt,summary,state,provider,model,created_at FROM developer_builds WHERE tenant=$1 AND archived=true ORDER BY archived_at DESC,created_at DESC LIMIT 100"
+        "SELECT id,environment,app,version,digest,manifest,prompt,summary,state,provider,model,origin,parent_digest,created_at FROM developer_builds WHERE tenant=$1 AND archived=true ORDER BY archived_at DESC,created_at DESC LIMIT 100"
     } else {
-        "SELECT id,environment,app,version,digest,manifest,prompt,summary,state,provider,model,created_at FROM developer_builds WHERE tenant=$1 AND archived=false ORDER BY created_at DESC LIMIT 100"
+        "SELECT id,environment,app,version,digest,manifest,prompt,summary,state,provider,model,origin,parent_digest,created_at FROM developer_builds WHERE tenant=$1 AND archived=false ORDER BY created_at DESC LIMIT 100"
     };
     sqlx::query(sql).bind(tenant).fetch_all(tx).await
+}
+/// The version the caller's editor started from, or the newest one of the app when the caller names none.
+pub async fn ancestor(
+    tx: &mut PgConnection,
+    scope: Scope<'_>,
+    digest: Option<&str>,
+) -> Result<Option<PgRow>, sqlx::Error> {
+    sqlx::query("SELECT id,digest,manifest,provider,origin,lineage FROM developer_builds WHERE tenant=$1 AND app=$2 AND ($3::text IS NULL OR digest=$3) ORDER BY created_at DESC LIMIT 1")
+        .bind(scope.tenant).bind(scope.app).bind(digest).fetch_optional(tx).await
+}
+/// The newest version a model wrote before the version `id`; rows without `origin` name the import provider instead.
+pub async fn model_before(
+    tx: &mut PgConnection,
+    scope: Scope<'_>,
+    id: &str,
+) -> Result<Option<PgRow>, sqlx::Error> {
+    sqlx::query("SELECT b.manifest,b.lineage FROM developer_builds b JOIN developer_builds later ON later.tenant=b.tenant AND later.app=b.app AND later.id=$3 WHERE b.tenant=$1 AND b.app=$2 AND b.created_at<later.created_at AND COALESCE(b.origin='model',b.provider<>'external-agent') ORDER BY b.created_at DESC LIMIT 1")
+        .bind(scope.tenant).bind(scope.app).bind(id).fetch_optional(tx).await
+}
+/// One unarchived version with everything a renewed merge copies; the prompt stays inside the host.
+pub async fn proposal(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<PgRow>, sqlx::Error> {
+    sqlx::query("SELECT app,digest,prompt,provider,model,origin,summary,lineage FROM developer_builds WHERE tenant=$1 AND id=$2 AND archived=false")
+        .bind(tenant).bind(id).fetch_optional(tx).await
+}
+/// Every version number the app has used, archived ones included: they stay taken.
+pub async fn versions(tx: &mut PgConnection, scope: Scope<'_>) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar("SELECT version FROM developer_builds WHERE tenant=$1 AND app=$2")
+        .bind(scope.tenant)
+        .bind(scope.app)
+        .fetch_all(tx)
+        .await
 }
 /// Host admits current developer authority, live scope, app identifier and explicit archive/restore approval.
 pub async fn archive(

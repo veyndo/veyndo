@@ -330,8 +330,10 @@ interface inputs {
     %archived: bool,
   }
   record developer-import-input {
+    %current: option<string>,
     %environment: string,
     %manifest: string,
+    %parent: option<string>,
     %prompt: string,
     %summary: string,
   }
@@ -355,6 +357,7 @@ interface inputs {
     %context: option<developer-task-input-context>,
     %environment: string,
     %manifest: option<string>,
+    %parent: option<string>,
     %prompt: string,
     %references: option<developer-task-input-references>,
   }

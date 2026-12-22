@@ -376,6 +376,7 @@ export default function DeveloperView({
                   manifest={m}
                   onChange={studio.edit}
                   onFlows={onFlows}
+                  request={request}
                 />
               )}
               {section === "payments" && (
@@ -393,6 +394,7 @@ export default function DeveloperView({
                   onEdit={openForEditing}
                   onNavigate={setSection}
                   onAssist={showAgent}
+                  sandboxRequest={sandboxRequest}
                 />
               )}
             </ContentLanguage>

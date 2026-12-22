@@ -178,7 +178,7 @@
 .app-upgrade-report :not(small) > code {
   display: block;
 }
-.app-model-card pre {
+:is(.app-model-card, .app-proposal) pre {
   max-height: 400px;
   overflow: auto;
   font-size: 11px;

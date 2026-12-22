@@ -4,6 +4,10 @@ import { useAppWorkspaceText } from "../../../../../frontend/src/shared/i18n/app
 import { useAppStudioText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 import AppNativeLifecycles from "./AppNativeLifecycles";
 import AppModules from "./AppModules";
+import AppConfigurationModule from "./AppConfigurationModule";
+import AppExampleBench from "./AppExampleBench";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useAppBenchText } from "../../../../../frontend/src/shared/i18n/app-bench-i18n";
 import AppOntology from "./AppOntology";
 import AppMenuEditor from "./AppMenuEditor";
 import AppAutomation from "./AppAutomation";
@@ -16,12 +20,15 @@ export default function AppConnections({
   manifest,
   onChange,
   onFlows,
+  request,
 }: {
   manifest: Manifest;
   onChange: (m: Manifest) => void;
   onFlows: () => void;
+  request?: RequestFn;
 }) {
   const { a } = useAppStudioText(),
+    b = useAppBenchText(),
     w = useAppWorkspaceText();
   const ai = manifest.intelligence ?? {
     description: manifest.name,
@@ -247,6 +254,19 @@ export default function AppConnections({
       <details>
         <summary>{a("serverModules")}</summary>
         <AppModules manifest={manifest} onChange={onChange} />
+        <AppConfigurationModule manifest={manifest} onChange={onChange} />
+        {(manifest.commerceHooks || manifest.configuration?.inputs) && (
+          <section className="app-model-card">
+            <header>
+              <h2>{b("bench")}</h2>
+            </header>
+            <AppExampleBench
+              manifest={manifest}
+              onChange={onChange}
+              request={request}
+            />
+          </section>
+        )}
       </details>
     </div>
   );

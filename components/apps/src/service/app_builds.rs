@@ -1,19 +1,21 @@
-//! App Studio builds: immutable development versions saved after admission, listed, archived, and staged into an environment the shop owns.
-use crate::domain::app_generation::default_actions;
+//! App Studio builds: immutable development versions saved after admission, proposed by a model, merged again, listed, archived, and staged into an environment the shop owns.
 use crate::domain::consent::actor_permissions;
+use crate::domain::generation_merge::Proposal;
 use crate::domain::native_lifecycle::validate_locale;
-use crate::domain::{build_admission, design_context, generation_bindings};
+use crate::domain::{build_admission, design_context, service_endpoint};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
+use crate::service::build_lineage::{self, Author, Lineage};
 use crate::service::package_verification::verify_package;
 use crate::store::package_install::install_tx;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::Row;
 use sqlx::postgres::PgRow;
+use std::collections::BTreeSet;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_storage::Scope;
 use veyndo_app_storage::build_versions as shared;
-use veyndo_core::document::{lenient, view};
+use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::store::environments::{owned_stage, parent};
 use veyndo_core::{
     Error, RequestContext, Result, State, StatusCode, bad, conflict, process_config, uid,
@@ -89,6 +91,10 @@ pub struct Origin<'a> {
     pub main: &'a str,
     /// The actions a payment provider package gets when it declares none.
     pub payment: &'a [Value],
+    /// Who wrote this version.
+    pub author: Author,
+    /// Digest of the version it descends from.
+    pub parent: Option<&'a str>,
 }
 
 /// The input of an App Studio build operation: save, archive or stage.
@@ -111,16 +117,20 @@ struct BuildInput {
 }
 
 /// Validates a manifest for a private environment of the shop and stores it as an immutable development version.
-pub async fn save(a: &State, t: &str, v: &Value, origin: &Origin<'_>) -> Result<Value> {
+pub async fn save(
+    a: &State,
+    t: &str,
+    v: &Value,
+    origin: &Origin<'_>,
+    lineage: &Lineage,
+) -> Result<Value> {
     let input: BuildInput = view(v);
     let stage = input
         .environment
         .as_deref()
         .ok_or(bad("Private environment required"))?;
     owned_stage(&a.db, t, stage).await?;
-    let mut value = input.manifest.clone();
-    default_actions(&mut value, origin.payment)?;
-    generation_bindings::complete(&mut value)?;
+    let value = build_lineage::prepared(&input.manifest, origin.payment)?;
     let m: Manifest = serde_json::from_value(value).map_err(|e| bad(e.to_string()))?;
     build_admission::validate(&m, &process_config::get().publishers)?;
     let prompt = input
@@ -132,6 +142,7 @@ pub async fn save(a: &State, t: &str, v: &Value, origin: &Origin<'_>) -> Result<
     build_admission::main_language(&m, &input.summary, origin.main)?;
     verify_package(&m).await?;
     let manifest = json!(m);
+    let service = service_endpoint::report(&m, &process_config::get().services);
     let id = uid();
     let retained = design_context::stored(prompt, origin.evidence);
     let mut tx = a.db.begin().await?;
@@ -150,18 +161,156 @@ pub async fn save(a: &State, t: &str, v: &Value, origin: &Origin<'_>) -> Result<
             provider: origin.provider,
             model: origin.model,
             summary: &input.summary,
+            lineage: shared::Lineage {
+                origin: origin.author.name(),
+                parent: origin.parent,
+                document: Some(&json!(lineage)),
+            },
         },
     )
     .await
     .map_err(error)?;
     tx.commit().await?;
     Ok(
-        json!({"id":id,"app":m.id,"version":m.version,"digest":digest,"manifest":manifest,"summary":input.summary,"state":"draft","environment":stage,"designEvidence":origin.evidence}),
+        json!({"id":id,"app":m.id,"version":m.version,"digest":digest,"manifest":manifest,"summary":input.summary,"state":"draft","environment":stage,"origin":origin.author.name(),"parent":origin.parent,"designEvidence":origin.evidence,"service":service}),
     )
 }
 
+/// The saved proposal with the places a reviewer has to decide.
+#[derive(Serialize)]
+struct Reviewed<'a> {
+    conflicts: &'a [crate::domain::generation_merge::Conflict],
+}
+
+/// A merged definition inside the build document it is saved with.
+#[derive(Serialize)]
+struct Definition<'a> {
+    manifest: &'a Value,
+}
+
+/// Saves a proposal after merging it with what the person has now. The person's value stays at every conflict
+/// unless `accept` names it; the answer lists all of them.
+pub async fn propose(
+    a: &State,
+    t: &str,
+    v: &Value,
+    origin: &Origin<'_>,
+    proposal: Proposal,
+    human: &Value,
+    accept: &BTreeSet<String>,
+) -> Result<Value> {
+    let (_, version) = build_lineage::identity(&view::<BuildInput>(v).manifest)?;
+    let merged = build_lineage::candidates(&proposal, human, accept, &version, origin.payment);
+    let lineage = Lineage::from(proposal);
+    let last = merged.len().saturating_sub(1);
+    for (n, candidate) in merged.iter().enumerate() {
+        let mut document = v.clone();
+        merge(
+            &mut document,
+            Definition {
+                manifest: &candidate.manifest,
+            },
+        )?;
+        match save(a, t, &document, origin, &lineage).await {
+            Ok(mut saved) => {
+                merge(
+                    &mut saved,
+                    Reviewed {
+                        conflicts: &candidate.conflicts,
+                    },
+                )?;
+                return Ok(saved);
+            }
+            Err(error) if n < last && error.0 == StatusCode::BAD_REQUEST => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Err(bad("The proposal has no mergeable definition"))
+}
+
+/// A reviewer's decision on a stored proposal: the current canvas and the conflicts given to the model.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct MergeInput {
+    manifest: Value,
+    #[serde(deserialize_with = "lenient")]
+    accept: Option<BTreeSet<String>>,
+}
+
+/// Merges a stored proposal with the current canvas again and saves the result as a new version. The proposal
+/// itself stays as it was, so an edit made while it was open costs neither side its work.
+pub async fn merge_again(
+    a: &State,
+    t: &str,
+    id: &str,
+    v: &Value,
+    main: &str,
+    payment: &[Value],
+) -> Result<Value> {
+    let input: MergeInput = view(v);
+    let accept = input.accept.unwrap_or_default();
+    if accept.len() > 512 || input.manifest.to_string().len() > 65536 {
+        return Err(bad("The merge exceeds its budget"));
+    }
+    let mut tx = a.db.begin().await?;
+    let row = shared::proposal(&mut tx, t, id)
+        .await?
+        .ok_or(Error(StatusCode::NOT_FOUND, "Build unavailable".into()))?;
+    tx.commit().await?;
+    let proposal = row
+        .get::<Option<Value>, _>("lineage")
+        .and_then(|stored| view::<Lineage>(&stored).proposal())
+        .ok_or(conflict("This version holds no proposal to merge"))?;
+    let (app, current) = build_lineage::identity(&input.manifest)?;
+    if app != row.get::<String, _>("app") {
+        return Err(conflict("The proposal belongs to another app"));
+    }
+    let (_, proposed) = build_lineage::identity(&proposal.output)?;
+    let version = build_lineage::next_version(a, t, &app, [&current, &proposed]).await?;
+    let retained: String = row.get("prompt");
+    let (prompt, evidence) = design_context::reopened(&retained);
+    let mut manifest = proposal.output.clone();
+    merge(&mut manifest, Numbered { version: &version })?;
+    let document = json!({"environment":view::<BuildInput>(v).environment,"manifest":manifest,"prompt":prompt,"summary":row.get::<Value, _>("summary")});
+    let (provider, model, parent): (String, Option<String>, String) =
+        (row.get("provider"), row.get("model"), row.get("digest"));
+    propose(
+        a,
+        t,
+        &document,
+        &Origin {
+            provider: &provider,
+            model: model.as_deref(),
+            evidence: evidence.as_ref(),
+            main,
+            payment,
+            author: if row.get::<Option<String>, _>("origin").as_deref() == Some("agent") {
+                Author::Agent
+            } else {
+                Author::Model
+            },
+            parent: Some(&parent),
+        },
+        proposal,
+        &input.manifest,
+        &accept,
+    )
+    .await
+}
+
+/// The version number written into a renewed proposal.
+#[derive(Serialize)]
+struct Numbered<'a> {
+    version: &'a str,
+}
+
+/// A stored version as the Studio lists it; `service` says what the operator prepared for a service package.
 fn build(r: &PgRow) -> Value {
-    json!({"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":r.get::<Value,_>("manifest"),"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
+    let manifest = r.get::<Value, _>("manifest");
+    let service = serde_json::from_value::<Manifest>(manifest.clone())
+        .ok()
+        .and_then(|m| service_endpoint::report(&m, &process_config::get().services));
+    json!({"service":service,"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":manifest,"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"origin":r.get::<Option<String>,_>("origin"),"parent":r.get::<Option<String>,_>("parent_digest"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
 }
 
 /// The current and the archived builds of a shop, newest first.

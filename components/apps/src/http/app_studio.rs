@@ -1,6 +1,6 @@
 //! App Studio transport for private autosaves, project archive and staging a reviewed build.
 use crate::ports::Platform;
-use crate::service::{app_builds, app_preview};
+use crate::service::{app_builds, app_preview, example_runs};
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::Deserialize;
@@ -9,7 +9,7 @@ use veyndo_app_storage::drafts as shared;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::{RequestContext, Result, State, hash};
-use veyndo_identity::merchant;
+use veyndo_identity::{merchant, permit};
 
 /// The owner of a draft: the signed-in user, or a digest of the presented credential.
 fn actor(h: &RequestContext) -> String {
@@ -45,6 +45,8 @@ struct SaveDraftInput {
     environment: Option<String>,
     #[serde(deserialize_with = "lenient")]
     revision: Option<i64>,
+    /// Which version or pattern the draft started from; see `build_lineage::Started`.
+    lineage: Value,
 }
 
 /// Saves one autosave under optimistic revision control; nothing is installed or published.
@@ -69,6 +71,7 @@ pub async fn save_draft(
             manifest: &input.manifest,
             environment: input.environment.as_deref(),
             revision: input.revision,
+            lineage: Some(&input.lineage).filter(|lineage| !lineage.is_null()),
         },
         &OwnedEnvironment,
     )
@@ -168,6 +171,12 @@ pub async fn preview(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     Ok(Json(app_preview::run(&a, &h, v).await?))
+}
+
+/// Runs the examples of the draft in its real component and returns what each one answered; nothing is stored.
+pub async fn examples(h: RequestContext, Json(v): Json<Value>) -> Result<Json<Value>> {
+    permit(&h, "developer.manage")?;
+    Ok(Json(json!(example_runs::run(&v).await?)))
 }
 
 #[cfg(test)]

@@ -49,6 +49,7 @@ pub(super) async fn save(
             manifest: &m,
             environment: None,
             revision: Some(revision),
+            lineage: None,
         },
         &Host,
     )
@@ -116,11 +117,33 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
             manifest: &m,
             environment: Some("draft-stage"),
             revision: Some(2),
+            lineage: Some(&json!({"parent":"digest"})),
         },
         &Host,
     )
     .await?;
     assert_eq!(next, 3);
+    assert_eq!(
+        drafts::list(&mut tx, own).await?[0]["lineage"],
+        json!({"parent":"digest"})
+    );
+    let start = json!({"start":{"id":"x".repeat(66560)}});
+    assert!(matches!(
+        drafts::save(
+            &mut tx,
+            own,
+            &Draft {
+                id: "example",
+                manifest: &m,
+                environment: None,
+                revision: Some(3),
+                lineage: Some(&start),
+            },
+            &Host,
+        )
+        .await,
+        Err(Error::Invalid("Draft origin exceeds its 65 KiB budget"))
+    ));
     assert_eq!(
         drafts::list(&mut tx, own).await?[0]["environment"],
         "draft-stage"
@@ -136,7 +159,8 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
                     id: "example",
                     manifest: &m,
                     environment: Some(environment),
-                    revision: Some(2)
+                    revision: Some(2),
+                    lineage: None
                 },
                 &Host
             )
@@ -167,7 +191,8 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
                 id: "example",
                 manifest: &m,
                 environment: Some("draft-stage"),
-                revision: Some(2)
+                revision: Some(2),
+                lineage: None
             },
             &BrokenHost
         )
@@ -237,7 +262,7 @@ async fn invalid_inputs(pool: &PgPool, owner: Owner<'_>) -> Result<(), Box<dyn s
         ("example", &m, Some(-1), "Draft revision required"),
     ] {
         assert!(
-            matches!(drafts::save(&mut tx,owner,&Draft {id,manifest:value,environment:None,revision},&Host).await,Err(Error::Invalid(s)) if s==message)
+            matches!(drafts::save(&mut tx,owner,&Draft {id,manifest:value,environment:None,revision,lineage:None},&Host).await,Err(Error::Invalid(s)) if s==message)
         );
     }
     let mut boundary = manifest("boundary", "");
@@ -252,7 +277,8 @@ async fn invalid_inputs(pool: &PgPool, owner: Owner<'_>) -> Result<(), Box<dyn s
                 id: "boundary",
                 manifest: &boundary,
                 environment: Some(""),
-                revision: Some(0)
+                revision: Some(0),
+                lineage: None
             },
             &Host
         )
@@ -268,7 +294,8 @@ async fn invalid_inputs(pool: &PgPool, owner: Owner<'_>) -> Result<(), Box<dyn s
                 id: "boundary",
                 manifest: &boundary,
                 environment: None,
-                revision: Some(1)
+                revision: Some(1),
+                lineage: None
             },
             &Host
         )

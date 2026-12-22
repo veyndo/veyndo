@@ -1,32 +1,26 @@
-/** Frozen pure-decision expectations remain advanced, read-only metadata; no fake execution result is inferred. */
+/** Collapsed automatic rule checks of an app: the test bench, or how to begin when the app decides nothing yet. */
 import { Button } from "../../../../../frontend/src/kit/ui";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import { useAppCapabilityText } from "../../../../../frontend/src/shared/i18n/app-capability-i18n";
-import { useAppStudioText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
-import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
-import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
-import AppConfigurationExamples from "./AppConfigurationExamples";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
+import AppExampleBench from "./AppExampleBench";
 export default function AppCapabilityChecks({
   manifest,
+  onChange,
   onAssist,
+  request,
 }: {
   manifest: Manifest;
+  onChange: (m: Manifest) => void;
   onAssist?: (prompt: string) => void;
+  request?: RequestFn;
 }) {
-  const t = useAppCapabilityText(),
-    { locale } = useAppStudioText(),
-    { language, mainLocale } = useContentLanguage();
-  const examples = manifest.capability?.examples ?? [];
-  const configurationExamples = manifest.configuration?.inputs?.examples ?? [];
-  const count = examples.length + configurationExamples.length;
-  const money = (v: { minor: number; currency: string; scale: number }) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: v.currency,
-      minimumFractionDigits: v.scale,
-      maximumFractionDigits: v.scale,
-    }).format(v.minor / 10 ** v.scale);
+  const t = useAppCapabilityText();
+  const count =
+    (manifest.capability?.examples.length ?? 0) +
+    (manifest.configuration?.inputs?.examples?.length ?? 0);
+  const decides = !!manifest.commerceHooks || !!manifest.configuration?.inputs;
   return (
     <details className="app-capability-checks">
       <summary>
@@ -34,41 +28,18 @@ export default function AppCapabilityChecks({
         <span>{t("testsOptional")}</span>
         <span className="studio-badge">{count}</span>
       </summary>
-      {!count ? (
-        <p>{t("noTestsHelp")}</p>
+      {count ? (
+        <p>{t("testSummary").replace("{count}", String(count))}</p>
       ) : (
-        <>
-          <p>{t("testSummary").replace("{count}", String(count))}</p>
-          <p>{t("checks")}</p>
-          <div className="app-capability-examples">
-            {examples.map((example) => (
-              <article key={example.id}>
-                <small>{t("expectedOnly")}</small>
-                <h4>{contentText(example.label, language, mainLocale)}</h4>
-                <span className="studio-badge">{t(example.hook)}</span>
-                <dl>
-                  <div>
-                    <dt>{t("subtotal")}</dt>
-                    <dd>{money(example.snapshot.subtotal)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("adjustment")}</dt>
-                    <dd>{money(example.expected.adjustment)}</dd>
-                  </div>
-                </dl>
-                <p>
-                  <Icon
-                    name={example.expected.accepted ? "check" : "close"}
-                    size={16}
-                  />
-                  {t(example.expected.accepted ? "accepted" : "rejected")}
-                </p>
-              </article>
-            ))}
-          </div>
-        </>
+        <p>{t("noTestsHelp")}</p>
       )}
-      <AppConfigurationExamples manifest={manifest} />
+      {(decides || count > 0) && (
+        <AppExampleBench
+          manifest={manifest}
+          onChange={onChange}
+          request={request}
+        />
+      )}
       {onAssist && (
         <Button type="button" onClick={() => onAssist(t("testsRequest"))}>
           <Icon name="spark" size={16} />

@@ -5,6 +5,7 @@ use crate::domain::approval;
 use crate::domain::consent::actor_permissions;
 use crate::domain::package_contract::{Contract, facts};
 use crate::domain::port_wiring::{Installed, resolve};
+use crate::domain::service_endpoint::{self, Audience};
 use crate::ports::Platform;
 use crate::service::app_ports;
 use crate::store::{activity, package_contracts, package_install, packages::package};
@@ -14,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::store::environments::parent;
 use veyndo_core::{RequestContext, Result, bad, process_config};
 use veyndo_identity::{merchant, permit};
 
@@ -60,13 +62,7 @@ struct VersionRow<'a> {
 
 /// The origin an operator configured for an app service, without credentials or paths.
 fn origins(service: &Value) -> Vec<String> {
-    #[derive(Deserialize, Default)]
-    #[serde(default)]
-    struct Service {
-        #[serde(deserialize_with = "lenient")]
-        url: Option<String>,
-    }
-    view::<Service>(service)
+    service_endpoint::endpoint(service)
         .url
         .and_then(|u| reqwest::Url::parse(&u).ok())
         .map(|u| u.origin().ascii_serialization())
@@ -74,8 +70,13 @@ fn origins(service: &Value) -> Vec<String> {
         .collect()
 }
 /// What the package declares it may do; pure over the stored package and the active contracts.
-fn declared(m: &Manifest, contract: Option<&Contract>, active: &[(String, Contract)]) -> Value {
-    let services = &process_config::get().services;
+fn declared(
+    m: &Manifest,
+    contract: Option<&Contract>,
+    active: &[(String, Contract)],
+    audience: Audience,
+) -> Value {
+    let endpoint = service_endpoint::entry(&process_config::get().services, &m.id, audience);
     let service = m.runtime == "service" && m.permissions.iter().any(|p| p == "service.call");
     let installed: Vec<Installed<'_>> = active
         .iter()
@@ -101,8 +102,10 @@ fn declared(m: &Manifest, contract: Option<&Contract>, active: &[(String, Contra
         "permissions": m.permissions,
         "egress": Egress {
             service,
-            approved: service && approval::approved(m, &services[&m.id]),
-            origins: if service { origins(&services[&m.id]) } else { vec![] },
+            approved: service
+                && (audience == Audience::Live || !endpoint.is_null())
+                && approval::approved(m, &endpoint),
+            origins: if service { origins(&endpoint) } else { vec![] },
         },
         "data": m.entities.iter().map(|e| Model { entity: &e.name, fields: e.fields.len(), public: e.public_read, extends: e.extends.as_ref().map(|x| x.object) }).collect::<Vec<_>>(),
         "ports": {"provides": provides, "consumes": consumes},
@@ -121,6 +124,7 @@ pub async fn sandbox(
 ) -> Result<Json<Value>> {
     let t = merchant(&h)?;
     let m = package(&a, &t, &id, false).await?;
+    let audience = Audience::of(parent(&a, &t).await?.is_some());
     let mut tx = a.db.begin().await?;
     crate::store::locks::tenant_scope(&mut tx, &t).await?;
     let contract = package_contracts::of_app(&mut *tx, &t, &id).await?;
@@ -154,7 +158,7 @@ pub async fn sandbox(
         "app": m.id,
         "version": m.version,
         "publisher": m.distribution.as_ref().map(|d| Publisher { publisher: &d.publisher, key_id: &d.key_id, channel: &d.channel }),
-        "declared": declared(&m, contract.as_ref(), &active),
+        "declared": declared(&m, contract.as_ref(), &active, audience),
         "observed": {
             "calls": calls,
             "egress": egress.iter().map(|c| json!({"id":c.id,"action":c.action,"status":c.status,"at":c.at})).collect::<Vec<_>>(),

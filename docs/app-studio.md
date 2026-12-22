@@ -193,6 +193,50 @@ For Codex or Claude Code, export a credential-free development task with the cur
 Manifest, schema, guides and MCP bridge configuration. Import the result, review
 permission additions and stage it through the same operations.
 
+### Your edits survive the next AI run
+
+Every proposal is a three-way merge. The server compares the definition the model
+read, its answer and the last machine-written state of the app. What only the
+model changed arrives. What a person changed stays: labels, texts, layout,
+positions, order, added views and also deletions. A place both sides changed keeps
+the person's value and is listed as a conflict with both values; the reviewer can
+give single conflicts or all of them to the AI before using the proposal.
+
+Members of a list are recognised by their identity (`id`, `name`, `key`), never by
+position. The one table for this is `fixtures/app-manifest-identity.json`; the Rust
+merge (`generation_merge`) and the review in the Studio both read it.
+
+An edit made while the model works, or while the proposal is open, no longer
+discards it. The Studio merges the stored answer with the current canvas again
+through `POST /api/developer/builds/{id}/merge`; this needs no model call.
+
+Each version stores who wrote it, the digest of the version it started from and
+the merge documents (`developer_builds.origin`, `parent_digest`, `lineage`). The
+base of the next run is the previous base plus only the model's own changes, so a
+person's edit stays the person's across any number of runs. A version from before
+these columns falls back to its provider; without any known origin everything
+present counts as the person's work.
+
+A coding agent takes part by sending `parent` (and `current`, when it worked on an
+unsaved state) with `developer.import`. The answer lists the conflicts. An import
+without either is stored exactly as sent.
+
+The review lists every changed member of the definition with its old and new value
+and shows source code line by line. Generation counts every provider call, the
+repair included, against the shop's daily AI quota.
+
+### Try modules and services before a release
+
+**Connections** has a test bench for sandboxed modules. It runs every situation of
+the open draft in the real module, shows expected and observed results and takes
+over an observed result on request ([business capabilities](business-capabilities.md)).
+The same section edits a typed product configuration. A version is refused while a
+situation differs.
+
+**Versions & releases** shows for a service app whether the operator approved the
+version for the sandbox and for the live shop, and calls the version installed in the
+sandbox ([service apps in a sandbox](app-platform.md#service-apps-in-a-sandbox)).
+
 ## Limits and tests
 
 ### Assembled app lifecycle test

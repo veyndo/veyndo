@@ -47,8 +47,9 @@ All five new action sets use `apps.manage`. HubSpot/Klaviyo additionally require
 current `customers.pii` for their transfer action; Contentful requires
 `knowledge.write`; Algolia requires `catalog.read`. Read-only Nexus keys cannot
 invoke provider writes. API, MCP and Flow invoke the same registered app actions
-and native package/permission checks. Private sandboxes block external service
-execution. Package versions/digests use normal app consent; provider connection
+and native package/permission checks. Private sandboxes never reach these
+live services; an operator may configure a separate
+[sandbox service](app-platform.md#service-apps-in-a-sandbox) per app. Package versions/digests use normal app consent; provider connection
 revisions use the existing encrypted connector owner, not a second settings store.
 Connection credentials are operational data, not a sandbox release unit; these
 legacy connector settings do not have the native app-settings history/restore UI.

@@ -8949,10 +8949,16 @@ impl Tool for DeveloperBuildsInput {
 /// Input of `developer.import`: Import a reviewed declarative package as a draft in a private environment
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DeveloperImportInput {
+    /// The definition the change was made on when it is a later, unsaved state of parent.
+    #[serde(rename = "current", default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<Value>,
     #[serde(rename = "environment")]
     pub environment: String,
     #[serde(rename = "manifest")]
     pub manifest: Value,
+    /// Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts.
+    #[serde(rename = "parent", default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
     #[serde(rename = "prompt")]
     pub prompt: String,
     #[serde(rename = "summary")]
@@ -9073,6 +9079,8 @@ pub struct DeveloperTaskInput {
     pub environment: String,
     #[serde(rename = "manifest", default, skip_serializing_if = "Option::is_none")]
     pub manifest: Option<Value>,
+    #[serde(rename = "parent", default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
     #[serde(rename = "prompt")]
     pub prompt: String,
     #[serde(
