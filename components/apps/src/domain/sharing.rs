@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_app_model::manifest::value_digest;
-use veyndo_app_model::origin::expression;
+use veyndo_app_model::origin;
 use veyndo_core::document_release::{Decision, Finding, Kind, Leaving, Own, Release, release};
 use veyndo_core::localized::valid_locale_key;
 use veyndo_core::{Error, Result, conflict};
@@ -70,7 +70,7 @@ impl Card {
                 "Choose the name other shops see, with 2 to 60 characters",
             ),
             (
-                expression(&self.license),
+                licensed(&self.license),
                 "license",
                 "State the licence as an SPDX expression, for example MIT or LicenseRef-Example",
             ),
@@ -84,6 +84,12 @@ impl Card {
         }
         Ok(())
     }
+}
+
+/// Whether an app package could state this licence about itself; the contract of the packages owns the form.
+fn licensed(license: &str) -> bool {
+    let package = json!({"id": "card", "version": "1.0.0", "coreApi": "1", "runtime": "declarative", "name": {}, "permissions": [], "license": license});
+    serde_json::from_value(package).is_ok_and(|package| origin::validate(&package).is_ok())
 }
 
 /// A document next to its card, everything that leaves with them and everything that holds them back.

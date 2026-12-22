@@ -21,6 +21,7 @@ local model, built by the runner and released after its five reviews, system ind
 a draft, sandbox change reviewed and released, a simulated rental business with four roles
 in a sandbox, the search by need, a business model with a bound app and the reasons once that
 app is off, AI sample catalogue during onboarding (model fixture, never a real model),
+a version one shop offers to the others after a look at every field, taken over by a second shop from its chat, released there after its own reviews and withdrawn (model fixture),
 two needs in the workspace chat that lead to an installation review and to a version in App Studio (model fixture),
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
@@ -93,7 +94,7 @@ NEEDS = {
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
             'imports', 'tree', 'offers', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
@@ -169,7 +170,12 @@ class Model(BaseHTTPRequestHandler):
             if body.get('tools'):
                 return reply(self, native_response(body, {'tool_calls': []}, 'ollama'))
             asked = prompt.split('Current merchant instruction: ', 1)[1].split('\n', 1)[0]
-            verdict = next(value for word, value in NEEDS.items() if word in asked)
+            offered = re.search(r'"(shared\.[0-9a-f-]{32,36})"', prompt)
+            if offered and 'Packtisch' in asked:
+                verdict = {'kind': 'reuse', 'entries': [offered[1]], 'reason': 'Ein anderer Shop hat die Checkliste gebaut und geprüft.',
+                           'refusal': None, 'work': None}
+            else:
+                verdict = next(value for word, value in NEEDS.items() if word in asked)
             return reply(self, answered({'summary': 'Geprüft.', 'changes': [], 'experience': None,
                                          'expected_experience_revision': None, 'verdict': verdict}))
         # Any other model request is unexpected in a journey: refuse it visibly.
@@ -306,6 +312,24 @@ def installed_returns(shop):
     """The bundled returns app in the live shop; its save action has the same name as the one of the Studio template."""
     manifest = json.loads((ROOT / 'extensions/apps/returns-workspace/manifest.json').read_text())
     call('/api/apps', consent({'manifest': manifest}), merchant(shop))
+
+
+def packing_station(shop):
+    """Two versions of an app this shop wrote itself, the first with a credential in one of its texts; nothing is installed."""
+    manifest = json.loads((ROOT / 'extensions/apps/product-advisor/manifest.json').read_text())
+    name = {'en': 'Gift checklist', 'de': 'Geschenk-Checkliste', 'fr': 'Liste cadeau', 'es': 'Lista de regalo'}
+    manifest.update(id='gift_station', version='1.0.0', name=name, license='MIT')
+    label = manifest['entities'][0]['label']
+    label.update(name)
+    environment = call('/api/environments', {'name': 'Packtisch'}, merchant(shop))['id']
+
+    def saved():
+        return call('/api/developer/import', {'environment': environment, 'prompt': 'Eigene Arbeit', 'summary': name,
+                                              'manifest': manifest}, merchant(shop))
+    label['de'] = 'Checkliste, Zugang ' + 'sk' + '_live_' + 'Zq7' * 8
+    saved()
+    label['de'], manifest['version'] = name['de'], '1.0.1'
+    return saved()
 
 
 def pos_register(shop):
@@ -484,6 +508,8 @@ try:
     shops['b2b']['quote'] = prepare('b2b-quote', lambda: b2b_quote_request(shops['b2b']))
     prepare('pos-sale', lambda: pos_register(shops['pos']))
     prepare('app-capabilities', lambda: installed_returns(shops['capabilities']))
+    shops['sharing']['build'] = prepare('shared-capability', lambda: packing_station(shops['sharing']))
+    prepare('shared-capability', lambda: call('/api/environments', {'name': 'Werkstatt'}, merchant(shops['reusing'])))
     if not only or any(name.startswith('operator') for name in only):
         platform_operator(shops['operator'])
     for label, profiles in BUSINESSES.items():
@@ -508,13 +534,15 @@ try:
         samples = [prompt for prompt in model_calls if 'mode=demo' in prompt]
         assert len(samples) == 1 and 'Leinenhemd' in samples[0], samples
     assert not unexpected_calls, unexpected_calls
+    if not only or 'shared-capability' in only:
+        assert not any('gift_station' in prompt for prompt in model_calls if prompt.startswith('[prompt:app-')), 'Reuse writes no code'
     if not only or 'need-verdict' in only:
         assert sum(prompt.startswith('[prompt:app-brief@') for prompt in model_calls) == 1, 'One approval builds once'
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, a capability offered, taken over by another shop and withdrawn, two needs answered in the workspace chat, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
