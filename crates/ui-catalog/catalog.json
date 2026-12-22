@@ -2175,13 +2175,13 @@
                 "price": { "type": "number" },
                 "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
               },
-              "required": ["id", "label", "price", "currency"]
+              "required": ["id", "label", "currency"]
             }
           },
           "totalPrice": { "type": "number" },
           "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
         },
-        "required": ["bundleId", "title", "lines", "totalPrice", "currency"],
+        "required": ["bundleId", "title", "lines", "currency"],
         "additionalProperties": false
       },
       "hostData": ["bundleId", "title", "lines", "totalPrice", "currency"],
@@ -2427,18 +2427,11 @@
           "periodKey": { "type": "string", "minLength": 1, "maxLength": 60 },
           "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
           "consumed": { "type": "number", "minimum": 0 },
-          "included": { "default": 0, "type": "number", "minimum": 0 },
+          "included": { "type": "number", "minimum": 0 },
           "ratedCharge": { "type": "number" },
           "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
         },
-        "required": [
-          "title",
-          "periodKey",
-          "unit",
-          "consumed",
-          "ratedCharge",
-          "currency"
-        ],
+        "required": ["title", "periodKey", "unit", "consumed"],
         "additionalProperties": false
       },
       "hostData": [

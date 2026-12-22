@@ -155,6 +155,15 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/account/commerce`
+    pub async fn get_store_account_commerce(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/account/commerce", &[], options)
+            .await
+    }
     /// `GET /store-api/account/profile`
     pub async fn get_store_account_profile(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

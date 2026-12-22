@@ -2632,7 +2632,7 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 | `bundleId` (host data) | string | yes |  |
 | `title` (host data) | string | yes |  |
 | `lines` (host data) | object[] | yes |  |
-| `totalPrice` (host data) | number | yes |  |
+| `totalPrice` (host data) | number | no |  |
 | `currency` (host data) | string | yes |  |
 
 - Event `addToCart`: The buyer added the combined offer bundle.
@@ -2771,9 +2771,9 @@ Verified metered consumption readout with free quota allowance and rated charge.
 | `periodKey` (host data) | string | yes |  |
 | `unit` (host data) | string | yes |  |
 | `consumed` (host data) | number | yes |  |
-| `included` (host data) | number | no | `0` |
-| `ratedCharge` (host data) | number | yes |  |
-| `currency` (host data) | string | yes |  |
+| `included` (host data) | number | no |  |
+| `ratedCharge` (host data) | number | no |  |
+| `currency` (host data) | string | no |  |
 
 - Accessibility: role `region`; Meter totals are read-only server projections.
 

@@ -1162,8 +1162,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "1d21b7e98687acd0e395da0d1cc992ba721411e3cc13bbeadd5db9e1fe0adae3",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "259f4a6078db66548f88a8dda18dff2f63c0cd33e26d8b153529f10949a0a3d6",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1252,8 +1252,8 @@
     },
     "components/apps/src/service/gateway.rs": {
       "status": "unproved",
-      "sha256": "5593774e94f43ab105a62dec271ccf87d19ade37f74ea7882a11c9cf986d0ae4",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "7e174cee18469079a91840363f12592524a7f6e1f9b2dba37f15ebd70f84fa48",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/apps/src/service/job_callbacks.rs": {
       "status": "reviewed-binding",
@@ -1477,8 +1477,8 @@
     },
     "components/apps/src/store/managed_data.rs": {
       "status": "unproved",
-      "sha256": "24b0ea92d4dce9bbd66829e71a274a3cbf035b3961e3127105836604bb494b1e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3101c2ebc56917a33fb7c334ccfb4f24eb02d84c9f5ff7ee2b1bc06bb94ff71a",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/apps/src/store/mcp_views.rs": {
       "status": "unproved",
@@ -1527,8 +1527,8 @@
     },
     "components/apps/src/store/planning.rs": {
       "status": "unproved",
-      "sha256": "2f87a8c5508e7e6455875c9c13c9d87ca71d0e740902f808ee27eb4790b8b5a2",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "8ffeee4d017b2d1d3963fc88aec74384eeb240c80c65b85aa6f23a0cfc0909e6",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/apps/src/store/policy_lock.rs": {
       "status": "unproved",
@@ -1642,8 +1642,8 @@
     },
     "components/apps/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "18c77bfcbf6709e10929b63bfd359fb463f9b4b2b14ed06894ecb15e61e556b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "eabb76a7d629d333365c0cf7d1a3abf01c36757e1a7009dade0d5c110506a402",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/b2b/src/domain/contract.rs": {
       "status": "unproved",
@@ -3257,8 +3257,8 @@
     },
     "components/identity/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "32325400be432a1a07b2892ae25c58e838553179b095e6767d674af985970104",
-      "review": "Batch A: customer accounts, account orders, sign-in throttle, handoff and roles move into customers, orders and identity"
+      "sha256": "34c7fa1d7ef5478dd9c38ffbd6b9a4f6898ca26a17e03b69440581eebb6db8d7",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/identity/src/ports.rs": {
       "status": "unproved",
@@ -4047,8 +4047,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "7bf158b559bfa7c0ea696416480a983923e2b3b7f5c96f72ca212feb6bc101ca",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2d44c8a8a461e1966ae839546be081ef7304c1fdcf3f304c75b1c5063990192f",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4647,8 +4647,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "71d340f36bda8fe98787581ee02c8b25de1634eb46051e39bd40717031438d12",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "e65eb64c95facec94fd5e590ce83304d237af064fd09f13dae04af6a14e6dfa5",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4762,8 +4762,8 @@
     },
     "components/orders/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "531b3256e801391e9df06de3a9f812b8a730b0c0bb1f20895489ccb659b2dfe7",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "7c2f36b6f93a2d89314d75f518657bc223f45b3d25572ffde2b01fb2fd42c901",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/orders/src/store/unit_orders.rs": {
       "status": "unproved",
@@ -5497,8 +5497,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "a1caf4367af1df3d02d9758a51aa91716f3373e43b6f1999b840908c36872914",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "04e6fe08fba44d1fc9dc05ebfac82921459a573f3acfc235071c3f30c7e56fc5",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -5877,8 +5877,8 @@
     },
     "components/shop/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "077ce6323695f0cd5c722268eca26fb27bc9476b05b8f878c34c445941b8fbaa",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "461ae1ee3f81676773c29a29a2b3702790b9fabe2b38d92bc3dfee8c4b5b65a3",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/shop/src/store/workspace.rs": {
       "status": "unproved",
@@ -6322,8 +6322,8 @@
     },
     "components/studio/src/store/staging_clone.rs": {
       "status": "unproved",
-      "sha256": "d9323f1b13204ec9a24a6c0d840b4b08cdd4b281887a5b8a1db2b49021f1188e",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "6cfad015bf551023050d09c3aae33c86e92ecff658ee2237620a9471f5648891",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "components/studio/src/store/staging_documents.rs": {
       "status": "unproved",
@@ -6937,8 +6937,8 @@
     },
     "crates/port-contracts/src/record_rules.rs": {
       "status": "unproved",
-      "sha256": "9babf20c198312d6f9c9bcea3ee15db9e60f8a92d3be0486fa999cdc94ff5062",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "913a12243882e333b894a89c63619a894a038710f99f792584a135cf6bb3e942",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "crates/port-contracts/src/settings_guards.rs": {
       "status": "unproved",
@@ -7557,8 +7557,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "f25fd68a2e7714683ec339861d5f48e61a6d2a455f943937ff5f5ae5bd510b31",
-      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
+      "sha256": "11cb78938e0243aed9d8d22f97fa88a90769103ad4b84f16aaff0e61562eccd6",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -7567,23 +7567,23 @@
     },
     "extensions/apps/site-builder/design_agent/agent_handoff.rs": {
       "status": "unproved",
-      "sha256": "3c5e0832e43090442c51ed895963f372a784bb49b20c5ab94d4d9f6fc4901b47",
-      "review": "F29 typed request inputs: proof bindings unchanged"
+      "sha256": "df044b6ac8dad48ec19719326319a96707114cbb43277ced0b3e37afb0812a7f",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "c27334ff9c44802c28bd025be38cc20a9cf59baf719ad3fed4f375b40e1b5f3c",
-      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
+      "sha256": "d4c0b98aaf8461fabc09e74870658c2a756e2e50001cdf3b0742cdea8e1f9ce5",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
-      "sha256": "1478aabc9e34d08caccb18ac1df0e61a9faddd11a635fc45ae675db2143129c3",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "53cac5cceb1ce86208b357e4dc392f8eb78c2d707d24324ea229ab13dde20828",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "bc162373681a07a3d15d8c9d8a8a542261cd820c6ea89c23c5ea2fabc4ee4f2a",
-      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
+      "sha256": "3299db697fc34236adcaede11d1ae7c510f92962724adf5fdb6fd708624f3efb",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",
@@ -7592,23 +7592,28 @@
     },
     "extensions/apps/site-builder/part_schemas.rs": {
       "status": "unproved",
-      "sha256": "6dccd44fb2fed27615290f2e990c4a5bef55d8c6c673f0d9f18a5920023540ad",
-      "review": "Cinematic designer polish and templates reviewed in this branch"
+      "sha256": "3e8f01cd5f56c14e9033d3cfacda51cc3cc39f6de8e4684b6aa68e01a3a8612c",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",
-      "sha256": "780c742a5a39e29d4fcd276c0992f5cc50caf6884ef04c4d7b3f998279d260e2",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "0c92ded230edbb2096f9f4380017536040dbb7df6c704e53b3472c1bd21b6f1c",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
       "sha256": "6f946a6dac30eaeb5775b3df7f83a83bb0c5dee117fdeb11edab831954996bbd",
       "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
+    "extensions/apps/site-builder/protection.rs": {
+      "status": "unproved",
+      "sha256": "1477e7188660c63ed11815d471dc964981fb25075caa729ed24d1e945fa6ba39",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+    },
     "extensions/apps/site-builder/server.rs": {
       "status": "unproved",
-      "sha256": "5d6b14474fcde69d50ccb0a31aa793acfc1a2d83dc93e62d6d6b1fec034072bf",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "e407ef3b5da54dccb45e79aced4959df46e97813c44906e95e3cc87f5db64ba1",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "extensions/apps/site-forms/server.rs": {
       "status": "unproved",
@@ -9002,8 +9007,8 @@
     },
     "src/apps/data.rs": {
       "status": "unproved",
-      "sha256": "8e3b8a842f05d9271cde2201c41e13c0103566764de1b5692d2dbf94634eb4e7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5a66ad67ad66799e4433d518693a572c7dc3605244cd9213774017faf8d84473",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "src/apps/discovery.rs": {
       "status": "unproved",
@@ -10277,8 +10282,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "998bfa7a5275ab56524ecd9a341593b3c24591526ac0156ffab4c026119985cc",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10692,8 +10697,8 @@
     },
     "src/port_contracts_tests.rs": {
       "status": "unproved",
-      "sha256": "64b267ca050ba8c82f06f3df05e1830643625e38bead08237ecdf9dd1904a7ce",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "f8a9dd527c7771881a21cfa2b7837a9486373f7ff963f06f2c2ee3ddd6877682",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "src/ports/accounts.rs": {
       "status": "unproved",
@@ -11724,8 +11729,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "141f91d7b7e41b41e54795985b1cc9607c429442793911937ca345aa830dec1c",
+      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

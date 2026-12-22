@@ -15783,6 +15783,27 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "op": {
+                      "const": "setProtected"
+                    },
+                    "protected": {
+                      "type": "boolean"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "protected"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
                     "language": {
                       "maxLength": 35,
                       "type": "string"

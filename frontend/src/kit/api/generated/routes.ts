@@ -503,6 +503,7 @@ export const routeSources = {
   "DELETE /store-api/account/agent-links/{id}": "src/agent_gateway/mod.rs",
   "PUT /store-api/account/agent-links/{id}": "src/agent_gateway/mod.rs",
   "POST /store-api/account/agent-links/{id}/revoke": "src/agent_gateway/mod.rs",
+  "GET /store-api/account/commerce": "src/modular_commerce.rs",
   "GET /store-api/account/downloads": "src/assets/mod.rs",
   "POST /store-api/account/login": "src/routes.rs",
   "POST /store-api/account/logout": "src/accounts/mod.rs",
