@@ -247,7 +247,7 @@ export class Mcp {
 
 def runtime(contract):
     kinds = ' | '.join(json.dumps(k) for k in contract.problem_kinds)
-    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean'}
+    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean', 'object': 'Record<string, unknown>'}
     fields = '\n'.join(f'  {name}{"" if required else "?"}: {"ProblemKind" if name == "kind" else types[kind]};'
                        for name, required, kind in contract.problem_fields)
     return RUNTIME.replace('__KINDS__', kinds).replace('__PROBLEM__', fields)
@@ -357,6 +357,21 @@ export interface EisEvaluatorSummary {
   status: string;
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface EisMandateApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: string;
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  canApprove: boolean;
+}
+
 export interface EisActionSpaceReport {
   tenant: string;
   actor: string;
@@ -364,6 +379,7 @@ export interface EisActionSpaceReport {
   agreementId?: string | null;
   actions: EisActionSpaceEntry[];
   blockedActions: EisActionSpaceEntry[];
+  approvals: EisMandateApproval[];
   evaluators: EisEvaluatorSummary[];
   mcpTools: JsonValue[];
 }

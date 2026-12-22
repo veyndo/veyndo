@@ -322,7 +322,7 @@ const fallback: Record<string, readonly string[]> = {
 export function responseError(
   detail: string,
   status: number,
-  problem?: { pointer?: string; kind?: string },
+  problem?: { pointer?: string; kind?: string; approval?: unknown },
 ): Error {
   const i = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[getLocale()];
   // Identify the declared field from structured metadata, never by parsing diagnostic prose.
@@ -368,6 +368,7 @@ export function responseError(
     diagnostic: detail,
     status,
     ...(problem?.pointer ? { pointer: problem.pointer } : {}),
+    ...(problem?.approval ? { approval: problem.approval } : {}),
   });
   return error;
 }

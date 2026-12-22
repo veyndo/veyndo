@@ -65,6 +65,21 @@ export interface ActionSpaceEntry {
   expectedReceiptFields: string[];
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface MandateApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: "requested" | "approved";
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  canApprove: boolean;
+}
+
 export interface ActionSpaceReport {
   tenant: string;
   principalId: string;
@@ -72,6 +87,7 @@ export interface ActionSpaceReport {
   projectLockDigest: string;
   actions: ActionSpaceEntry[];
   blockedActions: ActionSpaceEntry[];
+  approvals: MandateApproval[];
   evaluators: Array<Record<string, unknown>>;
   mcpTools: Array<Record<string, unknown>>;
 }
