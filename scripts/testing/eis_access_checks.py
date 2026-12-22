@@ -416,6 +416,12 @@ def checkout_agreement(shop, person, stranger):
     shop.holds("the order's agreement is named", found and found["agreementId"] == agreement, found)
 
 
+def calls_the_buyer(shop, agreement, principal):
+    """An agreement as an earlier release wrote it, with another principal as its buyer."""
+    shop.sql(f"UPDATE kernel_quotes SET principal_id='{principal}' WHERE tenant='{shop.tenant}' AND id=(SELECT quote_id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND id='{agreement}')")
+    shop.sql(f"UPDATE kernel_agreements SET parties=jsonb_build_array('{principal}','merchant') WHERE tenant='{shop.tenant}' AND id='{agreement}'")
+
+
 def buyer_is_proven(shop, person, stranger):
     """The buyer of an order is the account or the cart the server knows; text sent with the cart names nobody, and an order stays with its owner whatever its agreement calls the buyer."""
     named = ordered(shop, visitor(shop), session=person["id"])
@@ -426,13 +432,19 @@ def buyer_is_proven(shop, person, stranger):
     # An agreement of an earlier order names its buyer by the text of that cart session.
     session = "session-" + uuid.uuid4().hex[:8]
     shop.sql(f"INSERT INTO kernel_principals(tenant,id,party_ref,display_kind) SELECT tenant,'principal:{session}','{session}',display_kind FROM kernel_principals WHERE tenant='{shop.tenant}' AND id='{person['principal']}'")
-    shop.sql(f"UPDATE kernel_quotes SET principal_id='principal:{session}' WHERE tenant='{shop.tenant}' AND id=(SELECT quote_id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND id='{signed_in['agreement']}')")
-    shop.sql(f"UPDATE kernel_agreements SET parties=jsonb_build_array('principal:{session}','merchant') WHERE tenant='{shop.tenant}' AND id='{signed_in['agreement']}'")
+    calls_the_buyer(shop, signed_in["agreement"], f"principal:{session}")
     shop.sql(f"UPDATE kernel_ledger_accounts a SET holder_ref='{session}' FROM kernel_ledger_entries e JOIN kernel_ledger_transactions t ON t.tenant=e.tenant AND t.id=e.transaction_id "
              f"WHERE a.tenant=e.tenant AND a.id=e.account_id AND a.holder_ref='{person['id']}' AND t.tenant='{shop.tenant}' AND t.agreement_id='{signed_in['agreement']}'")
     ledger = shop.allowed("a customer reads the agreement of an earlier order", lambda: shop.execute(person["headers"], "read_ledger_statement", {"agreementId": signed_in["agreement"]}))
     shop.holds("the earlier agreement shows its receivable", ledger and [str(a["balanceMinor"]) for a in ledger["result"]["accounts"]] == [signed_in["total"]], ledger)
     shop.refused("another customer does not read that agreement", 404, lambda: shop.execute(stranger["headers"], "read_ledger_statement", {"agreementId": signed_in["agreement"]}))
+    # That text may even have been the ID of an account: the order still is the visitor's.
+    calls_the_buyer(shop, named["agreement"], person["principal"])
+    unknown = str(uuid.uuid4())
+    for channel, call in (("HTTP", shop.execute), ("MCP", shop.mcp)):
+        for verb in ("read_ledger_statement", "inspect_action_space"):
+            shop.alike(f"{channel} an account an earlier visitor's agreement names: {verb}", 404, lambda c=call, v=verb: c(person["headers"], v, {"agreementId": named["agreement"]}), lambda c=call, v=verb: c(person["headers"], v, {"agreementId": unknown}))
+    shop.allowed("the visitor keeps that agreement", lambda: shop.execute({**shop.public, "sw-context-token": named["token"]}, "read_ledger_statement", {"agreementId": named["agreement"]}))
 
 
 def visitor_agreement(shop, one, mine):
@@ -643,6 +655,9 @@ def company_rules(shop, stranger):
     shop.allowed("an employee reads their own company order", lambda: shop.execute(former["headers"], "read_ledger_statement", {"agreementId": theirs["agreement"]}))
     member(former, ["buy", "companyOrders"], active=False, revision=left)
     shop.refused("whoever left the company loses its agreements", 404, lambda: shop.execute(former["headers"], "read_ledger_statement", {"agreementId": theirs["agreement"]}))
+    earlier = ordered(shop, former)["principal"]
+    calls_the_buyer(shop, theirs["agreement"], earlier)
+    shop.refused("whoever left the company loses its earlier agreements that name them", 404, lambda: shop.execute(former["headers"], "read_ledger_statement", {"agreementId": theirs["agreement"]}))
     shop.refused("whoever left the company cannot name it", 403, lambda: shop.execute(former["headers"], *read, principal=company))
     # Beyond reading, the company needs a mandate of the shop like any other buyer, and the employee the right to buy.
     verbs = ["reserve_allocation", "request_quote", "commit_agreement", "submit_attestation"]
@@ -721,6 +736,11 @@ def texts_are_references(shop, one, word):
         for field in ("attestationType", "proofDigest"):
             for name, headers, path in (("a customer", one["headers"], EXECUTE), ("a merchant", shop.admin, merchant)):
                 shop.refused(f"{name} attests with {field} {text!r}", 400, lambda h=headers, p=path, f=field, t=text: shop.execute(h, "submit_attestation", {**word, f: t}, path=p))
+    shop.http(shop.base, "/api/merchant/commerce/capacity/pools", {"resourceKey": "Room 7", "totalCapacity": 9, "unit": "seat"}, headers=shop.admin, expected=200)
+    for name, headers, area in (("a visitor", shop.public, "/store-api"), ("a merchant", shop.admin, "/api/merchant")):
+        for text in (address, "Vera Visitor"):
+            booking = {"id": text, "resourceKey": "Room 7", "startsAt": 2_000_000_000, "endsAt": 2_000_003_600, "quantity": 1}
+            shop.refused(f"{name} books a window under {text!r}", 400, lambda h=headers, a=area, b=booking: shop.http(shop.base, f"{a}/commerce/capacity/reserve", b, headers=h))
     delivery = attestation(agreement_for(shop, one), "deliver")
     for field, value in (("adapterId", address), ("action", address), ("payload", {"notify": address})):
         shop.refused(f"an effect has {field} {value!r}, and the fact it belongs to is not attested", 400, lambda f=field, v=value: shop.execute(

@@ -4,9 +4,9 @@ use crate::foundation::App;
 use crate::modular_commerce::{kernel_store_for_app, map_kernel_err};
 use serde::Deserialize;
 use serde_json::Value;
-use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
+use veyndo_core::{Error, Result, StatusCode};
 use veyndo_kernel::traits::KernelError;
 use veyndo_orders::ports::{agreement_key, checkout_order_of};
 use veyndo_orders::store::{account_orders, payment_ledger};
@@ -89,7 +89,7 @@ pub(super) async fn of_visitor(
     )
 }
 
-/// Proves the order behind an agreement to a signed-in customer: one of their account, one they placed as a visitor and send the cart token of, or one of a company unit whose orders they may see. An order bought for a company stays with its current employees, and a linked agent sees only what the shopper it acts for ordered.
+/// Proves the order behind an agreement to a signed-in customer: one of their account, one they placed as a visitor and send the cart token of, or one of a company unit whose orders they may see. An order bought for a company stays with its current employees, and a linked agent sees only what the shopper it acts for ordered. `None` is an agreement without an order, whose parties the kernel knows; for one with an order the order alone decides, whatever its agreement calls the buyer.
 pub(super) async fn of_customer(
     a: &App,
     h: &RequestContext,
@@ -101,26 +101,29 @@ pub(super) async fn of_customer(
         return Ok(None);
     };
     let own = account_orders::of_account(&a.core, t, account, Some(&order), None).await?;
-    if let Some((data, _)) = own.first() {
-        return Ok(seen(data, |placed| {
+    let proven = if let Some((data, _)) = own.first() {
+        seen(data, |placed| {
             placed
                 .company_id
                 .as_deref()
                 .is_none_or(|company| seats.of(company))
-        }));
-    }
-    if h.agent_link.is_none()
+        })
+    } else if h.agent_link.is_none()
         && let Some(data) = seats.unit_order(a, t, &order).await?
     {
-        return Ok(seen(&data, |placed| {
+        seen(&data, |placed| {
             placed
                 .company_id
                 .as_deref()
                 .zip(placed.unit_id.as_deref())
                 .is_some_and(|(company, unit)| seats.reads_orders(company, unit))
-        }));
-    }
-    of_visitor(a, h, t, agreement).await
+        })
+    } else {
+        of_visitor(a, h, t, agreement).await?
+    };
+    proven
+        .map(Some)
+        .ok_or(Error(StatusCode::NOT_FOUND, "Agreement not found".into()))
 }
 
 /// Whether the principal is a party of an agreement no order opened.

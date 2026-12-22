@@ -184,18 +184,19 @@ async fn signed_in(
         }));
     }
     let seats = Seats::load(a, &t, account).await?;
+    let represented = match named {
+        Some(name) => match company_named(a, &t, name).await? {
+            Some(company) if seats.of(&company) => Some(company),
+            _ => return Ok(None),
+        },
+        None => None,
+    };
     let proven = match &claim.subject.agreement {
         Some(agreement) => own_orders::of_customer(a, h, &t, (account, &seats), agreement).await?,
         None => None,
     };
     let bought_for = proven.as_ref().and_then(|order| order.company.clone());
-    let company = match named {
-        Some(name) => match company_named(a, &t, name).await? {
-            Some(company) if seats.of(&company) => Some(company),
-            _ => return Ok(None),
-        },
-        None => bought_for.clone().filter(|_| employee),
-    };
+    let company = represented.or_else(|| bought_for.clone().filter(|_| employee));
     let Some(company) = company else {
         return Ok(Some(Actor {
             principal: own,
