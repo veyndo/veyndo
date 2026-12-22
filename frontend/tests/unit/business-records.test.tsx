@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { minorUnitDigits } from "../../src/kit/api";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import { offerErrors } from "../../src/shared/i18n/offer-errors-i18n";
 import { recordErrors } from "../../src/shared/i18n/record-errors-i18n";
 import { clearPinnedView } from "../../src/shared/grid/pinned-view";
 import RecordDirectory from "../../../components/orders/ui/admin/modular/RecordDirectory";
@@ -678,8 +679,23 @@ describe("words", () => {
     ]
       .map((file) => readFileSync(resolve(root, file), "utf8"))
       .join("\n");
-    for (const refusal of Object.keys(recordErrors))
-      expect(server, refusal).toContain(`"${refusal}"`);
+    // How much a cart may hold is filled into one sentence.
+    const written = (refusal: string) =>
+      refusal
+        .replace(/^One (cart or buyer|visitor) can hold/, "{} can hold")
+        .replace(/\b\d+ (reservations|places)/g, "{} $1");
+    for (const refusal of Object.keys({ ...recordErrors, ...offerErrors }))
+      expect(server, refusal).toContain(`"${written(refusal)}"`);
+    // And every reason for which a published offer is not sold has its words.
+    const sale = readFileSync(
+      resolve(root, "src/modular_commerce/sale.rs"),
+      "utf8",
+    );
+    const reasons = [...sale.matchAll(/const \w+: &str =\s*"([^"]+)";/g)].map(
+      ([, reason]) => reason,
+    );
+    expect(reasons.length).toBeGreaterThan(10);
+    expect(reasons.filter((reason) => !(reason! in offerErrors))).toEqual([]);
   });
 
   it.each(["en", "de", "fr", "es"])(

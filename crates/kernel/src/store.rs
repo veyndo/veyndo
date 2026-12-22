@@ -26,8 +26,10 @@ mod authority;
 mod history;
 mod ledger_posting;
 mod metering;
+mod offers;
 mod parties;
 mod replay;
+mod stock;
 mod terms;
 use crate::replay::EntityKind as Kind;
 pub use amendments::{Acceptance, AmendmentDelta, AmendmentReceipt};
@@ -36,9 +38,11 @@ pub use authority::{Binding, BoundAction};
 use history::record;
 pub use ledger_posting::LedgerReceipt;
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
+pub use offers::OfferTerms;
+pub use stock::{StockLine, StockPool, stock_allocation};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 5] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -58,6 +62,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
         "0004-mandate-authority",
         include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0004-mandate-authority', 'mandate-authority-0004') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0005-offer-versions",
+        include_str!("../../../migrations/kernel/0005-offer-versions.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0005-offer-versions', 'offer-versions-0005') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -1204,48 +1213,6 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit model lock failed: {e}")))?;
         Ok(())
-    }
-
-    /// Atom 4: Publish a versioned Offer inside an active tenant connection.
-    pub async fn publish_offer_in_conn(
-        conn: &mut PgConnection,
-        offer: &OfferVersion,
-    ) -> Result<(), KernelError> {
-        let params = serde_json::to_value(&offer.parameters).map_err(|e| {
-            KernelError::internal(format!("serialize offer parameters failed: {e}"))
-        })?;
-        impersonal("offerId", &offer.id)?;
-        impersonal_document("offer parameters", &params)?;
-        let published = sqlx::query!(
-            r#"
-            INSERT INTO public.kernel_offers (
-                tenant, id, model_lock_id, offer_version, digest, parameters, active
-            )
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
-            ON CONFLICT (tenant, id, offer_version) DO NOTHING
-            "#,
-            offer.tenant,
-            offer.id,
-            offer.model_lock_id,
-            offer.offer_version,
-            offer.digest,
-            params,
-            offer.active
-        )
-        .execute(&mut *conn)
-        .await
-        .map_err(|e| KernelError::internal(format!("insert offer failed: {e}")))?;
-        if published.rows_affected() == 0 {
-            return Ok(());
-        }
-        record(
-            conn,
-            &offer.tenant,
-            Kind::Offer,
-            std::slice::from_ref(&offer.id),
-            "offer.published",
-        )
-        .await
     }
 
     /// Atom 4: Copy the published model locks and offers of `tenant` into the private shop `stage`, inside the caller's transaction.

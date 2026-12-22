@@ -2240,6 +2240,57 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Operation]),
     ),
     (
+        "commerce.offers.list",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.offers.revise",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Quote, E::Product])
+        .money(),
+    ),
+    (
+        "commerce.offers.withdraw",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Compensatable {
+                by: "commerce.offers.revise",
+            },
+            Risk::Medium,
+        )
+        .on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.authority.check",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Settings, E::Order]),
+    ),
+    (
+        "commerce.authority.take_over",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order, E::Product]),
+    ),
+    (
+        "commerce.authority.switch",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Settings]),
+    ),
+    (
         "commerce.agreements.bind",
         F::write(
             Audience::Merchant,

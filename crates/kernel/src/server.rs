@@ -11,14 +11,84 @@ use crate::traits::{
 };
 use axum::Json;
 use axum::Router;
-use axum::extract::{Query, State};
+use axum::extract::{Query, Request, State};
+use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::net::SocketAddr;
 use std::sync::{Arc, RwLock};
+
+/// The shortest token that opens a reachable server.
+const MIN_TOKEN: usize = 32;
+
+/// Who may call the server. A request names its tenant and principal itself, so whoever reaches the server can act for all of them:
+/// on a loopback address that is the person at the machine, anywhere else a caller has to know the token.
+#[derive(Clone)]
+pub struct ServerAccess {
+    /// The digest of the token; nothing on a loopback address without one.
+    token: Option<[u8; 32]>,
+}
+
+impl ServerAccess {
+    /// Refuses an address others can reach without a token that is long enough.
+    pub fn for_address(address: SocketAddr, token: Option<&str>) -> Result<Self, String> {
+        let token = token.map(str::trim).filter(|token| !token.is_empty());
+        if token.is_some_and(|token| token.len() < MIN_TOKEN) {
+            return Err(format!(
+                "KERNEL_ACCESS_TOKEN needs at least {MIN_TOKEN} characters"
+            ));
+        }
+        if token.is_none() && !address.ip().is_loopback() {
+            return Err(format!(
+                "{address} can be reached by others: set KERNEL_ACCESS_TOKEN or bind to 127.0.0.1"
+            ));
+        }
+        Ok(Self {
+            token: token.map(|token| Sha256::digest(token).into()),
+        })
+    }
+
+    fn admits(&self, headers: &HeaderMap) -> bool {
+        let Some(expected) = self.token else {
+            return true;
+        };
+        let presented: [u8; 32] = headers
+            .get(AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.strip_prefix("Bearer "))
+            .map_or([0; 32], |token| Sha256::digest(token.trim()).into());
+        // Digests are compared to the end, so the time says nothing about the token.
+        expected
+            .iter()
+            .zip(presented)
+            .fold(0, |differs, (a, b)| differs | (a ^ b))
+            == 0
+    }
+
+    /// Ask every request to `router` for the token.
+    pub fn guard(self, router: Router) -> Router {
+        router.layer(axum::middleware::from_fn(
+            move |request: Request, next: Next| {
+                let admitted = self.admits(request.headers());
+                async move {
+                    if admitted {
+                        next.run(request).await
+                    } else {
+                        kernel_error_response(KernelError::unauthenticated(
+                            "This server needs its access token",
+                        ))
+                    }
+                }
+            },
+        ))
+    }
+}
 
 /// Shared state for the empty Ring-0 `veyndo-kernel` HTTP process.
 #[derive(Clone)]
@@ -573,5 +643,48 @@ async fn kernel_mcp_handler(
             })),
         )
             .into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    fn address(text: &str) -> SocketAddr {
+        text.parse().unwrap()
+    }
+
+    #[test]
+    fn an_address_others_reach_needs_a_token() {
+        for open in ["0.0.0.0:8090", "[::]:8090", "192.0.2.7:8090"] {
+            assert!(ServerAccess::for_address(address(open), None).is_err());
+            assert!(ServerAccess::for_address(address(open), Some("  ")).is_err());
+            assert!(ServerAccess::for_address(address(open), Some("short")).is_err());
+            assert!(ServerAccess::for_address(address(open), Some(TOKEN)).is_ok());
+        }
+        for local in ["127.0.0.1:8090", "[::1]:8090"] {
+            assert!(ServerAccess::for_address(address(local), None).is_ok());
+            assert!(ServerAccess::for_address(address(local), Some("short")).is_err());
+        }
+    }
+
+    #[test]
+    fn a_token_is_asked_for_wherever_one_is_set() {
+        let with = |value: Option<&str>| {
+            let mut headers = HeaderMap::new();
+            if let Some(value) = value {
+                headers.insert(AUTHORIZATION, value.parse().unwrap());
+            }
+            headers
+        };
+        let guarded = ServerAccess::for_address(address("127.0.0.1:0"), Some(TOKEN)).unwrap();
+        assert!(guarded.admits(&with(Some(&format!("Bearer {TOKEN}")))));
+        for refused in [None, Some(TOKEN), Some("Bearer "), Some("Bearer other")] {
+            assert!(!guarded.admits(&with(refused)), "{refused:?}");
+        }
+        let local = ServerAccess::for_address(address("127.0.0.1:0"), None).unwrap();
+        assert!(local.admits(&with(None)));
     }
 }

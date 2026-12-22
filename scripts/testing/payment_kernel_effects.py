@@ -89,12 +89,12 @@ def run(ctx):
     assert attest('authorize_capture', {'paymentId': attempt})['externalStatus'] == 'failed'
     assert len(calls) == before and wait(attempt, shopper, 'partially_refunded')['refundedMinor'] == 100
 
-    # A buyer may attest delivery, but an effect that moves money is never the buyer's to request.
+    # Nobody speaks for the buyer without signing in, least of all to move money. `eis_access_checks` covers the signed-in buyer.
     node = ready_obligation()
     buyer = {'x-tenant': 'workshop'}
-    denied = attest('refund', {'paymentId': attempt, 'amountMinor': 1}, node=node, headers=buyer, expected=403,
+    denied = attest('refund', {'paymentId': attempt, 'amountMinor': 1}, node=node, headers=buyer, expected=401,
                     principal='effect-buyer', prefix='/store-api/commerce/eis/')
-    assert 'external effects' in json.dumps(denied), denied
+    assert 'signed-in customer' in json.dumps(denied), denied
     assert sql("SELECT count(*) FROM kernel_outbox_effects WHERE tenant='workshop' AND adapter_id='effect.psp' AND state='confirmed';") == '2'
-    print('PASS kernel capture and refund effects run once through the payment ledger, confirm only with the provider reference and refuse missing payments, foreign amounts and buyers')
+    print('PASS kernel capture and refund effects run once through the payment ledger, confirm only with the provider reference and refuse missing payments, foreign amounts and callers who only name the buyer')
 

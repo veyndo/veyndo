@@ -165,6 +165,30 @@ impl PgKernelStore {
         Ok(party)
     }
 
+    /// How many reservations a principal holds without having ordered, and how many units they take.
+    pub(crate) async fn open_holds(
+        &self,
+        tenant: &str,
+        principal_id: &str,
+    ) -> Result<(i64, i64), KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let held = sqlx::query!(
+            r#"SELECT count(*) AS "windows!", COALESCE(sum(quantity), 0)::bigint AS "units!"
+               FROM public.kernel_allocations
+               WHERE tenant = $1 AND holder_principal_id = $2 AND state = 'held' AND agreement_id IS NULL
+                 AND (expires_at IS NULL OR expires_at > now())"#,
+            tenant,
+            principal_id
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("count open holds failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit hold count failed: {e}")))?;
+        Ok((held.windows, held.units))
+    }
+
     /// Whether every one of these allocations exists and is held by the principal.
     pub(crate) async fn holds_allocations(
         &self,

@@ -100,6 +100,30 @@ pub async fn open_units(
     .await?)
 }
 
+/// Subscriptions with readings nobody billed yet and no agreement.
+pub async fn subscriptions_without_agreement(
+    conn: &mut PgConnection,
+    tenant: &str,
+    limit: i64,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT u.subscription_id FROM usage_measurements u
+           WHERE u.tenant=$1 AND NOT EXISTS(
+             SELECT 1 FROM usage_period_ratings r
+             WHERE r.tenant=$1 AND r.subscription_id=u.subscription_id AND r.period_key=u.period_key)
+           AND NOT EXISTS(
+             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=u.subscription_id OR k.idempotency_key IN (
+               u.subscription_id, 'subscription:'||u.subscription_id, 'checkout:order:'||u.subscription_id,
+               'checkout:order:'||regexp_replace(u.subscription_id,'^agr_',''),
+               'checkout:order:'||(SELECT s.initial_order_id FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=u.subscription_id))))
+           ORDER BY u.subscription_id LIMIT $2"#,
+        tenant,
+        limit
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

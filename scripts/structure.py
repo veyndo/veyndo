@@ -26,6 +26,9 @@ subprocess.run(["python3", "scripts/security_route_gate.py"], cwd=root, check=Tr
 # File length is not limited: a component keeps related code together. Function length is limited by clippy
 # (clippy.toml), and component boundaries, table ownership and SQL placement by scripts/components.py.
 subprocess.run(['python3', 'scripts/components.py'], cwd=root, check=True)
+# Every table that carries money, rights, stock or obligations names the function that writes the kernel with it.
+subprocess.run(['python3', 'scripts/testing/value_tables_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/value_tables.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/typed_inputs.py'], cwd=root, check=True)
 print(f'PASS {len(files)} Rust modules: responsibility documented; main <=120; every WAT example documented')
 

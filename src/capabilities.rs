@@ -197,7 +197,7 @@ pub(super) async fn invoke_native(
         "cart.offer" => cognition::signed_offer::issue_offer(a, h).await,
         "offer.verify" => cognition::signed_offer::verify_offer(a, h, v).await,
         "cart.replace" => {
-            let i = serde_json::from_value(args.items.clone()).map_err(|e| bad(e.to_string()))?;
+            let i = crate::cart_mutation::sent_lines(a, h, &args.items).await?;
             let c = set_items(
                 a,
                 h,

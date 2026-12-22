@@ -224,7 +224,7 @@ pub(crate) async fn ucp_cancel(
 ) -> Result<Json<Value>> {
     let selected = profile::select(&h, false).await?;
     let c = ucp_load(&a, &h, &id).await?;
-    let n = veyndo_checkout::store::carts::cancel_open(&a.core, &c.id).await?;
+    let n = crate::modular_commerce::holds::cancel_cart(&a, &c.tenant, &c.id).await?;
     if n != 1 && c.status != "cancelled" {
         return Err(conflict("Completed checkout cannot be cancelled"));
     }

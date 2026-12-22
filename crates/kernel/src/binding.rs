@@ -48,6 +48,21 @@ pub struct OfferVersion {
     pub active: bool,
 }
 
+impl ModelLock {
+    /// Whether the model is a composition: its lines are bought together as one offer named after this version of it.
+    pub fn is_composition(&self) -> bool {
+        self.definition.parameters.contains_key("composedOf")
+    }
+}
+
+impl OfferVersion {
+    /// Whether the offer only stands behind an agreement on its model and was never put on sale: it carries the name of one
+    /// model version that is no composition.
+    pub fn records_only(&self, lock: &ModelLock) -> bool {
+        !lock.is_composition() && self.id == format!("offer:{}", lock.id)
+    }
+}
+
 /// Time-limited server-computed Quote bound to OfferVersion + ValuationPort digest.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

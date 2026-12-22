@@ -23,7 +23,10 @@ pub async fn save(
     )
     .execute(&mut *tx)
     .await?;
-    Ok(())
+    match fields.stock {
+        Some(stock) => super::stock::count(tx, tenant, id, stock).await,
+        None => Ok(()),
+    }
 }
 
 /// The commerce fields of a product row in the shape the editor reads.

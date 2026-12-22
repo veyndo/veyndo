@@ -63,10 +63,14 @@ pub async fn forget(
     .await?)
 }
 
-/// Clears the account fields of the open carts of an email and rotates their tokens with `salt`.
-pub async fn detach(conn: &mut PgConnection, t: &str, email: &str, salt: &str) -> Result<()> {
-    sqlx::query!(r#"UPDATE carts SET token=md5(id||$1),data=jsonb_set(jsonb_set(jsonb_set(jsonb_set(data,'{email}','null'),'{customer_id}','null'),'{group}','"consumer"'),'{company}','null'),revision=revision+1 WHERE tenant=$2 AND data->>'email'=$3 AND status='open'"#, salt, t, email)
-        .execute(conn)
-        .await?;
-    Ok(())
+/// Clears the account fields of the open carts of an email and rotates their tokens with `salt`; returns the cart IDs.
+pub async fn detach(
+    conn: &mut PgConnection,
+    t: &str,
+    email: &str,
+    salt: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(r#"UPDATE carts SET token=md5(id||$1),data=jsonb_set(jsonb_set(jsonb_set(jsonb_set(data,'{email}','null'),'{customer_id}','null'),'{group}','"consumer"'),'{company}','null'),revision=revision+1 WHERE tenant=$2 AND data->>'email'=$3 AND status='open' RETURNING id AS "id!""#, salt, t, email)
+        .fetch_all(conn)
+        .await?)
 }

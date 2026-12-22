@@ -481,7 +481,7 @@ fn evaluate_mandate_permission(
 }
 
 /// Parameters that name the unit price of an offer; without one of them any other `*Minor` amount counts.
-const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
+pub const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
 
 /// The tax rate a parameter set states, under the name offers use or the one the retail blueprint declares.
 fn published_tax_bps(params: &BTreeMap<String, Value>) -> Option<i64> {

@@ -92,6 +92,33 @@ async fn approved(
     )
 }
 
+/// An offer has a row per version, and only whether it is on sale changes. The history names a version as
+/// [`super::offers::history_id`] does.
+async fn offered(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    sqlx::query!(
+        r#"
+            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
+            SELECT t.tenant, 'offer', n.name, NULL::text, $3,
+                   CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e
+                                     WHERE e.tenant = t.tenant AND e.entity_kind = 'offer' AND e.entity_id = n.name)
+                        THEN jsonb_build_object('active', t.active) ELSE to_jsonb(t) END
+            FROM public.kernel_offers t
+            CROSS JOIN LATERAL (SELECT CASE WHEN t.offer_version = 1 THEN t.id ELSE t.id || '|v' || t.offer_version END AS name) n
+            WHERE t.tenant = $1 AND n.name = ANY($2)
+            "#,
+        tenant,
+        ids,
+        event
+    )
+    .execute(conn)
+    .await
+}
+
 /// Record that the rows `ids` of `kind` now have the state they hold in this transaction.
 ///
 /// Call it after the write, while the row lock is held, so the sequence follows the order of the changes.
@@ -168,16 +195,7 @@ pub(super) async fn record(
             "NULL::text",
             "'status', t.status"
         ),
-        EntityKind::Offer => append!(
-            conn,
-            tenant,
-            ids,
-            event,
-            "offer",
-            "kernel_offers",
-            "NULL::text",
-            "'active', t.active"
-        ),
+        EntityKind::Offer => offered(conn, tenant, ids, event).await,
         EntityKind::Quote => append!(
             conn,
             tenant,

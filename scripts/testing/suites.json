@@ -142,6 +142,7 @@
     "query_plans",
     "store_isolation",
     "kernel_order_lifecycle",
+    "published_offers",
     "read_replica",
     "media_objects"
   ],

@@ -80,11 +80,13 @@ pub trait CartEdits: Send + Sync {
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         cart: &'a StoredCart,
     ) -> PortFuture<'a, ()>;
-    /// Configuration events, consent and the agent run fence, in the transaction that wrote the revision.
+    /// Configuration events, consent and the agent run fence, in the transaction that wrote the revision. `removed` names
+    /// the offer subjects no line of the cart has any more.
     fn committed<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         cart: &'a StoredCart,
+        removed: &'a [String],
     ) -> PortFuture<'a, ()>;
 }
 

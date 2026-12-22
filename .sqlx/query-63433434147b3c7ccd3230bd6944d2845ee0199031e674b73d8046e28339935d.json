@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_resource_pools AS pool (tenant, id, owner, kind, resource_id, capacity, unit, metadata)\n            SELECT $1, line.pool, $6, $7, line.product, line.available + line.quantity, 'unit',\n                   jsonb_build_object('available', line.available)\n            FROM unnest($2::text[], $3::text[], $4::bigint[], $5::bigint[]) AS line(pool, product, quantity, available)\n            ON CONFLICT (tenant, id) DO UPDATE SET\n                capacity = pool.capacity + EXCLUDED.capacity\n                           - COALESCE((pool.metadata->>'available')::bigint, EXCLUDED.capacity),\n                metadata = pool.metadata || EXCLUDED.metadata,\n                revision = pool.revision + 1\n            RETURNING id AS \"id!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "63433434147b3c7ccd3230bd6944d2845ee0199031e674b73d8046e28339935d"
+}

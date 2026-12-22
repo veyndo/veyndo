@@ -11,9 +11,76 @@ use std::future::poll_fn;
 use std::sync::Arc;
 use std::task::Poll;
 use std::time::Duration;
-use veyndo_core::State;
+use veyndo_catalog::ports::{StockBooks, StockMove, install_stock_books};
+use veyndo_core::{PortFuture, State};
+use veyndo_kernel::store::{PgKernelStore, StockLine};
+use veyndo_kernel::traits::KernelError;
 use veyndo_runtime::scoped_pool::ScopedPool;
 use veyndo_runtime::tenant_scope::{Scope, scoped};
+
+/// The kernel's books as the server keeps them: the same store functions, on the connection of the caller.
+struct Books;
+
+fn stock_lines(moves: &[StockMove]) -> Vec<StockLine> {
+    moves
+        .iter()
+        .map(|moved| StockLine {
+            product: moved.product.clone(),
+            quantity: moved.quantity.into(),
+            left: moved.left.into(),
+        })
+        .collect()
+}
+
+fn refused(error: KernelError) -> veyndo_core::Failure {
+    veyndo_core::conflict(&error.message)
+}
+
+impl StockBooks for Books {
+    fn taken<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let seller =
+                PgKernelStore::party_principal_in_conn(&mut *conn, tenant, "merchant", "merchant")
+                    .await
+                    .map_err(refused)?;
+            let taker = (order, None, seller.id.as_str());
+            PgKernelStore::take_stock_in_conn(conn, tenant, taker, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+    fn returned<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::return_stock_in_conn(conn, tenant, order, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+    fn counted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::count_stock_in_conn(conn, tenant, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+}
 
 struct Fixture {
     runtime: ScopedPool,
@@ -32,6 +99,7 @@ fn env(key: &str) -> String {
 }
 
 async fn fixture() -> Fixture {
+    install_stock_books(Box::new(Books));
     let owner = PgPoolOptions::new()
         .max_connections(2)
         .connect(&env("DATABASE_URL"))
@@ -194,8 +262,9 @@ async fn core_and_apps(f: &Fixture) {
 async fn catalog_and_inventory(f: &Fixture) {
     use veyndo_catalog::store::product_edit::{insert, is_main_product, saved, update_content};
     use veyndo_catalog::store::products::exists;
+    use veyndo_catalog::store::stock::put_back;
     use veyndo_inventory::InventoryLines;
-    use veyndo_inventory::store::reservations::{allocate, release};
+    use veyndo_inventory::store::reservations::{allocate, consume, release};
     let (a, b) = (f.a.as_str(), f.b.as_str());
     let product = format!("lamp-{}", f.run);
     let inserted = within(&f.runtime, shop(a), true, async |c: &mut PgConnection| {
@@ -233,24 +302,47 @@ async fn catalog_and_inventory(f: &Fixture) {
     .await;
     assert_eq!(product_row.name, "Lamp", "catalog: A's product changed");
 
+    sqlx::query("UPDATE products SET stock=5 WHERE tenant=$1 AND id=$2")
+        .bind(a)
+        .bind(&product)
+        .execute(&f.owner)
+        .await
+        .expect("stock of the fixture");
     let lines = || InventoryLines::new([(product.as_str(), 2)].into_iter()).unwrap();
     within(&f.runtime, shop(a), true, async |c: &mut PgConnection| {
         allocate(c, a, &lines(), &f.order)
             .await
-            .expect("allocate under A")
+            .expect("allocate under A");
+        consume(c, a, &lines(), &f.order)
+            .await
+            .expect("take under A")
     })
     .await;
     within(&f.runtime, shop(b), true, async |c: &mut PgConnection| {
         release(c, a, &f.order)
             .await
-            .expect("release under B is a no-op")
+            .expect("release under B is a no-op");
+        put_back(c, a, &f.order, std::slice::from_ref(&product), &[2])
+            .await
+            .expect("giving back under B is a no-op")
     })
     .await;
+    let taken = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
+        consume(c, a, &lines(), &f.order).await
+    })
+    .await;
+    assert!(taken.is_err(), "inventory: B took stock of A");
     let held = "SELECT count(*) FROM order_inventory_reservations WHERE tenant=$1 AND order_id=$2 AND released_at IS NULL";
     assert_eq!(
         owner_count(f, held, &f.order).await,
         1,
         "inventory: B released A's reservation"
+    );
+    let booked = "SELECT count(*) FROM kernel_allocations l JOIN products p ON p.tenant=l.tenant AND p.stock=3 WHERE l.tenant=$1 AND p.id=$2 AND l.state='held' AND l.quantity=2 AND l.id LIKE '%'||p.id||'%'";
+    assert_eq!(
+        owner_count(f, booked, &product).await,
+        1,
+        "inventory: B moved A's stock in the shop or in the kernel"
     );
     let foreign = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
         allocate(c, a, &lines(), &f.order).await
@@ -265,6 +357,11 @@ async fn catalog_and_inventory(f: &Fixture) {
         owner_count(f, held, &f.order).await,
         0,
         "inventory: A could not release"
+    );
+    assert_eq!(
+        owner_count(f, booked, &product).await,
+        0,
+        "inventory: the kernel keeps what A gave back"
     );
 }
 

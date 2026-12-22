@@ -1,4 +1,5 @@
 //! The server's implementation of the customers purchases port: buyer carts in the checkout store, buyer orders in the orders store and what each owner keeps about an erased person.
+use super::orders_kernel::capacity::release_carts;
 use crate::foundation::App;
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -41,9 +42,12 @@ impl Purchases for Server {
         email: &'a str,
         salt: &'a str,
     ) -> PortFuture<'a, ()> {
-        Box::pin(veyndo_checkout::store::customer_carts::detach(
-            conn, t, email, salt,
-        ))
+        Box::pin(async move {
+            let carts =
+                veyndo_checkout::store::customer_carts::detach(&mut *conn, t, email, salt).await?;
+            // Nobody reaches these carts any more, so what they hold is free again.
+            release_carts(conn, t, &carts).await.map(drop)
+        })
     }
     fn hold_carts<'a>(
         &'a self,
@@ -85,6 +89,7 @@ impl Purchases for Server {
                 &veyndo_core::uid(),
             )
             .await?;
+            release_carts(&mut *conn, t, &carts).await?;
             veyndo_catalog::store::reviews::forget_reviewer(&mut *conn, t, person.id, &carts)
                 .await?;
             veyndo_intelligence::store::preferences::forget_many(&mut *conn, t, &carts).await?;

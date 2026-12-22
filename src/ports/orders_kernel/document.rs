@@ -344,6 +344,7 @@ async fn opened(
         } else {
             Origin::Recorded
         },
+        offer: None,
     };
     open(conn, tenant, &terms, &lock).await
 }

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_offers SET active = false\n            WHERE tenant = $1 AND id = $2 AND active\n            RETURNING offer_version AS \"offer_version!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "offer_version!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "offer_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c29607e73308a772ebefccd46114ecc0abf19ffff5f63b0cef0878adbefba5d5"
+}

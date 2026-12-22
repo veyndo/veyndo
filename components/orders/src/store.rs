@@ -30,3 +30,4 @@ pub mod rule_orders;
 pub mod staging;
 pub mod unit_orders;
 pub mod workflow;
+pub mod write_authority;

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT strict FROM commerce_write_authority WHERE tenant=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "strict",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "commerce_write_authority",
+            "name": "strict"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1f09136687662a897fc4c8275fd6a3496a1d28a30d6e1ced81e65c9301144dd4"
+}

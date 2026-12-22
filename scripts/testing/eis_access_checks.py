@@ -584,11 +584,14 @@ def public_doors(shop, mine):
     http, base, pool = shop.http, shop.base, "access-room"
     http(base, "/api/merchant/commerce/capacity/pools", {"resourceKey": pool, "totalCapacity": 5}, headers=shop.admin, expected=200)
     window = {"resourceKey": pool, "startsAt": 1_900_000_000, "endsAt": 1_900_003_600, "quantity": 1}
-    http(base, "/api/merchant/commerce/capacity/reserve", {**window, "orderId": "order-of-someone"}, headers=shop.admin, expected=200)
+    http(base, "/api/merchant/commerce/capacity/reserve", {**window, "orderId": mine["agreement"]}, headers=shop.admin, expected=200)
     reserve = "/store-api/commerce/capacity/reserve"
+    _, cart = http(base, "/store-api/checkout/cart", {}, headers=shop.public, expected=200)
+    visitor = {**shop.public, "sw-context-token": cart["token"]}
     for field in ("orderId", "id"):
-        shop.refused(f"a storefront hold with {field}", 400, lambda f=field: http(base, reserve, {**window, f: "someone"}, headers=shop.public))
-    shop.allowed("a visitor books a window", lambda: http(base, reserve, window, headers=shop.public))
+        shop.refused(f"a storefront hold with {field}", 400, lambda f=field: http(base, reserve, {**window, f: "someone"}, headers=visitor))
+    shop.refused("a storefront hold without a cart", 400, lambda: http(base, reserve, window, headers=shop.public))
+    shop.allowed("a visitor books a window for the cart", lambda: http(base, reserve, window, headers=visitor))
     seen = shop.allowed("a visitor sees the taken windows", lambda: http(base, f"/store-api/commerce/capacity/{pool}", headers=shop.public))
     taken = seen["allocations"] if seen else []
     shop.holds("a taken window names time and quantity only", len(taken) == 2 and all(set(row) == {"startsAt", "endsAt", "quantity"} for row in taken), taken)

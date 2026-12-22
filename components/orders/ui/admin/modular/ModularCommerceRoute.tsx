@@ -35,6 +35,11 @@ export default function ModularCommerceRoute() {
       request={request}
       focusedModelId={focusedModelId}
       selectBusinessModel={selectBusinessModel}
+      settings={
+        access.includes("settings.read")
+          ? { write: access.includes("settings.write") }
+          : undefined
+      }
       onOpenRecords={(kind, model) =>
         openRecords(selectTab, kind, model ? { model } : {})
       }

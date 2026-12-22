@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)\n            SELECT t.tenant, 'offer', n.name, NULL::text, $3,\n                   CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e\n                                     WHERE e.tenant = t.tenant AND e.entity_kind = 'offer' AND e.entity_id = n.name)\n                        THEN jsonb_build_object('active', t.active) ELSE to_jsonb(t) END\n            FROM public.kernel_offers t\n            CROSS JOIN LATERAL (SELECT CASE WHEN t.offer_version = 1 THEN t.id ELSE t.id || '|v' || t.offer_version END AS name) n\n            WHERE t.tenant = $1 AND n.name = ANY($2)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f95ee9f537722af76408e40dbc85b042c881405e0763fe3da37e4d8d0318f304"
+}

@@ -582,6 +582,18 @@ fn public(ip: &IpAddr) -> bool {
     }
 }
 
+/// What stands for a visitor without an account: a public IPv4 address, or the network of a public IPv6 address, which
+/// one household or device changes freely inside. None when the address says nothing about the visitor.
+pub fn visitor(peer: Option<IpAddr>) -> Option<String> {
+    Some(match peer.filter(public)? {
+        IpAddr::V4(ip) => ip.to_string(),
+        IpAddr::V6(ip) => ip.octets()[..7]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+    })
+}
+
 /// The peer address; a forwarded address counts only behind a trusted proxy (last hop).
 pub fn peer(
     connected: Option<IpAddr>,

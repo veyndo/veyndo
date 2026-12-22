@@ -151,7 +151,7 @@ pub async fn select(
     )
     .execute(&mut *tx)
     .await?;
-    edits.committed(&mut tx, &c).await?;
+    edits.committed(&mut tx, &c, &[]).await?;
     tx.commit().await?;
     Ok(q)
 }

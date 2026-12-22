@@ -120,6 +120,11 @@ def check(call, shop):
     customer = call("/store-api/account/profile", h=session)["id"]
     order, later = (buy(call, session)["id"] for _ in range(2))
     basket = {**session, "sw-context-token": call("/store-api/checkout/cart", {}, session)["token"]}
+    call("/api/merchant/commerce/capacity/pools", {"resourceKey": "atelier", "totalCapacity": 1, "unit": "place"}, merchant)
+    noon = (int(time.time()) // 86400 + 3) * 86400 + 43200
+    window = {"resourceKey": "atelier", "startsAt": noon, "endsAt": noon + 3600, "quantity": 1}
+    held = call("/store-api/commerce/capacity/reserve", window, basket)["id"]
+    assert sql(f"SELECT visitor IS NOT NULL FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "t"
     unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR", "approvalAboveMinor": 0}
     call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
     call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
@@ -163,6 +168,8 @@ def check(call, shop):
         assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
+    assert sql(f"SELECT state||':'||(visitor IS NULL) FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released:true", "the cart ended with its holds"
+    assert sql(f"SELECT state FROM kernel_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released"
     call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)
     assert sql(f"SELECT active FROM customers WHERE tenant='{tenant}' AND id='{customer}'") == "f"
     assert sql(f"SELECT data->>'active' FROM b2b_members WHERE tenant='{tenant}' AND customer_id='{customer}'") == "false"

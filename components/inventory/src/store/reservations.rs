@@ -32,7 +32,7 @@ pub async fn release(tx: &mut PgConnection, tenant: &str, order: &str) -> Result
         .map(|row| (row.product_id, row.quantity))
         .unzip();
     // Lock affected products in checkout's ID order.
-    veyndo_catalog::store::stock::put_back(tx, tenant, &ids, &quantities).await
+    veyndo_catalog::store::stock::put_back(tx, tenant, order, &ids, &quantities).await
 }
 
 /// Checkout already holds product locks in ID order; do not release/reacquire them here.
@@ -40,6 +40,32 @@ pub async fn consume(
     tx: &mut PgConnection,
     tenant: &str,
     lines: &InventoryLines<'_>,
+    order: &str,
 ) -> Result<()> {
-    veyndo_catalog::store::stock::take(tx, tenant, lines.ids(), lines.quantities()).await
+    veyndo_catalog::store::stock::take(tx, tenant, order, lines.ids(), lines.quantities()).await
+}
+
+/// What an order holds of a product and has not given back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reserved {
+    pub order: String,
+    pub product: String,
+    pub quantity: i32,
+}
+
+/// What these orders hold, by order and product.
+pub async fn held(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: &[String],
+) -> Result<Vec<Reserved>> {
+    Ok(sqlx::query_as!(
+        Reserved,
+        r#"SELECT order_id AS "order!",product_id AS "product!",quantity AS "quantity!" FROM order_inventory_reservations
+           WHERE tenant=$1 AND order_id=ANY($2) AND released_at IS NULL ORDER BY order_id,product_id"#,
+        tenant,
+        orders
+    )
+    .fetch_all(conn)
+    .await?)
 }

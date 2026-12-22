@@ -2,8 +2,9 @@
 use super::{
     AcceptAmendmentArgs, ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs,
     EvaluatorSummary, InspectActionSpaceArgs, PRICE_KEYS, ProposeAmendmentArgs,
-    ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
-    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
+    ReadLedgerStatementArgs, RequestQuoteArgs, ReserveAllocationArgs, SubmitAttestationArgs,
+    default_valuation_input, normalize_eis_verb_name, parse_typed_args, published_unit_minor,
+    rules, stated_amounts,
 };
 use crate::binding::{ModelLock, OfferVersion};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
@@ -12,6 +13,7 @@ use crate::principal::Mandate;
 use crate::references::impersonal;
 use crate::store::PgKernelStore;
 use crate::traits::{KernelError, KernelRegistry, RequestScope};
+use crate::validity::{PER_HOLDER, PER_VISITOR};
 use crate::valuation::{SettledTaxValuation, ValuationInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -153,9 +155,27 @@ pub(super) async fn admit(
         "request_quote" => {
             return published_quote(store, registry, scope, evaluators, args).await;
         }
+        "reserve_allocation" => own_hold(store, scope, args.clone()).await?,
         _ => {}
     }
     Ok(args)
+}
+
+/// A storefront caller holds a limited part of the shop's capacity at a time. Visitors without an account share one
+/// principal, so the wider limit is that of all of them together.
+async fn own_hold(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    args: Value,
+) -> Result<(), KernelError> {
+    let parsed: ReserveAllocationArgs = parse_typed_args("reserve_allocation", args)?;
+    let limit = if scope.role == GUEST {
+        PER_VISITOR
+    } else {
+        PER_HOLDER
+    };
+    let (windows, units) = store.open_holds(&scope.tenant, &scope.principal_id).await?;
+    limit.admit(windows, units, parsed.quantity)
 }
 
 /// The agreement, the proposed change and the quote a verb's arguments concern, read as the verb itself reads them; arguments it refuses name none.
@@ -460,6 +480,12 @@ fn published_price(
     requested: Option<&str>,
 ) -> Result<PublishedPrice, KernelError> {
     let lock = locks.iter().find(|lock| lock.id == offer.model_lock_id);
+    if lock.is_some_and(|lock| offer.records_only(lock)) {
+        return Err(KernelError::validation(format!(
+            "offer '{}@{}' is not for sale",
+            offer.id, offer.offer_version
+        )));
+    }
     let priced = [
         Some(&offer.parameters),
         lock.map(|lock| &lock.definition.parameters),
@@ -984,6 +1010,20 @@ mod tests {
             None,
         );
         assert_eq!(price.unwrap().unit_minor, 900);
+    }
+
+    #[test]
+    fn a_quote_request_with_a_price_field_nobody_reads_is_refused() {
+        let input = json!({"selectionKey": "plan", "unitMinor": 1500, "quantity": 1, "taxBps": 0,
+            "currency": "EUR"});
+        let read = |input: Value| serde_json::from_value::<crate::valuation::ValuationInput>(input);
+        assert!(read(input.clone()).is_ok());
+        for name in ["unit_minor", "price_minor", "tax_bps", "discount_bps"] {
+            let mut stated = input.clone();
+            stated[name] = json!(1);
+            let refused = read(stated).unwrap_err().to_string();
+            assert!(refused.contains(name), "{refused}");
+        }
     }
 
     #[test]

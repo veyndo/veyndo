@@ -456,7 +456,7 @@ async fn complete(
 async fn cancel(State(a): State<App>, h: RequestContext, Path(id): Path<String>) -> Reply {
     let h = bind(&h, &id)?;
     let c = load_cart(&a, &h).await?;
-    let n = veyndo_checkout::store::carts::cancel_open(&a.core, &c.id).await?;
+    let n = crate::modular_commerce::holds::cancel_cart(&a, &c.tenant, &c.id).await?;
     if n != 1 {
         return Err(Error(
             StatusCode::METHOD_NOT_ALLOWED,

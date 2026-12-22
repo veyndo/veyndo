@@ -2,6 +2,9 @@
 //!
 //! `--replay <TENANT>` rebuilds one tenant's kernel state from its history, compares every row, prints the report and
 //! exits with 1 on any difference or when no row is visible. It only reads and works on every database with the history.
+//!
+//! A request to the server names its tenant and principal itself. The server is for tests and diagnosis on one machine; on any other
+//! address than loopback it starts only with `KERNEL_ACCESS_TOKEN`, which every request then has to carry.
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -12,7 +15,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use veyndo_host::operations::{ReleaseInputs, ReleaseLedger, ReleaseStatus};
 use veyndo_host::registry::HostPortRegistry;
-use veyndo_kernel::server::{KernelServerState, kernel_router};
+use veyndo_kernel::server::{KernelServerState, ServerAccess, kernel_router};
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::traits::{ProjectSpec, canonical_sha256};
 
@@ -74,6 +77,16 @@ async fn main() {
         return;
     }
 
+    let bind = env::var("KERNEL_BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8090".into());
+    let addr: SocketAddr = bind.parse().expect("valid KERNEL_BIND_ADDR socket address");
+    let access =
+        match ServerAccess::for_address(addr, env::var("KERNEL_ACCESS_TOKEN").ok().as_deref()) {
+            Ok(access) => access,
+            Err(refused) => {
+                eprintln!("veyndo-kernel does not start: {refused}");
+                std::process::exit(2);
+            }
+        };
     store
         .apply_kernel_migrations()
         .await
@@ -110,13 +123,11 @@ async fn main() {
         }),
     );
 
-    let bind = env::var("KERNEL_BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8090".into());
-    let addr: SocketAddr = bind.parse().expect("valid KERNEL_BIND_ADDR socket address");
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .expect("bind veyndo-kernel HTTP listener");
     println!("veyndo-kernel listening on http://{addr}");
-    axum::serve(listener, router)
+    axum::serve(listener, access.guard(router))
         .await
         .expect("serve veyndo-kernel HTTP process");
 }

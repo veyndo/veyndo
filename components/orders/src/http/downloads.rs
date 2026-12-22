@@ -1,18 +1,16 @@
 //! Downloads require a paid, owned order snapshot; public attachments are served by the catalog component. With object storage the checked file is a signed redirect.
+use crate::domain::access_unlock::paid;
 use crate::ports::accounts;
 use crate::store::downloads;
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use axum::response::Response;
-use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_catalog::domain::content::translated_string;
 use veyndo_catalog::service::media_objects;
 use veyndo_catalog::types::asset::FileObject;
-use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{header, session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
-use veyndo_kernel::verified_kernel;
 use veyndo_shop::service::read_cache::settings;
 
 /// The signed-in customer of the request and their shop.
@@ -29,32 +27,6 @@ fn response(r: downloads::DownloadFile) -> Response {
         filename: r.filename,
         content: r.content,
     })
-}
-/// Whether the order's payment unlocks its downloads.
-fn paid(o: &Value) -> bool {
-    let o: DownloadOrder = view(o);
-    let state = o.payment.state.as_str().unwrap_or("");
-    verified_kernel::download_admissible(
-        ["cancelled", "expired", "payment_review"].contains(&o.state.as_str().unwrap_or("")),
-        ["paid", "captured", "partially_refunded"].contains(&state),
-        o.payment.provider == "simulated" && o.payment.state == "authorized",
-    )
-}
-
-/// The order facts that unlock its downloads.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct DownloadOrder {
-    state: Value,
-    #[serde(deserialize_with = "lenient")]
-    payment: DownloadPayment,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct DownloadPayment {
-    state: Value,
-    provider: Value,
 }
 /// `GET /store-api/account/downloads`: the downloads of the customer's paid orders.
 pub async fn owned(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {

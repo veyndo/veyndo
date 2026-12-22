@@ -16,7 +16,8 @@ import uuid
 from testing.database import psql, target
 from testing.eis_contract_suite import make_wit_component_wat
 from testing.runtime import ROOT, serve, stop
-from testing.usage_agreement import COMMERCE, bind, publish_tariff
+from testing.published_sale import COMMERCE
+from testing.usage_agreement import bind, publish_tariff
 
 SUFFIX = uuid.uuid4().hex[:10]
 EIS = COMMERCE + 'eis/'
@@ -141,7 +142,7 @@ def metered_plan(shop, sku, plan, version, per_unit):
     publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': per_unit}, version, product=sku)
     return {'referencedId': sku, 'quantity': 1, 'offer': {
         'offerId': f'offer:{plan}@{version}', 'offerVersion': 1, 'lineId': 'usage-billing:usage-meter',
-        'subject': {'tenant': shop.tenant, 'source': 'orders', 'resourceType': 'meter', 'id': 'water', 'version': '1'},
+        'subject': {'tenant': shop.tenant, 'source': 'orders', 'resourceType': 'meter', 'id': f'meter-{plan}', 'version': '1'},
         'commitment': {'kind': 'process_usage'},
         'charge': {'kind': 'metered', 'unit': 'reading', 'included': 1000, 'timing': 'arrears'}}}
 

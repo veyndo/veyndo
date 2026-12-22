@@ -108,7 +108,11 @@ pub async fn apply_change(
     price: Option<Decimal>,
     stock: Option<i32>,
 ) -> Result<u64> {
-    Ok(sqlx::query!("UPDATE products SET price_decimal=COALESCE($1,price_decimal),stock=COALESCE($2,stock),revision=revision+1 WHERE tenant=$3 AND id=$4 AND revision=$5", price.map(Exact) as Option<Exact>, stock, t, product_id, expected_revision).execute(&mut *c).await?.rows_affected())
+    let changed = sqlx::query!("UPDATE products SET price_decimal=COALESCE($1,price_decimal),stock=COALESCE($2,stock),revision=revision+1 WHERE tenant=$3 AND id=$4 AND revision=$5", price.map(Exact) as Option<Exact>, stock, t, product_id, expected_revision).execute(&mut *c).await?.rows_affected();
+    if let (1.., Some(stock)) = (changed, stock) {
+        super::stock::count(c, t, product_id, stock).await?;
+    }
+    Ok(changed)
 }
 
 /// A product's two concurrency clocks: the aggregate revision (stock included) and the content revision.

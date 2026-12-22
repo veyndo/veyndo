@@ -18,16 +18,16 @@ mod money;
 pub(crate) mod opening;
 #[cfg(test)]
 mod port_tests;
-mod price;
+pub(crate) mod price;
 
 /// The principal every fact of the shop itself is attested by.
-const MERCHANT: &str = "principal:merchant";
+pub(crate) const MERCHANT: &str = "principal:merchant";
 
 pub(crate) struct KernelOrderAdapter;
 
 /// What the caller learns about a refused kernel write. A failure of the storage itself is no fault of the request:
 /// it is logged, and the order, payment or return write it belongs to rolls back.
-fn kernel_error(failed: KernelError) -> Error {
+pub(crate) fn kernel_error(failed: KernelError) -> Error {
     if failed.code != "internal_error" {
         return crate::modular_commerce::map_kernel_err(failed);
     }
