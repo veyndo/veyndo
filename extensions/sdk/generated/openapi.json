@@ -4135,11 +4135,20 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "current": {
+                                "description": "The definition the change was made on when it is a later, unsaved state of parent.",
+                                "type": "object"
+                              },
                               "environment": {
                                 "type": "string"
                               },
                               "manifest": {
                                 "type": "object"
+                              },
+                              "parent": {
+                                "description": "Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts.",
+                                "maxLength": 64,
+                                "type": "string"
                               },
                               "prompt": {
                                 "type": "string"
@@ -4288,6 +4297,10 @@
                               },
                               "manifest": {
                                 "type": "object"
+                              },
+                              "parent": {
+                                "maxLength": 64,
+                                "type": "string"
                               },
                               "prompt": {
                                 "maxLength": 8000,

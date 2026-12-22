@@ -303,10 +303,20 @@ class AppsApi:
         """`POST /api/developer/apps/{id}/restore`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/apps/{id}/restore", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_developer_builds_by_id_merge(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/builds/{id}/merge`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/builds/{id}/merge", {"id": id}, body=body, query=query, headers=headers)
+
     def post_developer_builds_by_id_stage(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/developer/builds/{id}/stage`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/builds/{id}/stage", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_developer_examples(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/examples`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/examples", {}, body=body, query=query, headers=headers)
 
     def post_developer_generate(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

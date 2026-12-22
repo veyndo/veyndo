@@ -53,8 +53,10 @@ export interface Inputs5 {
   "developer.archive": { app: string; approve: boolean; archived: boolean };
   "developer.builds": JsonValue;
   "developer.import": {
+    current?: JsonValue;
     environment: string;
     manifest: JsonValue;
+    parent?: string;
     prompt: string;
     summary: JsonValue;
   };
@@ -69,6 +71,7 @@ export interface Inputs5 {
     };
     environment: string;
     manifest?: JsonValue;
+    parent?: string;
     prompt: string;
     references?: { images?: Array<string>; urls?: Array<string> };
   };

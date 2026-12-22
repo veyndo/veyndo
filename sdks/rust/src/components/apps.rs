@@ -745,6 +745,21 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `POST /api/developer/builds/{id}/merge` · permission `developer.manage`
+    pub async fn post_developer_builds_by_id_merge(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/builds/{id}/merge",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/developer/builds/{id}/stage` · permission `developer.manage`
     pub async fn post_developer_builds_by_id_stage(
         &self,
@@ -758,6 +773,12 @@ impl AppsApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `POST /api/developer/examples` · permission `developer.manage`
+    pub async fn post_developer_examples(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/developer/examples", &[], options)
             .await
     }
     /// `POST /api/developer/generate` · permission `developer.manage`

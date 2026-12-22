@@ -6524,6 +6524,9 @@ CREATE TABLE public.developer_builds (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     archived boolean DEFAULT false NOT NULL,
     archived_at timestamp with time zone,
+    origin text,
+    parent_digest text,
+    lineage jsonb,
     CONSTRAINT developer_builds_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'staged'::text])))
 );
 
@@ -6534,7 +6537,8 @@ CREATE TABLE public.developer_drafts (
     manifest jsonb NOT NULL,
     environment text,
     revision bigint DEFAULT 1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    lineage jsonb
 );
 
 CREATE TABLE public.embedding_generations (
@@ -9036,10 +9040,10 @@ COPY public.customer_sessions (digest, tenant, email, expires_at) FROM stdin;
 COPY public.customers (tenant, email, password_hash, company, group_name, profile, active, revision, created_at, id, customer_number, default_billing_address_id, default_shipping_address_id, sales_channel_id, language_id, first_login, last_login, last_payment_method_id, automation, custom) FROM stdin;
 
 
-COPY public.developer_builds (id, tenant, environment, app, version, digest, manifest, prompt, provider, model, summary, state, created_at, archived, archived_at) FROM stdin;
+COPY public.developer_builds (id, tenant, environment, app, version, digest, manifest, prompt, provider, model, summary, state, created_at, archived, archived_at, origin, parent_digest, lineage) FROM stdin;
 
 
-COPY public.developer_drafts (tenant, actor_key, id, manifest, environment, revision, updated_at) FROM stdin;
+COPY public.developer_drafts (tenant, actor_key, id, manifest, environment, revision, updated_at, lineage) FROM stdin;
 
 
 COPY public.embedding_generations (tenant, model, phase, cursor, updated_at, model_revision) FROM stdin;

@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "e43dd08450edc20dcbd62c6cab120a456ea856bb5b109c8c7d078f37a281a10f",
+    "contractHash": "0080d8d49df4400a2d792a30435c7666f6a2ba2a94b96d13d01ee818a052cba1",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -37,7 +37,8 @@
       "components/apps/migrations/0003-named-versions.sql",
       "components/apps/migrations/0011-onx-partners.sql",
       "components/apps/migrations/0012-onx-system-lane.sql",
-      "components/apps/migrations/0013-webhook-subscriptions.sql"
+      "components/apps/migrations/0013-webhook-subscriptions.sql",
+      "components/apps/migrations/0025-build-lineage.sql"
     ],
     "operations": {
       "developer.archive": {
@@ -65,7 +66,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c82271e24ff92e1196ab349d7ec3230b53a75accbd7ac663be1379dbcefdb312"
+        "schemaHash": "445727bcebc61af60ec338ba5d7d25bd6c90739128f9940379f21fb20c13d6c4"
       },
       "developer.stage": {
         "hasOutput": true,
@@ -85,7 +86,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "516a841b60a02199654215d5fc69fdf81be1a766e618f14e42330e44e7d705cc"
+        "schemaHash": "dd70da35a4590a5afd859f42190f2883c88f579d7cf33bda30db833a971f39ed"
       },
       "merchant.app.history": {
         "hasOutput": true,
@@ -184,10 +185,12 @@
       "GET /api/developer",
       "DELETE /api/developer/apps/{id}",
       "POST /api/developer/apps/{id}/restore",
+      "POST /api/developer/builds/{id}/merge",
       "POST /api/developer/builds/{id}/stage",
       "GET /api/developer/drafts",
       "DELETE /api/developer/drafts/{id}",
       "PUT /api/developer/drafts/{id}",
+      "POST /api/developer/examples",
       "POST /api/developer/generate",
       "POST /api/developer/import",
       "POST /api/developer/preview",
@@ -224,7 +227,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "aafaf0ea74cdb1ecb1c0b7f09267dfff80cfeeea6fa272ab8af3b83c4996ba5f",
+    "sourceHash": "406c9164a55898b8037ef0290069d09a560589a7bdcbb7c020f7a2a4e34c696a",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1757,7 +1760,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "1ac22480cbe8a709bab1aca93b40b8a100b21e39b83b5945db8c0983f5e26076",
+    "sourceHash": "aefbfb8d0630336df2a41f7d03f234bb55c6bd6a806e0d17aeeda0f3fde3cea4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3820,7 +3823,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "bb0a248e0225874dee4b15e4461fd9ba3324ed1261a0162fdbd4ec248965353e",
+    "sourceHash": "54c8e87921f8a5d008e523373e0dea9c77366d5034cdba8f0b38725ad4cfec2c",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4296,7 +4299,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "3f3d81cc6b5bc57858de7b3db443028a794eb45a828772b4cec960c959489997",
+    "sourceHash": "d070172c0bbeac72d1ff16da55da087b425cebc0da1ff277472ee25c857854b4",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

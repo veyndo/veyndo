@@ -792,8 +792,8 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "aa6701553449e142c4fab4d0e43d642fd66ca899f8235212b509c2bc0f7755d4",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "6e092ee94697bfd4a00d71d090925cb4f1285f254804ec37aafb2c1247e12eb2",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
@@ -842,8 +842,8 @@
     },
     "components/apps/src/domain/design_context.rs": {
       "status": "unproved",
-      "sha256": "80fb5e2e68fbc0976e28614e0df35a937acca8219f1a5c5847ba426c9f94ea10",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e7efbcb56a28d6d97481bd2e9b277f70114b8f6ff74aba35abdf0f97314a27ae",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/domain/discovery.rs": {
       "status": "unproved",
@@ -919,6 +919,11 @@
       "status": "unproved",
       "sha256": "ad047444730e2656f4205fbc4648fe1beb087ebaa843733773f9c425d6896926",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/apps/src/domain/generation_merge.rs": {
+      "status": "unproved",
+      "sha256": "532ac62304e4f6c0a4f57031626d66969ec10fdc16e2896edf5203dc8699a074",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/domain/input_schema.rs": {
       "status": "unproved",
@@ -1020,6 +1025,11 @@
       "sha256": "ce7772e93f3c0deb1f86727fd53cc5e316a07a254205dfc285fdcd13398dcf8a",
       "review": "Secret persistence, schedules and event projection moved into the apps component without changing rules"
     },
+    "components/apps/src/domain/service_endpoint.rs": {
+      "status": "unproved",
+      "sha256": "5e540caf7270846a639e0d0dd84321b4e832a2e8224e2f60ae23307fba70f486",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+    },
     "components/apps/src/domain/service_policy.rs": {
       "status": "reviewed-binding",
       "sha256": "8f273875e3f9eb5e234a862c11749dac1d50f8cfd97476090db9f86563eecfc7",
@@ -1062,8 +1072,8 @@
     },
     "components/apps/src/domain.rs": {
       "status": "unproved",
-      "sha256": "6119e0e5d0d3ffb33113e28168885055bc4847d8c2d3fdd385a8779d7c829200",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "449454bd6f61728e1b6b35887e43744c5677cc0d89f17066bdb58d75d4db12a8",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1082,8 +1092,8 @@
     },
     "components/apps/src/http/app_studio.rs": {
       "status": "unproved",
-      "sha256": "d65a80debb72626ed3e7b7be4245ee7720934e547367cbe95558edf9f9994d97",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "6bbb042f26fee6c7215acabb5db03048dadd5e8a82dec9d6587af2dec5ea9965",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/http/credentials.rs": {
       "status": "unproved",
@@ -1112,8 +1122,8 @@
     },
     "components/apps/src/http/sandbox.rs": {
       "status": "unproved",
-      "sha256": "cf8ec787a5861e37371a527e49e854a3d4b9a18c32f6360c870f695b9995cea3",
-      "review": "Batch L: package contracts, app facts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "2b44ce82f00a04d160d6cbab754f8c43c629d4915582c09abfc1025769d75106",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/http/secrets.rs": {
       "status": "unproved",
@@ -1172,8 +1182,8 @@
     },
     "components/apps/src/service/app_builds.rs": {
       "status": "unproved",
-      "sha256": "e924bcb07b707bca429537d0cc605d0a86e730a1f5e4037b1b07611ed4cb7c1d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "cae4327eb92d1a33fcf5b58d69e84fdbfff9e2be93755c986c41b8d4c2a85fb6",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/service/app_ports.rs": {
       "status": "unproved",
@@ -1184,6 +1194,11 @@
       "status": "unproved",
       "sha256": "0ff0347c85825be3fc982e78098495c33e0007d924d0081c1bf034c8bb8ed3c4",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/apps/src/service/build_lineage.rs": {
+      "status": "unproved",
+      "sha256": "4c4e9244b5dfd2f73555cf575a43e1357164ffa2001db3fcc6b2f2012d17d7f3",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/service/business_policy.rs": {
       "status": "unproved",
@@ -1207,8 +1222,8 @@
     },
     "components/apps/src/service/configuration_examples.rs": {
       "status": "unproved",
-      "sha256": "d8f5c5a4f9ab3ac341f43166b10233b9c47d3af76e27cfe6e9ac90b372aebfd8",
-      "review": "Sandbox cache, configuration runtime and package fence moved into the apps component without changing rules"
+      "sha256": "5db031927e6e13b1d8c7d33c2f6c8af8dcc32ab9886686ec50ccb6afe4c95182",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/service/configuration_runtime.rs": {
       "status": "unproved",
@@ -1234,6 +1249,11 @@
       "status": "unproved",
       "sha256": "33a5ab0f42f0316c5c84903d5c1bec6d100c4676659229dd361542884474315b",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/apps/src/service/example_runs.rs": {
+      "status": "unproved",
+      "sha256": "f8ebece6353065bf8dac28cb7cfaefba092ac6f7df676291ac694810d0261d38",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/service/external_orders.rs": {
       "status": "reviewed-binding",
@@ -1302,8 +1322,8 @@
     },
     "components/apps/src/service/service_call.rs": {
       "status": "unproved",
-      "sha256": "50cb87e7e1cadfd511e7952c748f8187d1a2c1a38de8014ad08e4391274bce6e",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "2cbba0d5f6d25d0432f7b69d17a884fe34bd4f2bf4523d839267c4e0e6bb66fb",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/service/ui_bundles.rs": {
       "status": "unproved",
@@ -1322,8 +1342,8 @@
     },
     "components/apps/src/service.rs": {
       "status": "unproved",
-      "sha256": "4a7dff87c4db06d86d30bb08e73bc16a1fad9189632966cd826359553109031a",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "38872b617ce2a4067055007eb47d8bab4474465ca21adb971b0c48a302926568",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/store/action_log.rs": {
       "status": "unproved",
@@ -1332,8 +1352,8 @@
     },
     "components/apps/src/store/activation.rs": {
       "status": "unproved",
-      "sha256": "5916c9b6bbd2ee4b349f81e685262a3d051c0a437c902c4ff5b12cf86ed806e2",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "a2dd09b788f5cbcbd666ed5e2ae8c5446ac3d24f4f1f8f08bedb6d4020102a2d",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/store/active_packages.rs": {
       "status": "unproved",
@@ -1517,8 +1537,8 @@
     },
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
-      "sha256": "1b1a06a8124aa245583b15f9c96c2a61b0d3dfd9ae6daf3b8e622a738f5dfa8d",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "18f57faaa23dff313692608ca621fab5a0d18c407e1279ffd1dc0949f1461bca",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -6207,8 +6227,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "6b7b17eaa8d49ac977cc5cd1e3326afbfaf3daed0f380a97b2ec2b6acc1eb5a8",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "ae2afc9b528f3619302cc0c8fecbc45905771cc6b97be832e71aab798b0723e2",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -7912,8 +7932,8 @@
     },
     "extensions/services/app-storage/examples/build_versions.rs": {
       "status": "unproved",
-      "sha256": "ac0f1119d434f327531cb0225619b832763aaabaebffa9ea5c8ec70b7881e7d3",
-      "review": "Reviewed Apps 0.19 immutable Studio version/history/archive/private-stage extraction. Shared save preserves original serialized Manifest SHA-256 development digest, immutable tenant/app/version including archives, retained prompt/provider/summary bytes, bounded original active/archive queries and archive/restore behavior. Shared stage keeps scoped archived=false row lock, first digest-error order, mandatory native owned private environment/typed compiler/current actor/actual installer hook, then tenant-scoped state update in original privileged caller transaction. Native live/developer/approve gates, locale/source validation, minimized design-evidence projection, private drafts and selective publication remain authoritative. No no-op production callback or alternate installer. Independent PostgreSQL actual shared install/failure rollback, foreign/digest/archive denial, concurrent immutable saves and stage/archive contention plus runnable denied-without-installer example pass. Native 32 developer units including legacy digest comparison, warning-free Clippy and eleven actual HTTP/PostgreSQL apps/studio/preview/staging/isolation/components/surfaces/assistants/generation/visual-workspace/marketplace modules pass. Exact source/WIT pins, 32 dependency negative controls and image closures pass. UI/Checkout additions are documented designs only. Kernel unchanged; shared SQL and native host adapter remain unproved."
+      "sha256": "3222e4f57542206031b55a45af37603fb1b33495ba070b707b86224abfb0fbd6",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/examples/encrypted_settings.rs": {
       "status": "unproved",
@@ -7957,8 +7977,8 @@
     },
     "extensions/services/app-storage/examples/private_drafts.rs": {
       "status": "unproved",
-      "sha256": "eb3bfcadb7c7c2aac123bc8446d3dd058fd9295c587064060460a8ae12a5b6e0",
-      "review": "Reviewed Apps 0.20 actor-private mutable Studio draft extraction against original Core 1095d4d3 drafts.rs. Shared strict Manifest decoding and original first-error order, raw submitted JSON and locale fields, 64 KiB serialized budget, actor advisory lock namespace, required same-connection environment ownership, row CAS, 20-draft quota and scoped list/delete are preserved. Native current developer/merchant admission, authenticated personal or integration-token actor binding, signed database connection and caller transaction commit/rollback remain authoritative. No default approving environment adapter, install/publication/version/outbox writes, new endpoint/rights, schema or per-app tables. Original error/status mapping retained; HTTP envelope size is independently checked before domain decoding. Independent real PostgreSQL actor/tenant/environment separation, denial, rollback/reconnect, byte budget, concurrent create/update/quota, capacity and revision exhaustion plus example and two Linux component runs pass. Native 32 developer units, warning-free workspace Clippy and five real HTTP/PostgreSQL apps/AppStudio/isolation/generation/visualWorkspace modules pass including actual two-window save conflict. Exact source/WIT snapshot, structure and inventory pass. Kernel unchanged; SQL/async/native host code remains reviewed and unproved."
+      "sha256": "9e896cc3707fae4d6cb40107ec76da3ae8914acb8a6a9b0095f231d9327a4c06",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/examples/record_history.rs": {
       "status": "unproved",
@@ -8342,8 +8362,8 @@
     },
     "extensions/services/app-storage/runtime/src/business_examples.rs": {
       "status": "unproved",
-      "sha256": "5ba4edb83d151521ef10c935ad80b2fc0f00e574c597dadcb32edbb6b6123c64",
-      "review": "Reviewed strict configuration/library/exact-argument and typed-hook/frozen-decision contract extraction into pinned Apps 0.13.0/model 0.9.0/runtime 0.2.0. Canonical native currency/value/reference/source policy, full compiler order, required expected-null wire semantics, exact problem pointers, WIT projection, bounded guest comparison and contribution limits preserved. Native async cache/source/current-package/library fences and checkout/release remain attached. 96 model and 19 runtime tests, independent seven-plus-five preflight examples, native 74 app units, unchanged 34 package digests, isolated PostgreSQL contract and ten real integrated HTTP/MCP/B2B/configuration/preview/release/AI/Marketplace modules pass. Kernel unchanged; model/runtime/host/SQL remains unproved."
+      "sha256": "706ada12bfa5756cb8480661b16b617ebbdd083a702475d7637ec2467c985f81",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/runtime/src/business_snapshot.rs": {
       "status": "unproved",
@@ -8402,8 +8422,8 @@
     },
     "extensions/services/app-storage/runtime/tests/business_examples.rs": {
       "status": "unproved",
-      "sha256": "475bd995ca2bde1dbabb63ba47ef66efddd93d99d3e2b8ea9eb7bec444535670",
-      "review": "Reviewed strict configuration/library/exact-argument and typed-hook/frozen-decision contract extraction into pinned Apps 0.13.0/model 0.9.0/runtime 0.2.0. Canonical native currency/value/reference/source policy, full compiler order, required expected-null wire semantics, exact problem pointers, WIT projection, bounded guest comparison and contribution limits preserved. Native async cache/source/current-package/library fences and checkout/release remain attached. 96 model and 19 runtime tests, independent seven-plus-five preflight examples, native 74 app units, unchanged 34 package digests, isolated PostgreSQL contract and ten real integrated HTTP/MCP/B2B/configuration/preview/release/AI/Marketplace modules pass. Kernel unchanged; model/runtime/host/SQL remains unproved."
+      "sha256": "28fbc638966b83773a685d0a3ea086161b566ec8d5d24ca78545fc6a81f3e10f",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/runtime/tests/complete_compiler.rs": {
       "status": "unproved",
@@ -8457,13 +8477,13 @@
     },
     "extensions/services/app-storage/src/build_versions.rs": {
       "status": "unproved",
-      "sha256": "7c840b9ba4d5e36c84fefa42fbe6b64c86dfb58886d5af211e6a7589eaa1ea3a",
-      "review": "Reviewed Apps 0.19 immutable Studio version/history/archive/private-stage extraction. Shared save preserves original serialized Manifest SHA-256 development digest, immutable tenant/app/version including archives, retained prompt/provider/summary bytes, bounded original active/archive queries and archive/restore behavior. Shared stage keeps scoped archived=false row lock, first digest-error order, mandatory native owned private environment/typed compiler/current actor/actual installer hook, then tenant-scoped state update in original privileged caller transaction. Native live/developer/approve gates, locale/source validation, minimized design-evidence projection, private drafts and selective publication remain authoritative. No no-op production callback or alternate installer. Independent PostgreSQL actual shared install/failure rollback, foreign/digest/archive denial, concurrent immutable saves and stage/archive contention plus runnable denied-without-installer example pass. Native 32 developer units including legacy digest comparison, warning-free Clippy and eleven actual HTTP/PostgreSQL apps/studio/preview/staging/isolation/components/surfaces/assistants/generation/visual-workspace/marketplace modules pass. Exact source/WIT pins, 32 dependency negative controls and image closures pass. UI/Checkout additions are documented designs only. Kernel unchanged; shared SQL and native host adapter remain unproved."
+      "sha256": "63420f102f691a1feeeaeeb2c1621af5452e8bb1681b0ce4b81f15edc26d231f",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/src/drafts.rs": {
       "status": "unproved",
-      "sha256": "ec038fe34d2a3670e2cd635c59471244b697f29e955486a71ade56311433977c",
-      "review": "Reviewed Apps 0.20 actor-private mutable Studio draft extraction against original Core 1095d4d3 drafts.rs. Shared strict Manifest decoding and original first-error order, raw submitted JSON and locale fields, 64 KiB serialized budget, actor advisory lock namespace, required same-connection environment ownership, row CAS, 20-draft quota and scoped list/delete are preserved. Native current developer/merchant admission, authenticated personal or integration-token actor binding, signed database connection and caller transaction commit/rollback remain authoritative. No default approving environment adapter, install/publication/version/outbox writes, new endpoint/rights, schema or per-app tables. Original error/status mapping retained; HTTP envelope size is independently checked before domain decoding. Independent real PostgreSQL actor/tenant/environment separation, denial, rollback/reconnect, byte budget, concurrent create/update/quota, capacity and revision exhaustion plus example and two Linux component runs pass. Native 32 developer units, warning-free workspace Clippy and five real HTTP/PostgreSQL apps/AppStudio/isolation/generation/visualWorkspace modules pass including actual two-window save conflict. Exact source/WIT snapshot, structure and inventory pass. Kernel unchanged; SQL/async/native host code remains reviewed and unproved."
+      "sha256": "61e6cae6393f57a311dce2cb5f05f9e2581b243a18b27e212febc56576254da6",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/src/error.rs": {
       "status": "unproved",
@@ -8587,8 +8607,8 @@
     },
     "extensions/services/app-storage/tests/cases/build_versions.rs": {
       "status": "unproved",
-      "sha256": "e7979f7b3c0779323de15cd4d1a68b82e5d8eaa4f4d69deb9c5c1b80de71e3eb",
-      "review": "Reviewed Apps 0.19 immutable Studio version/history/archive/private-stage extraction. Shared save preserves original serialized Manifest SHA-256 development digest, immutable tenant/app/version including archives, retained prompt/provider/summary bytes, bounded original active/archive queries and archive/restore behavior. Shared stage keeps scoped archived=false row lock, first digest-error order, mandatory native owned private environment/typed compiler/current actor/actual installer hook, then tenant-scoped state update in original privileged caller transaction. Native live/developer/approve gates, locale/source validation, minimized design-evidence projection, private drafts and selective publication remain authoritative. No no-op production callback or alternate installer. Independent PostgreSQL actual shared install/failure rollback, foreign/digest/archive denial, concurrent immutable saves and stage/archive contention plus runnable denied-without-installer example pass. Native 32 developer units including legacy digest comparison, warning-free Clippy and eleven actual HTTP/PostgreSQL apps/studio/preview/staging/isolation/components/surfaces/assistants/generation/visual-workspace/marketplace modules pass. Exact source/WIT pins, 32 dependency negative controls and image closures pass. UI/Checkout additions are documented designs only. Kernel unchanged; shared SQL and native host adapter remain unproved."
+      "sha256": "b8ab683976fbadf2e31cec31b5982aa2355c2616af317183f3fcabf54262f582",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/tests/cases/draft_races.rs": {
       "status": "unproved",
@@ -8597,8 +8617,8 @@
     },
     "extensions/services/app-storage/tests/cases/drafts.rs": {
       "status": "unproved",
-      "sha256": "038a8de2ce2ca9e70966302f1035210b35d7effa428ce1d3c6296752480259c5",
-      "review": "Reviewed Apps 0.20 actor-private mutable Studio draft extraction against original Core 1095d4d3 drafts.rs. Shared strict Manifest decoding and original first-error order, raw submitted JSON and locale fields, 64 KiB serialized budget, actor advisory lock namespace, required same-connection environment ownership, row CAS, 20-draft quota and scoped list/delete are preserved. Native current developer/merchant admission, authenticated personal or integration-token actor binding, signed database connection and caller transaction commit/rollback remain authoritative. No default approving environment adapter, install/publication/version/outbox writes, new endpoint/rights, schema or per-app tables. Original error/status mapping retained; HTTP envelope size is independently checked before domain decoding. Independent real PostgreSQL actor/tenant/environment separation, denial, rollback/reconnect, byte budget, concurrent create/update/quota, capacity and revision exhaustion plus example and two Linux component runs pass. Native 32 developer units, warning-free workspace Clippy and five real HTTP/PostgreSQL apps/AppStudio/isolation/generation/visualWorkspace modules pass including actual two-window save conflict. Exact source/WIT snapshot, structure and inventory pass. Kernel unchanged; SQL/async/native host code remains reviewed and unproved."
+      "sha256": "58809b6eb1730879259ba195d980e4020032f16339f77d281245b529f209e01c",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/app-storage/tests/cases/installation.rs": {
       "status": "unproved",
@@ -8942,8 +8962,8 @@
     },
     "src/apps/approval.rs": {
       "status": "unproved",
-      "sha256": "bc5c0c48f39d2fe7b33616f535227d7361880f16489d2f2c415bb335dcb42606",
-      "review": "F14: prelude and unused compatibility re-exports removed"
+      "sha256": "6142484f386c1a097f02ccc410d599019ae96fa34570dcff7196cbb72e1de959",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/apps/asset_surfaces.rs": {
       "status": "unproved",
@@ -8972,8 +8992,8 @@
     },
     "src/apps/consent.rs": {
       "status": "unproved",
-      "sha256": "ee69a136fda050421bcffd48dbb27578ef0e1f7baf34f9b0491ef712e12810fb",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "678ab541b09acb8e9ffbeb7370747e7774cdbd42ca69ddf87f2a55c1a4d32df3",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/apps/core_callbacks.rs": {
       "status": "unproved",
@@ -9127,8 +9147,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "30f1e16aa514790b79376425287c5c538b0aa5cac436218bb4584714f430cb73",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "51e67368e757dfe818b7c67416a5b427d814f670fd5fb7519298cc27e8be5289",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9527,8 +9547,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "835a7ec59c81ca231c2e2e9ce16287cbfa71fa78fd2598713a14d7c9a0f36fd2",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "8b5cb68782d19e557de1ffeb92f69b80f1583cb6fbf5df964850799cad2e79b6",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9912,13 +9932,13 @@
     },
     "src/developer/builds.rs": {
       "status": "unproved",
-      "sha256": "f6970c88c70c33a1cdccea63f1fad569d4c803c5c3885c865684cc811980e767",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "b8e630d7996b2a459f836cf4bb34cf9a61aa49c7b3d8dc3d0b210a7e9d61b50d",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "61013dc294c46ab4fa739104134ab3bcc2f88b6d4700909bd8669e8c9128b830",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "efb054ed7ba0e3cb8e5d24cfee4c7fc35ac26e470eab1d12f822d094112579f7",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/developer/mod.rs": {
       "status": "unproved",
@@ -9927,8 +9947,8 @@
     },
     "src/developer/routes.rs": {
       "status": "unproved",
-      "sha256": "7663118596ca7772b1fdb0d2be4dcce6cc04bf4b14eec979f29def2e5963e339",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "dd7f8ad307cad2fe4df717984097dd7b5c50b8057dd68ad160eabf52d1b90ecb",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/documents/ingestion.rs": {
       "status": "unproved",
@@ -10262,8 +10282,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "a416fc26a833f89a36801919cdca2e743a8d115f468a4f629d137424689ab6e0",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "ff80230b10959a6e25e3b426e0ce4a33b80c350755c105d7f5534c24e1b9d4e8",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10877,8 +10897,8 @@
     },
     "src/runtime_config.rs": {
       "status": "unproved",
-      "sha256": "0acdaaaf524bcbae5d31a59e6a4133b5a9f24e22136499b78fe66a156840d27b",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "6b33c59a2b22051b6cc7344116b7f4ef4ca62e360a162c44c8966cb5b7eb9e04",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/sandbox_cache.rs": {
       "status": "unproved",
@@ -11123,6 +11143,10 @@
       "sha256": "d5674bd0c1e3c8670d74db0b6c43cec8776490692d35624ccfb0230808f2abcd",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/apps/migrations/0025-build-lineage.sql": {
+      "sha256": "3082cd6311714543c39fd6d814ea13c74d4aed3591bf1a8f34cfab71e6537da9",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+    },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11356,8 +11380,8 @@
       "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
     },
     "components.lock.json": {
-      "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -11556,8 +11580,8 @@
       "review": "Reviewed App model 0.14.0 exact source import from veyndo/apps and native tool metadata adapter: generic list schemas expose only existing indexed nontranslated scalar fields, labels and choices; explicit app schemas and runtime identity/query admission remain unchanged. Independent model, SQL storage, image/service tests and native HTTP/MCP plus JavaScript SDK audience/filter regressions passed. No new schema, indexes, permission grants or commerce writes."
     },
     "extensions/services/app-storage/tests/schema.sql": {
-      "sha256": "ae53e238d13a77a73bb7cd64dafd7b16a89da62bd0bcf9bbe79e4257a3cc5d1b",
-      "review": "Reviewed Apps 0.23 exact schema conversion/recovery extraction and native required same-transaction field/language adapter. Actual independent PostgreSQL installer rollback, scoped snapshots, row/byte/quota/collision/overflow and both Linux runs pass; native 74 App units plus seven HTTP/PostgreSQL modules pass, including exhausted revision and disabled-language regressions. Kernel unchanged; SQL, host authority and full migration remain unproved."
+      "sha256": "6e4926a9a6f2941a7aa0f52fccf2899617a4674f8f08e60439ca02919ed27e59",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "extensions/services/connectors/migrations/0001-baseline.sql": {
       "sha256": "ddb4fe6875eabf2a5d5a82c9f63366ec9ee2c64c9fd5685be5a1aa33fc63a10e",
@@ -11566,6 +11590,10 @@
     "extensions/services/connectors/migrations/0004-stripe-payments.sql": {
       "sha256": "a7a460b00e9c4e583d959d2a27a663d38491db4e031f5781d038de5bbc94aa7f",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "fixtures/app-manifest-identity.json": {
+      "sha256": "ad338e008cab5ac879c7e6e654ca39cec2dba35564d5be048024727c96d29ac8",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",
@@ -11724,8 +11752,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "71b0d369ba7a5cb20fef5eac7afb954e40ba57710ddf2a015e45fdd35153be10",
+      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
