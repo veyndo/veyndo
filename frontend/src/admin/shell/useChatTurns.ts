@@ -238,13 +238,19 @@ export function useChatTurns(options: Options) {
       setSaved({ scope: o.scope, id: o.id, value });
     }
   };
-  /** Approves the development work a saved verdict proposes; the same run then builds it. */
+  /** Approves the development work a saved verdict proposes; the same run then builds it. A need that was approved before shows how far it is. */
   const developNeed = async (taskId: string, environment?: string) => {
     const o = latest.current;
     const current: SavedRun =
       savedRun?.taskId === taskId
         ? savedRun
         : await o.request(`/api/agent/runs/${taskId}`);
+    // An earlier need of this conversation may be under way or built already: show that instead of asking again.
+    if (current.development) {
+      if (same(o.scope, o.id))
+        setSaved({ scope: o.scope, id: o.id, value: current });
+      return;
+    }
     const queued = await o.request(`/api/agent/runs/${taskId}/develop`, {
       revision: current.revision,
       approve: true,

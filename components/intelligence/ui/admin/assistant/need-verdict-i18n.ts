@@ -241,6 +241,18 @@ const words = {
     "Retirer la version publiée",
     "Retirar la versión publicada",
   ],
+  restored: [
+    "Version {version} runs again, as before this one.",
+    "Version {version} läuft wieder, wie vor dieser.",
+    "La version {version} est de nouveau active, comme avant celle-ci.",
+    "La versión {version} vuelve a estar activa, como antes de esta.",
+  ],
+  kept_records_need_it: [
+    "The earlier version cannot take over the current records, so this one stays. You can switch the app off under Apps.",
+    "Die frühere Version kann die aktuellen Datensätze nicht übernehmen, daher bleibt diese. Du kannst die App unter Apps ausschalten.",
+    "La version précédente ne peut pas reprendre les enregistrements actuels ; celle-ci reste donc en place. Vous pouvez désactiver l’application dans Applications.",
+    "La versión anterior no puede usar los registros actuales, así que esta se mantiene. Puedes desactivar la aplicación en Aplicaciones.",
+  ],
   kept_not_released: [
     "This version has not been released, so there is nothing to take back.",
     "Diese Version wurde nicht veröffentlicht; es gibt nichts zurückzunehmen.",

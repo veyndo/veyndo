@@ -21,6 +21,7 @@ import NeedVerdict, {
 } from "../../../components/intelligence/ui/admin/assistant/NeedVerdict";
 import {
   rememberTarget,
+  type TakenBack,
   type Verdict,
 } from "../../../components/intelligence/ui/admin/assistant/need-verdict-model";
 import { needVerdictWords } from "../../../components/intelligence/ui/admin/assistant/need-verdict-i18n";
@@ -233,7 +234,7 @@ it("shows the verdict of an answer that proposes no changes", () => {
 });
 
 it("follows a development run and takes its released version back", async () => {
-  const takeBack = vi.fn(async () => ({
+  const takeBack = vi.fn(async (): Promise<TakenBack | undefined> => ({
     reverted: [],
     skipped: [{ app: "gift_wrap", reason: "changed_since" }],
   }));
@@ -308,6 +309,25 @@ it("follows a development run and takes its released version back", async () => 
   expect(
     await screen.findByText("Another version was released since. It stays."),
   ).toBeInTheDocument();
+  // A request the server refused is explained by the conversation; the card stays as it was.
+  takeBack.mockResolvedValueOnce(undefined);
+  const again = screen.getByRole("button", {
+    name: "Take back the released version",
+  });
+  fireEvent.click(again);
+  await waitFor(() => expect(again).toBeEnabled());
+  expect(
+    screen.queryByText("Another version was released since. It stays."),
+  ).toBeNull();
+  takeBack.mockResolvedValueOnce({
+    reverted: ["app.gift_wrap"],
+    skipped: [],
+    restoredVersion: "0.0.9",
+  });
+  fireEvent.click(again);
+  expect(
+    await screen.findByText("Version 0.0.9 runs again, as before this one."),
+  ).toBeInTheDocument();
   rerender(
     card({
       state: "ready",
@@ -322,6 +342,25 @@ it("follows a development run and takes its released version back", async () => 
   ).toBeNull();
 });
 
+const chat = (request: unknown): Parameters<typeof useChatTurns>[0] => ({
+  scope: "shop",
+  request: request as never,
+  connected: false,
+  busy: false,
+  id: "chat",
+  setId: vi.fn(),
+  messages: [],
+  setMessages: vi.fn(),
+  draft: "",
+  setDraft: vi.fn(),
+  setPendingText: vi.fn(),
+  provider: "ollama",
+  model: "",
+  run: async (work) => work(),
+  refresh: async () => {},
+  onOpen: vi.fn(),
+  onNew: vi.fn(),
+});
 it("approves development at the run's revision and reads the run after taking it back", async () => {
   const request = vi.fn(async (path: string, body?: unknown) => {
     if (path === "/api/agent/runs/task-1/develop")
@@ -335,27 +374,7 @@ it("approves development at the run's revision and reads the run after taking it
       return { reverted: ["app.gift_wrap"], skipped: [], body };
     return { taskId: "task-1", state: "failed", revision: 7 };
   });
-  const hook = renderHook(() =>
-    useChatTurns({
-      scope: "shop",
-      request: request as never,
-      connected: false,
-      busy: false,
-      id: "chat",
-      setId: vi.fn(),
-      messages: [],
-      setMessages: vi.fn(),
-      draft: "",
-      setDraft: vi.fn(),
-      setPendingText: vi.fn(),
-      provider: "ollama",
-      model: "",
-      run: async (work) => work(),
-      refresh: async () => {},
-      onOpen: vi.fn(),
-      onNew: vi.fn(),
-    }),
-  );
+  const hook = renderHook(() => useChatTurns(chat(request)));
   await act(() => hook.result.current.developNeed("task-1", "stage"));
   expect(request).toHaveBeenLastCalledWith("/api/agent/runs/task-1/develop", {
     revision: 7,
@@ -375,6 +394,21 @@ it("approves development at the run's revision and reads the run after taking it
     "POST",
   );
   expect(hook.result.current.savedRun?.revision).toBe(7);
+});
+
+it("shows an earlier need that was approved before instead of approving it again", async () => {
+  const development = { app: "gift_wrap", environment: "stage" };
+  const request = vi.fn(async (path: string) => ({
+    taskId: path.split("/").at(-1),
+    state: "ready",
+    revision: 9,
+    development: { ...development, failedAttempts: 0, outcome: "build" },
+  }));
+  const hook = renderHook(() => useChatTurns(chat(request)));
+  await act(() => hook.result.current.developNeed("task-0", "stage"));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith("/api/agent/runs/task-0");
+  expect(hook.result.current.savedRun?.development?.outcome).toBe("build");
 });
 
 it("addresses a build by its ID and has every word in four languages", () => {

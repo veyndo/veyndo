@@ -45,6 +45,8 @@ export type Development = {
 export type TakenBack = {
   reverted: string[];
   skipped: { app?: string; reason: string }[];
+  /** The version that runs again; absent when the app was switched off. */
+  restoredVersion?: string;
 };
 /** Opens an area by its address, where that area reads one of its own records from it. */
 export function rememberTarget(key: "app" | "build", value: string) {

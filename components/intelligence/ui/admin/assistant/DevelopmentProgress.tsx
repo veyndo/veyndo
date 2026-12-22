@@ -7,8 +7,8 @@ import { useNeedVerdictText } from "./need-verdict-i18n";
 export type DevelopmentActions = {
   openBuild: (buildId: string) => void;
   openApps: (app?: string) => void;
-  /** Absent without the right to manage installed apps. */
-  takeBack?: () => Promise<TakenBack>;
+  /** Absent without the right to manage installed apps; without an answer the conversation shows why it failed. */
+  takeBack?: () => Promise<TakenBack | undefined>;
 };
 
 export default function DevelopmentProgress({
@@ -22,8 +22,9 @@ export default function DevelopmentProgress({
   actions?: DevelopmentActions;
 }) {
   const { word, code } = useNeedVerdictText();
-  const [kept, setKept] = useState<string>(),
+  const [taken, setTaken] = useState<TakenBack>(),
     [pending, setPending] = useState(false);
+  const kept = taken?.skipped[0]?.reason;
   const state = value.revertedAt
     ? "reverted"
     : (value.outcome ?? (active ? "active" : "waiting"));
@@ -65,9 +66,9 @@ export default function DevelopmentProgress({
               disabled={pending}
               onClick={async () => {
                 setPending(true);
-                setKept(undefined);
+                setTaken(undefined);
                 try {
-                  setKept((await actions.takeBack!()).skipped[0]?.reason);
+                  setTaken(await actions.takeBack!());
                 } finally {
                   setPending(false);
                 }
@@ -79,6 +80,9 @@ export default function DevelopmentProgress({
         </Stack>
       )}
       {kept && <Notice tone="warning">{code("kept", kept)}</Notice>}
+      {taken?.restoredVersion && (
+        <p>{word("restored", { version: taken.restoredVersion })}</p>
+      )}
     </Stack>
   );
 }

@@ -21,7 +21,10 @@ import { openReviewedView } from "../../shared/grid/pinned-view";
 import ProposalCard from "./ProposalCard";
 import type { Tab } from "./navigation";
 import type { NeedSteps } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
-import { rememberTarget } from "../../../../components/intelligence/ui/admin/assistant/need-verdict-model";
+import {
+  rememberTarget,
+  type TakenBack,
+} from "../../../../components/intelligence/ui/admin/assistant/need-verdict-model";
 import "../styles/operations.css";
 import "../styles/studio.css";
 import "../styles/assistant-layout.css";
@@ -389,7 +392,13 @@ export default function StudioConversation({
               },
               openApps,
               takeBack: access.includes("apps.manage")
-                ? () => takeBack(savedRun.taskId)
+                ? async () => {
+                    let taken: TakenBack | undefined;
+                    await run(async () => {
+                      taken = await takeBack(savedRun.taskId);
+                    });
+                    return taken;
+                  }
                 : undefined,
             }}
           />
