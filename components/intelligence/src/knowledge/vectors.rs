@@ -1,4 +1,4 @@
-//! Private Qdrant adapter: tenant/model filters, deterministic identities and durable PostgreSQL index queue.
+//! Private Qdrant adapter: tenant/model/domain filters, deterministic identities and durable PostgreSQL index queue.
 use super::PgPool;
 use crate::store::vectors as store;
 use serde::Deserialize;
@@ -48,7 +48,11 @@ pub(super) async fn request(
 }
 async fn ensure(kind: &str, model: &str, dimensions: usize) -> Result<String, String> {
     let name = collection(kind, model, dimensions);
-    let cache_key = format!("{}:{name}", std::env::var("QDRANT_URL").unwrap_or_default());
+    // The key names the payload indexes, so a collection of an earlier release gets the new one.
+    let cache_key = format!(
+        "{}:{name}:tenant+domain",
+        std::env::var("QDRANT_URL").unwrap_or_default()
+    );
     if super::vector_cache::ready(&cache_key) {
         return Ok(name);
     }
@@ -75,24 +79,57 @@ async fn ensure(kind: &str, model: &str, dimensions: usize) -> Result<String, St
         Some(json!({"field_name":"tenant","field_schema":{"type":"keyword","is_tenant":true}})),
     )
     .await?;
+    if kind == "document" {
+        request(
+            reqwest::Method::PUT,
+            &format!("/collections/{name}/index?wait=true"),
+            Some(json!({"field_name":"domain","field_schema":"keyword"})),
+        )
+        .await?;
+    }
     super::vector_cache::verified(cache_key);
     Ok(name)
+}
+/// The candidate filter: always the shop and the model, and for documents their knowledge domain.
+/// A point without a domain was published before domains existed and describes a merchant source,
+/// so it is a candidate of the enterprise domain only. PostgreSQL decides on every candidate.
+fn filter(tenant: &str, model: &str, domain: Option<&str>) -> Value {
+    let mut must = vec![
+        json!({"key":"tenant","match":{"value":tenant}}),
+        json!({"key":"model","match":{"value":model}}),
+    ];
+    match domain {
+        Some("enterprise") => must.push(json!({"should":[{"key":"domain","match":{"value":"enterprise"}},{"is_empty":{"key":"domain"}}]})),
+        Some(domain) => must.push(json!({"key":"domain","match":{"value":domain}})),
+        None => {}
+    }
+    json!({ "must": must })
 }
 pub async fn query(
     kind: &str,
     tenant: &str,
     model: &str,
     vector: Vec<f32>,
+    domain: Option<&str>,
 ) -> Result<Vec<Value>, String> {
     if !super::embeddings::valid(&vector) {
         return Err("Invalid query vector".into());
     }
     let name = collection(kind, model, vector.len());
-    let response=request(reqwest::Method::POST,&format!("/collections/{name}/points/query"),Some(json!({"query":vector,"using":"text","filter":{"must":[{"key":"tenant","match":{"value":tenant}},{"key":"model","match":{"value":model}}]},"limit":64,"with_payload":true,"with_vector":false}))).await?;
+    let response=request(reqwest::Method::POST,&format!("/collections/{name}/points/query"),Some(json!({"query":vector,"using":"text","filter":filter(tenant,model,domain),"limit":64,"with_payload":true,"with_vector":false}))).await?;
     view::<QueryResponse>(&response)
         .result
         .points
         .ok_or_else(|| "Invalid query result".into())
+}
+/// What a point says about its object; only a document chunk belongs to a knowledge domain.
+fn payload(tenant: &str, id: &str, model: &str, digest: &str, domain: Option<&str>) -> Value {
+    match domain {
+        Some(domain) => {
+            json!({"tenant":tenant,"object_id":id,"model":model,"digest":digest,"domain":domain})
+        }
+        None => json!({"tenant":tenant,"object_id":id,"model":model,"digest":digest}),
+    }
 }
 pub async fn drain(db: &PgPool) -> Result<usize, String> {
     let mut tx = db.begin().await.map_err(|_| "Index transaction")?;
@@ -105,9 +142,9 @@ pub async fn drain(db: &PgPool) -> Result<usize, String> {
         let result:Result<(),String>=async {
         let (tenant, kind, id) = (&row.tenant, &row.kind, &row.object_id);
         let current = store::source(db, tenant, kind, id).await.map_err(|_|"Index source")?;
-        if let Some(store::Source { embedding, model, digest }) = current {
+        if let Some(store::Source { embedding, model, digest, domain }) = current {
             let name = ensure(kind, &model, embedding.len()).await?;
-            request(reqwest::Method::PUT,&format!("/collections/{name}/points?wait=true"),Some(json!({"points":[{"id":point(tenant,kind,id),"vector":{"text":embedding},"payload":{"tenant":tenant,"object_id":id,"model":model,"digest":digest}}]}))).await?;
+            request(reqwest::Method::PUT,&format!("/collections/{name}/points?wait=true"),Some(json!({"points":[{"id":point(tenant,kind,id),"vector":{"text":embedding},"payload":payload(tenant,id,&model,&digest,domain.as_deref())}]}))).await?;
         } else {
             for name in super::vector_namespace::names(kind).await? {
                 request(
@@ -167,4 +204,43 @@ struct QueryResponse {
 struct QueryResult {
     #[serde(deserialize_with = "lenient")]
     points: Option<Vec<Value>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{filter, payload};
+    use serde_json::json;
+
+    #[test]
+    fn a_domain_query_never_leaves_its_shop_or_its_domain() {
+        let experience = filter("shop-a", "m", Some("experience"));
+        assert_eq!(
+            experience["must"],
+            json!([
+                {"key":"tenant","match":{"value":"shop-a"}},
+                {"key":"model","match":{"value":"m"}},
+                {"key":"domain","match":{"value":"experience"}}
+            ])
+        );
+        // Points from before the domains are merchant sources: enterprise candidates, nothing else.
+        let enterprise = filter("shop-a", "m", Some("enterprise"));
+        assert_eq!(
+            enterprise["must"][2]["should"][1],
+            json!({"is_empty":{"key":"domain"}})
+        );
+        assert_eq!(
+            filter("shop-a", "m", None)["must"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn a_document_point_carries_its_domain_and_a_product_point_does_not() {
+        let document = payload("t", "d:0", "m", "x", Some("experience"));
+        assert_eq!(document["domain"], "experience");
+        assert!(payload("t", "p", "m", "x", None).get("domain").is_none());
+    }
 }

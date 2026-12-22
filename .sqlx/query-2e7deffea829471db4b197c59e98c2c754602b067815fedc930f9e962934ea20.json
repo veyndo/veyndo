@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_jsonb(d)-'tenant'-'revision'-'created_at'-'updated_at'-'domain'-'origin_kind'-'origin_id'-'origin_digest' AS \"data!\" FROM knowledge_documents d WHERE tenant=$1 AND origin_kind IS NULL ORDER BY id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2e7deffea829471db4b197c59e98c2c754602b067815fedc930f9e962934ea20"
+}

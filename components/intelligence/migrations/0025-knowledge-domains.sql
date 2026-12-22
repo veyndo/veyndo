@@ -11,9 +11,9 @@
 -- * A projection follows its origin and is rebuilt from it, so it has no merchant history: the
 --   history triggers skip rows with an origin. A trigger condition cannot read NEW on DELETE,
 --   hence one trigger per case.
--- * `knowledge_projections` records which projection format a shop was last asked to build. The
---   indexing worker requests the missing shops one at a time through the outbox, so shops whose
---   models and apps are older than this release are projected too.
+-- * `knowledge_projections` records when a shop was last asked to build its projections, when it
+--   last did and in which format. The indexing worker requests shops one at a time through the
+--   outbox, so shops whose models and apps are older than this release are projected too.
 -- Compatibility: the previous release neither reads nor writes the new columns; while both serve
 -- it lists projections among the merchant's private sources. Contract: none.
 ALTER TABLE public.knowledge_documents ADD COLUMN IF NOT EXISTS domain text DEFAULT 'enterprise'::text NOT NULL;
@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.knowledge_projections (
     tenant text NOT NULL,
     version integer NOT NULL,
     requested_at timestamp with time zone DEFAULT now() NOT NULL,
+    completed_at timestamp with time zone,
     CONSTRAINT knowledge_projections_pkey PRIMARY KEY (tenant),
     CONSTRAINT knowledge_projections_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE
 );

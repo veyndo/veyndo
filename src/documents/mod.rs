@@ -6,6 +6,7 @@ use axum::routing::get;
 use axum::routing::post;
 use knowledge_host::Knowledge;
 use veyndo_intelligence::service::product_questions;
+mod domain_search;
 mod ingestion;
 mod knowledge_host;
 mod lifecycle;
@@ -48,6 +49,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/knowledge/preview",
             &[("POST", "knowledge.read")],
             post(preview::preview),
+        )
+        .secure_route(
+            "/api/knowledge/domains/search",
+            &[("POST", "knowledge.read")],
+            post(domain_search::search),
         )
         .secure_route(
             "/api/knowledge/documents/{id}",

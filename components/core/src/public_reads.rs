@@ -79,7 +79,7 @@ pub fn change(kind: &str) -> Option<Change> {
         "migration.record.imported" | "merchant.change.applied" | "ai.autonomy.reverted" => {
             Some(Change::Catalog)
         }
-        "app.activated" | "app.configuration.changed" => Some(Change::Apps),
+        "app.activated" | "app.deactivated" | "app.configuration.changed" => Some(Change::Apps),
         "commerce.configured"
         | "settings.master_data_changed"
         | "frontend.configured"
@@ -122,6 +122,7 @@ mod tests {
         }
         assert_eq!(change("product.updated"), Some(Change::Product));
         assert_eq!(change("app.activated"), Some(Change::Apps));
+        assert_eq!(change("app.deactivated"), Some(Change::Apps));
         assert_eq!(change(MERCHANT_WRITE), Some(Change::Shop));
         assert_eq!(change("migration.record.imported"), Some(Change::Catalog));
     }

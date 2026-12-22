@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE knowledge_documents SET archived=$1,visibility='private',updated_at=now(),revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 AND archived<>$1 AND origin_kind IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b289c5e61037b322cbcd55f3d393670d5c51a2e3d2bf1e263ce665a89f96c87"
+}

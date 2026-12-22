@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE knowledge_documents SET title=$1,content=$2,content_hash=$3,product_id=$4,kind=$5,locale=$6,translations=$7,visibility='private',domain=$11,updated_at=now(),revision=revision+1 WHERE tenant=$8 AND id=$9 AND revision=$10 AND NOT archived AND origin_kind IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "012afa08c52df58e99b7e3bbd60c64c8ed9436f7f7d050b2f4c601e68f08be9e"
+}

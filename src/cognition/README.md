@@ -5,6 +5,7 @@ This folder owns the Rust modules listed below. Each source begins with its resp
 - [`mod.rs`](mod.rs): Evidence-based shop memory: event receipts, observed pairs, reviewable hypotheses and bounded context.
 - [`projection.rs`](projection.rs): Exactly-once local observation projection; associations retain order/event evidence and simulation labels.
 - [`recommendations.rs`](recommendations.rs): Merchant-approved associations are consumed by the public shop without exposing order counts or identities.
+- [`knowledge_origins.rs`](knowledge_origins.rs): Projects compiled models, installed apps, finished experiments and failed runs into their knowledge domains, inside the acknowledgement of the lane.
 - [`routes.rs`](routes.rs): Merchant memory endpoints and revision-bound experiment/dismissal decisions.
 
 The [source inventory](../../docs/module-inventory.md) is checked in CI. [The behavioral map](../../docs/source-map.md) identifies integration suites, and [testing](../../docs/testing.md) describes actual coverage and limits. Every file is limited to 320 lines; `main.rs` to 120.
@@ -31,7 +32,7 @@ source→index→agent→proposal→native consumer path and remaining audit wor
 - `preferences.rs`: private cart-context graph, explicit advice sharing, current
   consent, export and erasure; not cross-device authenticated customer storage.
 
-Integration verification uses `providers`, `knowledge_workspace`,
+Integration verification uses `providers`, `knowledge_workspace`, `knowledge_domains`,
 `cognitive_experiments`, `managed_search`, `users` and `tenant_isolation`; fixtures
 prove native state effects, not semantic model quality or commerce uplift.
 

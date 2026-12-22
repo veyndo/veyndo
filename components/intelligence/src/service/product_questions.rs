@@ -1,8 +1,9 @@
 //! Product questions, the no-model retrieval preview and the product knowledge view share tenant/product visibility, locale rules and published-source admission.
+use crate::domain::knowledge_domain::{KnowledgeDomain, SemanticState};
 use crate::domain::prompt_context::SOURCE_POLICY;
 use crate::ports::KnowledgeHost;
 use crate::service::models::choice;
-use crate::service::retrieval::{SourceQuery, search_in};
+use crate::service::retrieval::{QueryVector, SourceQuery, search_in, search_vector};
 use crate::store::documents::{product_facts, sources_unchanged};
 use crate::store::product_reads::product as stored_product;
 use serde::Deserialize;
@@ -42,13 +43,14 @@ pub async fn question(
     let detail: ProductDetail = view(&host.detail(h, id).await?);
     let locale = language_context(a, h).await?.0;
     let query = SourceQuery {
+        domain: KnowledgeDomain::Enterprise,
         product: Some(id),
         query: request,
         public: true,
         locale: &locale,
-        semantic: true,
     };
-    let sources = search_in(m, &t, query).await?;
+    let found = search_in(m, &t, &query).await?;
+    let sources = found.sources;
     let schema = json!({"type":"object","properties":{"answer":{"type":"string"},"source_ids":{"type":"array","items":{"type":"string"}},"missing_information":{"type":"boolean"}},"required":["answer","source_ids","missing_information"],"additionalProperties":false});
     let _slot = m.slot()?;
     let _cluster = Lease::acquire(a, &t, "model", 2).await?;
@@ -87,8 +89,14 @@ pub async fn question(
         ));
     }
     let cited=passages.iter().filter(|s|ids.contains(&s.source_id)).map(|s|json!({"sourceId":s.source_id,"title":s.title,"contentHash":s.content_hash,"excerpt":s.text})).collect::<Vec<_>>();
+    // An answer from an incomplete search never claims to be complete, whatever the model says.
+    let missing = if matches!(found.semantic, SemanticState::Unavailable(_)) {
+        json!(true)
+    } else {
+        answer.missing_information
+    };
     Ok(
-        json!({"answer":answer.answer,"missingInformation":answer.missing_information,"sources":cited,"productId":id,"model":output.model,"sideEffects":false}),
+        json!({"answer":answer.answer,"missingInformation":missing,"sources":cited,"productId":id,"model":output.model,"sideEffects":false}),
     )
 }
 
@@ -135,13 +143,15 @@ pub async fn preview(host: &dyn KnowledgeHost, h: &RequestContext, v: &Value) ->
     };
     let locale = language_context(a, h).await?.0;
     let q = SourceQuery {
+        domain: KnowledgeDomain::Enterprise,
         product,
         query,
         public,
         locale: &locale,
-        semantic: false,
     };
-    let sources = search_in(m, &t, q).await?;
+    let sources = search_vector(m, &t, &q, &QueryVector::LEXICAL)
+        .await?
+        .sources;
     let external = if public || input.include_external == Some(false) {
         json!([])
     } else {

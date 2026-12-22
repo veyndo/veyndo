@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_jsonb(d)-'tenant'-'origin_kind'-'origin_id'-'origin_digest' AS \"source!\" FROM knowledge_documents d WHERE tenant=$1 AND id=$2 AND origin_kind IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "source!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "eb265b751e3867196627b3c1d361f3e9204dea1c819980f6853cb6e810c20f3f"
+}

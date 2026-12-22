@@ -712,6 +712,48 @@ export const knowledgeWords = {
     "Retour d’expérience",
     "Conocimiento de experiencia",
   ],
+  domainSources: [
+    "Sources: {count}",
+    "Quellen: {count}",
+    "Sources : {count}",
+    "Fuentes: {count}",
+  ],
+  domainSearchable: [
+    "Passages searchable by meaning: {indexed} of {count}",
+    "Nach Bedeutung durchsuchbare Abschnitte: {indexed} von {count}",
+    "Passages accessibles par le sens : {indexed} sur {count}",
+    "Fragmentos que se pueden buscar por significado: {indexed} de {count}",
+  ],
+  domainPending: [
+    "Waiting for the index: {count}",
+    "Warten auf den Index: {count}",
+    "En attente d’indexation : {count}",
+    "En espera de indexación: {count}",
+  ],
+  domainChanged: [
+    "Last change: {date}",
+    "Letzte Änderung: {date}",
+    "Dernière modification : {date}",
+    "Último cambio: {date}",
+  ],
+  domainEmpty: [
+    "No sources yet",
+    "Noch keine Quellen",
+    "Aucune source pour l’instant",
+    "Todavía no hay fuentes",
+  ],
+  domainNotBuilt: [
+    "Not built from your shop yet. The worker does this on its own.",
+    "Noch nicht aus deinem Shop aufgebaut. Der Worker erledigt das von selbst.",
+    "Pas encore construit à partir de votre boutique. Le processus s’en charge seul.",
+    "Aún no se ha creado a partir de tu tienda. El proceso lo hace por sí solo.",
+  ],
+  domainStatusError: [
+    "The knowledge domains could not be loaded. The counts are unknown, not zero.",
+    "Die Wissensbereiche konnten nicht geladen werden. Die Zahlen sind unbekannt, nicht null.",
+    "Les domaines de connaissance n’ont pas pu être chargés. Les nombres sont inconnus, pas nuls.",
+    "No se pudieron cargar los dominios de conocimiento. Los números son desconocidos, no cero.",
+  ],
 } as const;
 export type KnowledgeWord = keyof typeof knowledgeWords;
 export function useKnowledgeText() {

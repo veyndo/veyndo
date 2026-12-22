@@ -671,6 +671,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),
     (
+        "knowledge.domain.search",
+        F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
+    ),
+    (
         "knowledge.source.detail",
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),

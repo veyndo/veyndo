@@ -27,6 +27,8 @@ pub struct Source {
     pub embedding: Vec<f32>,
     pub model: String,
     pub digest: String,
+    /// The knowledge domain of a document chunk; products have none.
+    pub domain: Option<String>,
 }
 
 /// The current embedding of a product, or of a document chunk (`id` = document ID and position).
@@ -37,10 +39,10 @@ pub async fn source(
     id: &str,
 ) -> Result<Option<Source>, sqlx::Error> {
     if kind == "product" {
-        sqlx::query_as!(Source, r#"SELECT embedding,embedding_model AS model,content_hash AS digest FROM semantic_products WHERE tenant=$1 AND product_id=$2"#,
+        sqlx::query_as!(Source, r#"SELECT embedding,embedding_model AS model,content_hash AS digest,NULL::text AS domain FROM semantic_products WHERE tenant=$1 AND product_id=$2"#,
             tenant, id).fetch_optional(e).await
     } else {
-        sqlx::query_as!(Source, r#"SELECT c.embedding AS "embedding!",c.embedding_model AS "model!",d.content_hash AS digest FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND c.document_id||':'||c.position=$2 AND c.embedding IS NOT NULL"#,
+        sqlx::query_as!(Source, r#"SELECT c.embedding AS "embedding!",c.embedding_model AS "model!",d.content_hash AS digest,d.domain AS "domain?" FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND c.document_id||':'||c.position=$2 AND c.embedding IS NOT NULL"#,
             tenant, id).fetch_optional(e).await
     }
 }

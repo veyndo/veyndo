@@ -176,6 +176,15 @@ event! {
     }
 }
 
+event! {
+    /// The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge
+    /// projections in this format version; an unchanged shop stays unchanged.
+    #[event(kinds = ["projection.knowledge.requested"], version = 1)]
+    pub struct ProjectionRequested {
+        version: i64 => "version",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -195,6 +204,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         ExperimentDecided::SPEC,
         ExperimentResult::SPEC,
         RunChanged::SPEC,
+        ProjectionRequested::SPEC,
     ]
 };
 
@@ -342,6 +352,10 @@ mod tests {
                 }
                 .payload(),
                 json!({"id":"e","channelId":"web","causalUpliftProven":json!(false),"asOf":"2026-11-27T00:00:00+00:00"}),
+            ),
+            (
+                ProjectionRequested { version: 1 }.payload(),
+                json!({"version":1}),
             ),
         ];
         for (new, old) in checks {

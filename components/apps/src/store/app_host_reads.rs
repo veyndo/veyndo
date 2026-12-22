@@ -21,6 +21,29 @@ pub async fn packages(a: &State, t: &str) -> Result<Vec<Value>> {
         .collect())
 }
 
+/// An installed package as a projection reads it, inside the caller's transaction.
+pub struct InstalledPackage {
+    pub id: String,
+    pub manifest: Value,
+    pub active: bool,
+}
+
+/// One installed package of the shop, or all of them.
+pub async fn installed(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: Option<&str>,
+) -> Result<Vec<InstalledPackage>> {
+    Ok(sqlx::query_as!(
+        InstalledPackage,
+        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY id",
+        t,
+        app
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// Opens the submission transaction context: anonymous app source, the per-shop submission lock, and the submissions of the last minute for the shop and for this intake key.
 pub async fn submission_window(
     tx: &mut sqlx::PgConnection,

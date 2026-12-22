@@ -80,32 +80,52 @@ it("opens coherent workspace with whole-shop counts and useful paths, including 
   ).toBeVisible();
   expect(screen.queryByText("Title · EN")).not.toBeInTheDocument();
 });
-it("renders the four knowledge domains and ledger separation from /api/knowledge/status", async () => {
-  const request = vi.fn(async (path: string) =>
-    path === "/api/knowledge/status"
-      ? {
-          indexedProducts: 0,
-          pending: 0,
-          errors: [],
-          domains: [
-            "enterprise",
-            "business_model",
-            "software_architecture",
-            "experience",
-          ],
-          authoritativeLedger: false,
-        }
-      : workspace,
-  );
+const domainStatus = [
+  {
+    domain: "enterprise",
+    documents: 12,
+    chunks: 40,
+    indexedChunks: 38,
+    pendingChunks: 2,
+    updatedAt: "2026-12-20T09:00:00Z",
+  },
+  {
+    domain: "business_model",
+    documents: 1,
+    chunks: 3,
+    indexedChunks: 3,
+    pendingChunks: 0,
+    updatedAt: "2026-12-19T09:00:00Z",
+  },
+  ...["software_architecture", "experience"].map((domain) => ({
+    domain,
+    documents: 0,
+    chunks: 0,
+    indexedChunks: 0,
+    pendingChunks: 0,
+    updatedAt: null,
+  })),
+];
+const openDomains = (status: () => unknown) =>
   wrap(
     <KnowledgeView
       focus="mug"
       data={{ ...overview, products }}
-      request={request}
+      request={vi.fn(async (path: string) =>
+        path === "/api/knowledge/status" ? status() : workspace,
+      )}
       onIntent={vi.fn()}
       onProduct={vi.fn()}
     />,
   );
+const domainRow = async (name: string) =>
+  (await screen.findByText(name)).closest("li")!;
+it("shows the real sources, searchable passages and last change of every knowledge domain", async () => {
+  openDomains(() => ({
+    domainStatus,
+    projectedAt: "2026-12-21T09:00:00Z",
+    authoritativeLedger: false,
+  }));
   expect(
     await screen.findByRole("heading", { name: "Knowledge domains" }),
   ).toBeVisible();
@@ -114,10 +134,40 @@ it("renders the four knowledge domains and ledger separation from /api/knowledge
       "Strictly separated from authoritative kernel ledgers (stock, payments, bookings, agreements).",
     ),
   ).toBeVisible();
-  expect(screen.getByText("Enterprise knowledge")).toBeVisible();
-  expect(screen.getByText("Business model knowledge")).toBeVisible();
-  expect(screen.getByText("Software architecture knowledge")).toBeVisible();
-  expect(screen.getByText("Experience knowledge")).toBeVisible();
+  const enterprise = await domainRow("Enterprise knowledge");
+  expect(enterprise).toHaveTextContent("Sources: 12");
+  expect(enterprise).toHaveTextContent(
+    "Passages searchable by meaning: 38 of 40",
+  );
+  expect(enterprise).toHaveTextContent("Waiting for the index: 2");
+  expect(enterprise).toHaveTextContent(/Last change: .*20.*2026/);
+  const model = await domainRow("Business model knowledge");
+  expect(model).toHaveTextContent("Sources: 1");
+  expect(model).not.toHaveTextContent("Waiting for the index");
+  for (const empty of [
+    "Software architecture knowledge",
+    "Experience knowledge",
+  ])
+    expect(await domainRow(empty)).toHaveTextContent("No sources yet");
+});
+it("tells a domain that was never built from an empty one and an unread status from zero", async () => {
+  const { unmount } = openDomains(() => ({ domainStatus, projectedAt: null }));
+  expect(await domainRow("Experience knowledge")).toHaveTextContent(
+    "Not built from your shop yet",
+  );
+  expect(await domainRow("Enterprise knowledge")).not.toHaveTextContent(
+    "Not built from your shop yet",
+  );
+  unmount();
+  openDomains(() => {
+    throw new Error("unavailable");
+  });
+  expect(
+    await screen.findByText(
+      "The knowledge domains could not be loaded. The counts are unknown, not zero.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText(/^Sources: /)).not.toBeInTheDocument();
 });
 it("single-language edits retain inheritance and explicit empty translation without fabricating other values", async () => {
   const request = vi.fn(async () => ({})),

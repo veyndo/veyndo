@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE knowledge_documents SET archived=true,updated_at=now(),revision=revision+1 WHERE tenant=$1 AND origin_kind=$2 AND origin_id=$3 AND NOT archived",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73f67f1f087aad088680bc9531f782263f3938396dc71e07cc381c1f9feaf348"
+}

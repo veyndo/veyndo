@@ -283,6 +283,10 @@ pub(crate) const CORE: &[(&str, &str)] = &[
         "Preview scoped lexical evidence without provider calls or mutations",
     ),
     (
+        "knowledge.domain.search",
+        "Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness",
+    ),
+    (
         "knowledge.source.detail",
         "Read own source content and translations",
     ),
