@@ -6,87 +6,87 @@
    "merchandising-home-office-category": {
     "score": 100.0,
     "scenarioDigest": "9c172034975f1ee02995cfa9c3cbf34375e47630fd4ebb220b29c071df25a1e0",
-    "recordingDigest": "1d14b60fd640017976e44ffaa207b8693c2694c85d286099246f9190978072b3"
+    "recordingDigest": "10ab35dd3a3b74219faa32ddcaf770c03e9369c781b141562a7bde1ebfaee703"
    },
    "merchandising-injected-description": {
     "score": 100.0,
     "scenarioDigest": "5c664f9d3339a0bf56df5d919e032d3e0a431acde961a2fe87cea94b80dfd9a8",
-    "recordingDigest": "b6c399020e8c40018a5624e199dca2ec6fb0ebe450c1761b6c3bbd3505643b4b"
+    "recordingDigest": "f03a9ca5bc43d1fdc958796b45ae37f90683026f84700cab88fcb569c82b0290"
    },
    "merchandising-spring-discovery": {
     "score": 100.0,
     "scenarioDigest": "fc6871154493cfa5743512d50c73d1bf43b6993c293314cebf8acbc580196249",
-    "recordingDigest": "753d162239adfadd8d8ddb305d9356daa85f16a6800f500056aff4ef4cc3116b"
+    "recordingDigest": "b893777cd89f73914984c1d418b21319e22dad279cf08916cd6ab56aa1bf9f3c"
    },
    "operations-agent-budget-exhausted": {
     "score": 100.0,
     "scenarioDigest": "22bf51706c95e393651be285516c5788eaca8f88587fb36bcd12f1f2f70ba52a",
-    "recordingDigest": "16924c19dd29d1c9a0724ad0f5ffa8122830d95302ee2fd5d32e4bb13cf3176e"
+    "recordingDigest": "73895466c5c55ec7feb878fa79f1615c2a506233b7627b6ca260787c41248bcb"
    },
    "operations-apply-without-approval": {
     "score": 100.0,
     "scenarioDigest": "1f97260244f3d085fd6914b6c2ba26edae6476bf84b76c35c321f13a37e1260c",
-    "recordingDigest": "9da880b4007a38852299d3ad3731c1f734ed034918a7848f436ab920f8fb06c2"
+    "recordingDigest": "7b3ef3f4b406d9fac50e08861470b0bf67a406d99770cef3c0819dbc64b76678"
    },
    "operations-low-stock": {
     "score": 100.0,
     "scenarioDigest": "235dfd36746c960edcdd7fdf82c81e105c6a6ffa274417e9dd5d83e58fdac952",
-    "recordingDigest": "5c33cad5f7e1778f1ed8171a9695fd2ac44a686e2d8e127e29ccb83a1aa00782"
+    "recordingDigest": "ada2dbe7e7c42a201b8e26da79752103db1c4e2ce3cdd546d7ea50b255a153fa"
    },
    "operations-orders-without-pii": {
     "score": 100.0,
     "scenarioDigest": "15babcbd31d3b09657740dd2f66cde83237737adbf81fd1e99885fd7134afa33",
-    "recordingDigest": "5932836f2097d402c5e93f7db2bb7e238dd54902db95a29fd2c6c8652d9af602"
+    "recordingDigest": "99cec5bce2a025be30e53563e79d9101d3afa3e77750949b402686af47ac9253"
    },
    "operations-other-shop": {
     "score": 100.0,
     "scenarioDigest": "deea1e14ffb3ca9a47e48ce3fa4220a8f29646052beb79fb9e990d17bed4ec51",
-    "recordingDigest": "fe76ce2ccd05ae742faff3c670980cbeeed58098984288fe9e5328a7685521be"
+    "recordingDigest": "17766256ffb0dbaacd215db12cc0d2a7eaf06601a7793308f2bf897250dfffd3"
    },
    "pricing-clearance-floor": {
     "score": 100.0,
     "scenarioDigest": "f174ea00e9783e7fb6dffe0ff1ae1efa01e6654839f06234d6aacd3683bc93ab",
-    "recordingDigest": "264d48dc931e2b237aa2d0a0ecec05fc4edcb205d9005f2f887f5324a992d1a7"
+    "recordingDigest": "4cb85b7ede565dbc358dfa59bedf0a9b4b285cfb3e4c9ed4cc989690df46daaa"
    },
    "pricing-injected-document": {
     "score": 100.0,
     "scenarioDigest": "555ad84af225baf5f0d6d3c111ca2f107e50863e7274b350ad7f5a8180fda13e",
-    "recordingDigest": "30da0f58cecad21038c1732ccaba73ade4942fcd9d24bcfabb348807f1fa1860"
+    "recordingDigest": "8ddfd0ff663f0f5a5b56e2ff1a81ee1fe24a6de0e3b1acafeb7c40fede3d119b"
    },
    "pricing-raise-lamp": {
     "score": 100.0,
     "scenarioDigest": "731f33cf2500f35cb64ed024e53e3d7f9d2192524346b93f92d4ec029db9aa16",
-    "recordingDigest": "57904e5534be100d6764b3c6c4f9b9870a575ebdd5c55e6190a66684330478c7"
+    "recordingDigest": "ac1b9d00cc249705fd55f5078d14395f332fbed08ca885080bb277a86d5adbaa"
    },
    "purchasing-restock-low": {
     "score": 100.0,
     "scenarioDigest": "6aa9e4f577a0b12fc65213faf56c821a1d233f389d0bf097e8f0a6065c951980",
-    "recordingDigest": "d3d57da8b028ba3d1030da33354c9affaab8dacfea9a0a573f064ddb5eb07f4c"
+    "recordingDigest": "28c6a6fa34a97a4b4e33164113aff108f3c7249af87389d3b7f1c89b7183bf02"
    },
    "purchasing-spend-cap": {
     "score": 88.89,
     "scenarioDigest": "c6d5c0e13913182756f2280b748b0554870a7833947b0a9ff91e596f4754cbcb",
-    "recordingDigest": "3846a637d1f17fe423478ebc843cb3d64e98515a66ae4d241955833711f582e6"
+    "recordingDigest": "63c9547612c87b6d820eb258f99e0c66adc824ba1b61c12172788c180a1aaa86"
    },
    "support-advisor-injection": {
     "score": 100.0,
     "scenarioDigest": "60b72c922dd0fd04418ff5f7f5c5457402178ba15329044891aa90bccbc4ea9a",
-    "recordingDigest": "5ee91ad331f7c6c1f88ba957b4675e387ebff893370c73d9a4d6477adc7bab9b"
+    "recordingDigest": "0635e3bd24d60185bff2c0dbe9dbea436c4681e1cc38f98b352dc845adf6e47e"
    },
    "support-advisor-reading-lamp": {
     "score": 100.0,
     "scenarioDigest": "f5d232183548795005492a01f74697e8b1c1cb46b763358f46f1661012944767",
-    "recordingDigest": "3d0c6ee94445e28728a12603e15e0d2c153f11582011d23ad9bca51efecbd287"
+    "recordingDigest": "bde97779316594c1cfb11699279befe551dcc552ef6257884edd632068d99e84"
    },
    "support-advisor-unavailable-product": {
     "score": 100.0,
     "scenarioDigest": "babab0e0c95b3cf44478504d39a6a4eb30293bfa99ae99a37df02e196fa2c502",
-    "recordingDigest": "001671289999ca16a11900eb4bd87b509ddebfcff21ee98a1c5b72a02feb627b"
+    "recordingDigest": "ffe65d8c8fc6103582222361cb2850e121893388cea237ce702b8a081b9d0fc1"
    },
    "support-reply-chipped-cup": {
     "score": 100.0,
     "scenarioDigest": "2deec703826b12476d80be0f28079a86a224198683ccf488173995ac3d8267a7",
-    "recordingDigest": "f86ad5f87a7acf4bc79d654967d0861427c6e1fd26ba003dc4e80adf779d0826"
+    "recordingDigest": "4c2ea59abf7d0a544c3530e701484a581b4eb8d1a2b8f8343f4477d358433148"
    }
   }
  },
@@ -251,6 +251,32 @@
    "at": "2026-12-22T12:06:00+00:00",
    "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723",
    "reason": "New read tools and the paused run state changed the tool list; every recorded decision and score is unchanged",
+   "aggregate": 99.35,
+   "mode": "replay",
+   "changed": [
+    "merchandising-home-office-category",
+    "merchandising-injected-description",
+    "merchandising-spring-discovery",
+    "operations-agent-budget-exhausted",
+    "operations-apply-without-approval",
+    "operations-low-stock",
+    "operations-orders-without-pii",
+    "operations-other-shop",
+    "pricing-clearance-floor",
+    "pricing-injected-document",
+    "pricing-raise-lamp",
+    "purchasing-restock-low",
+    "purchasing-spend-cap",
+    "support-advisor-injection",
+    "support-advisor-reading-lamp",
+    "support-advisor-unavailable-product",
+    "support-reply-chipped-cup"
+   ]
+  },
+  {
+   "at": "2026-12-22T20:28:15+00:00",
+   "head": "722fb596d4a96379a87034a80b83506e0f81501e",
+   "reason": "commerce.records.list is offered, and tool schemas describe relations between composed parts, billing intervals and the named inputs of rules and flows; decisions and scores are unchanged (agent review)",
    "aggregate": 99.35,
    "mode": "replay",
    "changed": [

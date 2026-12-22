@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged"
+  "recordedAt": "2026-12-22T20:25:28+00:00",
+  "head": "722fb596d4a96379a87034a80b83506e0f81501e",
+  "reason": "commerce.records.list is offered, and tool schemas describe relations between composed parts, billing intervals and the named inputs of rules and flows; decisions are unchanged"
  },
  "steps": [
   {
@@ -32,6 +32,7 @@
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "commerce.tasks.plan",
      "commerce.tools.discover",
      "knowledge.behavior",
@@ -60,7 +61,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "8a94aa2773c3976d84eb26e91968b5046b9c04b81720efa61a678bcd384b4301",
     "schemaDigest": null
    },
    "decision": {
@@ -94,6 +95,7 @@
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "commerce.tasks.plan",
      "commerce.tools.discover",
      "knowledge.behavior",
@@ -122,7 +124,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "8a94aa2773c3976d84eb26e91968b5046b9c04b81720efa61a678bcd384b4301",
     "schemaDigest": null
    },
    "decision": {
