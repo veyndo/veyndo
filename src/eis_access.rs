@@ -136,13 +136,16 @@ pub(crate) async fn offered_verbs(a: &App, h: &RequestContext) -> Result<Vec<&'s
         return Ok(BUYER_VERBS.to_vec());
     }
     match customer(a, h, None).await {
-        Ok(Some(account)) => Ok(match kernel_principal(a, h, &account).await? {
-            Some(_) => BUYER_VERBS
+        Ok(Some(account)) => match kernel_principal(a, h, &account).await {
+            Ok(Some(_)) => Ok(BUYER_VERBS
                 .into_iter()
                 .filter(|verb| h.agent_link.is_none() || link_may(h, verb).is_ok())
-                .collect(),
-            None => Vec::new(),
-        }),
+                .collect()),
+            Ok(None) => Ok(Vec::new()),
+            // The shop gave this account's principal to another party: no kernel verbs, every other tool stays.
+            Err(error) if error.0 == StatusCode::FORBIDDEN => Ok(Vec::new()),
+            Err(error) => Err(error),
+        },
         Ok(None) => {
             let mandates = crate::modular_commerce::kernel_store_for_app(a)
                 .list_mandates(&tenant(h)?, Some(GUEST_PRINCIPAL))

@@ -2534,9 +2534,10 @@ async fn storefront_reserve_capacity_http(
     Json(req): Json<ReserveCapReq>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    // A shopper books a window for the cart; the checkout gives it to the order it creates.
-    if req.order_id.is_some() {
-        return Err(bad("A shopper books a window before the order exists"));
+    if req.id.is_some() || req.order_id.is_some() {
+        return Err(bad(
+            "A storefront hold takes resourceKey, startsAt, endsAt and quantity; the shop assigns its ID and the order claims it at checkout",
+        ));
     }
     Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
 }

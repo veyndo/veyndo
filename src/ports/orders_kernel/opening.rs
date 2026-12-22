@@ -1,5 +1,5 @@
 //! Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment.
-use super::{MERCHANT, ensure_merchant, facts, money};
+use super::{ensure_merchant, facts, money};
 use crate::modular_commerce::{load_builtin_profile, map_kernel_err};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -11,7 +11,6 @@ use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{Agreement, ModelLock, OfferVersion};
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::ledger::LedgerTransaction;
-use veyndo_kernel::principal::Principal;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::traits::{ProjectLock, ValuationPort, canonical_sha256};
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
@@ -113,6 +112,8 @@ pub(crate) enum Origin {
 pub(crate) struct Terms<'a> {
     pub order: &'a str,
     pub buyer: &'a str,
+    /// Whether `buyer` is a company or customer account, which keeps the principal the shop gave it.
+    pub buyer_account: bool,
     pub currency: &'a str,
     pub total_minor: i64,
     pub cart: &'a str,
@@ -255,23 +256,11 @@ pub(crate) async fn open(
         });
     }
     let buyer = buyer_of(terms);
-    let principal_id = format!("principal:{buyer}");
     ensure_merchant(&mut *conn, tenant).await?;
-    if principal_id != MERCHANT {
-        PgKernelStore::upsert_principal_in_conn(
-            &mut *conn,
-            &Principal {
-                tenant: tenant.into(),
-                id: principal_id.clone(),
-                party_ref: buyer.clone(),
-                display_kind: "customer".into(),
-                active: true,
-                revision: 1,
-            },
-        )
-        .await
-        .map_err(map_kernel_err)?;
-    }
+    let principal_id =
+        PgKernelStore::purchase_principal_in_conn(&mut *conn, tenant, &buyer, terms.buyer_account)
+            .await
+            .map_err(map_kernel_err)?;
     PgKernelStore::publish_model_lock_in_conn(&mut *conn, tenant, lock)
         .await
         .map_err(map_kernel_err)?;
@@ -360,6 +349,7 @@ struct MoneyView {
 #[serde(default, rename_all = "camelCase")]
 struct PartyView {
     id: String,
+    kind: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -536,19 +526,27 @@ pub(super) async fn from_document(
         .money
         .ok_or_else(|| bad("The order has no price its agreement could open with"))?;
     let cart = view.cart.unwrap_or_default();
-    let buyer = view
+    let party = view
         .party_context
-        .map(|party| party.economic_party.id)
-        .filter(|id| !id.is_empty())
-        .or(view
-            .order_customer
-            .and_then(|customer| customer.customer_id))
+        .map(|party| party.economic_party)
+        .filter(|party| !party.id.is_empty());
+    let company = party
+        .as_ref()
+        .is_some_and(|party| party.kind == "organization");
+    let customer = view
+        .order_customer
+        .and_then(|customer| customer.customer_id)
+        .filter(|id| !id.is_empty());
+    let buyer = party
+        .map(|party| party.id)
+        .or(customer.clone())
         .unwrap_or_default();
     let historical =
         view.state.as_deref() == Some("historical") || view.historical_import.is_some();
     let terms = Terms {
         order: &view.id,
         buyer: &buyer,
+        buyer_account: company || customer.is_some_and(|account| account == buyer),
         currency: &money.currency.unwrap_or_default().code,
         total_minor: money.minor,
         cart: cart.id.as_deref().unwrap_or_default(),

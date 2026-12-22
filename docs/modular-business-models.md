@@ -133,11 +133,25 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 
 Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
 
+### Who may act, and at which price
+
+A shop names the people who act over EIS with `POST /api/merchant/commerce/eis/setup`:
+
+| Caller | Principal | What the shop sets up |
+| --- | --- | --- |
+| Signed-in customer | the one whose `partyRef` is the account ID; checkout creates it as `principal:<account ID>` if there is none | an active mandate with role `buyer` for `request_quote`, `reserve_allocation`, `commit_agreement` and `submit_attestation` |
+| Visitor | the shared principal `buyer` | a mandate for `request_quote` and `reserve_allocation` |
+| Merchant user or key | the signed-in user, or a named principal with `settings.write` (write) or `orders.read` (read) | a mandate for the user |
+
+A shop may choose the principal's ID itself; the account ID as `partyRef` is what connects it to the customer. The normal checkout books its agreement for that principal and needs no mandate.
+
+A storefront quote takes its price from the offer's parameters, or from the model's if the offer states none: `priceMinor` (or `unitMinor`, `basePriceMinor`), `taxBps` (or `taxRateBps`, as the DTC blueprint declares it) and `currency`. **Without a rate a quote carries no tax**, so state it for every taxed offer. The currency falls back to the mandate's `budgetUnit`, then to `EUR`. The evaluator is the Wasm component the model pins under `pinnedPorts` by port, version and digest, otherwise the built-in linear one.
+
 ### Who settles an obligation
 
-A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). On the storefront a customer can attest an obligation only if the buyer side owes it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
+A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). A customer can attest an obligation on the storefront only if they owe it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. The debtor `buyer` is the principal the agreement was quoted for; a further party answers only for obligations that name its principal. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
 
-**Limit for model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare such obligations in the `ledger` or `effect` family. The compiler does not check this yet, and it accepts any text as `triggerKind`; the storefront rule treats an unknown trigger as the shop's.
+**For model authors:** declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`; an omitted one means `manual`. The kernel reads the declared type and trigger, not the name or the payload, and the compiler does not check them yet. The storefront treats an unknown trigger as the shop's.
 
 ---
 

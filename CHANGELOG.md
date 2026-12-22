@@ -4,21 +4,42 @@
 
 Breaking for API clients. These rules now hold:
 
-- `principalId`, `role` and `x-principal-id` on the merchant EIS routes and over MCP: writing for
-  another principal or in another role needs `settings.write`, reading needs `orders.read`.
-- `/store-api/commerce/eis/*` and the buyer tools over MCP: a signed-in customer acts as their own
-  principal, a server acts for a customer with a merchant credential. A visitor may discover offers,
-  request quotes and hold capacity as the shared principal `buyer`, and gets 401 for naming a
-  principal, for any agreement and for the other verbs.
-- A buyer sees and changes only agreements their principal is a party of. `read_ledger_statement`
-  needs an `agreementId`; `commit_agreement` accepts `quoteId`, `allocationIds` and `approvalDigest`;
-  `submit_attestation` covers obligations the buyer owes and the model leaves to a person
-  (`triggerKind` `manual` or `attestation`), never a `ledger`, `effect` or `allocation` type and no
-  `outboxEffect`. Unit price, tax rate, currency and evaluator of a quote come from the published
-  offer: a request may leave them out, and a contradicting value is refused, as is an offer without
-  one published price.
-- `GET /store-api/commerce/entitlements/{holder}` needs the customer session of the holder, the cart
-  token (`sw-context-token`) for a cart or order ID, or a merchant credential with `orders.read`.
+- **Merchant EIS routes and MCP:** `principalId`, `role` and `x-principal-id` name someone else only
+  with `settings.write` for a write and `orders.read` for a read. A call in the role `buyer` follows
+  the buyer rules below. A Glass run for a named principal or agreement needs `orders.read`.
+- **Signed-in customers** on `/store-api/commerce/eis/*` and over MCP act as their own principal and
+  see and change only agreements they are a party of. A server acts for a customer with a merchant
+  credential, under the same two permissions. A linked shopping agent never commits or attests; it
+  buys through `checkout.complete`.
+- **Visitors** may discover offers, request quotes and hold capacity as the shared principal `buyer`.
+  Naming a principal, any agreement and every other verb are refused.
+- **`read_ledger_statement`** needs an `agreementId` from a buyer and shows their accounts, balances
+  and entries of that agreement. **`commit_agreement`** accepts `quoteId`, `allocationIds` and
+  `approvalDigest`. **`submit_attestation`** covers obligations the caller owes, as the principal the
+  agreement was quoted for or by name, that the model leaves to a person (`triggerKind` `manual` or
+  `attestation`), never a `ledger`, `effect` or `allocation` type and no `outboxEffect`.
+- **Quotes:** unit price, tax rate, currency and evaluator come from the published offer and its
+  model. A request may leave them out; a contradicting value is refused, as is an offer without one
+  published price. Buyers and visitors see active offers only.
+- **`GET /store-api/commerce/entitlements/{holder}`** needs the customer session of the holder or of
+  the order, the cart token (`sw-context-token`) for a cart or order ID, or a merchant credential
+  with `orders.read`, which looks up by holder.
+- **Public capacity and Glass routes:** `GET /store-api/commerce/capacity/{resourceKey}` returns
+  time and quantity of a taken window without IDs; `POST …/capacity/reserve` refuses `id` and
+  `orderId`; `GET /store-api/commerce/glass/active` serves `storefront` and `embed` only.
+
+What to set up, through `POST /api/merchant/commerce/eis/setup`
+([details](docs/modular-business-models.md#who-may-act-and-at-which-price)):
+
+- Each customer who quotes, holds or commits over EIS needs a principal with `partyRef` = account ID
+  and an active mandate in the role `buyer`. The mandate of the shared principal `buyer` covers
+  visitors only. The normal checkout needs neither.
+- An offer or its model states the price as `priceMinor`, the rate as `taxBps` or `taxRateBps`, and
+  the `currency`. **Without a rate a quote carries no tax.**
+- A Wasm evaluator prices storefront quotes only if the model pins it under `pinnedPorts`; otherwise
+  the built-in linear one applies. Rebuild storefront experiences made before this release.
+- Quotes issued before this release keep their price until they expire; expire open ones with the
+  rollout if the shop wants them issued under these rules.
 
 ## V4 foundation · 21 December 2026
 

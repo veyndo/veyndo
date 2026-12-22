@@ -5,8 +5,8 @@ use super::{
     normalize_eis_verb_name, parse_typed_args, published_unit_minor, resolve_valuation_port,
     stated_amounts,
 };
-use crate::binding::{ModelLock, OfferVersion};
-use crate::ledger::LedgerAccount;
+use crate::binding::{Agreement, ModelLock, OfferVersion};
+use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::ObligationNode;
 use crate::principal::Mandate;
 use crate::store::PgKernelStore;
@@ -161,6 +161,19 @@ pub(super) async fn own_agreement(
     Ok(())
 }
 
+/// Whether the caller is the principal the agreement was quoted for; it alone is the agreement's `buyer`, whoever else is a party.
+pub(super) async fn is_buyer_of(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    agreement: &Agreement,
+) -> Result<bool, KernelError> {
+    let quote = known(
+        store.get_quote(&scope.tenant, &agreement.quote_id).await,
+        "Quote",
+    )?;
+    Ok(quote.principal_id == scope.principal_id)
+}
+
 /// A buyer turns their own quote and their own holds into an agreement; parties, accounts and postings follow from the model.
 async fn own_commitment(
     store: &PgKernelStore,
@@ -215,12 +228,15 @@ async fn own_obligation(
         .iter()
         .find(|(id, _)| *id == parsed.obligation_id)
         .ok_or_else(|| not_found("Obligation"))?;
-    attestable(node, scope)
+    let agreement = store
+        .get_agreement(&scope.tenant, &parsed.agreement_id)
+        .await?;
+    attestable(node, scope, is_buyer_of(store, scope, &agreement).await?)
 }
 
-/// Admits an obligation the buyer side owes and the model leaves to a person's word; what the shop's records settle stays with the shop, whichever trigger it names.
-fn attestable(node: &ObligationNode, scope: &RequestScope) -> Result<(), KernelError> {
-    if !owed_by(&node.debtor_party, scope) {
+/// Admits an obligation the caller owes, as the agreement's buyer or by name, and the model leaves to a person's word; what the shop's records settle stays with the shop, whichever trigger it names.
+fn attestable(node: &ObligationNode, scope: &RequestScope, buyer: bool) -> Result<(), KernelError> {
+    if node.debtor_party != scope.principal_id && !(buyer && node.debtor_party == BUYER) {
         return Err(KernelError::unauthorized(format!(
             "Obligation '{}' is owed by '{}'",
             node.node_key, node.debtor_party
@@ -240,16 +256,24 @@ fn attestable(node: &ObligationNode, scope: &RequestScope) -> Result<(), KernelE
     Ok(())
 }
 
-fn owed_by(debtor: &str, scope: &RequestScope) -> bool {
-    debtor == BUYER || debtor == scope.principal_id
+/// The offers a storefront caller sees: published ones. A merchant sees drafts and withdrawn offers too.
+pub(super) fn listed_offers(
+    scope: &RequestScope,
+    mut offers: Vec<OfferVersion>,
+) -> Vec<OfferVersion> {
+    if verbs(&scope.role).is_some() {
+        offers.retain(|offer| offer.active);
+    }
+    offers
 }
 
-/// Keeps the accounts a storefront caller may see: their own and those that carry this agreement alone. An account shared by many agreements would show the shop's total.
-pub(super) async fn visible_accounts(
+/// Reduces a ledger statement to the caller's side of one agreement: their own accounts and the agreement's receivables, each with the balance this agreement gave it, and the entries on them. Accounts collect postings of many agreements, so a stored balance says more than the caller may know.
+pub(super) async fn own_statement(
     store: &PgKernelStore,
     scope: &RequestScope,
     agreement_id: Option<&str>,
     accounts: &mut Vec<LedgerAccount>,
+    transactions: &mut Vec<LedgerTransaction>,
 ) -> Result<(), KernelError> {
     if verbs(&scope.role).is_none() {
         return Ok(());
@@ -258,10 +282,36 @@ pub(super) async fn visible_accounts(
         .principal_party(&scope.tenant, &scope.principal_id)
         .await?;
     accounts.retain(|account| {
-        (agreement_id.is_some() && account.agreement_id.as_deref() == agreement_id)
-            || account.holder_ref == scope.principal_id
+        account.holder_ref == scope.principal_id
             || party.as_deref() == Some(account.holder_ref.as_str())
+            || (agreement_id.is_some()
+                && account.agreement_id.as_deref() == agreement_id
+                && account.account_kind == "receivable")
     });
+    reduce_to_accounts(accounts, transactions)
+}
+
+/// Keeps the entries on these accounts and restates each balance as their sum.
+fn reduce_to_accounts(
+    accounts: &mut [LedgerAccount],
+    transactions: &mut Vec<LedgerTransaction>,
+) -> Result<(), KernelError> {
+    for transaction in transactions.iter_mut() {
+        transaction
+            .entries
+            .retain(|entry| accounts.iter().any(|a| a.id == entry.account_id));
+    }
+    transactions.retain(|transaction| !transaction.entries.is_empty());
+    for account in accounts {
+        let balance: i128 = transactions
+            .iter()
+            .flat_map(|transaction| &transaction.entries)
+            .filter(|entry| entry.account_id == account.id)
+            .map(|entry| entry.signed_delta())
+            .sum();
+        account.balance_minor = i64::try_from(balance)
+            .map_err(|_| KernelError::internal("agreement balance exceeds the integer range"))?;
+    }
     Ok(())
 }
 
@@ -467,6 +517,8 @@ pub(super) struct Offered<'a> {
     pub locks: &'a [ModelLock],
     pub mandates: &'a [Mandate],
     pub obligations: &'a [(String, ObligationNode)],
+    /// Whether the caller is the buyer of the inspected agreement.
+    pub buyer: bool,
 }
 
 /// Reduces an action space to what a storefront caller can execute, with the defaults [`admit`] accepts.
@@ -483,7 +535,7 @@ pub(super) fn shape(report: &mut ActionSpaceReport, scope: &RequestScope, offere
                 "request_quote" => entry.port_id.is_none(),
                 "submit_attestation" => offered.obligations.iter().any(|(_, node)| {
                     entry.obligation_node_key.as_ref() == Some(&node.node_key)
-                        && attestable(node, scope).is_ok()
+                        && attestable(node, scope, offered.buyer).is_ok()
                 }),
                 _ => true,
             }
@@ -547,6 +599,7 @@ fn price_entry(entry: &mut ActionSpaceEntry, offered: &Offered<'_>) -> Result<()
 mod tests {
     use super::*;
     use crate::binding::ModelDefinition;
+    use crate::ledger::LedgerEntry;
     use crate::valuation::ReferenceLinearValuation;
 
     fn scope(role: &str, principal: &str) -> RequestScope {
@@ -604,6 +657,18 @@ mod tests {
         }
     }
 
+    fn spoken(debtor: &str, type_uri: &str, trigger: &str) -> ObligationNode {
+        ObligationNode {
+            node_key: "node".into(),
+            debtor_party: debtor.into(),
+            creditor_party: "merchant".into(),
+            type_uri: type_uri.into(),
+            payload: json!({}),
+            state: crate::obligation_dag::ObligationState::Ready,
+            trigger_kind: trigger.into(),
+        }
+    }
+
     fn native() -> (Arc<RwLock<KernelRegistry>>, Vec<EvaluatorSummary>) {
         let port = Arc::new(ReferenceLinearValuation::new("eval.linear", "1.0.0"));
         let digest = crate::traits::ValuationPort::port_id(port.as_ref())
@@ -640,6 +705,9 @@ mod tests {
         assert_eq!((price.unit_minor, price.tax_bps), (1500, 700));
         assert_eq!(price.currency, "USD");
         assert_eq!(price.evaluator, "eval.linear@1.0.0");
+        let named = offer(json!({"priceMinor": 1500, "taxRateBps": 1900}));
+        let price = published_price(&registry, &evaluators, &named, &locks, &[], None).unwrap();
+        assert_eq!(price.tax_bps, 1900);
         for open in [
             json!({}),
             json!({"priceMinor": 0}),
@@ -681,25 +749,73 @@ mod tests {
     }
 
     #[test]
-    fn a_buyer_owes_as_buyer_or_by_name_and_never_as_merchant() {
-        let me = scope(BUYER, "principal:one");
-        assert!(owed_by("buyer", &me) && owed_by("principal:one", &me));
-        assert!(!owed_by("merchant", &me) && !owed_by("principal:two", &me));
+    fn a_party_owes_by_name_and_only_the_buyer_as_buyer() {
+        let owes = |debtor: &str, buyer: bool| {
+            let node = spoken(debtor, "veyndo:fleet:return", "manual");
+            attestable(&node, &scope(BUYER, "principal:one"), buyer).is_ok()
+        };
+        assert!(owes("buyer", true) && !owes("buyer", false));
+        assert!(owes("principal:one", true) && owes("principal:one", false));
+        assert!(!owes("merchant", true) && !owes("principal:two", true));
+    }
+
+    #[test]
+    fn a_statement_shows_the_kept_accounts_with_this_agreements_share() {
+        let account = LedgerAccount {
+            tenant: "shop".into(),
+            id: "mine".into(),
+            agreement_id: None,
+            holder_ref: "principal:one".into(),
+            account_kind: "receivable".into(),
+            unit: "USD".into(),
+            balance_minor: 99_999,
+            revision: 7,
+        };
+        let posting = |id: &str, entries| LedgerTransaction {
+            tenant: "shop".into(),
+            id: id.into(),
+            agreement_id: Some("agreement".into()),
+            idempotency_key: id.into(),
+            description: String::new(),
+            reversals_tx_id: None,
+            entries,
+        };
+        let (debit, credit) = (LedgerEntry::debit, LedgerEntry::credit);
+        let mut transactions = vec![
+            posting(
+                "sale",
+                vec![debit("mine", "USD", 1650), credit("revenue", "USD", 1650)],
+            ),
+            posting(
+                "refund",
+                vec![debit("revenue", "USD", 150), credit("mine", "USD", 150)],
+            ),
+            posting(
+                "split",
+                vec![
+                    debit("escrow", "USD", 1000),
+                    credit("supplier", "USD", 1000),
+                ],
+            ),
+        ];
+        let mut accounts = [account];
+        reduce_to_accounts(&mut accounts, &mut transactions).unwrap();
+        assert_eq!(accounts[0].balance_minor, 1500);
+        let shown: Vec<&str> = transactions.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(shown, ["sale", "refund"]);
+        assert!(
+            transactions
+                .iter()
+                .flat_map(|t| &t.entries)
+                .all(|entry| entry.account_id == "mine")
+        );
     }
 
     #[test]
     fn a_buyer_attests_only_what_the_model_leaves_to_a_person() {
         let allowed = |debtor: &str, type_uri: &str, trigger: &str| {
-            let node = ObligationNode {
-                node_key: "node".into(),
-                debtor_party: debtor.into(),
-                creditor_party: "merchant".into(),
-                type_uri: type_uri.into(),
-                payload: json!({}),
-                state: crate::obligation_dag::ObligationState::Ready,
-                trigger_kind: trigger.into(),
-            };
-            attestable(&node, &scope(BUYER, "principal:one")).is_ok()
+            let node = spoken(debtor, type_uri, trigger);
+            attestable(&node, &scope(BUYER, "principal:one"), true).is_ok()
         };
         for trigger in ["manual", "attestation"] {
             assert!(allowed("buyer", "veyndo:fleet:return", trigger));

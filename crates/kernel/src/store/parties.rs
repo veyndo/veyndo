@@ -1,6 +1,7 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
 use super::PgKernelStore;
 use crate::traits::KernelError;
+use sqlx::PgConnection;
 use std::collections::BTreeSet;
 
 impl PgKernelStore {
@@ -30,6 +31,40 @@ impl PgKernelStore {
             )),
             row => Ok(row.map(|row| row.id)),
         }
+    }
+
+    /// The principal a purchase is booked for. An account keeps the principal the shop gave it, with its state; otherwise the purchase names `principal:<buyer>`.
+    pub async fn purchase_principal_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        buyer: &str,
+        account: bool,
+    ) -> Result<String, KernelError> {
+        if account
+            && let Some(known) = sqlx::query_scalar!(
+                r#"SELECT id AS "id!" FROM public.kernel_principals WHERE tenant = $1 AND party_ref = $2"#,
+                tenant,
+                buyer
+            )
+            .fetch_optional(&mut *conn)
+            .await
+            .map_err(|e| KernelError::internal(format!("query purchase principal failed: {e}")))?
+        {
+            return Ok(known);
+        }
+        sqlx::query_scalar!(
+            r#"INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
+               VALUES ($1, 'principal:' || $2::text, $2, 'customer', true, 1)
+               ON CONFLICT (tenant, id) DO UPDATE SET
+                   party_ref = EXCLUDED.party_ref,
+                   revision = public.kernel_principals.revision + 1
+               RETURNING id AS "id!""#,
+            tenant,
+            buyer
+        )
+        .fetch_one(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("upsert purchase principal failed: {e}")))
     }
 
     /// The party a principal stands for.

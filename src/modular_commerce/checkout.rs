@@ -372,6 +372,7 @@ pub(crate) async fn bind_checkout_obligations(
         &opening::Terms {
             order: &order_id,
             buyer: &draft.buyer_ref,
+            buyer_account: draft.buyer_account,
             currency: &draft.currency,
             total_minor: draft.total_minor,
             cart: &draft.cart_id,
