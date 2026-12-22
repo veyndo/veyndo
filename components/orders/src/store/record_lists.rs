@@ -23,6 +23,12 @@ pub struct RentalRecord {
     #[serde(skip)]
     pub model_lock: Option<String>,
     pub currency: Option<String>,
+    /// Why the rental needs attention: `overdue`, `needed` for a later booking, or `not_collected`.
+    pub risk: Option<String>,
+    /// When the first booking begins that cannot be served while the rented thing is out.
+    pub needed_at: Option<i64>,
+    #[serde(skip)]
+    pub place: i64,
 }
 
 /// An access right; one whose time is over reads as `expired`.
@@ -42,6 +48,8 @@ pub struct EntitlementRecord {
     pub created_at: i64,
     #[serde(skip)]
     pub model_lock: Option<String>,
+    #[serde(skip)]
+    pub place: i64,
 }
 
 /// An agreement with the obligations that can be settled now.
@@ -58,6 +66,8 @@ pub struct AgreementRecord {
     /// The order the agreement belongs to; none when the merchant bound it directly.
     pub order_id: Option<String>,
     pub ready: Vec<String>,
+    #[serde(skip)]
+    pub place: i64,
 }
 
 pub async fn count_rentals(conn: &mut PgConnection, tenant: &str, f: &RecordFilter) -> Result<i64> {
@@ -68,7 +78,9 @@ pub async fn count_rentals(conn: &mut PgConnection, tenant: &str, f: &RecordFilt
         f.states.as_deref(),
         f.order.as_deref(),
         f.text.as_deref(),
-        f.ends_before
+        f.ends_from,
+        f.ends_before,
+        f.risks.as_deref()
     )
     .fetch_one(conn)
     .await?)
@@ -79,6 +91,7 @@ pub async fn rentals(
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<RentalRecord>> {
+    let start = f.start()?;
     let total = count_rentals(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         RentalRecord,
@@ -88,13 +101,21 @@ pub async fn rentals(
         f.states.as_deref(),
         f.order.as_deref(),
         f.text.as_deref(),
+        f.ends_from,
         f.ends_before,
-        f.after.as_deref(),
+        f.risks.as_deref(),
+        f.sorted.by.name(),
+        f.sorted.sign(),
+        f.is_newest_first(),
+        start.as_ref().map(|start| start.place),
+        start.as_ref().map(|start| start.id.as_str()),
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
-    Ok(RecordPage::new(rows, total, f, |row| row.id.clone()))
+    Ok(RecordPage::new(rows, total, f, |row| {
+        f.cursor(row.place, &row.id)
+    }))
 }
 
 pub async fn count_entitlements(
@@ -119,6 +140,7 @@ pub async fn entitlements(
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<EntitlementRecord>> {
+    let start = f.start()?;
     let total = count_entitlements(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         EntitlementRecord,
@@ -128,12 +150,18 @@ pub async fn entitlements(
         f.states.as_deref(),
         f.order.as_deref(),
         f.text.as_deref(),
-        f.after.as_deref(),
+        f.sorted.by.name(),
+        f.sorted.sign(),
+        f.is_newest_first(),
+        start.as_ref().map(|start| start.place),
+        start.as_ref().map(|start| start.id.as_str()),
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
-    Ok(RecordPage::new(rows, total, f, |row| row.id.clone()))
+    Ok(RecordPage::new(rows, total, f, |row| {
+        f.cursor(row.place, &row.id)
+    }))
 }
 
 pub async fn count_agreements(
@@ -158,6 +186,7 @@ pub async fn agreements(
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<AgreementRecord>> {
+    let start = f.start()?;
     let total = count_agreements(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         AgreementRecord,
@@ -167,12 +196,13 @@ pub async fn agreements(
         f.states.as_deref(),
         f.order.as_deref(),
         f.text.as_deref(),
-        f.after.as_deref(),
+        start.as_ref().map(|start| start.place),
+        start.as_ref().map(|start| start.id.as_str()),
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
     Ok(RecordPage::new(rows, total, f, |row| {
-        row.agreement_id.clone()
+        f.cursor(row.place, &row.agreement_id)
     }))
 }

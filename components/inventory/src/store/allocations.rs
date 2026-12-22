@@ -184,6 +184,18 @@ pub async fn release_window(tx: &mut PgConnection, tenant: &str, id: &str) -> Re
     Ok(rows > 0)
 }
 
+/// The order that holds a window. The window stays as it is until the transaction ends, so no order can take it meanwhile.
+pub async fn holder(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT order_id FROM capacity_allocations WHERE tenant=$1 AND id=$2 AND state<>'released' FOR UPDATE",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?
+    .flatten())
+}
+
 /// Bind an existing unattached capacity allocation to a committed order atomically.
 pub async fn attach_order(
     tx: &mut PgConnection,

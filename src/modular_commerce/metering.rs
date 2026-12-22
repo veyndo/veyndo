@@ -90,11 +90,12 @@ pub(super) async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) 
         strict_kernel_only_enabled(),
     )?;
     if let Some(agreement) = &agreement {
+        let period = kernel_period(agreement, &req.subscription_id, &req.period_key);
         record_reading(
             &mut tx,
             t,
             agreement,
-            &kernel_period(agreement, &req.subscription_id, &req.period_key),
+            &period,
             &Reading {
                 event: &req.external_event_id,
                 source: &req.source,
@@ -103,6 +104,9 @@ pub(super) async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) 
             },
         )
         .await?;
+        PgKernelStore::check_period_lines_in_conn(&mut tx, t, &agreement.id, &period)
+            .await
+            .map_err(map_kernel_err)?;
     }
     tx.commit().await?;
     let mut val = serde_json::to_value(recorded).map_err(|e| bad(e.to_string()))?;

@@ -14,6 +14,7 @@
         "channel_metrics",
         "channel_metrics_hourly",
         "custom_types",
+        "kernel_agreement_names",
         "kernel_agreement_terms",
         "kernel_agreements",
         "kernel_allocations",
@@ -340,6 +341,7 @@
         "pricing"
       ],
       "foreign_tables": {
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)"
       },
       "glob_imports": 0,
@@ -402,15 +404,17 @@
         "commerce_customer_groups",
         "currency_price_jobs",
         "usage_measurements",
-        "usage_period_ratings"
+        "usage_period_ratings",
+        "usage_periods"
       ],
       "uses": [
         "core",
         "identity"
       ],
       "foreign_tables": {
-        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
         "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
       },
       "glob_imports": 0,
@@ -725,6 +729,7 @@
       ],
       "foreign_tables": {
         "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
         "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
@@ -841,6 +846,7 @@
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
@@ -1487,6 +1493,7 @@
         "glass_deployments",
         "glass_experience_artifacts",
         "shop_releases",
+        "studio_views",
         "studio_workspace_versions",
         "studio_workspaces"
       ],

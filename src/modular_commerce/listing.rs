@@ -1,4 +1,5 @@
 //! The records of the business models as paged lists: which records belong to an active model, how many there are, and what the signed-in member may do with each.
+use super::due_days::{self, DueDay};
 use super::offers::{self, Offer};
 use super::{permission, published_model};
 use crate::foundation::{App, merchant};
@@ -8,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use veyndo_core::record_page::{NO_MODEL, RecordFilter, RecordPage};
+use veyndo_core::record_page::{NO_MODEL, RecordFilter, RecordOrder, RecordPage, RecordSort, unknown_page};
 use veyndo_core::request_context::RequestContext;
+use veyndo_core::store::planning::plan_for_values;
 use veyndo_core::{Result, bad, uid};
 use veyndo_identity::permit;
 use veyndo_inventory::store::record_lists as windows;
@@ -65,14 +67,14 @@ impl Kind {
         }
     }
 
-    fn named(name: &str) -> Result<Self> {
+    pub(super) fn named(name: &str) -> Result<Self> {
         Self::ALL
             .into_iter()
             .find(|kind| kind.name() == name)
             .ok_or_else(|| bad("Unknown kind of record"))
     }
 
-    fn states(self) -> &'static [&'static str] {
+    pub(super) fn states(self) -> &'static [&'static str] {
         match self {
             Self::Rentals => &["reserved", "handed_over", "returned", "damaged", "closed"],
             Self::Entitlements => &["pending", "active", "suspended", "expired", "revoked"],
@@ -93,6 +95,30 @@ impl Kind {
             Self::Usage => Some(&["meter_usage"]),
             Self::Splits => Some(&["split_settlement"]),
             Self::Agreements => None,
+        }
+    }
+
+    /// What the list can be ordered by. Pools are listed by name and periods by the period.
+    pub(super) fn sorts(self) -> &'static [RecordSort] {
+        match self {
+            Self::Rentals | Self::Reservations | Self::Entitlements => {
+                &[RecordSort::Created, RecordSort::Start, RecordSort::End]
+            }
+            Self::Splits | Self::Agreements => &[RecordSort::Created],
+            Self::Pools | Self::Usage => &[],
+        }
+    }
+
+    /// Whether its records have an agreed end a list can be narrowed to.
+    pub(super) fn is_due(self) -> bool {
+        matches!(self, Self::Rentals | Self::Reservations)
+    }
+
+    /// The reasons its records can need attention for.
+    pub(super) fn risks(self) -> &'static [&'static str] {
+        match self {
+            Self::Rentals => &["overdue", "needed", "not_collected"],
+            _ => &[],
         }
     }
 
@@ -205,58 +231,122 @@ impl ActiveModels {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct RecordQuery {
     /// The kind for the operation; the route names it in its path.
-    kind: Option<String>,
+    pub(super) kind: Option<String>,
     /// The id of a business model, `active` for every active one, or `unassigned` for records whose order names none.
-    model: Option<String>,
+    pub(super) model: Option<String>,
     /// One state or several, separated by commas.
-    state: Option<String>,
-    order: Option<String>,
-    query: Option<String>,
+    pub(super) state: Option<String>,
+    pub(super) order: Option<String>,
+    pub(super) query: Option<String>,
+    /// Only records whose agreed end lies at this moment or later, in seconds since 1970.
+    pub(super) ends_from: Option<i64>,
     /// Only records whose agreed end lies before this moment, in seconds since 1970.
-    ends_before: Option<i64>,
-    after: Option<String>,
-    limit: Option<i64>,
+    pub(super) ends_before: Option<i64>,
+    /// Only records whose agreed end is `overdue`, `today`, `tomorrow` or within the `week`, in the time zone `zone`.
+    pub(super) due: Option<String>,
+    pub(super) zone: Option<String>,
+    /// Only records that need attention: one reason or several, separated by commas.
+    pub(super) risk: Option<String>,
+    pub(super) sort: Option<String>,
+    /// `asc` or `desc`.
+    pub(super) direction: Option<String>,
+    pub(super) after: Option<String>,
+    pub(super) limit: Option<i64>,
+}
+
+fn text(value: &Option<String>) -> Option<String> {
+    value
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToString::to_string)
+}
+
+/// The words of a list that are separated by commas, each one of `known`.
+fn words(value: &Option<String>, known: &[&str], refuse: &str) -> Result<Option<Vec<String>>> {
+    let Some(value) = text(value) else {
+        return Ok(None);
+    };
+    let words: Vec<String> = value.split(',').map(|word| word.trim().into()).collect();
+    match words.iter().find(|word| !known.contains(&word.as_str())) {
+        Some(unknown) => Err(bad(format!("{refuse} {unknown}"))),
+        None => Ok(Some(words)),
+    }
 }
 
 impl RecordQuery {
-    fn filter(&self, kind: Kind, active: &ActiveModels) -> Result<RecordFilter> {
-        let text = |value: &Option<String>| {
-            value
-                .as_deref()
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .map(ToString::to_string)
+    /// The order the list is asked for; the newest first without one.
+    fn sorted(&self, kind: Kind) -> Result<RecordOrder> {
+        let by = match text(&self.sort) {
+            None => RecordSort::default(),
+            Some(name) => *kind
+                .sorts()
+                .iter()
+                .find(|sort| sort.name() == name)
+                .ok_or_else(|| bad(format!("{} cannot be ordered by {name}", kind.name())))?,
         };
-        let states = text(&self.state).map(|states| {
-            let states: Vec<String> = states.split(',').map(|s| s.trim().into()).collect();
-            states
-        });
-        if let Some(unknown) = states
-            .iter()
-            .flatten()
-            .find(|state| !kind.states().contains(&state.as_str()))
-        {
-            return Err(bad(format!("{} have no state {unknown}", kind.name())));
+        match text(&self.direction).as_deref() {
+            Some("asc") if !kind.sorts().is_empty() => Ok(RecordOrder {
+                by,
+                ascending: true,
+            }),
+            None | Some("desc") => Ok(RecordOrder {
+                by,
+                ascending: false,
+            }),
+            Some(_) => Err(bad("Invalid sort direction")),
         }
+    }
+
+    /// The agreed ends the list is narrowed to.
+    fn ends(&self, kind: Kind) -> Result<(Option<i64>, Option<i64>)> {
+        let due = text(&self.due);
+        if !kind.is_due() && (due.is_some() || self.ends_from.or(self.ends_before).is_some()) {
+            return Err(bad(format!("{} have no agreed end", kind.name())));
+        }
+        let Some(due) = due else {
+            return Ok((self.ends_from, self.ends_before));
+        };
+        if self.ends_from.or(self.ends_before).is_some() {
+            return Err(bad("Name either a day in words or its moments"));
+        }
+        let day = DueDay::named(&due).ok_or_else(|| bad(format!("Unknown day {due}")))?;
+        let zone = due_days::zone(text(&self.zone).as_deref())?;
+        let (from, before) = day.span(chrono::Utc::now(), zone);
+        Ok((from, Some(before)))
+    }
+
+    pub(super) fn filter(&self, kind: Kind, active: &ActiveModels) -> Result<RecordFilter> {
+        let states = words(
+            &self.state,
+            kind.states(),
+            &format!("{} have no state", kind.name()),
+        )?;
+        let risks = words(
+            &self.risk,
+            kind.risks(),
+            &format!("{} have no reason for attention", kind.name()),
+        )?;
         let model = text(&self.model);
         if kind == Kind::Pools && (model.is_some() || self.order.is_some()) {
             return Err(bad(
                 "A pool serves every model and order; it has neither filter",
             ));
         }
-        if self.ends_before.is_some() && !matches!(kind, Kind::Rentals | Kind::Reservations) {
-            return Err(bad(format!("{} have no agreed end", kind.name())));
-        }
         let limit = self.limit.unwrap_or(PAGE);
         if !(1..=LARGEST_PAGE).contains(&limit) {
             return Err(bad("A page has 1 to 100 records"));
         }
+        let (ends_from, ends_before) = self.ends(kind)?;
         Ok(RecordFilter {
             models: model.map(|model| active.names(kind, &model)),
             states,
             order: text(&self.order),
             text: text(&self.query),
-            ends_before: self.ends_before,
+            ends_from,
+            ends_before,
+            risks,
+            sorted: self.sorted(kind)?,
             after: text(&self.after),
             limit,
         })
@@ -406,6 +496,7 @@ pub(super) fn split_row(
 /// The amounts of a metered period are for members who may read payments.
 fn without_amounts(row: &mut usage_periods::PeriodRecord) {
     row.total_minor = None;
+    row.positions = None;
 }
 
 /// The metered periods as the member may read them, and whether their amounts are left out.
@@ -519,6 +610,7 @@ async fn list_records(
     }
     let (settings, _) = super::shop_settings(&a.core, tenant).await?;
     let mut tx = a.core.db.begin_read_snapshot().await?;
+    plan_for_values(&mut tx).await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let filter = query.filter(kind, &active)?;
     let mut listing = read(&mut tx, tenant, kind, &filter, &active, h).await?;
@@ -540,7 +632,13 @@ pub(super) fn schema() -> Value {
             "state": {"type": "string", "description": "One state or several, separated by commas."},
             "order": {"type": "string", "description": "The order, or for metered usage the subscription, the records belong to."},
             "query": {"type": "string"},
+            "endsFrom": {"type": "integer", "description": "Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970."},
             "endsBefore": {"type": "integer", "description": "Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970."},
+            "due": {"type": "string", "enum": DueDay::ALL.map(DueDay::name), "description": "Only rentals and reservations whose agreed end is on this day, in the time zone zone."},
+            "zone": {"type": "string", "description": "The IANA time zone of due; UTC without one."},
+            "risk": {"type": "string", "description": "Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas."},
+            "sort": {"type": "string", "enum": ["created", "start", "end"]},
+            "direction": {"type": "string", "enum": ["asc", "desc"]},
             "after": {"type": "string", "description": "The nextCursor of the page before."},
             "limit": {"type": "integer", "minimum": 1, "maximum": LARGEST_PAGE}
         },
@@ -572,6 +670,53 @@ pub(super) async fn records_http(
 ) -> Result<Json<RecordListing>> {
     let tenant = merchant(&a, &h)?;
     Ok(Json(list_records(&a, &h, &tenant, &kind, &query).await?))
+}
+
+/// The model whose units are asked for and the unit the page starts after.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct UnitsQuery {
+    model: Option<String>,
+    after: Option<String>,
+}
+
+/// A page of the units open periods counted. The cursor names the unit, behind a word no other list uses.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct UnitsPage {
+    elements: Vec<usage_periods::OpenUnits>,
+    next_cursor: Option<String>,
+}
+
+const UNIT: &str = "unit:";
+
+/// `GET /api/merchant/commerce/usage/units`: what the open periods counted so far, per unit.
+pub(super) async fn units_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(query): Query<UnitsQuery>,
+) -> Result<Json<UnitsPage>> {
+    let tenant = merchant(&a, &h)?;
+    for right in Kind::Usage.rights() {
+        permit(&h, right)?;
+    }
+    let after = text(&query.after)
+        .map(|after| after.strip_prefix(UNIT).map(ToString::to_string))
+        .map(|unit| unit.ok_or_else(unknown_page))
+        .transpose()?;
+    let (settings, _) = super::shop_settings(&a.core, &tenant).await?;
+    let mut tx = a.core.db.begin_read_snapshot().await?;
+    plan_for_values(&mut tx).await?;
+    let active = ActiveModels::read(&mut tx, &tenant, &settings.active_business_models).await?;
+    let model = text(&query.model).unwrap_or_else(|| ACTIVE.into());
+    let names = active.names(Kind::Usage, &model);
+    let (elements, next) =
+        usage_periods::open_units(&mut tx, &tenant, Some(&names), after.as_deref()).await?;
+    tx.commit().await?;
+    Ok(Json(UnitsPage {
+        elements,
+        next_cursor: next.map(|unit| format!("{UNIT}{unit}")),
+    }))
 }
 
 /// How many records of each kind the shop has, for the kinds the member may read.

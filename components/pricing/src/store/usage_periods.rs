@@ -1,8 +1,9 @@
 //! Pages of metered periods, open and rated ones together, with the exact number of matches and the units open periods counted.
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::record_page::{RecordFilter, RecordPage};
-use veyndo_core::{Result, bad};
+use veyndo_core::Result;
+use veyndo_core::record_page::{RecordFilter, RecordPage, unknown_page};
 
 /// A metered period of a subscription; it is `open` until it is rated.
 #[derive(Clone, Debug, Serialize)]
@@ -12,14 +13,19 @@ pub struct PeriodRecord {
     pub period_key: String,
     pub state: String,
     pub total_units: i64,
+    /// The unit of the readings; none when the period counts several.
     pub meter_unit: Option<String>,
-    /// Where the readings of the period come from.
+    /// Where the readings of the period come from; none when it has several sources.
     pub source: Option<String>,
+    /// What each source and unit counted, as `{source, unit, units}`.
+    pub meters: Value,
     pub included_units: Option<i64>,
     pub overage_units: Option<i64>,
     pub total_minor: Option<i64>,
     pub currency: Option<String>,
     pub tariff_version: Option<String>,
+    /// What each tariff line of a rated period charged; none for a period billed before agreements carried terms.
+    pub positions: Option<Value>,
     /// Whether the agreement of the subscription states a tariff; without one its periods cannot be billed.
     pub priced: bool,
     #[serde(skip)]
@@ -43,7 +49,7 @@ fn place(cursor: &str) -> Result<(&str, &str)> {
     cursor
         .split_once(':')
         .and_then(|(length, names)| names.split_at_checked(length.parse().ok()?))
-        .ok_or_else(|| bad("Unknown page"))
+        .ok_or_else(unknown_page)
 }
 
 pub async fn count_periods(conn: &mut PgConnection, tenant: &str, f: &RecordFilter) -> Result<i64> {
@@ -85,19 +91,34 @@ pub async fn periods(
     }))
 }
 
+/// How many units one page of [`open_units`] names.
+pub const UNITS: i64 = 20;
+
+/// What the open periods counted per unit, by the name of the unit, and the unit the next page starts after.
 pub async fn open_units(
     conn: &mut PgConnection,
     tenant: &str,
     models: Option<&[String]>,
-) -> Result<Vec<OpenUnits>> {
-    Ok(sqlx::query_file_as!(
+    after: Option<&str>,
+) -> Result<(Vec<OpenUnits>, Option<String>)> {
+    let mut rows = sqlx::query_file_as!(
         OpenUnits,
         "src/store/usage_periods/open_units.sql",
         tenant,
-        models
+        models,
+        after,
+        UNITS + 1
     )
     .fetch_all(conn)
-    .await?)
+    .await?;
+    let size = usize::try_from(UNITS).unwrap_or(0);
+    let more = rows.len() > size;
+    rows.truncate(size);
+    let next = rows
+        .last()
+        .filter(|_| more)
+        .map(|row| row.meter_unit.clone());
+    Ok((rows, next))
 }
 
 #[cfg(test)]

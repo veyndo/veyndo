@@ -16,6 +16,7 @@ pub mod outbox;
 pub mod outbox_activity;
 pub mod outbox_control;
 pub mod outbox_reads;
+pub mod planning;
 pub mod pool;
 pub mod previews;
 pub mod provisioning;

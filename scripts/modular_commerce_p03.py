@@ -989,10 +989,13 @@ def main():
         "taxMinor": 0,
         "totalMinor": 3500,
     }, rated
-    # The tariff prices readings, so usage in another unit has no price.
+    # The tariff prices readings, so usage in another unit has no price: before the agreement exists it can only be found
+    # when the period closes, afterwards the reading itself is refused.
+    kwh = {"subscriptionId": "sub-mess-2", "externalEventId": "evt-k1", "source": "sensor-gw-02", "meterUnit": "kwh", "quantity": 5, "periodKey": "2026-12"}
+    req("/api/merchant/commerce/metering/record", kwh, headers=auth)
     bind(req, auth, "sub-mess-2", "messdienst-plan", published)
-    req("/api/merchant/commerce/metering/record", {"subscriptionId": "sub-mess-2", "externalEventId": "evt-k1", "source": "sensor-gw-02", "meterUnit": "kwh", "quantity": 5, "periodKey": "2026-12"}, headers=auth)
     req(rate, {**period, "subscriptionId": "sub-mess-2"}, headers=auth, expected=409)
+    req("/api/merchant/commerce/metering/record", {**kwh, "externalEventId": "evt-k2"}, headers=auth, expected=409)
     check("C04/C05 concurrent metered usage idempotency and exact Messdienst tariff rating in PostgreSQL")
 
     # 6. C08 & C09 Multi-Provider Settlement Splits, Verified Payout Gate & Cent-Exact Refund

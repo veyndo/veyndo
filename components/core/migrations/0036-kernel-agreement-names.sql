@@ -1,0 +1,64 @@
+-- The names an agreement is found by, with the model it follows (expand).
+--
+-- * A record of an order, and a metered period, carries a name and no agreement. The model a list filters by was read
+--   through the idempotency key of the agreement, which spells that name in several ways. This table keeps one row per
+--   name, so a list of many thousand records joins it once.
+-- * `rank` says how directly the agreement carries the name: 0 the agreement an order was placed with, 1 one bound
+--   under exactly that name, 2 the agreement of a subscription, 3 the id of the agreement. The most direct one keeps a
+--   name that several could answer to; between equals the first id does.
+-- * An agreement never changes its key or its model, so one trigger on its insert is enough. The previous release writes
+--   agreements too; the trigger covers them. The backfill runs in this transaction behind the lock CREATE TRIGGER takes.
+-- * The previous release never reads the table. Contract: none needed.
+CREATE TABLE IF NOT EXISTS public.kernel_agreement_names (
+    tenant text NOT NULL,
+    name text NOT NULL,
+    agreement_id text NOT NULL,
+    model_id text NOT NULL,
+    rank smallint NOT NULL,
+    CONSTRAINT kernel_agreement_names_pkey PRIMARY KEY (tenant, name),
+    CONSTRAINT kernel_agreement_names_agreement_fk FOREIGN KEY (tenant, agreement_id)
+        REFERENCES public.kernel_agreements(tenant, id) ON DELETE CASCADE,
+    CONSTRAINT kernel_agreement_names_rank_check CHECK (((rank >= 0) AND (rank <= 3)))
+);
+
+CREATE INDEX IF NOT EXISTS kernel_agreement_names_agreement ON public.kernel_agreement_names USING btree (tenant, agreement_id);
+-- The names of orders alone, with the model in the index, so a list reads no table page for it.
+CREATE INDEX IF NOT EXISTS kernel_agreement_names_order ON public.kernel_agreement_names USING btree (tenant, name) INCLUDE (model_id) WHERE (rank <= 1);
+
+ALTER TABLE ONLY public.kernel_agreement_names FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.kernel_agreement_names ENABLE ROW LEVEL SECURITY;
+CREATE POLICY authenticated_scope ON public.kernel_agreement_names AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+CREATE POLICY core_tenant_scope ON public.kernel_agreement_names USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE OR REPLACE FUNCTION public.kernel_names_of_agreement(p_id text, p_key text) RETURNS TABLE(name text, rank smallint)
+    LANGUAGE sql IMMUTABLE
+    AS $$
+ SELECT DISTINCT ON (n.name) n.name, n.rank FROM (
+  SELECT CASE WHEN starts_with(p_key, 'checkout:order:') THEN substr(p_key, 16)
+              WHEN starts_with(p_key, 'subscription:') THEN substr(p_key, 14) ELSE p_key END AS name,
+         (CASE WHEN starts_with(p_key, 'checkout:order:') THEN 0 WHEN starts_with(p_key, 'subscription:') THEN 2 ELSE 1 END)::smallint AS rank
+  UNION ALL SELECT p_id, 3::smallint
+  UNION ALL SELECT 'agr_' || substr(p_key, 16), 3::smallint WHERE starts_with(p_key, 'checkout:order:')
+ ) n WHERE n.name <> '' ORDER BY n.name, n.rank
+$$;
+
+CREATE OR REPLACE FUNCTION public.kernel_keep_agreement_names() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ INSERT INTO public.kernel_agreement_names AS k(tenant, name, agreement_id, model_id, rank)
+ SELECT NEW.tenant, n.name, NEW.id, split_part(NEW.model_lock_id, '@', 1), n.rank
+ FROM public.kernel_names_of_agreement(NEW.id, NEW.idempotency_key) n
+ ON CONFLICT (tenant, name) DO UPDATE SET agreement_id = EXCLUDED.agreement_id, model_id = EXCLUDED.model_id, rank = EXCLUDED.rank
+ WHERE (EXCLUDED.rank, EXCLUDED.agreement_id) < (k.rank, k.agreement_id);
+ RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS kernel_agreements_names ON public.kernel_agreements;
+CREATE TRIGGER kernel_agreements_names AFTER INSERT ON public.kernel_agreements FOR EACH ROW EXECUTE FUNCTION public.kernel_keep_agreement_names();
+
+INSERT INTO public.kernel_agreement_names(tenant, name, agreement_id, model_id, rank)
+SELECT DISTINCT ON (a.tenant, n.name) a.tenant, n.name, a.id, split_part(a.model_lock_id, '@', 1), n.rank
+FROM public.kernel_agreements a CROSS JOIN LATERAL public.kernel_names_of_agreement(a.id, a.idempotency_key) n
+ORDER BY a.tenant, n.name, n.rank, a.id
+ON CONFLICT DO NOTHING;

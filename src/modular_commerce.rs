@@ -80,6 +80,7 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod checkout;
+mod due_days;
 mod duties;
 pub(crate) mod figures;
 mod listing;
@@ -1476,8 +1477,15 @@ async fn reserve_capacity(
     Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
 }
 
+/// Give back a window nobody ordered. One an order holds ends with the order's own steps: the return of the rented thing
+/// or the cancellation. Released on its own it would be booked twice.
 async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    if let Some(order) = cap_store::holder(&mut tx, t, &req.id).await? {
+        return Err(conflict(&format!(
+            "Order {order} holds this window; it ends when the rental is returned or the order is cancelled"
+        )));
+    }
     let kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, &req.id)
         .await
         .map_err(map_kernel_err)?
@@ -2372,6 +2380,7 @@ async fn buyer_commerce_http(State(a): State<App>, h: RequestContext) -> Result<
                 "periodKey": u.period_key,
                 "unit": u.meter_unit,
                 "consumed": u.total_units,
+                "meters": u.meters,
                 "included": u.included_units,
                 "totalMinor": u.total_minor,
                 "currency": u.currency,
@@ -4185,6 +4194,11 @@ fn records_router() -> Router<App> {
             "/api/merchant/commerce/records/{kind}",
             &[("GET", "orders.read")],
             get(listing::records_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/usage/units",
+            &[("GET", "orders.read")],
+            get(listing::units_http),
         )
         .secure_route(
             "/api/merchant/commerce/orders/{id}/obligations",

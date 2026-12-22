@@ -21,6 +21,7 @@ pub struct SplitRecord {
     pub state: String,
     pub created_at: i64,
     pub model_lock: Option<String>,
+    pub place: i64,
 }
 
 /// What waits to be paid out in one currency.
@@ -51,6 +52,7 @@ pub async fn splits(
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<SplitRecord>> {
+    let start = f.start()?;
     let total = count_splits(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         SplitRecord,
@@ -60,12 +62,17 @@ pub async fn splits(
         f.states.as_deref(),
         f.order.as_deref(),
         f.text.as_deref(),
-        f.after.as_deref(),
+        f.sorted.sign(),
+        f.is_newest_first(),
+        start.as_ref().map(|start| start.place),
+        start.as_ref().map(|start| start.id.as_str()),
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
-    Ok(RecordPage::new(rows, total, f, |row| row.order_id.clone()))
+    Ok(RecordPage::new(rows, total, f, |row| {
+        f.cursor(row.place, &row.order_id)
+    }))
 }
 
 /// What waits to be paid out per currency, less what refunds took back.
