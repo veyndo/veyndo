@@ -12809,6 +12809,12 @@ pub struct CommerceEisProposeAmendmentInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub amendment_id: Option<String>,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
     #[serde(rename = "deltaDag", default, skip_serializing_if = "Option::is_none")]
     pub delta_dag: Option<Value>,
     #[serde(
@@ -12844,7 +12850,7 @@ impl Tool for CommerceEisProposeAmendmentInput {
     type Output = CommerceEisProposeAmendmentOutput;
 }
 
-/// Input of `commerce.eis.accept_amendment`: Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG
+/// Input of `commerce.eis.accept_amendment`: Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisAcceptAmendmentInput {
     #[serde(rename = "agreementId")]
@@ -12857,6 +12863,8 @@ pub struct CommerceEisAcceptAmendmentInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub approval_digest: Option<String>,
+    #[serde(rename = "proposalDigest")]
+    pub proposal_digest: String,
 }
 
 /// Part of the `commerce.eis.accept_amendment` contract.
@@ -13036,13 +13044,19 @@ impl Tool for CommerceEisCloseBillingPeriodInput {
     type Output = CommerceEisCloseBillingPeriodOutput;
 }
 
-/// Input of `commerce.eis.approve_mandate_action`: Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions
+/// Input of `commerce.eis.approve_mandate_action`: Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisApproveMandateActionInput {
     #[serde(rename = "approvalDigest")]
     pub approval_digest: String,
     #[serde(rename = "mandateId")]
     pub mandate_id: String,
+    #[serde(
+        rename = "ttlSeconds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ttl_seconds: Option<i64>,
 }
 
 /// Part of the `commerce.eis.approve_mandate_action` contract.
@@ -13071,12 +13085,6 @@ impl Tool for CommerceEisApproveMandateActionInput {
 /// Input of `commerce.eis.reconcile_effect`: Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisReconcileEffectInput {
-    #[serde(
-        rename = "approvalDigest",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub approval_digest: Option<String>,
     #[serde(rename = "effectId")]
     pub effect_id: String,
 }

@@ -1217,7 +1217,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "8bd8e873d76a054b56fcf39a3aafa131b796720d8b1173a70a4c73666b4028ad",
+    "contractHash": "d3d1d82cae0a8e60850ba56c252a6a137cb3277a0f7bed79aae71b9a58df8932",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1230,12 +1230,13 @@
       "components/core/migrations/0015-operations-telemetry.sql",
       "components/core/migrations/0020-kernel-atoms.sql",
       "components/core/migrations/0023-conditional-scope-grants.sql",
-      "components/core/migrations/0025-kernel-state-events.sql"
+      "components/core/migrations/0025-kernel-state-events.sql",
+      "components/core/migrations/0027-mandate-authority.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "262e726717b466ccd9159b2df3d554391242ebdf545486947e7f9603b0690d11",
+    "sourceHash": "f756c2e3265fd194519ff3cce9039cba0d9f2b37fed74355ddd3966da501bd88",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1251,6 +1252,8 @@
       "kernel_ledger_accounts",
       "kernel_ledger_entries",
       "kernel_ledger_transactions",
+      "kernel_mandate_approvals",
+      "kernel_mandate_spend",
       "kernel_mandates",
       "kernel_meter_readings",
       "kernel_model_locks",
@@ -1508,7 +1511,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "ff6e09d5210109f6dd9200bc941137a3d22917b11931d15624812191d7a424a9",
+    "contractHash": "b8884109a3faea09b14c3f9a6137770ad99c282fabe505c9ee92f9c578605e57",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1520,7 +1523,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "07bd925b418b3f60c7480918bc2a9076ab77a5b8192194c994c1d7a4258a954d"
+        "schemaHash": "7352059ae8de94f0567f6e78ac9a4fbbb7020446a3668762743ff98dc086d3ee"
       },
       "commerce.eis.approve_mandate_action": {
         "hasOutput": true,
@@ -1529,7 +1532,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "fc73cf2ee375a689af6ddd5e2a7aa0f2f41f38c6c23034e09c68b6b509b9b5ea"
+        "schemaHash": "281bf290cb262bf9cc350c8f1a2e76a3cadd59ab1c46ce16d63317a2f6ed66eb"
       },
       "commerce.eis.close_billing_period": {
         "hasOutput": true,
@@ -1583,7 +1586,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b2dc2f33f7bdad9742b096d3c1968a49c12cc63674cf0bb35c4cb67e1bf0c48c"
+        "schemaHash": "3b765842bdced13e1e57e3e99c5003dfce950455985733a9e52c67f67b2b2505"
       },
       "commerce.eis.read_ledger_statement": {
         "hasOutput": true,
@@ -1601,7 +1604,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "f486d8b912f3e45f4c81729f13d0483759665278ef136678d27c47a25c51207b"
+        "schemaHash": "53c07ad4c44b48de435d80ec658758d4b122a7b418da9e04a4634ed5be2081af"
       },
       "commerce.eis.record_meter_reading": {
         "hasOutput": true,
@@ -1764,7 +1767,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "754aa87b3f4887ccccf9b4122b7ae1113c2fe87eaae5edddad32cd0ea632b57a",
+    "sourceHash": "3f5e0b2be259849368b87551d0a56c43aeb06924a43cd8ddaf180f824e2339fc",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3827,7 +3830,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "54c8e87921f8a5d008e523373e0dea9c77366d5034cdba8f0b38725ad4cfec2c",
+    "sourceHash": "6bbf4736faf5e6b37066a150f69cc3aa1f139666161a600af703d2a377f93188",
     "studio": [],
     "surfaces": [],
     "tables": [],

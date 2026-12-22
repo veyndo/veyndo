@@ -2188,6 +2188,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"

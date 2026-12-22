@@ -555,8 +555,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/algebra.rs](../crates/kernel/src/algebra.rs) | Ring-0 algebraic model compiler: typed units, disjoint submodel graph union, cycle rejection, and full canonical digests. |
 | [crates/kernel/src/allocation.rs](../crates/kernel/src/allocation.rs) | Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant. |
 | [crates/kernel/src/binding.rs](../crates/kernel/src/binding.rs) | Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots. |
+| [crates/kernel/src/bound_amount.rs](../crates/kernel/src/bound_amount.rs) | What an action binds: one amount in one unit, read from the postings, obligations and effect payloads the action carries. |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/effects.rs](../crates/kernel/src/effects.rs) | Atom 7 (Effect & Attestation): Strict outbox boundary outside DB TX, Unknown reconciliation, and immutable proofs. |
+| [crates/kernel/src/eis/authority.rs](../crates/kernel/src/eis/authority.rs) | How the EIS verbs bind money and change agreements: which amount an action states, for which side a caller speaks, who still has to approve, and what the action space shows of it. |
 | [crates/kernel/src/eis/buyer.rs](../crates/kernel/src/eis/buyer.rs) | What a storefront caller may do with the EIS verbs, whichever transport carries the call: which verbs, on whose quotes, holds and agreements, and at which price. |
 | [crates/kernel/src/eis.rs](../crates/kernel/src/eis.rs) | Ring-0 Economic Instruction Set (EIS v1) dispatcher, typed contracts, and deterministic ActionSpace computation. |
 | [crates/kernel/src/ledger.rs](../crates/kernel/src/ledger.rs) | Atom 6 (Conserved Ledger): Append-only multi-asset double-entry accounting with conservation invariant. |
@@ -565,8 +567,9 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/principal.rs](../crates/kernel/src/principal.rs) | Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings. |
 | [crates/kernel/src/replay.rs](../crates/kernel/src/replay.rs) | Comparing the kernel state with its history: which rows exist, what the events and the evidence make of them, and where both differ. |
 | [crates/kernel/src/server.rs](../crates/kernel/src/server.rs) | Minimal Ring-0 Axum server exposing kernel diagnostics and generic verb dispatch without domain routes. |
-| [crates/kernel/src/store/amendments.rs](../crates/kernel/src/store/amendments.rs) | Agreement amendments: a proposed delta of obligations, edges and postings, accepted once inside the caller's transaction. |
+| [crates/kernel/src/store/amendments.rs](../crates/kernel/src/store/amendments.rs) | Agreement amendments: one side proposes a change of obligations, edges and postings, the other accepts exactly the stored one. |
 | [crates/kernel/src/store/attestations.rs](../crates/kernel/src/store/attestations.rs) | Attestations: immutable evidence that settles an obligation, or documents an event on it, inside the caller's transaction. |
+| [crates/kernel/src/store/authority.rs](../crates/kernel/src/store/authority.rs) | Authority inside the transaction of an action: mandates locked up to their origin, the amounts they bind, and approvals another person grants for one action. |
 | [crates/kernel/src/store/history.rs](../crates/kernel/src/store/history.rs) | Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction. |
 | [crates/kernel/src/store/ledger_posting.rs](../crates/kernel/src/store/ledger_posting.rs) | Ledger postings: accounts, balanced transactions and their idempotent replay inside the caller's transaction. |
 | [crates/kernel/src/store/metering.rs](../crates/kernel/src/store/metering.rs) | Metered usage: deduplicated readings and the one-way close of a period with the amount its valuation gave. |
@@ -585,6 +588,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/verified_kernel.rs](../crates/kernel/src/verified_kernel.rs) | Public facade for the closed, domain-owned Rust policies extracted to Lean. |
 | [crates/kernel/src/wasm.rs](../crates/kernel/src/wasm.rs) | Ring-1 isolated Wasmtime/WIT ValuationPort with deterministic fuel & memory limits. |
 | [crates/kernel/tests/ledger_proptest.rs](../crates/kernel/tests/ledger_proptest.rs) | Property-based formal invariant test proving multi-asset ledger conservation across 10,000 random sequences. |
+| [crates/kernel/tests/pg_authority.rs](../crates/kernel/tests/pg_authority.rs) | Real PostgreSQL suite for mandates: one limit under parallel actions, delegated limits, approvals of one action by another person, and the history of both. |
 | [crates/kernel/tests/pg_invariants.rs](../crates/kernel/tests/pg_invariants.rs) | Real PostgreSQL 17.11 Ring-0 kernel invariant suite covering RLS, 32-way concurrency, triggers, Wasm/WIT, and A3 process crash recovery. |
 | [crates/kernel/tests/pg_model_algebra.rs](../crates/kernel/tests/pg_model_algebra.rs) | Real PostgreSQL 17.11 Ring-0 algebraic compiler, A1/A2 adversarial, and 4 orthogonal reference composition suite. |
 | [crates/kernel/tests/pg_state_history.rs](../crates/kernel/tests/pg_state_history.rs) | Real PostgreSQL suite for the kernel history: replay from events, evidence modes, idempotent postings, metering closes and peak occupancy. |
@@ -1336,6 +1340,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
 | [components/core/migrations/0023-conditional-scope-grants.sql](../components/core/migrations/0023-conditional-scope-grants.sql) | Preserve the signed authority and column grants when installing a subset of providers. |
 | [components/core/migrations/0025-kernel-state-events.sql](../components/core/migrations/0025-kernel-state-events.sql) | Expand migration 0025 (core): append-only history of every mutable microkernel row, so the state can be |
+| [components/core/migrations/0027-mandate-authority.sql](../components/core/migrations/0027-mandate-authority.sql) | Expand migration 0027 (core): what a mandate has spent, which exact action another person approved, and which side |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -2772,6 +2777,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/geography/geography.css](../frontend/src/shared/geography/geography.css) | Shared country and region search: Studio and checkout use the same accessible controls. |
 | [frontend/src/shared/geography/useCountryCatalogue.ts](../frontend/src/shared/geography/useCountryCatalogue.ts) | Request-scoped geography loading; stale requests cannot move country definitions across shops or sandboxes. |
 | [frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx](../frontend/src/shared/glass/ControlledWorkspaceRenderer.tsx) | Model-agnostic, LLM-free Controlled Workspace Renderer over EIS ActionSpace, Obligation DAG, Ledger, and Mandates. |
+| [frontend/src/shared/glass/MandateQueue.tsx](../frontend/src/shared/glass/MandateQueue.tsx) | The mandate queue of the controlled workspace: each refused action that waits for another person, with its amount and who may approve it. |
 | [frontend/src/shared/glass/PatternSurfaceRenderer.tsx](../frontend/src/shared/glass/PatternSurfaceRenderer.tsx) | Real React renderer for Veyndo's 36 domain-agnostic UI patterns (`ui_generator.rs`) across 12 categories with zero business-model branches. |
 | [frontend/src/shared/glass/TrustedHostShell.tsx](../frontend/src/shared/glass/TrustedHostShell.tsx) | Immutable Trusted Host Shell: keeps auth, tenant switching, mandate approvals, CAS artifact promotion/rollback, and scoped postMessage bridge outside untrusted generated Glass iframes. |
 | [frontend/src/shared/glass/glass.css](../frontend/src/shared/glass/glass.css) | Token-backed layout and visual styles for TrustedHostShell and ControlledWorkspaceRenderer (light/dark & reduced-motion safe). |
@@ -3719,6 +3725,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/load.py](../scripts/load.py) | Local HTTP latency sample. Does not claim production or Shopware speedup. |
 | [scripts/managed_install.py](../scripts/managed_install.py) | Fresh install on a managed-PostgreSQL-shaped database: a non-superuser owner owns the objects, another role owns |
 | [scripts/managed_search.py](../scripts/managed_search.py) | Real PostgreSQL/Qdrant synchronization; synthetic embeddings test transport, not AI quality. |
+| [scripts/mandate_authority.py](../scripts/mandate_authority.py) | Real PostgreSQL/HTTP verification of mandates: one limit under parallel actions, approvals of one action by another person, accepted proposals of the other party, and their history. |
 | [scripts/marketing_accounts.py](../scripts/marketing_accounts.py) | Real isolated shops: customer authority, limited coupons, event flows, channels and selected releases. No paid models. |
 | [scripts/marketplaces.py](../scripts/marketplaces.py) | Registered verification entry; marketplace fixture and assertions remain app-owned. |
 | [scripts/mcp_stdio.py](../scripts/mcp_stdio.py) | Line-delimited MCP stdio bridge for Claude Desktop and other local clients. |

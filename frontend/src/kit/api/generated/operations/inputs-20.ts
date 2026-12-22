@@ -54,6 +54,7 @@ export interface Inputs20 {
   "commerce.eis.propose_amendment": {
     agreementId: string;
     amendmentId?: string | null;
+    approvalDigest?: string | null;
     deltaDag?: JsonValue | null;
     deltaLedger?: JsonValue | null;
     reason: string;
@@ -62,5 +63,6 @@ export interface Inputs20 {
     agreementId: string;
     amendmentId: string;
     approvalDigest?: string | null;
+    proposalDigest: string;
   };
 }

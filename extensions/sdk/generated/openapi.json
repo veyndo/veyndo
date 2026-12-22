@@ -18933,6 +18933,12 @@
                                   "null"
                                 ]
                               },
+                              "approvalDigest": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "deltaDag": {
                                 "type": [
                                   "object",
@@ -19009,11 +19015,16 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "proposalDigest": {
+                                "minLength": 1,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "agreementId",
-                              "amendmentId"
+                              "amendmentId",
+                              "proposalDigest"
                             ],
                             "type": "object"
                           }
@@ -19315,6 +19326,14 @@
                               "mandateId": {
                                 "minLength": 1,
                                 "type": "string"
+                              },
+                              "ttlSeconds": {
+                                "maximum": 604800,
+                                "minimum": 1,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -19363,12 +19382,6 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
-                              "approvalDigest": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
                               "effectId": {
                                 "minLength": 1,
                                 "type": "string"

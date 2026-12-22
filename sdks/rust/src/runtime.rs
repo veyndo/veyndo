@@ -66,6 +66,9 @@ pub struct Problem {
     /// `currentRevision`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_revision: Option<i64>,
+    /// `approval`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval: Option<Value>,
     /// `code`
     pub code: String,
     /// `status`

@@ -6592,6 +6592,7 @@ class CommerceEisProposeAmendmentInput:
     agreement_id: str = field(metadata={"json": "agreementId"})
     reason: str = field(metadata={"json": "reason"})
     amendment_id: Optional[Optional[str]] = field(default=None, metadata={"json": "amendmentId"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
     delta_dag: Optional[Optional[Any]] = field(default=None, metadata={"json": "deltaDag"})
     delta_ledger: Optional[Optional[Any]] = field(default=None, metadata={"json": "deltaLedger"})
 
@@ -6613,6 +6614,7 @@ class CommerceEisAcceptAmendmentInput:
     TOOL: ClassVar[str] = "commerce.eis.accept_amendment"
     agreement_id: str = field(metadata={"json": "agreementId"})
     amendment_id: str = field(metadata={"json": "amendmentId"})
+    proposal_digest: str = field(metadata={"json": "proposalDigest"})
     approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
 
 
@@ -6705,6 +6707,7 @@ class CommerceEisApproveMandateActionInput:
     TOOL: ClassVar[str] = "commerce.eis.approve_mandate_action"
     approval_digest: str = field(metadata={"json": "approvalDigest"})
     mandate_id: str = field(metadata={"json": "mandateId"})
+    ttl_seconds: Optional[Optional[int]] = field(default=None, metadata={"json": "ttlSeconds"})
 
 
 @dataclass
@@ -6723,7 +6726,6 @@ class CommerceEisReconcileEffectInput:
     """Input of the `commerce.eis.reconcile_effect` tool contract."""
     TOOL: ClassVar[str] = "commerce.eis.reconcile_effect"
     effect_id: str = field(metadata={"json": "effectId"})
-    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
 
 
 @dataclass
@@ -7160,11 +7162,11 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.eis.request_quote": {"component": "host", "read_only": False, "input": CommerceEisRequestQuoteInput, "description": "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort"},
     "commerce.eis.commit_agreement": {"component": "host", "read_only": False, "input": CommerceEisCommitAgreementInput, "description": "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger"},
     "commerce.eis.propose_amendment": {"component": "host", "read_only": False, "input": CommerceEisProposeAmendmentInput, "description": "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement"},
-    "commerce.eis.accept_amendment": {"component": "host", "read_only": False, "input": CommerceEisAcceptAmendmentInput, "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG"},
+    "commerce.eis.accept_amendment": {"component": "host", "read_only": False, "input": CommerceEisAcceptAmendmentInput, "description": "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically"},
     "commerce.eis.submit_attestation": {"component": "host", "read_only": False, "input": CommerceEisSubmitAttestationInput, "description": "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect"},
     "commerce.eis.record_meter_reading": {"component": "host", "read_only": False, "input": CommerceEisRecordMeterReadingInput, "description": "Mutating EIS verb: deduplicate and store an immutable usage meter reading"},
     "commerce.eis.close_billing_period": {"component": "host", "read_only": False, "input": CommerceEisCloseBillingPeriodInput, "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger"},
-    "commerce.eis.approve_mandate_action": {"component": "host", "read_only": False, "input": CommerceEisApproveMandateActionInput, "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions"},
+    "commerce.eis.approve_mandate_action": {"component": "host", "read_only": False, "input": CommerceEisApproveMandateActionInput, "description": "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named"},
     "commerce.eis.reconcile_effect": {"component": "host", "read_only": False, "input": CommerceEisReconcileEffectInput, "description": "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect"},
     "merchant.project.resolve": {"component": "host", "read_only": True, "input": MerchantProjectResolveInput, "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything."},
 }

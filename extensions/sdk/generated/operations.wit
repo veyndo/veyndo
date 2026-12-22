@@ -1897,6 +1897,7 @@ interface inputs {
   record commerce-eis-propose-amendment-input {
     %agreement-id: string,
     %amendment-id: option<option<string>>,
+    %approval-digest: option<option<string>>,
     %delta-dag: option<option<string>>,
     %delta-ledger: option<option<string>>,
     %reason: string,
@@ -1905,6 +1906,7 @@ interface inputs {
     %agreement-id: string,
     %amendment-id: string,
     %approval-digest: option<option<string>>,
+    %proposal-digest: string,
   }
   record commerce-eis-submit-attestation-input {
     %agreement-id: string,
@@ -1936,9 +1938,9 @@ interface inputs {
   record commerce-eis-approve-mandate-action-input {
     %approval-digest: string,
     %mandate-id: string,
+    %ttl-seconds: option<option<s64>>,
   }
   record commerce-eis-reconcile-effect-input {
-    %approval-digest: option<option<string>>,
     %effect-id: string,
   }
   record merchant-project-resolve-input-desired-capabilities-item {

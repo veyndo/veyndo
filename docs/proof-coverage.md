@@ -6,19 +6,19 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.2 % of the Rust source files are unproved.
+95.1 % of the Rust source files are unproved.
 
 ## In numbers
 
 | | Count | Share of source files | Meaning |
 | --- | ---: | ---: | --- |
-| **Proved rules** | 74 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
-| **Proved properties** | 217 | | Statements about those rules that hold for every possible input |
+| **Proved rules** | 76 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
+| **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
 | Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 84 | 4.0 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| Reviewed callers | 86 | 4.1 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 1991 | 95.2 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2092 | 100 % | |
+| **Unproved files** | 1993 | 95.1 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2096 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -63,7 +63,7 @@ that call it.
 
 ### Prices, stock, payments and refunds
 
-23 rules, 94 proved properties.
+25 rules, 101 proved properties.
 [Source](https://github.com/veyndo/veyndo/blob/main/crates/kernel/src/verified_kernel/commerce.rs).
 
 | Rule | What the source says about it | Proved properties | Used in |
@@ -81,6 +81,8 @@ that call it.
 | `external_amount_admissible` | Source amounts are bounded; a zero rate cannot carry nonzero tax. No tax-law inference. | 2: `external_amount_exact`, `external_amount_tax_bounded` | `components/pricing/src/domain/external_order.rs` |
 | `external_paid_total_admissible` | Paid imports require a positive, exactly reconciled source total. | 2: `external_paid_total_exact`, `external_unpaid_denied` | `components/pricing/src/domain/external_order.rs` |
 | `line_total` | The amount of `quantity` units at `unit` minor units each; it never wraps around. | 6: `line_total_exact`, `line_total_bounded`, `line_total_zero`, `line_total_one`, `line_total_split`, `line_total_monotone` | `components/pricing/src/domain/money.rs`, `components/pricing/src/domain/pricing.rs` |
+| `mandate_approval_admissible` | An approval counts once: someone else granted it for exactly this action, in time, and nothing has used it. | 3: `mandate_approval_exact`, `mandate_approval_used_denied`, `mandate_approval_own_denied` | `crates/kernel/src/store/authority.rs` |
+| `mandate_budget_admissible` | An action binds a positive amount that a limited mandate still has left; an unlimited mandate has no sum to exceed. | 4: `mandate_budget_exact`, `mandate_budget_conserves`, `mandate_budget_sequence_bounded`, `mandate_budget_second_denied` | `crates/kernel/src/principal.rs` |
 | `net_amount` | The net part of a gross amount in minor units; it is never negative. | 2: `net_plus_tax_is_gross`, `net_not_above_gross` | `components/checkout/src/domain/cart_quote.rs`, `components/checkout/src/service/delivery.rs`, `components/pricing/src/domain/quote.rs` |
 | `offer_honoured` | A signed offer is honoured only before it expires and only for the same cart, revision and total. | 4: `offer_honoured_exact`, `offer_expired_denied`, `offer_changed_total_denied`, `offer_changed_revision_denied` | `components/intelligence/src/service/signed_offer.rs` |
 | `pos_cash_admissible` | Cash change is bounded and nonnegative only under cashier authorization and a reviewed total. | 3: `pos_cash_exact`, `pos_cash_conserves`, `pos_cash_unauthorized_denied` | `components/pos/src/service/settlement.rs` |
