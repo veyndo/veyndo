@@ -1,5 +1,5 @@
 //! What the review of a withdrawal means for the order it is about: a declined one is documented, an accepted one cancels the order or takes its goods back.
-use crate::domain::order_workflow::{admitted_edge, guard};
+use crate::domain::order_workflow::{admitted_edge, external, guard};
 use crate::domain::shown_facts::shown;
 use crate::ports::kernel;
 use crate::service::kernel_lifecycle::{self as lifecycle, Withdrawal};
@@ -88,10 +88,11 @@ pub async fn review(
     Ok(linked)
 }
 
-/// Whether the buyer can still pay the order. Its contract cannot end while a payment may arrive for it.
+/// Whether the buyer can still pay the order at a provider. Its contract cannot end while that money may arrive.
 fn awaits_payment(order: &Value) -> Result<bool> {
     let shown = shown(order);
-    Ok(!shown.ended && shown.captured_minor == 0 && lifecycle::price(order)?.0 > 0)
+    let unpaid = !shown.ended && shown.captured_minor == 0;
+    Ok(unpaid && external(order) && lifecycle::price(order)?.0 > 0)
 }
 
 /// Whether the order's own lifecycle offers its cancellation right now, once shipped goods are back.
@@ -117,20 +118,16 @@ mod tests {
 
     #[test]
     fn a_payment_that_may_still_arrive_holds_up_the_end_of_the_contract() {
-        for (state, payment, minor, waits) in [
-            ("placed", json!({"state":"ready"}), 1000, true),
-            ("placed", json!({"state":"authorized"}), 1000, true),
-            ("placed", json!({"state":"captured"}), 1000, false),
-            (
-                "placed",
-                json!({"state":"refunded","capturedMinor":1000}),
-                1000,
-                false,
-            ),
-            ("cancelled", json!({"state":"cancelled"}), 1000, false),
-            ("placed", json!({"state":"pending"}), 0, false),
+        for (state, provider, payment, minor, waits) in [
+            ("placed", "cards", "ready", 1000, true),
+            ("placed", "cards", "authorized", 1000, true),
+            ("placed", "cards", "captured", 1000, false),
+            ("cancelled", "cards", "cancelled", 1000, false),
+            ("placed", "cards", "pending", 0, false),
+            // The shop itself says whether a manual payment arrived.
+            ("placed", "manual", "pending", 1000, false),
         ] {
-            let order = json!({"state":state,"payment":payment,"money":{"minor":minor,"currency":{"code":"EUR"}}});
+            let order = json!({"state":state,"payment":{"provider":provider,"state":payment},"money":{"minor":minor,"currency":{"code":"EUR"}}});
             assert_eq!(awaits_payment(&order).unwrap(), waits, "{order}");
         }
     }

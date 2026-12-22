@@ -748,27 +748,44 @@ def withdrawals(provider, goods):
     assert unnamed == 'Accepting this withdrawal has to name its order'
     assert (other.everything(), captured.everything()) == before
 
-    # Goods sent on invoice come back: nothing was paid, so nothing is owed in either direction.
+    # Goods sent on invoice come back: nothing was paid, so nothing is owed in either direction. The shop restocks them itself.
     unpaid = place([goods], MANUAL)
+    on_hand = stock(goods)
     unpaid.move('delivery', 'shipped')
     accepted = file(unpaid)
     review(accepted, 'completed', orderReference=unpaid.id)
     assert unpaid.read()['state'] == 'cancelled' and unpaid.balances() == {} and shown(unpaid) == [], (unpaid.balances(), shown(unpaid))
+    assert stock(goods) == on_hand
     assert {k: v for k, v in unpaid.states().items() if k not in RETAIL} == dict.fromkeys(('return_1_receive', 'return_1_refund'), 'satisfied')
     after = unpaid.everything()
     review(accepted, 'completed', 2, orderReference=unpaid.id)
     assert unpaid.everything() == after
     unpaid.balanced()
 
+    # A review that is saved again records no return for a parcel that left after it.
+    late = paid(provider, [goods])
+    refund(late, total, 'refunded')
+    accepted = file(late)
+    review(accepted, 'completed', orderReference=late.id)
+    late.move('delivery', 'shipped')
+    before = late.everything()
+    review(accepted, 'completed', 2, orderReference=late.id)
+    assert late.everything() == before and 'return_1_receive' not in late.states()
+
     # Two requests about one paid order ask for its money once.
     twice = paid(provider, [goods])
     twice.move('delivery', 'shipped')
-    for _ in range(2):
-        review(file(twice), 'completed', orderReference=twice.id)
+    first = file(twice)
+    review(first, 'completed', orderReference=twice.id)
+    before = twice.everything()
+    review(first, 'completed', 2, orderReference=twice.id)
+    assert twice.everything() == before and twice.states()['return_1_refund'] == 'ready'
+    review(file(twice), 'completed', orderReference=twice.id)
     assert len([k for k, v in twice.states().items() if k.endswith('_refund') and v == 'ready']) == 1, twice.states()
     refund(twice, total, 'refunded')
     assert shown(twice) == [] and twice.balances() == {'refunds': total, 'revenue': -total}
     twice.balanced()
+
     # While the buyer can still pay, the contract cannot end; without the payment it does.
     paying = place([goods], CARD)
     until(lambda: paying.payment() == 'ready', 'payment ready')
