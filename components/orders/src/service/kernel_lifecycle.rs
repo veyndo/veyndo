@@ -7,6 +7,7 @@ use crate::domain::kernel_steps::{
     RETURN_RENTAL, SHIP_PARCEL, delivery_lines, line_of,
 };
 use crate::domain::open_obligations::OpenObligation;
+use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, booked_total, kernel};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -553,6 +554,20 @@ pub async fn open_obligations(
         .rebuild_order_projection(conn, tenant, order)
         .await?;
     Ok(agreement.as_ref().map(open_of).unwrap_or_default())
+}
+
+/// What a screen shows as open: the open obligations without steps the stored order shows as done and its agreement
+/// has not recorded yet. An order from before its changes were recorded has them; its next change brings them forward.
+pub async fn still_open(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    order: &Value,
+) -> Result<Vec<OpenObligation>> {
+    let shown = shown(order);
+    let mut open = open_obligations(conn, tenant, id).await?;
+    open.retain(|step| step.recorded || !shown.settles(&step.obligation));
+    Ok(open)
 }
 
 fn open_of(agreement: &AgreementProjection) -> Vec<OpenObligation> {

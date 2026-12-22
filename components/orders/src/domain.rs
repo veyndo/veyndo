@@ -19,3 +19,4 @@ pub mod receipt_pdf;
 pub mod receipt_text;
 pub mod reconciliation;
 pub mod rentals;
+pub mod shown_facts;

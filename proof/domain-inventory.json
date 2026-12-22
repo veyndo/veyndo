@@ -511,6 +511,22 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/shown_facts.rs::Payment::settled": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/shown_facts.rs::Shown::settles": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/shown_facts.rs::parcels": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/shown_facts.rs::shown": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
     "components/payments/src/domain/agent_policy.rs::Policy::default": {
       "status": "unproved",
       "reason": "constructor-or-accessor"

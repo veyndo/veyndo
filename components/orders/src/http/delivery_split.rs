@@ -3,7 +3,7 @@ use crate::domain::open_obligations::describe;
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_patches::{Revised, Workflowed, strip_cart_token};
 use crate::domain::order_workflow::{guard, settles_payment, workflow};
-use crate::service::kernel_lifecycle::open_obligations;
+use crate::service::kernel_lifecycle::still_open;
 use crate::service::transitions::accepted_machine;
 use crate::store::machine::machine;
 use crate::store::order_mutation;
@@ -129,7 +129,7 @@ pub async fn split_delivery(
     let mut response = o;
     strip_cart_token(&mut response)?;
     let mut workflow = workflow(&response, &m, mr, &h);
-    let open = open_obligations(&mut tx, &t, &id).await?;
+    let open = still_open(&mut tx, &t, &id, &response).await?;
     describe(&mut workflow, &open, settles_payment(&response));
     merge(&mut response, Workflowed { workflow })?;
     order_mutation::remember(&mut tx, &t, &id, key, &fingerprint, &response).await?;

@@ -2,7 +2,7 @@
 use crate::domain::open_obligations::describe;
 use crate::domain::order_patches::{Workflowed, strip_cart_token};
 use crate::domain::order_workflow::{settles_payment, workflow};
-use crate::service::kernel_lifecycle::open_obligations;
+use crate::service::kernel_lifecycle::still_open;
 use crate::service::transitions::{TransitionRequest, apply};
 use crate::store::order_mutation;
 use axum::Json;
@@ -38,7 +38,7 @@ pub async fn transition_order(
     let mut response = applied.order;
     strip_cart_token(&mut response)?;
     let mut workflow = workflow(&response, &applied.machine, applied.machine_revision, &h);
-    let open = open_obligations(&mut tx, &t, &id).await?;
+    let open = still_open(&mut tx, &t, &id, &response).await?;
     describe(&mut workflow, &open, settles_payment(&response));
     merge(&mut response, Workflowed { workflow })?;
     if let Some(key) = request_key {

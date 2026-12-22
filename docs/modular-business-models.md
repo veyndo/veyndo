@@ -140,7 +140,7 @@ A payment result the provider did not confirm books nothing until it is reconcil
 
 An order is completed only when no obligation is open. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
 
-Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
+Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
 
 ### Who settles an obligation
 

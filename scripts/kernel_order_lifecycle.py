@@ -388,6 +388,23 @@ def cancelled(goods, room):
     passed('cancelling brings receivable and revenue to 0, cancels what is open and frees stock and windows once')
 
 
+def earlier_release(goods):
+    """An order whose payment and first steps were stored without telling its agreement."""
+    order = place([goods], MANUAL)
+    total = order.read()['money']['minor']
+    before = order.states()
+    sql("""UPDATE orders SET data = jsonb_set(jsonb_set(data, '{payment,state}', '"paid"'), '{state}', '"in_progress"')
+        WHERE tenant=:'shop' AND id=:'order';""", order=order.id)
+    assert shown(order) == ['ship_parcel', 'attest_delivery'] and order.states() == before and order.posted('capture') == 0
+    order.move('delivery', 'shipped')
+    assert order.balances() == {'cash': total, 'revenue': -total} and order.posted('capture') == 1
+    assert {k: v for k, v in order.states().items() if v != 'satisfied'} == {'attest_delivery': 'ready'}
+    order.move('delivery', 'delivered')
+    assert order.move('order', 'completed')['state'] == 'completed' and order.posted('capture') == 1
+    order.balanced()
+    passed('an order paid before its changes were recorded does not ask for its payment, and its next change books it once')
+
+
 def rental(gear):
     """Lent goods hold the order: it is neither cancelled nor completed before they are back."""
     order = place([window(product('Lifecycle gear'), gear, 5000, 6000, 'loan_and_return')], MANUAL)
@@ -700,6 +717,7 @@ def verify(provider, paypal_url):
     refused_flow(goods)
     simulated(goods)
     cancelled(goods, room)
+    earlier_release(goods)
     rental(gear)
     generic_provider(provider, goods)
     broken_kernel(provider, goods)

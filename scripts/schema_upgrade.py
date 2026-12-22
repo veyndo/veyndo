@@ -284,6 +284,10 @@ def main():
         new.start()
         after = merchant_view(new, h, [lamp, mug], order['id'])
         artifact_path('schema-upgrade/order-after.json').write_text(json.dumps(after, indent=1, sort_keys=True))
+        if 'openObligations' not in before['order']['workflow']:
+            # The new release also names what the order still owes. The payment the previous release took is not among it.
+            still_open = after['order']['workflow'].pop('openObligations')
+            assert [step['nodeKey'] for step in still_open] == ['ship_parcel', 'attest_delivery'], still_open
         assert after == before, 'see artifacts/schema-upgrade/order-before.json and order-after.json'
         check('The new release serves the same products, storefront prices and the complete merchant order document, '
               'including its payment')
@@ -319,6 +323,20 @@ def main():
         assert third['cart']['price']['totalPrice'] == fourth['cart']['price']['totalPrice'], (third['cart']['price'], fourth['cart']['price'])
         assert old.call('/api/merchant/orders/' + fourth['id'], h=h)['id'] == fourth['id']
         assert new.call('/api/merchant/orders/' + third['id'], h=h)['id'] == third['id']
+        for kind, state in (('order', 'in_progress'), ('delivery', 'shipped'), ('delivery', 'delivered'), ('order', 'completed')):
+            moved = new.call('/api/merchant/orders/' + order['id'], h=h)
+            moved = new.call('/api/merchant/orders/' + order['id'] + '/transition',
+                             {'kind': kind, 'state': state, 'revision': moved['revision']}, h)
+        assert moved['state'] == 'completed' and moved['workflow']['openObligations'] == [], moved['workflow']
+        books = psql(container, user, name, f"""SELECT c.account_kind, sum(e.debit_minor - e.credit_minor)
+            FROM kernel_agreements a JOIN kernel_ledger_transactions x ON x.tenant = a.tenant AND x.agreement_id = a.id
+            JOIN kernel_ledger_entries e ON e.tenant = x.tenant AND e.transaction_id = x.id
+            JOIN kernel_ledger_accounts c ON c.tenant = e.tenant AND c.id = e.account_id
+            WHERE a.tenant = '{tenant}' AND a.idempotency_key = 'checkout:order:{order['id']}' GROUP BY 1 ORDER BY 1;""")
+        total = moved['money']['minor']
+        assert books == f'cash|{total}\nreceivable|0\nrevenue|-{total}', books
+        check('The order the previous release took and was paid for is delivered and completed by the new release, and its '
+              'agreement books that payment once')
         check('Old and new release serve together: each reads the price the other wrote, both list the same storefront '
               'prices, price the same order equally and read each other\'s orders')
     finally:

@@ -12,10 +12,9 @@ use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationNode;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
-use veyndo_orders::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, SHIP_PARCEL, delivery_lines,
-};
+use veyndo_orders::domain::kernel_steps::{CAPTURE_PAYMENT, delivery_lines};
 use veyndo_orders::domain::obligations::Obligation;
+use veyndo_orders::domain::shown_facts::shown;
 use veyndo_orders::ports::{
     EnsuredAgreement, OrderFact, OrderPosting, OrderRecord, agreement_key, booked_total,
 };
@@ -61,49 +60,6 @@ struct CartView {
     line_items: Option<Vec<Value>>,
 }
 
-/// The payment the document knows about: taken by this shop, or by the channel the order came from.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PaymentView {
-    #[serde(deserialize_with = "lenient")]
-    state: String,
-    #[serde(deserialize_with = "lenient")]
-    captured_minor: Option<i64>,
-    #[serde(deserialize_with = "lenient")]
-    refunded_minor: Option<i64>,
-}
-
-impl PaymentView {
-    /// Captured and refunded amounts; a paid order without amounts was paid in full.
-    fn settled(&self, total_minor: i64) -> (i64, i64) {
-        let paid = matches!(
-            self.state.as_str(),
-            "paid"
-                | "captured"
-                | "partially_captured"
-                | "captured_late"
-                | "partially_refunded"
-                | "refunded"
-        );
-        let captured = self
-            .captured_minor
-            .unwrap_or(if paid { total_minor } else { 0 });
-        let refunded = self.refunded_minor.unwrap_or(if self.state == "refunded" {
-            captured
-        } else {
-            0
-        });
-        (captured.max(0), refunded.max(0))
-    }
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct ParcelView {
-    #[serde(deserialize_with = "lenient")]
-    state: String,
-}
-
 /// The parts of an order document its agreement is made of.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -122,10 +78,6 @@ struct OrderView {
     #[serde(deserialize_with = "lenient")]
     cart: Option<CartView>,
     #[serde(deserialize_with = "lenient")]
-    payment: Option<PaymentView>,
-    #[serde(deserialize_with = "lenient")]
-    deliveries: Option<Vec<ParcelView>>,
-    #[serde(deserialize_with = "lenient")]
     historical_import: Option<Value>,
     obligations: Option<Value>,
 }
@@ -133,33 +85,6 @@ struct OrderView {
 impl OrderView {
     fn historical(&self) -> bool {
         self.state.as_deref() == Some("historical") || self.historical_import.is_some()
-    }
-
-    /// An ended order; a payment that arrives afterwards leaves it in review and is owed back.
-    fn ended(&self) -> bool {
-        matches!(
-            self.state.as_deref(),
-            Some("cancelled" | "canceled" | "expired" | "payment_review")
-        )
-    }
-
-    /// What the document says about the parcels: the steps that are done and the event that did them.
-    fn parcels(&self) -> Vec<(&'static str, &'static str)> {
-        let Some(parcels) = &self.deliveries else {
-            return Vec::new();
-        };
-        if parcels.is_empty() {
-            let nothing = "delivery.nothing_to_ship";
-            return vec![(SHIP_PARCEL, nothing), (CONFIRM_DELIVERY, nothing)];
-        }
-        let mut done = Vec::new();
-        if parcels.iter().all(|p| p.state != "open") {
-            done.push((SHIP_PARCEL, "parcel.shipped"));
-        }
-        if parcels.iter().all(|p| p.state == "delivered") {
-            done.push((CONFIRM_DELIVERY, "parcel.delivered"));
-        }
-        done
     }
 }
 
@@ -169,23 +94,23 @@ async fn catch_up(
     conn: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
-    view: &OrderView,
+    order: &Value,
     key: &str,
 ) -> Result<()> {
+    let view: OrderView = document::view(order);
     let Some(price) = &view.money else {
         return Ok(());
     };
     let currency = currency_code(price.currency.as_ref().map_or("", |c| &c.code));
-    let nothing = PaymentView::default();
-    let payment = view.payment.as_ref().unwrap_or(&nothing);
-    let (captured, refunded) = payment.settled(price.minor);
+    let shown = shown(order);
+    let (captured, refunded) = (shown.captured_minor, shown.refunded_minor);
     // Two callers would otherwise both see the same gap and close it twice.
     PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, &agreement.id)
         .await
         .map_err(kernel_error)?;
     let booked = money::booked(&mut *conn, tenant, agreement).await?;
     let mut events = Vec::new();
-    if view.ended() {
+    if shown.ended {
         if facts::cancel_open(&mut *conn, tenant, agreement, key).await? > 0 {
             capacity::release_order(&mut *conn, tenant, &view.id).await?;
         }
@@ -215,21 +140,17 @@ async fn catch_up(
             settling = posted.ledger_transaction_id;
         }
     }
-    if view.ended() {
+    if shown.ended {
         return Ok(());
-    }
-    let mut done = view.parcels();
-    if captured > 0 && captured >= price.minor {
-        done.insert(0, (CAPTURE_PAYMENT, "payment.captured"));
     }
     let evidence = json!({
         "source": key,
-        "paymentState": payment.state,
+        "paymentState": shown.payment_state,
         "capturedMinor": captured,
         "ledgerTransactionId": settling,
-        "parcels": view.deliveries.as_ref().map(Vec::len),
+        "parcels": shown.parcels,
     });
-    record(conn, tenant, agreement, &done, &evidence, key).await
+    record(conn, tenant, agreement, &shown.done, &evidence, key).await
 }
 
 /// Attest the steps of `done` that are still open and have no settling evidence.
@@ -291,7 +212,7 @@ pub(crate) async fn placed(
     agreement: &Agreement,
     order: &Value,
 ) -> Result<()> {
-    catch_up(conn, tenant, agreement, &document::view(order), "checkout").await
+    catch_up(conn, tenant, agreement, order, "checkout").await
 }
 
 /// The agreement of an order from its document. One that exists already is brought up to what the document shows.
@@ -319,7 +240,7 @@ pub(super) async fn agreement(
         None => opened(&mut *conn, tenant, &view).await?,
     };
     if !view.historical() {
-        catch_up(conn, tenant, &ensured.agreement, &view, "brought_forward").await?;
+        catch_up(conn, tenant, &ensured.agreement, order, "brought_forward").await?;
     }
     Ok(ensured)
 }

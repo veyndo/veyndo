@@ -93,7 +93,7 @@ assert 'nativeLifecycle' not in public_quote['data'] and public_quote['workflow'
 assert all('lifecycle' not in message for message in public_quote['data']['messages'])
 call('/api/b2b/quote.offer',{'id':q['id'],'revision':q['revision'],'data':{}},h,status=409)
 call('/store-api/b2b/quote.accept',{'id':q['id'],'revision':q['revision'],'cartRevision':c['revision']},bh,status=409)
-v3=copy.deepcopy(v2);v3['version']='1.0.2';v3['lifecycles']=[]
+v3=copy.deepcopy(v2);v3['version']='2.0.0';v3['lifecycles']=[]
 stage=call('/api/environments',{'name':'Lifecycle release'},h)['id'];sh={**h,'x-tenant':stage}
 call('/api/apps',{'manifest':v3},sh)
 diff=call('/api/environments/'+stage+'/diff',h=h)['changes']

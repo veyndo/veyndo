@@ -13,7 +13,7 @@ use veyndo_identity::{merchant, permit};
 use veyndo_orders::domain::open_obligations::describe;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::domain::order_workflow::{settles_payment, workflow};
-use veyndo_orders::service::kernel_lifecycle::open_obligations;
+use veyndo_orders::service::kernel_lifecycle::still_open;
 use veyndo_orders::store::machine::machine;
 use veyndo_orders::store::{order_list, order_reads};
 use veyndo_orders::types::list_criteria::Criteria;
@@ -96,7 +96,7 @@ pub async fn detail(
     let (machine, revision) = order_machine(&v, machine, revision)?;
     let mut workflow = workflow(&v, &machine, revision, &h);
     let mut tx = a.db.begin().await?;
-    let open = open_obligations(&mut tx, &t, &id).await?;
+    let open = still_open(&mut tx, &t, &id, &v).await?;
     tx.rollback().await?;
     describe(&mut workflow, &open, settles_payment(&v));
     merge(&mut v, json!({ "workflow": workflow }))?;
