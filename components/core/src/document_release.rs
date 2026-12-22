@@ -378,7 +378,9 @@ impl Walk<'_> {
                 .iter()
                 .any(|shop| slug(name).contains(&slug(shop)));
         let free = self.meaning.get(name).is_none_or(|known| known == text);
-        if !telling && free {
+        // The other shop reads the document without the values of this one, so a decision counts by itself.
+        let decided = self.decisions.contains_key(&(pointer, Reason::ShopValue));
+        if !telling && free && !decided {
             self.meaning.insert(name.to_owned(), text.to_owned());
             self.out.inputs.insert(name.to_owned(), kind.to_owned());
             return Some(text.to_owned());

@@ -125,8 +125,12 @@ pub async fn withdraw(conn: &mut PgConnection, t: &str, id: &str, by: &str) -> R
     Ok(done.rows_affected() == 1)
 }
 
-/// Every running offer of the installation with its shop, newest first. System scope only.
-pub async fn everywhere(conn: &mut PgConnection, limit: i64) -> Result<Vec<Owned>> {
+/// The running offers of the installation with their shops, newest first, or the one with this id. System scope only.
+pub async fn everywhere(
+    conn: &mut PgConnection,
+    id: Option<&str>,
+    limit: i64,
+) -> Result<Vec<Owned>> {
     Ok(sqlx::query!(
         r#"
         SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,
@@ -135,8 +139,9 @@ pub async fn everywhere(conn: &mut PgConnection, limit: i64) -> Result<Vec<Owned
             s.offered_at::text AS "offered_at!",
             CASE WHEN s.index_state='published' THEN s.index_model END AS indexed
         FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'
-        WHERE s.state='shared' ORDER BY s.offered_at DESC, s.id LIMIT $1
+        WHERE s.state='shared' AND ($1::text IS NULL OR s.id=$1) ORDER BY s.offered_at DESC, s.id LIMIT $2
         "#,
+        id,
         limit
     )
     .fetch_all(conn)
@@ -294,6 +299,54 @@ pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<()>
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Ties what a shop took over to another running offer of the same version, after the first one was withdrawn.
+pub async fn follow_offer(
+    conn: &mut PgConnection,
+    t: &str,
+    used: &str,
+    capability: &str,
+) -> Result<()> {
+    sqlx::query!(
+        r#"
+        UPDATE public.shared_capability_uses u SET capability=$3
+        WHERE tenant=$1 AND id=$2 AND NOT EXISTS (
+            SELECT 1 FROM public.shared_capability_uses o
+            WHERE o.tenant=$1 AND o.capability=$3 AND o.environment=u.environment
+        )
+        "#,
+        t,
+        used,
+        capability
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// The stored version of an app of this shop.
+pub struct StudioVersion {
+    pub id: String,
+    pub digest: String,
+    pub environment: String,
+}
+/// The version of an app in the App Studio of this shop.
+pub async fn studio_version(
+    conn: &mut PgConnection,
+    t: &str,
+    app: &str,
+    version: &str,
+) -> Result<Option<StudioVersion>> {
+    Ok(sqlx::query_as!(
+        StudioVersion,
+        "SELECT id, digest, environment FROM public.developer_builds WHERE tenant=$1 AND app=$2 AND version=$3",
+        t,
+        app,
+        version
+    )
+    .fetch_optional(conn)
+    .await?)
 }
 
 /// Everything a shop took over, newest first.

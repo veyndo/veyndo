@@ -8,6 +8,7 @@ use crate::developer::payment_actions;
 use crate::foundation::App;
 use crate::marketing::Configuration;
 use crate::modular_commerce::sharing::take_over as publish_model;
+use crate::project;
 use crate::staging;
 use axum::Json;
 use axum::extract::{Path, State};
@@ -18,7 +19,9 @@ use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_app_model::manifest::{Manifest, value_digest};
 use veyndo_app_platform::service::app_builds::{self, Origin};
 use veyndo_app_platform::service::build_lineage::{self, Author, Lineage};
-use veyndo_app_platform::service::{hook_builds, shared_capabilities as catalogue};
+use veyndo_app_platform::service::hook_builds;
+use veyndo_app_platform::service::shared_capabilities::{self as catalogue, Taken};
+use veyndo_app_platform::store::developer_reviews;
 use veyndo_app_platform::store::shared_capabilities::{self as rows, Offer, Owned, Use};
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document_release::{Decision, Kind, Own, fill, release, serves};
@@ -26,15 +29,7 @@ use veyndo_core::localized::Languages;
 use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, RequestContext, Result, conflict, uid};
 use veyndo_marketing::service::configuration_writes;
-
-/// The offer of another shop, or the one refusal for everything this shop cannot have.
-async fn offered(a: &App, live: &str, id: &str) -> Result<Owned> {
-    catalogue::catalogue(&a.core, live)
-        .await?
-        .into_iter()
-        .find(|found| found.offer.id == id)
-        .ok_or_else(catalogue::unavailable)
-}
+use veyndo_marketing::store::configuration_writes as flows;
 
 fn kind(offer: &Offer) -> Result<Kind> {
     serde_json::from_value(json!(offer.kind)).map_err(|_| catalogue::unavailable())
@@ -94,7 +89,7 @@ pub(super) async fn detail(
 ) -> Result<Json<Value>> {
     auth::permit(&h, "apps.read")?;
     let live = staging::live(&a, &h).await?;
-    let found = offered(&a, &live, &id).await?;
+    let found = catalogue::offered(&a.core, &live, &id).await?;
     let document = document(&a, &found).await?;
     Ok(Json(
         json!({"offer": shown(&found.offer), "document": readable(document)}),
@@ -117,6 +112,7 @@ pub(super) struct Take {
 struct Arrived {
     target: String,
     digest: String,
+    environment: String,
     /// Settings and secrets a person still enters, values nobody could look up, and capabilities this shop lacks.
     open: Vec<String>,
 }
@@ -152,6 +148,45 @@ async fn kept(a: &App, used: &Use) -> Result<bool> {
     Ok(!found.is_empty())
 }
 
+/// What this shop already has of this version. A version of an app exists once per shop, whatever the environment.
+async fn arrived_before(
+    a: &App,
+    offer: &Offer,
+    asked: &Take,
+    known: &[Taken],
+) -> Result<Option<Taken>> {
+    let same = |used: &Use| {
+        (&used.kind, &used.name, &used.digest) == (&offer.kind, &offer.name, &offer.digest)
+            && (used.environment == asked.environment || used.kind == Kind::App.name())
+    };
+    let Some(there) = known.iter().find(|taken| same(&taken.used)) else {
+        return Ok(None);
+    };
+    Ok(kept(a, &there.used).await?.then(|| there.clone()))
+}
+
+/// Refuses an app whose id this shop uses for something else, so that no foreign definition follows its own work.
+async fn own_app(a: &App, live: &str, offer: &Offer, known: &[Taken]) -> Result<()> {
+    let taken = |found: &Taken| (&found.used.kind, &found.used.name) == (&offer.kind, &offer.name);
+    if known.iter().any(taken) {
+        return Ok(());
+    }
+    let mut tx = a.core.db.begin().await?;
+    let written = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
+    // A version that arrived without its record gets the record now.
+    let arrived = written.is_some_and(|build| build.digest == offer.digest);
+    let used = !arrived && developer_reviews::has_builds(&mut tx, live, &offer.name).await?;
+    tx.commit().await?;
+    let installed = project::packages(a, live).await?;
+    if used || installed.iter().any(|p| p.manifest.id == offer.name) {
+        return Err(conflict(&format!(
+            "This shop already has an app with the id {}",
+            offer.name
+        )));
+    }
+    Ok(())
+}
+
 /// Takes an offered version over. The same version again in the same environment answers with what is there.
 pub(super) async fn take(
     State(a): State<App>,
@@ -162,7 +197,7 @@ pub(super) async fn take(
     auth::permit(&h, "developer.manage")?;
     let live = staging::live(&a, &h).await?;
     staging::owned(&a, &live, &asked.environment).await?;
-    let found = offered(&a, &live, &id).await?;
+    let found = catalogue::offered(&a.core, &live, &id).await?;
     let offer = &found.offer;
     if offer.digest != asked.digest {
         return Err(conflict("Read the offer again before you take it over"));
@@ -174,11 +209,18 @@ pub(super) async fn take(
         ));
     }
     let known = catalogue::taken(&a.core, &live).await?;
-    let same = |used: &Use| used.capability == id && used.environment == asked.environment;
-    if let Some(there) = known.into_iter().find(|taken| same(&taken.used))
-        && kept(&a, &there.used).await?
-    {
+    if let Some(mut there) = arrived_before(&a, offer, &asked, &known).await? {
+        if there.withdrawn && there.used.capability != id {
+            // The same version is offered again, so nothing about it is withdrawn any more.
+            let mut tx = a.core.db.begin().await?;
+            rows::follow_offer(&mut tx, &live, &there.used.id, &id).await?;
+            tx.commit().await?;
+            there.used.capability = id;
+        }
         return Ok(Json(json!({"taken": there.used, "replayed": true})));
+    }
+    if offer.kind == Kind::App.name() {
+        own_app(&a, &live, offer, &known).await?;
     }
     let document = document(&a, &found).await?;
     let arrived = match kind(offer)? {
@@ -196,7 +238,7 @@ pub(super) async fn take(
         publisher: offer.publisher.clone(),
         license: offer.license.clone(),
         title: offer.title.clone(),
-        environment: asked.environment,
+        environment: arrived.environment,
         target_id: arrived.target,
         target_digest: arrived.digest,
         open_inputs: json!(arrived.open),
@@ -231,6 +273,23 @@ async fn app(
         .commerce_hooks
         .as_ref()
         .and_then(|c| c.program.as_ref());
+    let mut tx = a.core.db.begin().await?;
+    let there = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
+    tx.commit().await?;
+    let open = manifest
+        .settings
+        .iter()
+        .filter(|setting| setting.required)
+        .map(|setting| setting.key.clone())
+        .collect();
+    if let Some(there) = there.filter(|build| build.digest == offer.digest) {
+        return Ok(Arrived {
+            target: there.id,
+            digest: there.digest,
+            environment: there.environment,
+            open,
+        });
+    }
     if let Some(program) = program {
         // The component runs here only when this shop has the measured build of the released text.
         let actor = header(h, "x-rac-user").unwrap_or("credential");
@@ -274,12 +333,8 @@ async fn app(
     Ok(Arrived {
         target: field("id"),
         digest: field("digest"),
-        open: manifest
-            .settings
-            .iter()
-            .filter(|setting| setting.required)
-            .map(|setting| setting.key.clone())
-            .collect(),
+        environment: asked.environment.clone(),
+        open,
     })
 }
 
@@ -365,16 +420,25 @@ async fn flow(
                 fields.insert("locale".into(), json!(settings.main_locale));
             }
         }
-        configuration_writes::save(
-            &Configuration(a),
-            &there,
-            ("flows", &id),
-            &json!({"data": document, "revision": 0}),
-        )
-        .await?;
+        // Its name comes from its digest, so a flow of this name is this one, left without its record.
+        let mut tx = a.core.db.begin().await?;
+        let stored = flows::definition(&mut tx, &asked.environment, "flows", &id).await?;
+        tx.commit().await?;
+        if let Some(stored) = stored {
+            document = stored.data;
+        } else {
+            configuration_writes::save(
+                &Configuration(a),
+                &there,
+                ("flows", &id),
+                &json!({"data": document, "revision": 0}),
+            )
+            .await?;
+        }
         Ok(Arrived {
             target: id.clone(),
             digest: value_digest(&document),
+            environment: asked.environment.clone(),
             open,
         })
     })
@@ -398,6 +462,7 @@ async fn model(
         Ok(Arrived {
             target: taken.name,
             digest: taken.digest,
+            environment: asked.environment.clone(),
             open,
         })
     })

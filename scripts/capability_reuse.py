@@ -73,6 +73,10 @@ def built_and_offered(north, models):
                                                      'permissions': ['apps.manage', 'apps.read', 'developer.manage', 'developer.read']})['key']
     north.offer('app', build['id'], version, digest, decisions=decisions, expected=403,
                 session={**north.session, 'Authorization': 'Bearer ' + key})
+    # The check of the texts says which of them names a customer, so it needs the right to read customers.
+    blind = north.call(BASE + '/preview', {'kind': 'app', 'id': build['id'], 'version': version, 'card': CARD}, expected=403,
+                       session={**north.session, 'Authorization': 'Bearer ' + key})
+    assert blind['scope'] == 'customers.read', blind
     made = north.offer('app', build['id'], version, digest, decisions=decisions)
     assert made['digest'] == build['digest'], made
     again = north.offer('app', build['id'], version, digest, decisions=decisions)
@@ -101,6 +105,10 @@ def reused(north, south, server, models, build, made):
     south.take(made['id'], build['digest'], expected=404, environment=north.environment)
     taken = south.take(made['id'], build['digest'])['taken']
     assert south.take(made['id'], build['digest'])['replayed'] is True
+    # A version of an app exists once per shop: from another environment the answer names the one that has it.
+    other = south.call('/api/environments', {'name': 'Segundo taller'})['id']
+    there = south.take(made['id'], build['digest'], environment=other)
+    assert there['replayed'] is True and there['taken'] == {**taken, 'takenAt': there['taken']['takenAt']}, there
     mine = south.build(taken['targetId'])
     assert (mine['digest'], mine['environment'], mine['state']) == (build['digest'], south.environment, 'draft'), mine
     assert mine['id'] != build['id'] and mine['manifest'] == build['manifest'], mine
@@ -206,7 +214,7 @@ def unreadable(server, made):
     passed('a version without the main language of a shop is not offered to it, and taking it over names the reason')
 
 
-def withdrawn(north, south, server, models, made):
+def withdrawn(north, south, server, models, build, made):
     """The owner ends the offer: nobody new gets it, whoever has it is told and keeps working."""
     south.call(f"{BASE}/{made['id']}/withdraw", {'approve': True}, 404)
     north.call(f"{BASE}/{made['id']}/withdraw", {'approve': False}, 400)
@@ -229,6 +237,17 @@ def withdrawn(north, south, server, models, made):
         'product_id': 'coat', 'title': {'es-ES': 'Comprobar'}}})
     assert row, row
     passed('a withdrawn version is offered to nobody; the shop that uses it is told and its app keeps answering')
+    # Offered again, the same version needs no second copy, and the notice ends.
+    again = north.share('app', build['id'], build['version'])
+    assert again['id'] != made['id'] and again['digest'] == made['digest'], again
+    kept = south.take(again['id'], again['digest'])
+    assert kept['replayed'] is True and kept['taken']['targetId'] == notice['targetId'], kept
+    assert [(t['capability'], t['withdrawn']) for t in south.call(BASE)['taken'] if t['kind'] == 'app'] == [(again['id'], False)]
+    # A shop with its own app of this id keeps it apart from the foreign one.
+    late.imported({**build['manifest'], 'version': '0.1.0', 'name': {'es-ES': 'Mi estación'}})
+    refused = late.take(again['id'], again['digest'], expected=409)
+    assert 'already has an app with the id gift_station' in refused['detail'], refused
+    passed('the same version offered again is recognised where it already is, and never mixes with an own app of the same id')
 
 
 def main():
@@ -247,7 +266,7 @@ def main():
             model = model_story(north, south, server, indexed, passed)
             isolated(north, south, server, models, made, secret)
             unreadable(server, made)
-            withdrawn(north, south, server, models, made)
+            withdrawn(north, south, server, models, build, made)
             assert models.wrote_code() == 1, models.calls
             print(json.dumps({'suite': 'capability_reuse', 'liveModel': False, 'paidCalls': 0, 'codeCalls': models.wrote_code(),
                               'shared': [made['digest'], flow, model]}))

@@ -7,8 +7,8 @@ installation, and there is no public catalogue.
 
 ## Offer a version
 
-Open **Developers → Shared → Offer a version** (right `apps.manage` and the right to change what you offer; a
-signed-in person).
+Open **Developers → Shared → Offer a version**. You need the rights `apps.manage` and `customers.read`, because the check
+names customers it finds in a text, and the right to change what you offer. Only a signed-in person can offer.
 
 1. **Choose a version.** The list holds the latest versions of apps in App Studio, each flow and each
    published model of this shop. What came from another shop is not in it.
@@ -42,6 +42,9 @@ listed fields are checked too:
 | a sentence, a price or another term | yes | no |
 | a compiled program without its text | yes | no |
 
+The name of an input leaves as well. A name that repeats an id, a customer or the name of the shop is held until you
+give another one.
+
 An app leaves unchanged or not at all, because its reviews hold for its exact digest. What belongs to a shop
 stands in its [settings and secrets](app-settings-service.md), which are declared without values. A flow
 leaves without its author and switched off.
@@ -69,6 +72,9 @@ Open the offer, read its complete definition, choose a private environment, fill
 A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a
 product or a customer group, has to exist in the environment. Other values are listed for you to check.
 
+Taken over again, a version you already have is not copied a second time. An app is refused if your shop uses its id for
+an app of its own.
+
 ## Withdraw
 
 **Withdraw** ends an offer. No other shop finds or takes it any more. Shops that use it keep their copy and see a
@@ -90,8 +96,8 @@ notice in **Shared** and on the installed app. An offer also ends for others whi
 | --- | --- |
 | `GET /api/shared-capabilities` | `apps.read` |
 | `GET /api/shared-capabilities/sources` | `apps.manage` |
-| `POST /api/shared-capabilities/preview`, `/reviews` | `apps.manage` |
-| `POST /api/shared-capabilities` with `approve: true` | `apps.manage`, signed-in person |
+| `POST /api/shared-capabilities/preview`, `/reviews` | `apps.manage`, `customers.read` |
+| `POST /api/shared-capabilities` with `approve: true` | `apps.manage`, `customers.read`, signed-in person |
 | `POST /api/shared-capabilities/{id}/withdraw` with `approve: true` | `apps.manage`, signed-in person |
 | `GET /api/shared-capabilities/{id}` | `apps.read` |
 | `POST /api/shared-capabilities/{id}/take` | `developer.manage` |
@@ -119,7 +125,9 @@ Neither looks at the values of the fields it carries. Read an exported file befo
   recognised; that is why every sentence waits for a decision.
 - Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
   another language may be missed.
-- There are no updates: a new version is a new offer, and shops that use an older one are told only of a withdrawal.
+- There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of
+  it and is told only of a withdrawal.
+- A search looks at the newest 1000 offers of the installation. An older one stays open under its address.
 - A taken-over model reaches the live shop with the means for models; the release of a sandbox does not carry it.
 
 The suite `capability_reuse` runs two shops over HTTP, PostgreSQL and Qdrant. `testing/app_hook_programs` takes a

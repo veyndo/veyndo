@@ -273,6 +273,9 @@ fn the_name_of_an_input_gives_no_id_or_customer_of_the_shop_away() {
             "{telling}"
         );
         assert!(!free.document.to_string().contains(telling), "{telling}");
+        // Whoever takes it over projects it again without knowing this shop, and gets the same document.
+        let again = release(Kind::Flow, &document, &decided("regulars"), &Own::default());
+        assert_eq!(again.document, free.document, "{telling}");
     }
     // Every shop has this group, and a name that says nothing may stay.
     for telling_nothing in ["group_business", "group"] {

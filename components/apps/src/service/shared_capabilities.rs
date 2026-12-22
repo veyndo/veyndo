@@ -184,9 +184,21 @@ pub async fn withdraw(conn: &mut PgConnection, t: &str, id: &str, actor: &str) -
 /// Everything other shops offer to `live`, with the shop each offer belongs to. Only this service and the take-over
 /// read that shop; no answer to a caller may contain it.
 pub async fn catalogue(a: &State, live: &str) -> Result<Vec<Owned>> {
+    running(a, live, None).await
+}
+
+/// One offer of another shop, however old it is.
+pub async fn offered(a: &State, live: &str, id: &str) -> Result<Owned> {
+    running(a, live, Some(id))
+        .await?
+        .pop()
+        .ok_or_else(unavailable)
+}
+
+async fn running(a: &State, live: &str, id: Option<&str>) -> Result<Vec<Owned>> {
     let mut found = scoped(Scope::System, async {
         let mut tx = a.db.begin().await?;
-        let found = rows::everywhere(&mut tx, CATALOGUE).await?;
+        let found = rows::everywhere(&mut tx, id, CATALOGUE).await?;
         tx.commit().await?;
         Ok::<_, Error>(found)
     })
@@ -204,7 +216,7 @@ pub fn unavailable() -> Error {
 }
 
 /// A capability this shop took over, with what became of its offer.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Taken {
     #[serde(flatten)]

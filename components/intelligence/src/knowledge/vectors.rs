@@ -174,13 +174,19 @@ pub struct Near {
     pub digest: String,
     pub score: f32,
 }
-/// The offers whose released texts are nearest to a need, best first.
-pub async fn nearest_shared(model: &str, vector: &[f32]) -> Result<Vec<Near>, String> {
+/// Those of these offers whose released texts are nearest to a need, best first. Any other offer is not even searched,
+/// so none takes a place in the answer.
+pub async fn nearest_shared(
+    model: &str,
+    vector: &[f32],
+    offers: &[&str],
+) -> Result<Vec<Near>, String> {
     if !super::embeddings::valid(vector) {
         return Err("Invalid query vector".into());
     }
     let name = collection(SHARED, model, vector.len());
-    let body = json!({"query":vector,"using":"text","filter":{"must":[{"key":"model","match":{"value":model}}]},"limit":64,"with_payload":true,"with_vector":false});
+    let points: Vec<_> = offers.iter().map(|id| point("", SHARED, id)).collect();
+    let body = json!({"query":vector,"using":"text","filter":{"must":[{"key":"model","match":{"value":model}},{"has_id":points}]},"limit":64,"with_payload":true,"with_vector":false});
     let path = format!("/collections/{name}/points/query");
     let response = request(reqwest::Method::POST, &path, Some(body)).await?;
     let points = view::<QueryResponse>(&response)

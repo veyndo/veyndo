@@ -98,7 +98,13 @@ async fn open_to(a: &App, shop: &str) -> Result<Vec<Owned>> {
 }
 
 /// The nearest offers by meaning. Without an index or a model the words alone decide.
-async fn near(a: &App, shop: &str, need: &str, known: Option<Vec<f32>>) -> Vec<Near> {
+async fn near(
+    a: &App,
+    shop: &str,
+    need: &str,
+    known: Option<Vec<f32>>,
+    offers: &[&str],
+) -> Vec<Near> {
     let vector = match known {
         Some(vector) => Ok(vector),
         None => query_embedding(a.models(), shop, need).await,
@@ -106,7 +112,7 @@ async fn near(a: &App, shop: &str, need: &str, known: Option<Vec<f32>>) -> Vec<N
     let Ok(vector) = vector else {
         return vec![];
     };
-    nearest_shared(&embedding_model(), &vector)
+    nearest_shared(&embedding_model(), &vector, offers)
         .await
         .unwrap_or_default()
 }
@@ -172,13 +178,15 @@ pub(crate) async fn find(
         return Ok(all.map(|found| Shared::of(found.offer)).collect());
     };
     let model = embedding_model();
-    let near = if offers
+    let indexed: Vec<_> = offers
         .iter()
-        .any(|found| found.indexed.as_deref() == Some(&model))
-    {
-        near(a, shop, need, vector).await
-    } else {
+        .filter(|found| found.indexed.as_deref() == Some(&model))
+        .map(|found| found.offer.id.as_str())
+        .collect();
+    let near = if indexed.is_empty() {
         vec![]
+    } else {
+        near(a, shop, need, vector, &indexed).await
     };
     let met = ranked(offers, &Need::new(need), &near);
     Ok(met.into_iter().take(limit).map(Shared::of).collect())

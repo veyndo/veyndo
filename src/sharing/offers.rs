@@ -53,9 +53,11 @@ fn right(kind: Kind) -> &'static str {
     }
 }
 
-/// The live shop of a person who may manage its apps and this kind of document.
+/// The live shop of a person who may manage its apps and this kind of document. The check of the texts names customers
+/// it finds, so it also needs the right to read them.
 async fn owner(a: &App, h: &RequestContext, kind: Kind) -> Result<String> {
     auth::permit(h, "apps.manage")?;
+    auth::permit(h, "customers.read")?;
     auth::permit(h, right(kind))?;
     staging::live(a, h).await
 }
