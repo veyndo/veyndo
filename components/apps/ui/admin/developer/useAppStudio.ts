@@ -11,7 +11,8 @@ import type {
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import { appText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 import { useDraftStorage } from "./useDraftStorage";
-import { useAppProposal, type Conflict } from "./useAppProposal";
+import type { Conflict } from "../../../../../frontend/src/shared/merge/merge";
+import { useAppProposal } from "./useAppProposal";
 import { compile, editHistory, template } from "./app-model";
 import { nextAppVersion } from "./app-version";
 /** Whether the operator configured an endpoint and approved exactly this package for it. */

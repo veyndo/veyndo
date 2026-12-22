@@ -11,9 +11,18 @@ A Glass experience is a complete page that Veyndo builds from a business model f
 
 A merchant can read a result with `GET /api/merchant/commerce/glass/artifacts/{digest}/audit` and queue a new check with an empty `POST` to the same address. A result in the request body is refused with `403`, because only the runner may submit measurements.
 
-## Run the quality runner
+## The page verifier of a complete installation
 
-The runner is a development and operations tool outside the production images. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
+`scripts/try.sh` and `deploy/compose.yaml` start the quality runner as two containers of one image, `deploy/Dockerfile.verifier`:
+
+- The **page builder** compiles the sources of a page and the [checkout rules of App Studio](app-studio.md#the-language-and-the-locked-build). It has no network, no key and no writable disk. It checks and bundles the sources one build at a time and never executes them.
+- The **page verifier** opens the built page in Chromium, and app views for the [review of the interface](app-studio.md#five-reviews-before-a-release). It holds `GLASS_QA_SIGNING_KEY` and reaches the shop server and nothing else.
+
+Neither container gets the Docker socket or a folder of the machine. Nothing is skipped when one of them is missing. Without the key a complete installation does not start; elsewhere the server answers `503` to the runner and to a request for a measurement, and the refused release names the setting. While the verifier or the builder is stopped, a new version waits and Studio says so; after two minutes the refused release names the verifier as the reason. The live version stays online.
+
+## Run the quality runner from source
+
+The same runner works outside the containers for development. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
 
 ```sh
 export GLASS_QA_SIGNING_KEY="<the same random value as on the server>"
@@ -22,7 +31,7 @@ python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 10
 
 | Variable | Where | Meaning |
 | --- | --- | --- |
-| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503` and no new version can go live. |
+| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503`, no new Glass version can go live, and App Studio can neither build a checkout rule nor finish the review of an app with views. |
 | `GLASS_BUILD_IMAGE` | runner | Build image, `node:24-bookworm-slim` by default. It must be present locally because the runner never downloads it. |
 | `GLASS_QA_RUNNER_ID` | runner | Name of the runner in stored results. |
 
@@ -56,6 +65,8 @@ Sources without a mandatory action are refused with `400`. The keyboard check th
 
 The dock for design wishes appears only in the merchant preview in Studio. It sends the region that the person selected, for example `brandHero`, together with the instruction. Buyers get neither the dock nor the admin surface. The preview address carries a pass that expires after 15 minutes.
 
+**Send** opens the shop designer at the section the region stands for; from the live shop it first offers a private draft and takes the request along. The proposal is merged with everything you change on the page in the meantime ([when you change the page while a proposal waits](personal-workspace-and-shop-design.md#when-you-change-the-page-while-a-proposal-waits)).
+
 ## Versions from earlier releases
 
 Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself.
@@ -63,5 +74,7 @@ Live versions stay live after the upgrade. A stored version without a browser au
 ## Proof
 
 - `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action and an invisible focus.
+- `scripts/testing/vendor_free_install.py` stops the runner of a running installation, checks the refusal and its reason, and publishes the page after the restart. `scripts/testing/packaged_install.py` repeats this with the finished images and also stops the page builder.
+- `scripts/testing/glass_proposal_suite.py` goes from the dock to the published page in Chromium, with a heading a person changes while the proposal waits and one real conflict.
 - `scripts/testing/recovery_and_release.py` covers crash recovery, SDK upgrades, competing releases, rollback and the handover to a second instance.
 - After a change in `crates/host/assets/glass` or `sdks/headless`, run `node scripts/glass/runtime.mjs --write`. The browser suite and the host tests reject a stale runtime.

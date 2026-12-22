@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_state=$3 AND run_lease IS NULL RETURNING run_revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "run_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "run_revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4af897704c7634b01101945fe04062c10ae05283913241783767c907a73888ac"
+}

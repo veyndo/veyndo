@@ -16,6 +16,7 @@ use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
 use veyndo_app_platform::domain::service_endpoint;
+use veyndo_app_platform::service::release_reviews;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
@@ -113,6 +114,9 @@ async fn lock_units<H: ReleaseHost>(
             package_locks.insert(format!("{id}:{app}"));
         }
     }
+    // Both shops' installations wait here, as they take this fence before a single package's.
+    db::lock_packages(tx, t).await?;
+    db::lock_packages(tx, id).await?;
     for lock in package_locks {
         db::lock_package(tx, &lock).await?;
     }
@@ -220,6 +224,7 @@ async fn publish_unit<H: ReleaseHost>(
             serde_json::from_value(unit.manifest).map_err(|_| bad("Invalid app package"))?;
         deployed(h, &m)?;
         actor_permissions(h, &m)?;
+        release_reviews::admit(tx, t, &m).await?;
         host.install_app(tx, t, m).await?;
         db::set_app_active(tx, t, app, unit.active).await?;
     } else if key.starts_with("appdata:") {
@@ -441,5 +446,8 @@ pub async fn release<H: ReleaseHost>(
     .await?;
     validate_company_release(&mut tx, &t).await?;
     tx.commit().await?;
+    if keys.iter().any(|key| key.starts_with("app:")) {
+        host.settle_apps(&t).await?;
+    }
     Ok(json!({"id":release,"published":selected}))
 }

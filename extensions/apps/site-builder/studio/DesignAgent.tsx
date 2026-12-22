@@ -1,5 +1,12 @@
-/** Shop design uses the shared agent workspace and existing native proposal/approval owners. */
-import { Button } from "../../../../frontend/src/kit/ui";
+/** Shop design uses the shared agent workspace and existing native proposal/approval owners. A proposal stays when the page changes: the server merges it into the current page, and places both sides changed wait for the person. */
+import { Button, Notice } from "../../../../frontend/src/kit/ui";
+import MergeReview from "../../../../frontend/src/shared/merge/MergeReview";
+import { useMergeDecision } from "../../../../frontend/src/shared/merge/useMergeDecision";
+import type {
+  Decisions,
+  Met,
+} from "../../../../frontend/src/shared/merge/merge";
+import { useMergeText } from "../../../../frontend/src/shared/i18n/merge-i18n";
 import DesignReview from "./DesignReview";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
@@ -83,7 +90,14 @@ export default function DesignAgent({
   latest.current = fingerprint;
   currentRequest.current = request;
   currentTarget.current = target;
-  const prepared = useRef<string | undefined>(undefined);
+  /** The page the shown proposals started from, and the later one they were last merged with. */
+  const prepared = useRef<string | undefined>(undefined),
+    met = useRef<string | undefined>(undefined);
+  const decision = useMergeDecision(),
+    { m } = useMergeText(),
+    [reviewed, setReviewed] = useState(""),
+    [added, setAdded] = useState<Met[]>([]);
+  const overtaken = !!plan && prepared.current !== fingerprint;
   const undecided = proposal?.target === "choose";
   const x = useWysiwygText(),
     label = useTargetLabel(page);
@@ -101,18 +115,31 @@ export default function DesignAgent({
   useEffect(() => {
     changeScope(selected ? "selected" : "page");
   }, [selected]);
+  const forget = () => {
+    setIndex(-1);
+    setReviewed("");
+    decision.clear();
+    onPreview(null);
+  };
+  // An edit ends the preview of the older page; the proposal itself is merged with the edit when it is used.
   useEffect(() => {
-    if (prepared.current && prepared.current !== fingerprint) {
-      setPlan(undefined);
-      setTask(undefined);
-      onPreview(null);
-    }
+    if (
+      prepared.current &&
+      prepared.current !== fingerprint &&
+      met.current !== fingerprint
+    )
+      forget();
   }, [fingerprint]);
+  useEffect(() => {
+    setTask(undefined);
+    forget();
+  }, [selected, scope]);
   useEffect(() => {
     setPlan(undefined);
     setTask(undefined);
-    onPreview(null);
-  }, [selected, scope, request]);
+    setAdded([]);
+    forget();
+  }, [page?.id, request]);
   /** Starts a request for the shown target; the returned check says whether another one, target or shop took over. */
   const begin = () => {
     const ticket = ++generation.current;
@@ -127,7 +154,8 @@ export default function DesignAgent({
     setBusy(true);
     setError("");
     setPlan(undefined);
-    onPreview(null);
+    setAdded([]);
+    forget();
     try {
       if (
         engine === "platform" &&
@@ -170,17 +198,80 @@ export default function DesignAgent({
             }
           : { ...input, agent: engine },
       );
-      if (stale() || latest.current !== expected) return;
-      if (engine === "platform") {
-        setPlan(result);
-        setIndex(-1);
-      } else setTask(result);
+      if (stale()) return;
+      if (engine === "platform") setPlan(result);
+      else if (latest.current === expected) setTask(result);
     } catch (e) {
       if (!stale()) setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  /** The proposal as the server merges it into the page as it is now, with the places that wait for a decision. */
+  const merged = async (taskId: string, merge?: Decisions) => {
+    const current = await onPrepare();
+    if (!current) return;
+    met.current = JSON.stringify(current);
+    const { documents }: { documents: Met[] } = await request(
+      `/api/agent/tasks/${taskId}/merge`,
+      { merge },
+    );
+    const later = documents.filter((d) => d.revision !== d.started);
+    if (reviewed !== taskId) decision.clear();
+    setReviewed(taskId);
+    decision.show(later);
+    return { ...current, ...(documents[0]?.document as PageFields) };
+  };
+  const work = async (run: () => Promise<void>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await run();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const preview = (variant: Plan["variants"][number], i: number) => {
+    if (!overtaken) {
+      setIndex(i);
+      onPreview({ ...page!, ...variant.fields });
+      return;
+    }
+    void work(async () => {
+      const next = await merged(
+        variant.taskId,
+        reviewed === variant.taskId ? decision.chosen() : undefined,
+      );
+      if (!next) return;
+      setIndex(i);
+      onPreview(next);
+    });
+  };
+  const apply = (variant: Plan["variants"][number]) =>
+    work(async () => {
+      const current = await onPrepare();
+      if (!current) return;
+      met.current = JSON.stringify(current);
+      const done = await decision.run(
+        (merge) =>
+          request("/api/merchant/site/apply", {
+            taskId: variant.taskId,
+            approve: true,
+            merge,
+          }),
+        reviewed === variant.taskId ? decision.chosen() : undefined,
+      );
+      if (!done) {
+        setReviewed(variant.taskId);
+        return;
+      }
+      setPlan(undefined);
+      setAdded(done.merged ?? []);
+      forget();
+      await onApplied();
+    });
   return (
     <div className="designer-agent-workspace">
       <div className="designer-panel-heading">
@@ -270,8 +361,7 @@ export default function DesignAgent({
         disabled={disabled}
         onImport={async (value) => {
           if (disabled || busy) return;
-          const stale = begin(),
-            expected = fingerprint;
+          const stale = begin();
           setBusy(true);
           setError("");
           try {
@@ -282,20 +372,42 @@ export default function DesignAgent({
               value.id !== page?.id
             )
               throw new Error(w("unavailable"));
+            const current = await onPrepare();
+            if (!current || stale()) return;
             const result = await request("/api/merchant/site/propose", value);
-            if (stale() || latest.current !== expected) return;
-            prepared.current = expected;
+            if (stale()) return;
+            // An answer written for an earlier version is merged like any other overtaken proposal.
+            prepared.current =
+              (value as { revision?: number }).revision === current.revision
+                ? JSON.stringify(current)
+                : "earlier";
+            setAdded([]);
+            forget();
             setPlan(result);
-            setIndex(-1);
-            onPreview(null);
           } finally {
             setBusy(false);
           }
         }}
       />
+      {!plan && added.length > 0 && (
+        <Notice tone="positive">
+          <p role="status">{m("merged")}</p>
+          {added.some((d) => d.protected.length) && (
+            <p>
+              {x("protectedKept", {
+                sections: added
+                  .flatMap((d) => d.protected)
+                  .map(label)
+                  .join(", "),
+              })}
+            </p>
+          )}
+        </Notice>
+      )}
       {plan && page && (
         <section className="designer-variants">
           <p>{plan.interpretation}</p>
+          {overtaken && !reviewed && <Notice>{m("merged")}</Notice>}
           {!!plan.sources.length && (
             <details>
               <summary>{t("references")}</summary>
@@ -345,21 +457,40 @@ export default function DesignAgent({
               )}
               <DesignReview
                 before={page}
-                after={variant.fields}
+                after={
+                  (reviewed === variant.taskId &&
+                    (decision.documents[0]?.document as PageFields)) ||
+                  variant.fields
+                }
                 onPreview={(device) => {
-                  setIndex(i);
-                  onPreview({ ...page, ...variant.fields });
+                  preview(variant, i);
                   onViewport?.(device);
                 }}
               />
+              {reviewed === variant.taskId && (
+                <MergeReview
+                  decision={{
+                    ...decision,
+                    choose: (key, pointers, ai) => {
+                      const merge = decision.choose(key, pointers, ai);
+                      // A shown preview follows the choice.
+                      if (index === i)
+                        void work(async () => {
+                          const next = await merged(variant.taskId, merge);
+                          if (next) onPreview(next);
+                        });
+                    },
+                  }}
+                  disabled={busy}
+                  name={label}
+                />
+              )}
               <div className="designer-variant-actions">
                 <button
                   type="button"
                   aria-pressed={index === i}
-                  onClick={() => {
-                    setIndex(i);
-                    onPreview({ ...page, ...variant.fields });
-                  }}
+                  disabled={busy}
+                  onClick={() => preview(variant, i)}
                 >
                   {t("after")} {i + 1}
                 </button>
@@ -367,25 +498,12 @@ export default function DesignAgent({
                   tone="primary"
                   type="button"
                   disabled={disabled || busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError("");
-                    try {
-                      await request("/api/merchant/site/apply", {
-                        taskId: variant.taskId,
-                        approve: true,
-                      });
-                      setPlan(undefined);
-                      onPreview(null);
-                      await onApplied();
-                    } catch (e) {
-                      setError((e as Error).message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                  onClick={() => void apply(variant)}
                 >
-                  {t("apply")}
+                  {reviewed === variant.taskId &&
+                  decision.documents.some((d) => d.conflicts.length)
+                    ? m("decide")
+                    : t("apply")}
                 </Button>
               </div>
             </article>

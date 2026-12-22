@@ -193,8 +193,8 @@ for (const file of files) {
       path.resolve(root, "../extensions/sdk/native-asset-actions.json")
     )
       return; // Immutable host/SDK contract shared with the Rust manifest compiler.
-    if (target === path.resolve(root, "../fixtures/app-manifest-identity.json"))
-      return; // One identity table for the server merge and the proposal review.
+    if (target === path.resolve(root, "../fixtures/document-identity.json"))
+      return; // One identity table per document kind for the server merge and the proposal reviews.
     if (target === path.resolve(root, "../extensions/sdk/analytics.js")) return; // Explicit public SDK boundary, contract-tested separately.
     if (
       !target.startsWith(source + path.sep) &&

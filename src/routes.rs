@@ -18,14 +18,14 @@ use crate::foundation::App;
 use crate::localization::context_info;
 use crate::localization::preview_quote;
 use crate::order_routes::orders;
-use crate::proposal_routes::agent_apply;
+use crate::proposal_routes::{agent_apply, agent_merge};
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
     accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, brand_redirect, categories,
     checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
-    graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
-    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    graphql, history, legal, marketing, mcp, operations, page_shell, payments, performance,
+    platform, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -331,6 +331,11 @@ fn assistant_routes() -> Router<App> {
             post(agent_apply),
         )
         .secure_route(
+            "/api/agent/tasks/{id}/merge",
+            &[("POST", "assistant.use")],
+            post(agent_merge),
+        )
+        .secure_route(
             "/api/policy",
             &[("GET", "knowledge.read")],
             get(policy_stats),
@@ -389,7 +394,7 @@ fn layered(a: App) -> Router {
         .merge(workspace_routes())
         .merge(commerce_routes())
         .merge(assistant_routes())
-        .fallback_service(performance::delivery::assets())
+        .fallback(page_shell::assets)
         .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
         // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.

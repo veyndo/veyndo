@@ -11,7 +11,7 @@ A visual workbench over the **same versioned Manifest** consumed by the Rust run
 - `AppAgentPanel.tsx`: current-manifest prompting, Codex/Claude task export, authoritative schema download and agent JSON round-trip.
 - `useAppStudio.ts`: immutable build lifecycle and exact saved-snapshot checks.
 - `useAppProposal.ts`: origin of the open draft, proposals merged with a person's edits, conflict choices and merging again.
-- `app-proposal.ts`, `AppProposalReview.tsx`, `AppProposalConflicts.tsx`, `AppProposalValues.tsx`: complete comparison of two definitions, open decisions and readable values.
+- `app-proposal.ts`, `AppProposalReview.tsx`, `AppSourceDiff.tsx`: complete comparison of two definitions and changed source lines; open decisions and readable values come from `frontend/src/shared/merge`.
 - `AppExampleBench.tsx`, `useExampleRun.ts`, `AppCommerceExamples.tsx`, `AppConfigurationExamples.tsx`, `AppExampleInputs.tsx`, `app-examples.ts`: test bench that edits situations and runs the draft in its real module through `POST /api/developer/examples`. A result counts only for the draft it was made from.
 - `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
 - `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.
@@ -51,9 +51,18 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 ## Capabilities and system index
 
 - [`AppCapabilityContractsPanel.tsx`](AppCapabilityContractsPanel.tsx): capabilities of installed apps; adds or updates one action of the draft through the server's projection.
-- [`SystemIndex.tsx`](SystemIndex.tsx): modules, owned operations, data, service binding states and overlaps of the shop (`GET /api/apps/system-index`, `apps.read`).
+- [`SystemIndex.tsx`](SystemIndex.tsx): modules and apps by availability with licence and origin, the search for an app by need, owned operations, data, service binding states and overlaps of the shop (`GET /api/apps/system-index`, `apps.read`).
 - [`CapabilityOverlaps.tsx`](CapabilityOverlaps.tsx): overlap list with reasons, shared by both.
 - [`system-index-model.ts`](system-index-model.ts), [`system-index-i18n.ts`](system-index-i18n.ts): wire types and vocabulary. Tests read `fixtures/app-capabilities.json`, which the Rust test `the_studio_fixtures_are_the_answers_of_this_code` keeps equal to the server's answers.
+
+## Written rules, reviews and native modules
+
+- [`AppBriefAnswer.tsx`](AppBriefAnswer.tsx), [`brief-answer-i18n.ts`](brief-answer-i18n.ts): the answer to a description that is no build: the existing entry or the reason.
+- [`AppHookProgram.tsx`](AppHookProgram.tsx), [`hook-program-starter.ts`](hook-program-starter.ts), [`hook-program-i18n.ts`](hook-program-i18n.ts): the TypeScript program of a checkout rule; builds it through `POST /api/developer/hooks/build` and shows the messages of the compiler.
+- [`AppPriceRules.tsx`](AppPriceRules.tsx), [`price-rules-i18n.ts`](price-rules-i18n.ts): price rules an app brings along, with their examples.
+- [`AppReleaseReviews.tsx`](AppReleaseReviews.tsx), [`release-reviews-model.ts`](release-reviews-model.ts), [`release-reviews-i18n.ts`](release-reviews-i18n.ts): the five reviews of a version with reviewer, findings and evidence.
+- [`ReviewPage.tsx`](ReviewPage.tsx): the page the browser runner measures. It shows one view of one build with sample records inside the look of its shell and needs a pass of the server.
+- [`NativeModules.tsx`](NativeModules.tsx), [`native-modules-model.ts`](native-modules-model.ts), [`native-modules-i18n.ts`](native-modules-i18n.ts): modules of the running server, their contract test, a coding task and handed-in descriptors.
 
 ## Studio registration
 

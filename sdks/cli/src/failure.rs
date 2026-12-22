@@ -72,7 +72,9 @@ pub fn exit_of(kind: Option<&ProblemKind>, status: u16) -> Exit {
         Some(ProblemKind::PermissionDenied) => Exit::Permission,
         Some(ProblemKind::NotFound) => Exit::NotFound,
         Some(ProblemKind::ValidationError | ProblemKind::OutputContractError) => Exit::Invalid,
-        Some(ProblemKind::Conflict | ProblemKind::RevisionConflict) => Exit::Conflict,
+        Some(
+            ProblemKind::Conflict | ProblemKind::RevisionConflict | ProblemKind::MergeConflict,
+        ) => Exit::Conflict,
         Some(
             ProblemKind::QuotaExceeded
             | ProblemKind::RateLimited
@@ -157,6 +159,10 @@ mod tests {
         );
         assert_eq!(
             exit_of(Some(&ProblemKind::RevisionConflict), 409),
+            Exit::Conflict
+        );
+        assert_eq!(
+            exit_of(Some(&ProblemKind::MergeConflict), 409),
             Exit::Conflict
         );
         assert_eq!(

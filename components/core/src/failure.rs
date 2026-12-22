@@ -1,4 +1,5 @@
 //! Stable safe error details shared by HTTP, MCP and agent streams; legacy constructors retain their wire message.
+use crate::document_merge::Met;
 use crate::observability::diagnostics::Rejection;
 use axum::{
     Json,
@@ -9,20 +10,30 @@ use serde::Serialize;
 use serde_json::{Value, json};
 #[derive(Debug)]
 pub struct Failure(pub StatusCode, pub String, Problem);
+/// Text and documents are boxed: every fallible function returns this by value.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Problem {
     kind: Kind,
     retryable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    scope: Option<String>,
+    scope: Option<Box<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pointer: Option<String>,
+    pointer: Option<Box<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     current_revision: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     approval: Option<Box<Value>>,
+    /// The documents whose proposal waits for a person, with both values of every place both sides changed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    documents: Option<Box<Waiting>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasons: Option<Box<Value>>,
 }
+/// Boxed, so that every other error stays small.
+#[derive(Debug, Serialize)]
+#[serde(transparent)]
+struct Waiting(Vec<Met>);
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Kind {
@@ -37,6 +48,7 @@ enum Kind {
     ProviderUnavailable,
     InternalError,
     RevisionConflict,
+    MergeConflict,
     OutputContractError,
 }
 impl Kind {
@@ -54,6 +66,7 @@ impl Kind {
             Self::ProviderUnavailable => "provider_unavailable",
             Self::InternalError => "internal_error",
             Self::RevisionConflict => "revision_conflict",
+            Self::MergeConflict => "merge_conflict",
             Self::OutputContractError => "output_contract_error",
         }
     }
@@ -95,6 +108,8 @@ impl Failure {
                 pointer: None,
                 current_revision: None,
                 approval: None,
+                documents: None,
+                reasons: None,
             },
         )
     }
@@ -124,6 +139,12 @@ impl Failure {
         error.2.pointer = Some(pointer.into());
         error
     }
+    /// A conflict with several causes, each stated as data, so that clients can show and explain every one of them.
+    pub fn conflict_because(detail: String, reasons: impl Serialize) -> Self {
+        let mut error = Self::new(StatusCode::CONFLICT, detail);
+        error.2.reasons = Some(Box::new(json!(reasons)));
+        error
+    }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
         error.2.kind = Kind::RevisionConflict;
@@ -133,6 +154,19 @@ impl Failure {
     pub fn revision_at(current: i64, pointer: &str, detail: &str) -> Self {
         let mut error = Self::revision(current, detail);
         error.2.pointer = Some(pointer.into());
+        error
+    }
+    /// A proposal and a person changed the same places: nothing is written until a person chose a side for each.
+    pub fn merge(mut documents: Vec<Met>) -> Self {
+        let mut error = Self::new(
+            StatusCode::CONFLICT,
+            "Both sides changed the same place; a person decides which value stays".into(),
+        );
+        for met in &mut documents {
+            met.document = Value::Null;
+        }
+        error.2.kind = Kind::MergeConflict;
+        error.2.documents = Some(Box::new(Waiting(documents)));
         error
     }
     pub fn output_contract() -> Self {
@@ -161,7 +195,7 @@ impl IntoResponse for Failure {
         // The access log reads this extension (redacted, rate-limited); it never reaches the client.
         let rejection = Rejection {
             kind: self.2.kind.name(),
-            pointer: self.2.pointer.clone(),
+            pointer: self.2.pointer.as_deref().map(str::to_owned),
             detail: self.1.clone(),
         };
         let mut response = (self.0, Json(json!({"errors":[self.problem()]}))).into_response();
@@ -217,6 +251,21 @@ mod tests {
         );
     }
     #[test]
+    fn a_conflict_states_its_reasons_on_every_channel() {
+        let reasons = json!([{"code":"missing_capability","capabilityId":"app.erp"}]);
+        let error = Failure::conflict_because("Not available".into(), &reasons);
+        assert_eq!(error.problem()["status"], 409);
+        assert_eq!(error.problem()["reasons"], reasons);
+        let tool = error.tool_result();
+        assert_eq!(tool["structuredContent"]["errors"][0]["reasons"], reasons);
+        assert!(
+            Error(StatusCode::CONFLICT, "Changed".into())
+                .problem()
+                .get("reasons")
+                .is_none()
+        );
+    }
+    #[test]
     fn rejection_extension_names_the_serialized_kind_and_pointer() {
         let response = Failure::validation(
             "/address/city",
@@ -234,5 +283,7 @@ mod tests {
         assert_eq!(json!(revision.2.kind), json!(revision.2.kind.name()));
         let contract = Failure::output_contract();
         assert_eq!(json!(contract.2.kind), json!(contract.2.kind.name()));
+        let merge = Failure::merge(vec![]);
+        assert_eq!(json!(merge.2.kind), json!(merge.2.kind.name()));
     }
 }

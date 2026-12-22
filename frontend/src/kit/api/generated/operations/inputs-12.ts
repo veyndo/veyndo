@@ -2,6 +2,7 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs12 {
+  "merchant.payment.instructions": { id: string };
   "merchant.payment": {
     amountMinor?: number;
     approve: boolean;
@@ -53,12 +54,5 @@ export interface Inputs12 {
     id: string;
     revision: number;
     version: number;
-  };
-  "merchant.site.task": {
-    agent?: "codex" | "claude_code";
-    id: string;
-    instruction: string;
-    revision: number;
-    selected?: string;
   };
 }

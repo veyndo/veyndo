@@ -447,7 +447,7 @@
     ],
     "modules": [
       {
-        "active": true,
+        "availability": "native",
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -620,10 +620,16 @@
           "checkout_handoffs",
           "exposures"
         ],
+        "title": {
+          "de": "Kauf abschließen",
+          "en": "Complete the purchase",
+          "es": "Finalizar la compra",
+          "fr": "Finaliser l’achat"
+        },
         "version": "1.2.0"
       },
       {
-        "active": true,
+        "availability": "active",
         "bindings": {
           "apps": "required"
         },
@@ -665,12 +671,138 @@
             "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
           }
         ],
+        "origin": {
+          "digest": "467957854c89d77981815831c92a04eac1bc71915ccd38747999eb351ad5956f",
+          "name": "Product personalization",
+          "publisher": "veyndo",
+          "verified": true,
+          "version": "1.1.0"
+        },
         "ports": [],
+        "purpose": {
+          "de": "Lass Käufer ein Produkt gegen Aufpreis mit einer persönlichen Gravur oder Botschaft versehen.",
+          "en": "Let shoppers add a personal engraving or message to a product for a surcharge.",
+          "es": "Permitir que los compradores añadan un grabado o mensaje personal a un producto con recargo.",
+          "fr": "Permettre aux clients d’ajouter une gravure ou un message personnel à un produit, avec supplément."
+        },
         "routes": [],
         "sourceHash": "0000000000000000000000000000000000000000000000000000000000000000",
         "studio": [],
         "surfaces": [],
         "tables": [],
+        "title": {
+          "de": "Produktpersonalisierung",
+          "en": "Product personalization",
+          "es": "Personalización de productos",
+          "fr": "Personnalisation produit"
+        },
+        "version": "1.1.0"
+      },
+      {
+        "availability": "installable",
+        "bindings": {
+          "apps": "required"
+        },
+        "contractHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          "app.slack:order.placed"
+        ],
+        "id": "app.slack",
+        "kind": "app",
+        "name": "app.slack",
+        "operations": [
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.channels",
+            "permissions": [
+              "apps.manage"
+            ],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.configure",
+            "permissions": [
+              "apps.manage"
+            ],
+            "requires": [],
+            "requiresApproval": true,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.connect",
+            "permissions": [
+              "apps.manage"
+            ],
+            "requires": [],
+            "requiresApproval": true,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.disconnect",
+            "permissions": [
+              "apps.manage"
+            ],
+            "requires": [],
+            "requiresApproval": true,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.post_order",
+            "permissions": [
+              "apps.manage"
+            ],
+            "requires": [],
+            "requiresApproval": true,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": false,
+            "hasOutput": false,
+            "name": "app.slack.status",
+            "permissions": [
+              "knowledge.read"
+            ],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "origin": {
+          "digest": "1a0107491d9ea1086a0d4c03f9a2c091d21bf52bce1fdbd9f2090ba4057bf04d",
+          "name": "Slack Notifications",
+          "publisher": "veyndo",
+          "verified": true,
+          "version": "1.1.0"
+        },
+        "ports": [],
+        "purpose": {
+          "de": "Benachrichtige das Team in einem Slack-Kanal: informiere es über eine Bestellung oder ein anderes Ereignis im Shop.",
+          "en": "Notify the team in a Slack channel: tell it about an order or another shop event.",
+          "es": "Avisar al equipo en un canal de Slack: informarle de un pedido u otro evento de la tienda.",
+          "fr": "Prévenir l’équipe dans un canal Slack : l’informer d’une commande ou d’un autre événement de la boutique."
+        },
+        "routes": [],
+        "sourceHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "studio": [],
+        "surfaces": [],
+        "tables": [],
+        "title": {
+          "de": "Slack Benachrichtigungen",
+          "en": "Slack Notifications",
+          "es": "Notificaciones Slack",
+          "fr": "Notifications Slack"
+        },
         "version": "1.1.0"
       }
     ],
@@ -690,8 +822,8 @@
         "state": "missing"
       }
     ],
-    "totalModules": 29,
-    "version": 1
+    "totalModules": 49,
+    "version": 2
   },
   "inventory": {
     "apps": [
@@ -1647,11 +1779,6 @@
                 "versionReq": "^1.0.0"
               },
               {
-                "capabilityId": "runtime.transactions",
-                "optional": false,
-                "versionReq": "^1.0.0"
-              },
-              {
                 "capabilityId": "customers.accounts",
                 "optional": true,
                 "versionReq": "^1.0.0"
@@ -1817,6 +1944,7 @@
             "uiRequirements": {
               "channels": [
                 "storefront",
+                "embed",
                 "agent"
               ],
               "locales": {
@@ -1921,7 +2049,7 @@
       "wasm": 1
     },
     "totalContracts": 32,
-    "totalGaps": 285
+    "totalGaps": 289
   },
   "merged": {
     "action": {
@@ -2482,6 +2610,12 @@
     }
   },
   "vocabulary": {
+    "availabilities": [
+      "native",
+      "active",
+      "inactive",
+      "installable"
+    ],
     "kinds": [
       "native",
       "local",

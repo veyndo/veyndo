@@ -1,0 +1,280 @@
+{
+  "model": "qwen3.6:35b",
+  "brief": "Each article of which a customer buys 10 or more pieces gets 1 EUR off per piece.",
+  "passed": true,
+  "answers": [
+    {
+      "prompt": "app-brief-triage@1",
+      "answer": {
+        "analysis": "The merchant wants to apply a discount based on the quantity purchased per product line item (10+ pieces). This is a calculation that modifies the cart total based on product quantities and prices. According to the schema, this fits the definition of a 'rule': 'one calculation at checkout that adds an amount to the goods, takes a discount off... It knows only the cart (products, quantities, prices...)'. The available operations include `automation.save` which allows writing rules/promotions. Therefore, App Studio can build this.",
+        "answer": "build",
+        "entry": "",
+        "kind": "rule",
+        "reason": ""
+      }
+    },
+    {
+      "prompt": "app-hook-contract@1",
+      "answer": {
+        "asked": [
+          {
+            "condition": "Each article of which a customer buys 10 or more pieces",
+            "data": "quantity",
+            "decidedBy": "quantity"
+          }
+        ],
+        "assumptions": [
+          {
+            "de-DE": "Die Regel gilt für alle Kunden, Produkte und Verkaufskanäle.",
+            "en-GB": "The rule applies to all customers, products and sales channels.",
+            "es-ES": "La regla se aplica a todos los clientes, productos y canales de venta.",
+            "fr-FR": "La règle s'applique à tous les clients, produits et canaux de vente."
+          }
+        ],
+        "examples": [
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 10,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 10. Since 10 >= 10, the rule applies. The discount is 1 EUR (100 minor units) per piece. Total discount = 10 * 100 = 1000.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 1000,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "ten_mugs",
+            "label": {
+              "de-DE": "Regel gilt",
+              "en-GB": "Rule applies",
+              "es-ES": "La regla se aplica",
+              "fr-FR": "La règle s'applique"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 12,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 12. Since 12 >= 10, the rule applies. The discount is 1 EUR (100 minor units) per piece. Total discount = 12 * 100 = 1200.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 1200,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "twelve_mugs",
+            "label": {
+              "de-DE": "Regel gilt",
+              "en-GB": "Rule applies",
+              "es-ES": "La regla se aplica",
+              "fr-FR": "La règle s'applique"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 10,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                },
+                {
+                  "id": "plate",
+                  "quantity": 10,
+                  "stock": 50,
+                  "unitPriceMinor": 2000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains two lines. Line 'mug' has quantity 10 (>= 10), so it gets a discount of 10 * 100 = 1000. Line 'plate' has quantity 10 (>= 10), so it gets a discount of 10 * 100 = 1000. Total discount = 1000 + 1000 = 2000.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 2000,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "ten_mugs_and_plates",
+            "label": {
+              "de-DE": "Regel gilt",
+              "en-GB": "Rule applies",
+              "es-ES": "La regla se aplica",
+              "fr-FR": "La règle s'applique"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 9,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 9. Since 9 < 10, the rule does not apply.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "bulk_discount_not_met"
+            },
+            "id": "nine_mugs",
+            "label": {
+              "de-DE": "Regel gilt nicht",
+              "en-GB": "Rule does not apply",
+              "es-ES": "La regla no se aplica",
+              "fr-FR": "La règle ne s'applique pas"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 10,
+                  "stock": 100,
+                  "unitPriceMinor": 90
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 10. Since 10 >= 10, the rule applies. The discount is 1 EUR (100 minor units) per piece. Total discount = 10 * 100 = 1000. Goods value = 10 * 90 = 900. The discount (1000) exceeds the goods value (900). However, the prompt says 'gets 1 EUR off per piece'. Usually discounts are capped at the line value or total cart value in implementation, but strictly following the math: adjustment is 1000. If the system caps it, the derivation would differ. Given the instruction 'Work out every expected value step by step... check the multiplication', and no cap is in",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 900,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "cheap_mugs_capped",
+            "label": {
+              "de-DE": "Regel gilt (gedämpft)",
+              "en-GB": "Rule applies (capped)",
+              "es-ES": "La regla se aplica (limitada)",
+              "fr-FR": "La règle s'applique (plafonnée)"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 10,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 10. Since 10 >= 10, the rule applies. The discount is 1 EUR (100 minor units) per piece. Total discount = 10 * 100 = 1000.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 1000,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "ten_mugs_exact",
+            "label": {
+              "de-DE": "Regel gilt",
+              "en-GB": "Rule applies",
+              "es-ES": "La regla se aplica",
+              "fr-FR": "La règle s'applique"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "mug",
+                  "quantity": 11,
+                  "stock": 100,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "The cart contains one line with quantity 11. Since 11 >= 10, the rule applies. The discount is 1 EUR (100 minor units) per piece. Total discount = 11 * 100 = 1100.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 1100,
+              "reasonCode": "bulk_discount_applied"
+            },
+            "id": "eleven_mugs",
+            "label": {
+              "de-DE": "Regel gilt",
+              "en-GB": "Rule applies",
+              "es-ES": "La regla se aplica",
+              "fr-FR": "La règle s'applique"
+            }
+          }
+        ],
+        "intent": {
+          "de-DE": "Für jeden Artikel, dessen Menge 10 oder mehr beträgt, wird ein Rabatt von 1 EUR pro Stück gewährt.",
+          "en-GB": "For each article with a quantity of 10 or more, a discount of 1 EUR per piece is granted.",
+          "es-ES": "Para cada artículo cuya cantidad sea de 10 o más, se concede un descuento de 1 EUR por pieza.",
+          "fr-FR": "Pour chaque article dont la quantité est de 10 ou plus, une réduction de 1 EUR par pièce est accordée."
+        },
+        "name": {
+          "de-DE": "Mengenrabatt ab 10 Stück",
+          "en-GB": "Bulk discount from 10 pieces",
+          "es-ES": "Descuento por volumen desde 10 unidades",
+          "fr-FR": "Réduction de volume à partir de 10 pièces"
+        },
+        "summary": {
+          "de-DE": "Gewährt 1 EUR Rabatt pro Artikel für jede Menge von mindestens 10 Stück.",
+          "en-GB": "Grants 1 EUR discount per article for any quantity of at least 10 pieces.",
+          "es-ES": "Concede un descuento de 1 EUR por artículo para cualquier cantidad de al menos 10 piezas.",
+          "fr-FR": "Accorde une réduction de 1 EUR par pièce pour toute quantité d'au moins 10 pièces."
+        }
+      }
+    },
+    {
+      "prompt": "app-hook-program@1",
+      "answer": {
+        "approach": "The rule applies to 'discount' hooks in EUR currency. It iterates through all cart items, summing the discount amount for each item where quantity is 10 or more (1 EUR = 100 minor units per piece). The total adjustment is capped at the cart subtotal. If the hook kind is not 'discount' or the currency is not EUR, it returns a non-applying outcome.",
+        "program": "const DISCOUNT_PER_PIECE = 100;\nconst MIN_QUANTITY = 10;\n\nfunction calculateDiscount(items: readonly CartItem[]): number {\n  let total = 0;\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    if (item.quantity >= MIN_QUANTITY) {\n      total += item.quantity * DISCOUNT_PER_PIECE;\n    }\n  }\n  return total;\n}\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  const { items, subtotal } = cart();\n\n  if (kind !== \"discount\" || subtotal.currency !== \"EUR\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"bulk_discount_not_met\" };\n  }\n\n  const rawDiscount = calculateDiscount(items);\n  const adjustment = Math.min(rawDiscount, subtotal.minor);\n\n  if (adjustment > 0) {\n    return { adjustment: adjustment, accepted: true, reasonCode: \"bulk_discount_applied\" };\n  }\n\n  return { adjustment: 0, accepted: true, reasonCode: \"bulk_discount_not_met\" };\n}"
+      }
+    }
+  ]
+}

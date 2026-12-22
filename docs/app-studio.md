@@ -85,8 +85,8 @@ advanced package import retain their existing contracts.
 7. Use the debugger to pause before instructions or at a numbered step, continue,
    stop and inspect bounded operation metadata. It does not log customer records or
    credentials. This debugger controls UI instructions, not a remote process.
-8. Save an immutable semantic version, use **Check before installing** to inspect its migration against the selected stage, review and install it in staging, then release
-   the selected app package. App records require their own explicit release selection.
+8. Save an immutable semantic version, use **Check before installing** to inspect its migration against the selected stage, review and install it in staging, run the
+   [five reviews](#five-reviews-before-a-release), then release the selected app package. App records require their own explicit release selection.
 
 **Choose the right test environment:** F5 creates an actor-private preview from
 the parent live catalogue. A product created only in a separate ordinary sandbox
@@ -134,12 +134,121 @@ The **Menus & surfaces** editor reuses views in Studio navigation or existing
 product/customer/order editors. Each mount has one translated label, its team
 permission and explicit allowed actions. Public mounts allow only public reads.
 
-**Server modules** edits typed WIT component source and the four commerce hooks.
+**Server modules** edits the four commerce hooks: as a program in TypeScript that is
+built in a locked container, or as typed WIT component text.
 Components read bounded immutable cart/product/app-record snapshots, with no network
 or SQL imports. Source must implement the published ABI; invalid components fail
 before installation. The snapshot-pricing example provides executable source.
 The browser does not compile arbitrary PHP/Rust, deploy an external service or launch
 Codex/Claude shell commands. Those use the existing external app/development task path.
+
+## What a description is answered with
+
+A description of a new app gets exactly one of three answers:
+
+| `outcome` | Meaning | Stored |
+| --- | --- | --- |
+| `build` | A proposal, saved as an immutable draft with `id` and `digest` | One draft version |
+| `exists` | The entry of the system index that already does it: module, operation, active or not | Nothing |
+| `not_possible` | The reason why App Studio cannot build it, in the language of the person | Nothing |
+
+The model compares the description with every entry of the shop's
+[system index](app-platform.md) and can only name an entry that exists there. An
+invented entry is sent back once; after that the request ends with an error. A
+person who reads `exists` can still ask for an app of their own.
+
+The Studio uses `POST /api/developer/generate`. A planner or agent uses
+`POST /api/developer/briefs` with `environment`, `prompt`, `inference` and, if it
+wants to name the new app, `app`. Both need `developer.manage` and install nothing.
+
+## Rules for the checkout, written from a description
+
+Describe a rule such as "10 euros off from 10 pieces". Two separate model runs write it:
+
+1. **Contract.** The first run states what the rule means and three to eight examples,
+   each a cart with the decision it must get. It also lists every condition of the
+   request with the data that decides it. A checkout rule knows the cart lines with
+   quantity, price and stock, the delivery cost, tax status, sales channel, customer
+   group and the app's own records. A rule for weekdays, categories or countries is
+   answered with `not_possible` and names the condition.
+2. **Program.** The second run sees the contract and writes one TypeScript file. It
+   cannot change the examples. When the compiler or an example refuses the program,
+   it gets the message and may correct it twice. After the third failure nothing is stored.
+
+The examples stay frozen for the author of the code. A model or coding agent that
+revises the program keeps the examples of the version it started from; an attempt to
+change them is refused, over HTTP and over MCP. A person can change them in the test
+bench, and the review of behaviour then shows that the examples changed.
+
+### The language and the locked build
+
+A program is one file that exports `evaluate(kind, input)`. The accepted part of
+TypeScript covers constants, types, functions, conditions, loops, lists, objects and
+whole-number arithmetic. Imports, classes, asynchronous code, regular expressions,
+random numbers, dates and decimal numbers are refused with line and reason. The
+types the program may use are in `scripts/hooks/hook.d.ts`.
+
+The build runs in the same locked container as [Glass experiences](glass-experiences.md):
+no network, no privileges, read-only files. It uses the pinned TypeScript compiler of
+`frontend/`, 60 seconds, 512 MB of memory and 1 MB of output at most. The stored
+version keeps source, component, compiler version and the digest of the toolchain.
+Afterwards the test bench runs every example in the real component. `node
+scripts/hooks/toolchain.mjs` checks the toolchain without a server.
+
+A complete installation builds in its [page builder](glass-experiences.md#the-page-verifier-of-a-complete-installation)
+instead, with the same limits and tools, and the page verifier hands the work over. A server that runs from source
+needs the runner:
+
+```sh
+export GLASS_QA_SIGNING_KEY="<the same random value as on the server>"
+python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 2
+```
+
+Without one of them a build ends after 30 seconds and says what to start.
+
+## Five reviews before a release
+
+A version made in App Studio goes live only when five separate reviews of exactly
+this digest have passed. **Versions & releases** shows them for each version and starts them.
+
+| Review | What it checks |
+| --- | --- |
+| Architecture | Contracts, unused permissions and duplicates against the system index |
+| Security | Addresses in the package, secrets, public writes, personal data and approval of a service |
+| Behaviour | Every frozen example in the built component, and a trial installation with a sample record per entity that is rolled back |
+| Interface | Every native view in Chromium in English, German, Spanish and French at 390, 820 and 1440 pixels: text, axe, layout and the keyboard |
+| Economics | Decisions for carts derived from the examples: empty, one minor unit, very large, JPY, KWD, net and gross |
+
+Each review is a run of its own with its own versioned instruction
+(`crates/cognition/prompts/app-review-*.txt`). It sees the package and never the result of
+another review. The stored record names the role, the reviewer, the instruction with its
+digest, the findings, the evidence and the build digest.
+
+- **Who decides.** Fixed rules decide four of the reviews, the browser runner measures the
+  interface. A model may judge in addition once the rules have passed. It is stored as
+  `model:<provider>/<model>` and can only add findings. A model that wrote a version of the
+  app cannot review it, and the database refuses an author as reviewer.
+- **What stops a release.** One missing, running or failed review answers the release with
+  `409` and names all open roles. A changed version has a new digest and starts with none.
+  A role without anything to check, such as the interface of an app without views, is
+  recorded as not applicable.
+- **Every way into the live shop.** The selected release and a direct installation use the
+  same check. A changed definition of an app developed here has to become a version first.
+  A foreign package from a file or the catalogue stays the decision of the shop owner.
+
+Agents use `GET` and `POST /api/developer/builds/{id}/reviews`. The `POST` body names the
+`digest` the caller looked at, and optionally one `role` and a `judge`.
+
+## Native modules
+
+**System → Native modules** lists the Rust modules of the running server with version,
+contract, routes, tables and operations. **Test the contract** compares the declared
+operations, permissions, routes and tables with what this process and this database
+really have. **Coding task** exports a credential-free task for a developer or a coding agent.
+
+What comes back is a descriptor. It installs nothing. The page shows it as installed only
+while its source hash and contract hash are the ones of the module the server was built
+with; everything else is "not installed" until a new release of Veyndo contains it.
 
 ## Shared contract and translation
 
@@ -203,8 +312,10 @@ the person's value and is listed as a conflict with both values; the reviewer ca
 give single conflicts or all of them to the AI before using the proposal.
 
 Members of a list are recognised by their identity (`id`, `name`, `key`), never by
-position. The one table for this is `fixtures/app-manifest-identity.json`; the Rust
-merge (`generation_merge`) and the review in the Studio both read it.
+position. The one table for this is `fixtures/document-identity.json`, with one entry
+per kind of document (app, page, flow, rule, promotion, channel). The Rust merge
+(`veyndo_core::document_merge`, which App Studio reaches through `generation_merge`)
+and the reviews in the Studio both read it.
 
 An edit made while the model works, or while the proposal is open, no longer
 discards it. The Studio merges the stored answer with the current canvas again
@@ -227,7 +338,7 @@ repair included, against the shop's daily AI quota.
 
 ### Try modules and services before a release
 
-**Connections** has a test bench for sandboxed modules. It runs every situation of
+**Connections** has a test bench for sandboxed modules and edits the [price rules](app-platform.md#price-rules-of-an-app) an app brings along. It runs every situation of
 the open draft in the real module, shows expected and observed results and takes
 over an observed result on request ([business capabilities](business-capabilities.md)).
 The same section edits a typed product configuration. A version is refused while a

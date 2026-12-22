@@ -1890,6 +1890,13 @@ export interface MerchantOrderCompleteOutput {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputBindAppsItem {
+  "app": string;
+  /** Accepted versions such as ^1.2; the installed one when left out. */
+  "version"?: string;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItemResourcesItem {
   "lineId": string;
   "resourceKey": string;
@@ -1926,6 +1933,8 @@ export interface CommerceModelsCompileInputComposeProfilesItem {
 
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
+  /** Installed apps whose actions this model may use. Apps left out take no part in it. */
+  "bindApps"?: Array<CommerceModelsCompileInputBindAppsItem>;
   "composeProfiles"?: Array<CommerceModelsCompileInputComposeProfilesItem>;
   "definitions": Array<JsonValue>;
   /** Preview a composition and its four generated task plans without publishing. */
@@ -2462,6 +2471,10 @@ export interface AutomationCatalogOutput {
 
 /** Input of `automation.list`. */
 export interface AutomationListInput {
+  /** Only this definition of the kind; read it before proposing a change */
+  "id"?: string;
+  /** Only the definitions of this kind */
+  "kind"?: "rules" | "flows" | "promotions" | "channels";
 }
 
 /** Output of `automation.list`. */
@@ -4753,6 +4766,28 @@ export interface MerchantRunResumeOutput {
   [key: string]: unknown;
 }
 
+/** Input of `merchant.run.develop`. */
+export interface MerchantRunDevelopInput {
+  "approve": boolean;
+  "environment"?: string | null;
+  "id": string;
+  "revision": number;
+}
+
+/** Output of `merchant.run.develop`. */
+export interface MerchantRunDevelopOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateInputInference {
   "model"?: string | null;
@@ -5168,6 +5203,7 @@ export interface KnowledgeAutonomyApplyOutput {
 export interface KnowledgeAutonomyRevertInput {
   "approve"?: boolean;
   "productId"?: string;
+  "taskId"?: string;
 }
 
 /** Output of `knowledge.autonomy.revert`. */
@@ -5740,9 +5776,11 @@ export interface MerchantOperationsCheckOutput {
 
 /** Input of `merchant.operations.index`. */
 export interface MerchantOperationsIndexInput {
+  "availability"?: "native" | "active" | "inactive" | "installable";
   "kind"?: "native" | "local" | "app";
   "limit"?: number;
   "module"?: string;
+  "need"?: string;
   "offset"?: number;
   "operation"?: string;
 }
@@ -5773,21 +5811,34 @@ export interface MerchantOperationsIndexOutputModulesItemOperationsItem {
 }
 
 /** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputModulesItemOrigin {
+  "digest": string;
+  "name": string;
+  "publisher": string;
+  "verified": boolean;
+  "version": string;
+}
+
+/** Output of `merchant.operations.index`. */
 export interface MerchantOperationsIndexOutputModulesItem {
-  "active": boolean;
+  "availability": "native" | "active" | "inactive" | "installable";
   "bindings": { [key: string]: "required" | "optional" | "projection" | "host" };
   "contractHash": string;
   "events": Array<string>;
   "id": string;
   "kind": "native" | "local" | "app";
+  "license"?: string;
   "name": string;
   "operations": Array<MerchantOperationsIndexOutputModulesItemOperationsItem>;
+  "origin"?: MerchantOperationsIndexOutputModulesItemOrigin;
   "ports": Array<string>;
+  "purpose"?: { [key: string]: string };
   "routes": Array<string>;
   "sourceHash": string;
   "studio": Array<string>;
   "surfaces": Array<string>;
   "tables": Array<string>;
+  "title": { [key: string]: string };
   "unresolved"?: string;
   "version": string;
 }
@@ -6557,6 +6608,7 @@ export interface ToolInputs {
   "merchant.run.pause": MerchantRunPauseInput;
   "merchant.run.cancel": MerchantRunCancelInput;
   "merchant.run.resume": MerchantRunResumeInput;
+  "merchant.run.develop": MerchantRunDevelopInput;
   "merchant.scenario.create": MerchantScenarioCreateInput;
   "merchant.scenario.business": MerchantScenarioBusinessInput;
   "merchant.scenario.stop": MerchantScenarioStopInput;
@@ -6833,6 +6885,7 @@ export interface ToolOutputs {
   "merchant.run.pause": MerchantRunPauseOutput;
   "merchant.run.cancel": MerchantRunCancelOutput;
   "merchant.run.resume": MerchantRunResumeOutput;
+  "merchant.run.develop": MerchantRunDevelopOutput;
   "merchant.scenario.create": MerchantScenarioCreateOutput;
   "merchant.scenario.business": MerchantScenarioBusinessOutput;
   "merchant.scenario.stop": MerchantScenarioStopOutput;
@@ -7111,6 +7164,7 @@ export const toolCatalog = {
   "merchant.run.pause": { component: "intelligence", readOnly: false, description: "Pause a saved run with its expected revision; a running step finishes and is saved first" },
   "merchant.run.cancel": { component: "intelligence", readOnly: false, description: "Cancel a saved run with its expected revision" },
   "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a paused, failed or ambiguous run from completed checkpoints" },
+  "merchant.run.develop": { component: "intelligence", readOnly: false, description: "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release" },
   "merchant.scenario.create": { component: "intelligence", readOnly: false, description: "Run a bounded fictional customer cohort in a private sandbox" },
   "merchant.scenario.business": { component: "intelligence", readOnly: false, description: "Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights" },
   "merchant.scenario.stop": { component: "intelligence", readOnly: false, description: "Stop a running simulation and end the identities of its roles; recorded steps stay readable" },
@@ -7132,7 +7186,7 @@ export const toolCatalog = {
   "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Prefill an experiment preregistration from the shop's live payment figures; saves nothing" },
   "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read delayed live-cash outcomes with conservative final-only inference" },
   "knowledge.autonomy.apply": { component: "intelligence", readOnly: false, description: "Apply a price-only proposal within explicit current merchant policy and daily budget" },
-  "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Restore today's automatic price changes to the day's baseline" },
+  "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built" },
   "knowledge.autonomy.status": { component: "intelligence", readOnly: true, description: "Read the price autopilot level, daily limits and today's use" },
   "knowledge.claims": { component: "intelligence", readOnly: true, description: "Read source-bound product evidence" },
   "knowledge.claim.propose": { component: "intelligence", readOnly: false, description: "Persist an unconfirmed source-quoted claim" },
@@ -7157,13 +7211,13 @@ export const toolCatalog = {
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
-  "merchant.operations.index": { component: "protocols", readOnly: true, description: "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset" },
+  "merchant.operations.index": { component: "protocols", readOnly: true, description: "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },
   "merchant.custom.type.save": { component: "host", readOnly: false, description: "Create a custom type or replace it compatibly at its revision" },
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
   "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
-  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
+  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons" },
   "commerce.tools.discover": { component: "host", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
   "commerce.eis.inspect_project_lock": { component: "host", readOnly: true, description: "Read-only EIS verb: inspect active ProjectLock capabilities, ports and ModelLocks" },
   "commerce.eis.discover_offers": { component: "host", readOnly: true, description: "Read-only EIS verb: discover published OfferVersions and typed parameter schemas" },

@@ -71,6 +71,8 @@ export default function WorkspaceTask({
         <div className="personal-task-review">
           <ProposalCard
             request={request}
+            decision={progress.decision}
+            merged={progress.merged}
             message={{
               id: 0,
               role: "assistant",

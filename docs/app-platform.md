@@ -281,6 +281,7 @@ membership removal invalidates access. They cannot call ordinary merchant endpoi
 | `jobs.write` | Claim/progress/completion of this app's admitted jobs |
 | `events:self`, `events:order.*`, exact event scopes | Subscription selection; sensitive payload fields still require separate data rights |
 | `commerce.hooks` | Bounded WIT price/discount/shipping/validation hooks |
+| `commerce.prices` | Up to two price rules of the kernel valuation contract, registered for the installing shop only |
 
 Callbacks live at `/api/apps/APP/core/OPERATION`. The callback identity does not
 become a merchant session. JSON aliases, MCP tools and flows call declared actions
@@ -358,7 +359,25 @@ pooling, fuel, epoch deadlines, 1 MiB memory and 10,000 table-element limits. Ei
 active hook apps/tenant are admitted; record snapshots are bounded to four/app and
 host reads to 128/instance. Declared record revisions are included in quote outcomes.
 The [snapshot-pricing example](../extensions/apps/snapshot-pricing/manifest.json)
-and typed WAT component run through real quote and order paths. General source builds and arbitrary asynchronous hooks are external deployment concerns.
+and typed WAT component run through real quote and order paths. App Studio also
+[writes such a hook from a description](app-studio.md#rules-for-the-checkout-written-from-a-description)
+and builds its TypeScript program in a locked container. General source builds and arbitrary asynchronous hooks are external deployment concerns.
+
+### Price rules of an app
+
+An app may bring up to two price rules for the quotes and agreements of the business
+kernel. Each entry of `priceRules` names the rule, its version, its label, the component
+text of `veyndo:kernel/evaluator@1.0.0` (at most 24 KiB) and one to twelve examples with
+the expected total and tax. The package needs the permission `commerce.prices`.
+
+- Every example runs in the real component before a version is saved or a package is
+  installed. A wrong total is refused and names the example.
+- Installing the app registers its rules for this shop as `app.<app>.<rule>` with version
+  and digest. No other shop can see or name them. A sandbox gets them with the app and
+  the live shop with the release.
+- Switching the app off, or a new version without the rule, retires it. A retired rule
+  takes no new quotes. Open agreements keep the rule they were made with.
+- Changed content needs a new rule version, because quotes and agreements name the version.
 
 ## Publisher distribution
 
@@ -373,6 +392,16 @@ missing/wrong-publisher/foreign-tenant dependencies, cycles, incompatible upgrad
 and deactivation of required dependencies. Channels are signed metadata; there is
 no automatic marketplace update-feed deployment. A local unsigned merchant app is
 still allowed outside registered namespaces and has tenant-specific storage.
+
+A manifest can state its `license` as an SPDX expression such as `Apache-2.0`, and its
+`origin` with `publisher`, `name`, `version` and `digest`. The origin names the release the
+package was made from, for example after a merchant adapted it. Both are part of the package
+digest and appear in the app comparison and the system index.
+
+The name of a registered publisher, and `veyndo` itself, may stand in `origin.publisher`
+only when that publisher signed the package. A signed package may name only its own
+publisher. Any other name is accepted and marked as unproven (`verified: false`), so check
+the source yourself. A bundled package counts as verified while its digest is the shipped one.
 
 ## Examples and evidence
 

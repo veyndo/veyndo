@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.developer_jobs\n        SET state = 'done', result = $3, runner_id = $4, runner_signature = $5, error = NULL,\n            lease_owner = NULL, lease_until = NULL, updated_at = now()\n        WHERE tenant = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b0db88966db4841ad08a97f8bf7d41881e291ab18ddf81802b12e6753f091a0"
+}

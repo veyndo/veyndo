@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use veyndo_core::Result;
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::service::development::DEVELOP;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Effect {
     Read,
@@ -225,6 +226,10 @@ pub(crate) fn agent_reads(a: &App, h: &RequestContext) -> Vec<Value> {
         .collect()
 }
 impl Operation {
+    /// What the operation does, in the words every consumer shows.
+    pub(crate) fn purpose(&self) -> &'static str {
+        self.description
+    }
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
     }
@@ -284,7 +289,7 @@ impl Operation {
         }
         if h.principal.agent_key.is_some()
             && self.effect != Effect::Read
-            && !self.name.starts_with("merchant.run.")
+            && (!self.name.starts_with("merchant.run.") || self.name == DEVELOP)
         {
             return false;
         }
@@ -370,6 +375,36 @@ mod tests {
     use super::*;
     use crate::marketing;
     use veyndo_catalog::types::catalog_page::CatalogCriteria;
+    #[test]
+    fn planning_prompts_name_only_registered_operations() {
+        let owners = OPERATIONS
+            .iter()
+            .filter_map(|o| o.name.split('.').next())
+            .collect::<std::collections::BTreeSet<_>>();
+        for text in [
+            include_str!("../../crates/cognition/prompts/merchant-planner.v7.txt"),
+            include_str!("../../crates/cognition/prompts/merchant-repair.v1.txt"),
+        ] {
+            let named = text
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '_'))
+                .map(|word| word.trim_matches('.'))
+                .filter(|word| word.contains('.'))
+                .filter(|word| word.split('.').next().is_some_and(|o| owners.contains(o)));
+            for name in named {
+                assert!(
+                    OPERATIONS.iter().any(|o| o.name == name),
+                    "a planning prompt describes {name}, which no contract declares"
+                );
+            }
+        }
+        for name in veyndo_studio::domain::proposal::NATIVE {
+            let operation = OPERATIONS.iter().find(|o| o.name == *name).unwrap();
+            assert!(
+                operation.facts.writes && !operation.description.is_empty(),
+                "{name} is proposed as work"
+            );
+        }
+    }
     #[test]
     fn export_matches_the_indexed_shape() {
         let indexed = OPERATIONS

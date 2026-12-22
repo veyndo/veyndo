@@ -4,7 +4,6 @@ use crate::SiteHost;
 use serde_json::Value;
 use serde_json::json;
 use veyndo_app_model::Entity;
-use veyndo_app_model::manifest::Manifest;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
@@ -35,7 +34,7 @@ pub(super) async fn export(
 pub(super) async fn propose(
     site: &dyn SiteHost,
     h: &RequestContext,
-    (m, entity): (&Manifest, &Entity),
+    entity: &Entity,
     fields: &Value,
     v: &DesignRequest,
     instruction: &str,
@@ -59,7 +58,6 @@ pub(super) async fn propose(
     super::proposals::prepare(
         site.core(),
         h,
-        m,
         entity,
         fields,
         &input,

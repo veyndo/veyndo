@@ -1,15 +1,23 @@
 //! The server side of the agent port: native capabilities, installed app tools, consent-bound preferences, studio order facts, the native work vocabulary, proposal admission and the shop twin simulation.
+use crate::developer::run_builds;
 use crate::foundation::App;
 use crate::{
     agent_runs, apps, auth, capabilities, cognition, commerce, operations, staging, studio,
 };
 use serde_json::Value;
 use serde_json::json;
+use veyndo_cognition::inference::Choice;
 use veyndo_core::PortFuture;
+use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::hash;
 use veyndo_core::request_context::RequestContext;
-use veyndo_intelligence::ports::{AgentHost, ShopDoor, WorkSchemas};
+use veyndo_intelligence::domain::development::{Outcome, Work};
+use veyndo_intelligence::domain::verdict::NeedIndex;
+use veyndo_intelligence::ports::{
+    AgentHost, DevelopmentHost, PlanContent, ShopDoor, TakenBack, WorkSchemas,
+};
 use veyndo_intelligence::service::models::Models;
+use veyndo_intelligence::store::agent_runs::Resting;
 use veyndo_intelligence::store::preferences::AdviceContext;
 use veyndo_pricing::catalog::Product;
 use veyndo_studio::domain::proposal::Proposal;
@@ -75,14 +83,13 @@ impl AgentHost for Host<'_> {
         h: &'a RequestContext,
         query: &'a str,
     ) -> PortFuture<'a, Value> {
-        let app = self.0;
-        let can_read = auth::allowed(h, "apps.read");
-        Box::pin(async move {
-            if !can_read {
-                return Ok(json!({}));
-            }
-            apps::system_index::summary_for_planner(app, t, h, query).await
-        })
+        Box::pin(apps::need_index::for_planner(self.0, t, h, query))
+    }
+    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex> {
+        Box::pin(apps::need_index::for_verdict(self.0, t, h))
+    }
+    fn content(&self, plan: &Proposal) -> PlanContent {
+        plan.content()
     }
     fn private_evidence<'a>(&'a self, t: &'a str, instruction: &'a str) -> PortFuture<'a, Value> {
         Box::pin(apps::private_evidence(self.0, t, instruction))
@@ -146,12 +153,39 @@ impl AgentHost for Host<'_> {
         Box::pin(commerce::test_stock::fill(self.0, t, quantity))
     }
 }
+impl DevelopmentHost for Host<'_> {
+    fn develop<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        run: &'a str,
+        work: &'a Work,
+        choice: Option<&'a Choice>,
+    ) -> PortFuture<'a, Outcome> {
+        Box::pin(run_builds::develop(self.0, h, run, work, choice))
+    }
+    fn developed<'a>(&'a self, work: &'a Work) -> PortFuture<'a, Option<Outcome>> {
+        Box::pin(run_builds::developed(self.0, work))
+    }
+    fn take_back<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        live: &'a str,
+        build: &'a str,
+        run: Resting<'a>,
+    ) -> PortFuture<'a, TakenBack> {
+        Box::pin(run_builds::take_back(self.0, h, live, build, run))
+    }
+}
 impl veyndo_studio::ports::WorkHost for Host<'_> {
-    fn work_operations(&self, h: &RequestContext) -> Vec<(&'static str, Value)> {
+    fn work_operations(&self, h: &RequestContext) -> Vec<veyndo_studio::ports::WorkOperation> {
         capabilities::OPERATIONS
             .iter()
             .filter(|o| o.admitted(self.0, h))
-            .map(|o| (o.name, o.input_schema()))
+            .map(|o| veyndo_studio::ports::WorkOperation {
+                name: o.name,
+                description: o.purpose(),
+                input_schema: o.input_schema(),
+            })
             .collect()
     }
     fn bind_change<'a>(
@@ -168,8 +202,18 @@ impl veyndo_studio::ports::WorkHost for Host<'_> {
         t: &'a str,
         change: &'a apps::AppChange,
         h: &'a RequestContext,
-    ) -> PortFuture<'a, ()> {
-        Box::pin(apps::apply_change(tx, t, change, h))
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, Met> {
+        Box::pin(apps::apply_change(tx, t, change, h, decided))
+    }
+    fn review_change<'a>(
+        &'a self,
+        t: &'a str,
+        change: &'a apps::AppChange,
+        h: &'a RequestContext,
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, (apps::AppChange, Met)> {
+        Box::pin(apps::review_change(self.0, t, change, h, decided))
     }
     fn catalog(&self) -> veyndo_catalog::ports::Catalog {
         axum::extract::FromRef::from_ref(self.0)

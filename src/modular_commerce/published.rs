@@ -1,470 +1,92 @@
-//! The offers a shop published: which version is on sale, a new version with other prices or terms, and the end of a sale.
-//!
-//! The kernel keeps every version. A quote and an agreement stay on the version they were made on; the cart, the storefront
-//! and an agreement a merchant binds use the one that is on sale. HTTP, MCP and Studio call the same functions.
-use super::sale::{self, AccessTerms, OnSale};
-use super::{internal, map_kernel_err, publish_stored_model, shop_settings};
-use crate::foundation::{App, merchant};
-use axum::Json;
-use axum::extract::State;
-use serde::Deserialize;
-use serde_json::{Map, Value, json};
-use sqlx::PgConnection;
-use std::collections::{BTreeMap, BTreeSet};
-use veyndo_catalog::store::references::known_ids;
-use veyndo_core::request_context::RequestContext;
-use veyndo_core::{Error, Result, bad, conflict};
-use veyndo_kernel::binding::OfferVersion;
-use veyndo_kernel::eis::PRICE_KEYS;
-use veyndo_kernel::store::{OfferTerms, PgKernelStore};
-use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_definitions};
+//! The business models a shop published, read back with the parts they were published with. Every reader of stored models goes through here, so a part released later changes none of them.
+use super::order_store::StoredModelDefinition;
+use super::{Result, bad, internal};
+use semver::{Version, VersionReq};
+use std::collections::BTreeSet;
+use veyndo_host::composition::{ModelDefinition, ModelEntry, ModelRegistry};
 
-const MAX_DAYS: u32 = 36_500;
-const MAX_USES: u32 = 1_000_000;
-const MAX_TAX_BPS: u32 = 10_000;
-
-/// What a new version of an offer changes; everything left out stays as it is.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct ReviseOffer {
-    offer_id: String,
-    /// The version the caller saw on sale; nothing for an offer that is withdrawn.
-    #[serde(default)]
-    expected_version: Option<i32>,
-    /// The product that prices a line, by line.
-    #[serde(default)]
-    price_products: BTreeMap<String, String>,
-    /// The price of one unit the offer states itself, for quotes without a cart.
-    #[serde(default)]
-    unit_minor: Option<i64>,
-    #[serde(default)]
-    tax_bps: Option<u32>,
-    #[serde(default)]
-    currency: Option<String>,
-    /// How long access runs and how often it can be used, by line.
-    #[serde(default)]
-    access_terms: BTreeMap<String, AccessTerms>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct WithdrawOffer {
-    offer_id: String,
-    #[serde(default)]
-    expected_version: Option<i32>,
-}
-
-fn composed(row: &StoredModelDefinition) -> bool {
-    row.definition.pointer("/values/composedOf").is_some()
-}
-
-/// The name of the offer that sells a stored definition: a composition is sold by version, any other model by its name.
-fn name_of(row: &StoredModelDefinition) -> String {
-    if composed(row) {
-        sale::offer_id(&format!("{}@{}", row.model_id, row.version))
-    } else {
-        sale::offer_id(&row.model_id)
-    }
-}
-
-/// The definitions a shop sells, each with its offer: the newest version of a model and every version of a composition.
-fn shop_offers(defs: &[StoredModelDefinition]) -> Vec<(String, &StoredModelDefinition)> {
-    let mut seen = BTreeSet::new();
-    defs.iter()
-        .map(|row| (name_of(row), row))
-        .filter(|(id, _)| seen.insert(id.clone()))
-        .collect()
-}
-
-/// The versions of several offers, by offer.
-async fn versions(
-    conn: &mut PgConnection,
-    tenant: &str,
-    ids: &[String],
-) -> Result<BTreeMap<String, Vec<OfferVersion>>> {
-    let mut found: BTreeMap<String, Vec<OfferVersion>> = BTreeMap::new();
-    for offer in PgKernelStore::versions_of_offers_in_conn(conn, tenant, ids)
-        .await
-        .map_err(map_kernel_err)?
-    {
-        found.entry(offer.id.clone()).or_default().push(offer);
-    }
-    Ok(found)
-}
-
-/// Give every published model the offer a buyer has to name, with the parameters of the version on sale. A model whose offer
-/// was withdrawn is left out.
-pub(super) async fn on_sale_only(
-    conn: &mut PgConnection,
-    tenant: &str,
-    defs: &[StoredModelDefinition],
-    models: Vec<Value>,
-) -> Result<Vec<Value>> {
-    let by_model: BTreeMap<&str, String> = defs
-        .iter()
-        .rev()
-        .map(|row| (row.model_id.as_str(), name_of(row)))
-        .collect();
-    let names: Vec<String> = by_model.values().cloned().collect();
-    let versions = versions(conn, tenant, &names).await?;
-    Ok(models
-        .into_iter()
-        .filter_map(|mut model| {
-            let id = model.get("id")?.as_str()?;
-            let name = (by_model.get(id).cloned()).unwrap_or_else(|| sale::offer_id(id));
-            let version = match versions.get(&name) {
-                None => 1,
-                Some(versions) => {
-                    let offer = versions.iter().find(|offer| offer.active)?;
-                    if let Some(shown) = model.get_mut("parameters").and_then(Value::as_object_mut)
-                    {
-                        shown.extend(offer.parameters.clone());
-                    }
-                    offer.offer_version
-                }
-            };
-            let offer = json!({"id": name, "version": version});
-            model.as_object_mut()?.insert("offer".into(), offer);
-            Some(model)
+/// The exact version a stored entry means. A row of an earlier release can hold a range: it names the
+/// part published together with the model, otherwise the latest one that existed then.
+fn part_version(
+    rows: &[StoredModelDefinition],
+    owner: &StoredModelDefinition,
+    part: &str,
+    range: &str,
+) -> Option<Version> {
+    let range = VersionReq::parse(range).ok()?;
+    rows.iter()
+        .filter(|row| row.model_id == part)
+        .filter_map(|row| Some((row.published_at, Version::parse(&row.version).ok()?)))
+        .filter(|(_, version)| range.matches(version))
+        .max_by_key(|(at, version)| {
+            let (together, before) = (*at == owner.published_at, *at <= owner.published_at);
+            (together, before, version.clone())
         })
-        .collect())
+        .map(|(_, version)| version)
 }
 
-fn summary(offer: &OnSale, versions: &[OfferVersion]) -> Value {
-    let on_sale = versions.is_empty() || versions.iter().any(|version| version.active);
-    json!({
-        "id": offer.id,
-        "modelId": offer.model_id,
-        "composition": offer.composition.is_some(),
-        "state": if on_sale { "on_sale" } else { "withdrawn" },
-        "version": offer.version,
-        "currency": offer.currency(),
-        "unitMinor": offer.stated_price(),
-        "taxBps": offer.stated_tax(),
-        "lines": offer.lines.iter().map(|line| json!({
-            "lineId": line.line_id,
-            "commitment": line.commitment,
-            "charge": line.charge,
-            "resourceType": line.resource_type,
-            "product": offer.price_product(line),
-            "accessTerms": offer.access(line).unwrap_or_default(),
-        })).collect::<Vec<_>>(),
-        "versions": versions.iter().rev().map(|version| json!({
-            "version": version.offer_version,
-            "model": version.model_lock_id,
-            "onSale": version.active,
-        })).collect::<Vec<_>>(),
-    })
-}
-
-/// What an offer sells in its newest version, whether that is on sale or withdrawn.
-async fn newest(
-    conn: &mut PgConnection,
-    tenant: &str,
-    defs: &[StoredModelDefinition],
-    id: &str,
-    versions: &[OfferVersion],
-) -> Result<Option<OnSale>> {
-    let shown = versions
-        .iter()
-        .find(|offer| offer.active)
-        .or_else(|| versions.last());
-    match shown {
-        Some(offer) => sale::of_version(conn, tenant, defs, offer.clone()).await,
-        None => OnSale::implied(defs, id.to_string()),
-    }
-}
-
-pub(super) async fn list(a: &App, tenant: &str) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let defs = list_model_definitions(&mut tx, tenant).await?;
-    let offers = shop_offers(&defs);
-    let names: Vec<String> = offers.iter().map(|(id, _)| id.clone()).collect();
-    let published = versions(&mut tx, tenant, &names).await?;
-    let mut listed = Vec::new();
-    for (id, _) in &offers {
-        let versions = published.get(id).map_or(&[][..], Vec::as_slice);
-        if let Some(offer) = newest(&mut tx, tenant, &defs, id, versions).await? {
-            listed.push(summary(&offer, versions));
-        }
-    }
-    tx.commit().await?;
-    Ok(json!({"offers": listed}))
-}
-
-/// The offer a merchant wants to change, with all its versions. A definition of an earlier release is published first, so that
-/// its first version stays in the history.
-async fn changeable(
-    tx: &mut PgConnection,
-    tenant: &str,
-    defs: &[StoredModelDefinition],
-    stated: &str,
-) -> Result<(OnSale, Vec<OfferVersion>)> {
-    let id = sale::offer_id(stated);
-    let (_, row) = shop_offers(defs)
-        .into_iter()
-        .find(|(name, _)| *name == id)
-        .ok_or_else(|| Error(axum::http::StatusCode::NOT_FOUND, "Offer not found".into()))?;
-    let names = [id.clone()];
-    let mut known = versions(&mut *tx, tenant, &names).await?;
-    if known.is_empty() {
-        publish_stored_model(&mut *tx, tenant, defs, row).await?;
-        known = versions(&mut *tx, tenant, &names).await?;
-    }
-    let versions = known.remove(&id).unwrap_or_default();
-    if versions.is_empty() {
-        return Err(conflict(
-            "This model was compiled as part of another one; publish it on its own first",
-        ));
-    }
-    let offer = newest(tx, tenant, defs, &id, &versions).await?;
-    let offer = offer.ok_or_else(|| conflict("This model has no lines to sell"))?;
-    Ok((offer, versions))
-}
-
-/// Put the bound products of a request under their IDs, and refuse a line or a product the shop does not have.
-async fn bound_products(
-    conn: &mut PgConnection,
-    tenant: &str,
-    offer: &OnSale,
-    stated: &BTreeMap<String, String>,
-) -> Result<Map<String, Value>> {
-    let wanted: Vec<String> = stated.values().cloned().collect();
-    let known = known_ids(conn, tenant, &wanted).await?;
-    stated
-        .iter()
-        .map(|(line, product)| {
-            let spec = (offer.lines.iter().find(|spec| spec.line_id == *line))
-                .ok_or_else(|| bad(format!("This offer has no line '{line}'")))?;
-            if spec.resource_type == "catalog_product" && spec.resource_key.is_some() {
-                return Err(bad(format!(
-                    "The model already names the product of '{line}'"
-                )));
+/// The definitions of the shop, each nested model in one exact version.
+pub(super) fn published_definitions(
+    rows: &[StoredModelDefinition],
+) -> Result<Vec<ModelDefinition>> {
+    rows.iter()
+        .map(|row| {
+            let mut def: ModelDefinition =
+                serde_json::from_value(row.definition.clone()).map_err(internal)?;
+            for entry in &mut def.entries {
+                if let ModelEntry::SubModel {
+                    model_id, version, ..
+                } = entry
+                    && let Some(exact) = part_version(rows, row, model_id, version)
+                {
+                    *version = format!("={exact}");
+                }
             }
-            let id = known
-                .get(product)
-                .ok_or_else(|| bad(format!("Unknown product '{product}'")))?;
-            Ok((line.clone(), json!(id)))
+            Ok(def)
         })
         .collect()
 }
 
-/// Refuse access terms for a line that grants no access, or outside sensible limits.
-fn admit_access(offer: &OnSale, stated: &BTreeMap<String, AccessTerms>) -> Result<()> {
-    for (line, terms) in stated {
-        if !(offer.lines.iter())
-            .any(|spec| spec.line_id == *line && spec.commitment == "grant_access")
-        {
-            return Err(bad(format!("The line '{line}' grants no access")));
+pub(super) fn registry_of<'a>(
+    definitions: impl IntoIterator<Item = &'a ModelDefinition>,
+) -> Result<ModelRegistry> {
+    let mut registry = ModelRegistry::default();
+    for def in definitions {
+        registry.register(def.clone()).map_err(bad)?;
+    }
+    Ok(registry)
+}
+
+/// Whether the version belongs to a built-in model. It counts as published in every shop.
+pub(super) fn is_built_in(id: &str, version: &str) -> bool {
+    super::load_builtin_profile(id).is_ok_and(|built_in| built_in.version == version)
+}
+
+/// Splits off what no other shop can import: a definition an earlier release stored under the version
+/// of a built-in model, and everything that contains it. Returns the rest and the names left out.
+pub(super) fn portable(
+    mut definitions: Vec<ModelDefinition>,
+) -> (Vec<ModelDefinition>, BTreeSet<String>) {
+    let mut omitted = BTreeSet::new();
+    loop {
+        let known = omitted.len();
+        definitions.retain(|def| {
+            let stays = is_built_in(&def.id, &def.version)
+                || def.entries.iter().any(|entry| {
+                    matches!(entry, ModelEntry::SubModel { model_id, version, .. }
+                        if omitted.contains(&format!("{model_id}@{}", version.trim_start_matches('='))))
+                });
+            if stays {
+                omitted.insert(format!("{}@{}", def.id, def.version));
+            }
+            !stays
+        });
+        if omitted.len() == known {
+            return (definitions, omitted);
         }
-        if !terms.days.is_none_or(|days| (1..=MAX_DAYS).contains(&days))
-            || !terms
-                .max_uses
-                .is_none_or(|uses| (1..=MAX_USES).contains(&uses))
-        {
-            return Err(bad(format!(
-                "Access runs 1 to {MAX_DAYS} days and allows 1 to {MAX_USES} uses"
-            )));
-        }
-    }
-    Ok(())
-}
-
-/// Merge the stated entries into an object parameter.
-fn merge(parameters: &mut BTreeMap<String, Value>, name: &str, stated: Map<String, Value>) {
-    if stated.is_empty() {
-        return;
-    }
-    let mut merged = parameters
-        .get(name)
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    merged.extend(stated);
-    parameters.insert(name.into(), Value::Object(merged));
-}
-
-/// Set a price field under the name the offer already uses for it.
-fn set(parameters: &mut BTreeMap<String, Value>, names: &[&str], usual: &str, value: Value) {
-    let name = names
-        .iter()
-        .find(|name| parameters.contains_key(**name))
-        .copied()
-        .unwrap_or(usual);
-    parameters.insert(name.into(), value);
-}
-
-/// Publish the next version of an offer with other prices or terms. Without a change it puts a withdrawn offer back on sale.
-pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Value> {
-    let (settings, _) = shop_settings(&a.core, tenant).await?;
-    let mut tx = a.core.db.begin().await?;
-    let defs = list_model_definitions(&mut tx, tenant).await?;
-    let (offer, versions) = changeable(&mut tx, tenant, &defs, &req.offer_id).await?;
-    let on_sale = versions.iter().find(|version| version.active);
-    let before = on_sale
-        .or_else(|| versions.last())
-        .ok_or_else(|| internal("an offer without versions"))?;
-    if req.expected_version != on_sale.map(|version| version.offer_version) {
-        return Err(conflict("This offer has changed; reload it first"));
-    }
-    let mut parameters = before.parameters.clone();
-    let products = bound_products(&mut tx, tenant, &offer, &req.price_products).await?;
-    merge(&mut parameters, "priceProducts", products);
-    admit_access(&offer, &req.access_terms)?;
-    let access = req
-        .access_terms
-        .iter()
-        .map(|(line, terms)| (line.clone(), json!(terms)))
-        .collect();
-    merge(&mut parameters, "accessTerms", access);
-    if let Some(minor) = req.unit_minor {
-        if minor < 1 {
-            return Err(bad("The price of an offer is at least 1 minor unit"));
-        }
-        set(&mut parameters, &PRICE_KEYS, "unitMinor", json!(minor));
-    }
-    if let Some(bps) = req.tax_bps {
-        if bps > MAX_TAX_BPS {
-            return Err(bad("The tax rate is at most 10000 basis points"));
-        }
-        set(
-            &mut parameters,
-            &["taxBps", "taxRateBps"],
-            "taxBps",
-            json!(bps),
-        );
-    }
-    if let Some(currency) = &req.currency {
-        let currency = &settings.currencies.selected(currency)?.code;
-        parameters.insert("currency".into(), json!(currency));
-    }
-    if on_sale.is_some() && parameters == before.parameters {
-        return Err(bad("The new version changes nothing"));
-    }
-    let terms = OfferTerms {
-        model_lock_id: &before.model_lock_id,
-        parameters,
-    };
-    PgKernelStore::publish_next_offer_in_conn(
-        &mut tx,
-        tenant,
-        &offer.id,
-        req.expected_version,
-        terms,
-    )
-    .await
-    .map_err(map_kernel_err)?;
-    finish(tx, tenant, &defs, &offer.id).await
-}
-
-/// End the sale of an offer. Quotes on it stay valid until they lapse and agreements stay as they are.
-pub(super) async fn withdraw(a: &App, tenant: &str, req: WithdrawOffer) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let defs = list_model_definitions(&mut tx, tenant).await?;
-    let (offer, _) = changeable(&mut tx, tenant, &defs, &req.offer_id).await?;
-    PgKernelStore::withdraw_offer_in_conn(&mut tx, tenant, &offer.id, req.expected_version)
-        .await
-        .map_err(map_kernel_err)?;
-    finish(tx, tenant, &defs, &offer.id).await
-}
-
-/// Answer with the offer as it is after the change.
-async fn finish(
-    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
-    tenant: &str,
-    defs: &[StoredModelDefinition],
-    id: &str,
-) -> Result<Value> {
-    let versions = PgKernelStore::offer_versions_in_conn(&mut tx, tenant, id)
-        .await
-        .map_err(map_kernel_err)?;
-    let offer = newest(&mut tx, tenant, defs, id, &versions)
-        .await?
-        .ok_or_else(|| internal("a changed offer sells nothing"))?;
-    tx.commit().await?;
-    Ok(json!({"offer": summary(&offer, &versions)}))
-}
-
-pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let tenant = merchant(&a, &h)?;
-    Ok(Json(list(&a, &tenant).await?))
-}
-
-pub(super) async fn revise_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<ReviseOffer>,
-) -> Result<Json<Value>> {
-    let tenant = merchant(&a, &h)?;
-    Ok(Json(revise(&a, &tenant, req).await?))
-}
-
-pub(super) async fn withdraw_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<WithdrawOffer>,
-) -> Result<Json<Value>> {
-    let tenant = merchant(&a, &h)?;
-    Ok(Json(withdraw(&a, &tenant, req).await?))
-}
-
-/// The input of the native operations of published offers.
-pub(super) fn schema(name: &str) -> Option<Value> {
-    Some(match name {
-        "commerce.offers.list" => json!({
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-        }),
-        "commerce.offers.revise" => json!({
-            "type": "object",
-            "properties": {
-                "offerId": {"type": "string", "minLength": 1},
-                "expectedVersion": {"type": "integer", "minimum": 1, "description": "The version commerce.offers.list shows on sale; left out for a withdrawn offer."},
-                "priceProducts": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The product, by ID or number, whose price a line is sold for."},
-                "unitMinor": {"type": "integer", "minimum": 1, "description": "The price of one unit the offer states itself, in minor units; what its products cost together must equal it."},
-                "taxBps": {"type": "integer", "minimum": 0, "maximum": 10000},
-                "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
-                "accessTerms": {
-                    "type": "object",
-                    "description": "How long access of a line runs and how often it can be used.",
-                    "additionalProperties": {
-                        "type": "object",
-                        "properties": {
-                            "days": {"type": "integer", "minimum": 1},
-                            "maxUses": {"type": "integer", "minimum": 1}
-                        },
-                        "additionalProperties": false
-                    }
-                }
-            },
-            "required": ["offerId"],
-            "additionalProperties": false
-        }),
-        "commerce.offers.withdraw" => json!({
-            "type": "object",
-            "properties": {
-                "offerId": {"type": "string", "minLength": 1},
-                "expectedVersion": {"type": "integer", "minimum": 1}
-            },
-            "required": ["offerId"],
-            "additionalProperties": false
-        }),
-        _ => return None,
-    })
-}
-
-/// Runs a native operation of published offers on the same functions as its route.
-pub(super) async fn invoke(a: &App, t: &str, name: &str, v: &Value) -> Result<Value> {
-    let read = |e: serde_json::Error| bad(e.to_string());
-    match name {
-        "commerce.offers.list" => list(a, t).await,
-        "commerce.offers.revise" => {
-            revise(a, t, serde_json::from_value(v.clone()).map_err(read)?).await
-        }
-        "commerce.offers.withdraw" => {
-            withdraw(a, t, serde_json::from_value(v.clone()).map_err(read)?).await
-        }
-        _ => Err(bad("Unknown modular commerce capability")),
     }
 }
+
+#[cfg(test)]
+#[path = "published_tests.rs"]
+mod tests;

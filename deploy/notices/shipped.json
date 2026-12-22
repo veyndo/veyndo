@@ -1,0 +1,7829 @@
+{
+ "format": "veyndo.shipped-packages/1",
+ "images": {
+  "commerce": "deploy/Dockerfile",
+  "connectors": "extensions/services/connectors/Dockerfile",
+  "migration": "extensions/apps/migration/Dockerfile"
+ },
+ "locks": {
+  "Cargo.lock": "d4c4f0c2801769d27b2e3cfe3ba3e5de1e4c780a89d631d71e9675a90b54d2b9",
+  "deploy/verifier/package-lock.json": "4a366a68fb1fc2e79f2502cf4a2a8e739493e92eddcfc96adadc80018f74f587",
+  "frontend/package-lock.json": "d11249fffa271382faa143f5600b689fcb51c40f6b3cbfc530a42c0c2900d5d9"
+ },
+ "notLinked": [
+  {
+   "licence": "BSD-2-Clause",
+   "name": "Inflector",
+   "version": "0.11.4"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "ar_archive_writer",
+   "version": "0.5.5"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-graphql-derive",
+   "version": "7.2.1"
+  },
+  {
+   "licence": "MIT",
+   "name": "async-stream-impl",
+   "version": "0.3.6"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-trait",
+   "version": "0.1.92"
+  },
+  {
+   "licence": "Apache-2.0 OR MIT",
+   "name": "autocfg",
+   "version": "1.5.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "cc",
+   "version": "1.5.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-assembler-x64-meta",
+   "version": "0.136.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-codegen-meta",
+   "version": "0.136.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-isle",
+   "version": "0.136.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-srcgen",
+   "version": "0.136.1"
+  },
+  {
+   "licence": "MPL-2.0",
+   "name": "cssparser-macros",
+   "version": "0.6.1"
+  },
+  {
+   "licence": "MIT",
+   "name": "darling",
+   "version": "0.23.0"
+  },
+  {
+   "licence": "MIT",
+   "name": "darling_core",
+   "version": "0.23.0"
+  },
+  {
+   "licence": "MIT",
+   "name": "darling_macro",
+   "version": "0.23.0"
+  },
+  {
+   "licence": "MIT",
+   "name": "derive_more-impl",
+   "version": "2.1.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "displaydoc",
+   "version": "0.2.7"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "find-msvc-tools",
+   "version": "0.1.14"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-macro",
+   "version": "0.3.34"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "heck",
+   "version": "0.5.0"
+  },
+  {
+   "licence": "MIT/Apache-2.0",
+   "name": "id-arena",
+   "version": "2.3.0"
+  },
+  {
+   "licence": "MIT/Apache-2.0",
+   "name": "ident_case",
+   "version": "1.0.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "match_token",
+   "version": "0.35.0"
+  },
+  {
+   "licence": "Apache-2.0 OR MIT",
+   "name": "multiversion_no_op",
+   "version": "1.0.0"
+  },
+  {
+   "licence": "Apache-2.0 OR MIT",
+   "name": "object",
+   "version": "0.39.1"
+  },
+  {
+   "licence": "MIT",
+   "name": "phf_codegen",
+   "version": "0.11.3"
+  },
+  {
+   "licence": "MIT",
+   "name": "phf_generator",
+   "version": "0.11.3"
+  },
+  {
+   "licence": "MIT",
+   "name": "phf_macros",
+   "version": "0.11.3"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "proc-macro-crate",
+   "version": "3.5.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "proc-macro2",
+   "version": "1.0.107"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "proptest",
+   "version": "1.12.0"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "pulley-macros",
+   "version": "49.0.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "quote",
+   "version": "1.0.47"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "rand",
+   "version": "0.8.8"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "rand_xorshift",
+   "version": "0.5.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "rustc_version",
+   "version": "0.4.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "rustversion",
+   "version": "1.0.23"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "serde_derive",
+   "version": "1.0.229"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "shlex",
+   "version": "2.0.1"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "sqlx-macros",
+   "version": "0.9.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "sqlx-macros-core",
+   "version": "0.9.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "string_cache_codegen",
+   "version": "0.5.4"
+  },
+  {
+   "licence": "MIT",
+   "name": "strsim",
+   "version": "0.11.1"
+  },
+  {
+   "licence": "MIT",
+   "name": "strum",
+   "version": "0.27.2"
+  },
+  {
+   "licence": "MIT",
+   "name": "strum_macros",
+   "version": "0.27.2"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "syn",
+   "version": "2.0.119"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "syn",
+   "version": "3.0.6"
+  },
+  {
+   "licence": "MIT",
+   "name": "synstructure",
+   "version": "0.14.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "thiserror-impl",
+   "version": "2.0.21"
+  },
+  {
+   "licence": "MIT",
+   "name": "tokio-macros",
+   "version": "2.7.2"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "toml_datetime",
+   "version": "1.1.3+spec-1.1.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "toml_edit",
+   "version": "0.25.21+spec-1.1.0"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "toml_parser",
+   "version": "1.1.7+spec-1.1.0"
+  },
+  {
+   "licence": "MIT",
+   "name": "tracing-attributes",
+   "version": "0.1.31"
+  },
+  {
+   "licence": "MIT OR Apache-2.0",
+   "name": "unarray",
+   "version": "0.1.4"
+  },
+  {
+   "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+   "name": "unicode-ident",
+   "version": "1.0.26"
+  },
+  {
+   "licence": "MIT/Apache-2.0",
+   "name": "version_check",
+   "version": "0.9.5"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wasm-metadata",
+   "version": "0.258.0"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-component-macro",
+   "version": "49.0.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-versioned-export-macros",
+   "version": "49.0.1"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-wit-bindgen",
+   "version": "49.0.1"
+  },
+  {
+   "licence": "MIT",
+   "name": "winnow",
+   "version": "1.0.5"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wit-component",
+   "version": "0.258.0"
+  },
+  {
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wit-parser",
+   "version": "0.258.0"
+  },
+  {
+   "licence": "Unicode-3.0",
+   "name": "yoke-derive",
+   "version": "0.8.4"
+  },
+  {
+   "licence": "Unicode-3.0",
+   "name": "zerofrom-derive",
+   "version": "0.1.8"
+  },
+  {
+   "licence": "Unicode-3.0",
+   "name": "zerovec-derive",
+   "version": "0.11.6"
+  }
+ ],
+ "noticesSha256": "98c6d1ffd6e22db6e2fe3e4cac8e1c5dfd44860ad24b3814984d709ac318a514",
+ "ownCrates": [
+  "veyndo",
+  "veyndo-app-authority",
+  "veyndo-app-model",
+  "veyndo-app-platform",
+  "veyndo-app-runtime",
+  "veyndo-app-storage",
+  "veyndo-apps",
+  "veyndo-automation",
+  "veyndo-b2b",
+  "veyndo-catalog",
+  "veyndo-catalog-import",
+  "veyndo-checkout",
+  "veyndo-cognition",
+  "veyndo-connector-runtime",
+  "veyndo-connectors",
+  "veyndo-core",
+  "veyndo-customers",
+  "veyndo-flow-graph",
+  "veyndo-geography",
+  "veyndo-host",
+  "veyndo-identity",
+  "veyndo-intelligence",
+  "veyndo-inventory",
+  "veyndo-kernel",
+  "veyndo-marketing",
+  "veyndo-migration",
+  "veyndo-modules",
+  "veyndo-orders",
+  "veyndo-payments",
+  "veyndo-paypal",
+  "veyndo-pos",
+  "veyndo-pricing",
+  "veyndo-provider-algolia",
+  "veyndo-provider-contentful",
+  "veyndo-provider-email",
+  "veyndo-provider-gmail",
+  "veyndo-provider-google-analytics",
+  "veyndo-provider-google-merchant",
+  "veyndo-provider-hubspot",
+  "veyndo-provider-klaviyo",
+  "veyndo-provider-meta-catalog",
+  "veyndo-provider-openai-feed",
+  "veyndo-provider-slack",
+  "veyndo-provider-stripe",
+  "veyndo-provider-vercel",
+  "veyndo-provider-webhooks",
+  "veyndo-runtime",
+  "veyndo-shipping",
+  "veyndo-shop",
+  "veyndo-site-builder",
+  "veyndo-site-forms",
+  "veyndo-studio",
+  "veyndo-ui-catalog"
+ ],
+ "packages": [
+  {
+   "checksum": "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "0BSD OR MIT OR Apache-2.0",
+   "name": "adler2",
+   "textSource": "archive",
+   "texts": [
+    "1bc86297d03201537284dc3f7bc105c8ab7b053b3372d96ab935bc54acc7a430",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "a21c914647d33e48cb4d213dfb0749dbb45491514da9d3a8ffc4763cf456217d"
+   ],
+   "used": [
+    "0BSD"
+   ],
+   "version": "2.0.1"
+  },
+  {
+   "checksum": "ae8abfa9a4688de8fc9f42b3f013b6fffec18ed8a554f5f113577e0b9b3212a3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "adobe-cmap-parser",
+   "textSource": "standard",
+   "texts": [
+    "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.1"
+  },
+  {
+   "checksum": "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "aead",
+   "textSource": "archive",
+   "texts": [
+    "b38f573d5bc805e32f92fa8772ad44f1330a7de85022d133b2cd3d17424f8c22",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.2"
+  },
+  {
+   "checksum": "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "aes",
+   "textSource": "archive",
+   "texts": [
+    "33e996382660b2bac31ae8ec48e5dc8ddf44e52ddce0612457301404c9a29111",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.4"
+  },
+  {
+   "checksum": "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "aes-gcm",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "e90ad0f8f6fea705ccd7ff56392c6379bb51b8602dd197a567140acabda179ce"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.10.3"
+  },
+  {
+   "checksum": "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Unlicense OR MIT",
+   "name": "aho-corasick",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "65314a6c96683f76f7495709bb0ddecb4eaa6fa244b28f23c4812ef8e5524066",
+    "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.5"
+  },
+  {
+   "checksum": "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "alloc-no-stdlib",
+   "textSource": "archive",
+   "texts": [
+    "6c91ec82929f91ffa341a9928e5c98b44767c6a1bb8d7789edad88d3fa5681af"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "3.0.0"
+  },
+  {
+   "checksum": "0b5c1865780388bfa186411ab5f247819487fc4864c6e9c3106611fa347586e1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "alloc-stdlib",
+   "textSource": "project",
+   "texts": [
+    "6c91ec82929f91ffa341a9928e5c98b44767c6a1bb8d7789edad88d3fa5681af"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "0.3.0"
+  },
+  {
+   "checksum": "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "allocator-api2",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.21"
+  },
+  {
+   "checksum": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "anyhow",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.104"
+  },
+  {
+   "checksum": "c3d036a3c4ab069c7b410a2ce876bd74808d2d0888a82667669f8e783a898bf1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "arbitrary",
+   "textSource": "archive",
+   "texts": [
+    "66a2ea9ed607dd0eb80857cbfda11e96415a9d4246fd280f36ed3a6360d6414b",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.4.2"
+  },
+  {
+   "checksum": "3c3610892ee6e0cbce8ae2700349fcf8f98adb0dbfbee85aec3c9179d29cc072",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "argon2",
+   "textSource": "archive",
+   "texts": [
+    "a14b16aef08f15ecf81969a41585030fe1897bb27c69ef6576e0177e26617393",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.3"
+  },
+  {
+   "checksum": "ee19bd99b43e3691acbad4e840420a4881cea6c0b66a208125a824f8fd53f5a1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-compression",
+   "textSource": "archive",
+   "texts": [
+    "252ec08febbf5f2760ce6c5adaf6806cedfdb0d33e6ce6451ba91f20815fe6bc",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.50"
+  },
+  {
+   "checksum": "1057a9f7ccf2404d94571dec3451ade1cb524790df6f1ada0d19c2a49f6b0f40",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-graphql",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "7.2.1"
+  },
+  {
+   "checksum": "e64ef70f77a1c689111e52076da1cd18f91834bcb847de0a9171f83624b07fbf",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-graphql-parser",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "7.2.1"
+  },
+  {
+   "checksum": "3e3ef112905abea9dea592fc868a6873b10ebd3f983e83308f995d6284e9ba41",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "async-graphql-value",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "7.2.1"
+  },
+  {
+   "checksum": "456b8a8feb6f42d237746d4b3e9a178494627745c3c56c6ea55d92ba50d026fc",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "async-io",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.6.0"
+  },
+  {
+   "checksum": "0b5a71a6f37880a80d1d7f19efd781e4b5de42c88f0722cc13bcb6cc2cfe8476",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "async-stream",
+   "textSource": "archive",
+   "texts": [
+    "557930f3a6b348321984ce42bd53128746d410ceecde616e955b484c8a79f42e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.6"
+  },
+  {
+   "checksum": "52697735bdaac441a29391a9e97102c74c6ef0f9b60a40cf109b1b404e29d2f6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "asynk-strim",
+   "textSource": "archive",
+   "texts": [
+    "c35d103259a400183b7de0dbbb50ae2ae2d1ef9ec84c77b4134f4ab534d437c6"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.5"
+  },
+  {
+   "checksum": "f28d99ec8bfea296261ca1af174f24225171fea9664ba9003cbebee704810528",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "atoi",
+   "textSource": "archive",
+   "texts": [
+    "60ae21e45c3d7bab0f3c12472c21083ec0a9f1b03dfe7c22497b16f5509af3bf"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.0.0"
+  },
+  {
+   "checksum": "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "atomic-waker",
+   "textSource": "archive",
+   "texts": [
+    "20746cc8a2fdc9caf9103183f00056ca8f6012874d269b696f563b04472a8d5c",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.1.2"
+  },
+  {
+   "checksum": "31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "axum",
+   "textSource": "archive",
+   "texts": [
+    "ea495feff089c88f8bb7dbf4b85dc234e6588eec89575523a640603b11adc8ff"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.9"
+  },
+  {
+   "checksum": "08c78f31d7b1291f7ee735c1c6780ccde7785daae9a9206026862dab7d8792d1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "axum-core",
+   "textSource": "archive",
+   "texts": [
+    "008c87afcd2e626eaf564093250bed06dd7efb5732113264bba3dda8f1c556a1"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.6"
+  },
+  {
+   "checksum": "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "base64",
+   "textSource": "archive",
+   "texts": [
+    "6a8da4c78c729176907b068222cc6e8e612b09c7345628c98cbceb22c0f06979",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.22.1"
+  },
+  {
+   "checksum": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "base64",
+   "textSource": "archive",
+   "texts": [
+    "2ff8d973431258f88429889a3a2358d66b167bd3e64764ec88f531293518dda5",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.23.1"
+  },
+  {
+   "checksum": "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "base64ct",
+   "textSource": "archive",
+   "texts": [
+    "79697635de7275c58e2f250f12e2a4addba33e919e61f127331f48068d36fd99",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.8.3"
+  },
+  {
+   "checksum": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "bitflags",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.13.2"
+  },
+  {
+   "checksum": "46502ad458c9a52b69d4d4d32775c788b7a1b85e8bc9d482d92250fc0e3f8efe",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "blake2",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "fa3da53430eaad051e07cf8176360f1faedd327c9fee168ec1aa332a28d179f0"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.6"
+  },
+  {
+   "checksum": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "block-buffer",
+   "textSource": "archive",
+   "texts": [
+    "5ff5253f2cb9347c4b3b1c8ecc5057c4b534ae21fab479f8ac77409bb6d6efa4",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.4"
+  },
+  {
+   "checksum": "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "block-buffer",
+   "textSource": "archive",
+   "texts": [
+    "775a3e20a9af7160992745230472e424f6a82c1ea17801107e5375bebd431db6",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "a8894febbff9f758034a5b8e12d87918f56dfc64a8e1fe757d65e29041538d93",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "block-padding",
+   "textSource": "archive",
+   "texts": [
+    "5ff5253f2cb9347c4b3b1c8ecc5057c4b534ae21fab479f8ac77409bb6d6efa4",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.3"
+  },
+  {
+   "checksum": "f8b851b75c23ca7873623d612fe49bd1989aeb03d08fb9432187eb253d3d4c6b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause AND MIT",
+   "name": "brotli",
+   "textSource": "archive",
+   "texts": [
+    "2a57418d6b10947fe0dfbec3a600269e2745136c125cbf15b256e5ae18af23cb",
+    "6c91ec82929f91ffa341a9928e5c98b44767c6a1bb8d7789edad88d3fa5681af"
+   ],
+   "used": [
+    "BSD-3-Clause",
+    "MIT"
+   ],
+   "version": "9.0.0"
+  },
+  {
+   "checksum": "941cd9bd4ddab83cb46fa5a2d428f1c857b24ac78cb876cf7beb710840934bd7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause/MIT",
+   "name": "brotli-decompressor",
+   "textSource": "archive",
+   "texts": [
+    "6c91ec82929f91ffa341a9928e5c98b44767c6a1bb8d7789edad88d3fa5681af"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "6.0.1"
+  },
+  {
+   "checksum": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "bumpalo",
+   "textSource": "archive",
+   "texts": [
+    "5662394bebb1a815b411eb4e101a251b1c3118b9ad44e6f305cedcebfaa2522f",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.20.3"
+  },
+  {
+   "checksum": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Zlib OR Apache-2.0 OR MIT",
+   "name": "bytemuck",
+   "textSource": "archive",
+   "texts": [
+    "0e3cbff251c122b9dc79d8193e04f631640c3dbaa90faaae9a439ebf8cda96cb",
+    "943f36fd309fb5ea67a82f577433f4ed3bc877e5b00f9b874e2f8b7f72bf0bdc",
+    "dfbd1c2a36dcf9af64e31f070485c57a51961a2767ed0a48541ec065a9c3a5f1"
+   ],
+   "used": [
+    "Zlib"
+   ],
+   "version": "1.25.2"
+  },
+  {
+   "checksum": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unlicense OR MIT",
+   "name": "byteorder",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "65314a6c96683f76f7495709bb0ddecb4eaa6fa244b28f23c4812ef8e5524066",
+    "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.0"
+  },
+  {
+   "checksum": "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Unlicense OR MIT",
+   "name": "byteorder-lite",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.0"
+  },
+  {
+   "checksum": "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "bytes",
+   "textSource": "archive",
+   "texts": [
+    "51f778ffff2c0705f0392f4202c932c7c93124850ced31abb7eef1e937da42c4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.12.1"
+  },
+  {
+   "checksum": "26b52a9543ae338f279b96b0b9fed9c8093744685043739079ce85cd58f289a6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cbc",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "f3bd9e2e7745e49db37c28033e4da290df8cf528aa21369d6861699804c5e5dd"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.2"
+  },
+  {
+   "checksum": "c5810ca1a2b5870df2aab1c03e11c40c361ba51d6e3e361e56310f1cb3b4e087",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cff-parser",
+   "textSource": "archive",
+   "texts": [
+    "0b3a181cccee1c281218857e56a4bbb3709f795f1353150002db51a8704bc1c5",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cfg-if",
+   "textSource": "archive",
+   "texts": [
+    "84e1bbfebd74e4196cfa0ea5cf58e677aa24b47c6661adbb19fb07920d089d1d",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.5"
+  },
+  {
+   "checksum": "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "chacha20",
+   "textSource": "archive",
+   "texts": [
+    "1038b7737a0a04bd9268bbb8d17ee4e13c9bb3cf36f39da46c3a1818c798aa20",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.2"
+  },
+  {
+   "checksum": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "chrono",
+   "textSource": "archive",
+   "texts": [
+    "ce4a94c006fa5d157d196768fdba0b21d26f58e5599e8fccfa9ea374433e4ece"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.45"
+  },
+  {
+   "checksum": "a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "chrono-tz",
+   "textSource": "archive",
+   "texts": [
+    "2b0e9fb215bb20fe0f1dc7c65929ba7fbe1e9edbbe358a2374396bdcc8873791",
+    "9393adf7bfad704d4b845d732afc667e54031169d16e67da0d5b030f390385da"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.4"
+  },
+  {
+   "checksum": "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cipher",
+   "textSource": "archive",
+   "texts": [
+    "92f01fc7ca904e16f13e27d4897e507b5446e42516bb7efacc4c5ed189008c31",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.4"
+  },
+  {
+   "checksum": "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "cmov",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "a1aa15c3898d79b739990fd6bdc2c0acb73410f8eea62de02d693633bf664193"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.5.4"
+  },
+  {
+   "checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cobs",
+   "textSource": "archive",
+   "texts": [
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+    "b6d6268303099e278e13350c04677df9ca7d0088ee004ad7a4f15382efd8efd5"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.0"
+  },
+  {
+   "checksum": "98fc98460ba0ad5317075d3632b8dfc45d0be8c4a49347c2a38272019717614a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "compression-codecs",
+   "textSource": "archive",
+   "texts": [
+    "252ec08febbf5f2760ce6c5adaf6806cedfdb0d33e6ce6451ba91f20815fe6bc",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.45"
+  },
+  {
+   "checksum": "6e8ccc4ea9f6acc32d102c0f6d471d11d913ad15f20c04de743374861fa1d414",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "compression-core",
+   "textSource": "archive",
+   "texts": [
+    "252ec08febbf5f2760ce6c5adaf6806cedfdb0d33e6ce6451ba91f20815fe6bc",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.33"
+  },
+  {
+   "checksum": "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "concurrent-queue",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.5.0"
+  },
+  {
+   "checksum": "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "core_detect",
+   "textSource": "archive",
+   "texts": [
+    "57895cdbc8febf233f2296b27ee98593e57f974896a4216b4a9629f5bd953f1d",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "checksum": "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cpufeatures",
+   "textSource": "archive",
+   "texts": [
+    "6334e52844d698f528b923f406aeb5bc3a2c6da77916c3b79f1662622fcde897",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.17"
+  },
+  {
+   "checksum": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cpufeatures",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "ea753cf1e3ec3e02b9f8fdb7876d2a82e881209eb54fdb0df52997e3a14e40d7"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.1"
+  },
+  {
+   "checksum": "c8a495ae3e4d638712a0c0378719e526e448d04d7ebbbe1745712e12c5feb4c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-assembler-x64",
+   "textSource": "standard",
+   "texts": [
+    "7aefd3e513fd89770458188d813cc95db5884512eb7946bb0a2919fe1dd4a3fb"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "f4710c34489bc844e45c1c0005d3e44d3d2b29cee77187507ba8d0bb400c621f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-bforest",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "76b63a4b0cfea80610150fffda11b1a9c3dc5a835403d9f381bf7d1a2874b4d7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-bitset",
+   "textSource": "project",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "e1af881f3b3392433e6f4f9b172b8d99270c538db4effea62b28bc48f02f0833",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-codegen",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "34c2a529b638d95c347c2337403dacec86197ad6503cedc63caf53466ae5c4de",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-codegen-shared",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "570eb4e02cca190896beb3c8a0a67583dca8b6965517a9f3e04cc89e17c9a986",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-control",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "e73c65538d460b1062cb9a97428ee6bb4b616f5cb17be3b3ac0a3e4f1f789166",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-entity",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "5ed70ab5849184973c42b57366f57611dc81c3e355d5b612c68a2900bea92242",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-frontend",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "4f496865b1a14bc85bcc9fb51a9539ca93b1d1f44fb92bd6a091fba02d6ab4a7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "cranelift-native",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.136.1"
+  },
+  {
+   "checksum": "5eb8a2a1cd12ab0d987a5d5e825195d372001a4094a0376319d5a0ad71c1ba0d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crc",
+   "textSource": "archive",
+   "texts": [
+    "bec1ff6c886313105aabc29823670c41f1baf3f2c97cefe41b0261b3a52d2237",
+    "dc08c5cf03ec0697c576cacfd00b330ec595916626dd0567792e70382eff600f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.4.0"
+  },
+  {
+   "checksum": "217698eaf96b4a3f0bc4f3662aaa55bdf913cd54d7204591faa790070c6d0853",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crc-catalog",
+   "textSource": "standard",
+   "texts": [
+    "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.5.0"
+  },
+  {
+   "checksum": "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crc32fast",
+   "textSource": "archive",
+   "texts": [
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+    "9599127e421e16595d107a20935532cdb97ff570fbb0b06ed3aa67b04d0185a2"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.2"
+  },
+  {
+   "checksum": "a5dcd6f69605c2956916ce24e8af637b754964c9a83f4662d3a2361654cdba09",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "cron",
+   "textSource": "archive",
+   "texts": [
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
+    "e9f95f3a36f77326bf84a7e74a0e942478d072013450c4a19d030063af9223ee"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.17.0"
+  },
+  {
+   "checksum": "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crossbeam-queue",
+   "textSource": "archive",
+   "texts": [
+    "5a7d13c6710cdec29e74eb3172b80712049c34099ab7259661ada051fc90777b",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.14"
+  },
+  {
+   "checksum": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crossbeam-utils",
+   "textSource": "archive",
+   "texts": [
+    "5a7d13c6710cdec29e74eb3172b80712049c34099ab7259661ada051fc90777b",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.23"
+  },
+  {
+   "checksum": "1bfb12502f3fc46cca1bb51ac28df9d618d813cdc3d2f25b9fe775a34af26bb3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crypto-common",
+   "textSource": "archive",
+   "texts": [
+    "692b1604961dd580cfcde8cc33d2c587f5f6349b00c449662194fb1586e850c5",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.6"
+  },
+  {
+   "checksum": "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "crypto-common",
+   "textSource": "archive",
+   "texts": [
+    "dec912e37f888cf7a524f9f132c5bbb07dc13e90b026e0eab25697e74a08ddbb",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.2"
+  },
+  {
+   "checksum": "4e901edd733a1472f944a45116df3f846f54d37e67e68640ac8bb69689aca2aa",
+   "ecosystem": "cargo",
+   "exception": "Copyleft per file only. Linked unchanged through scraper; the source of these files stays available at crates.io under the checksum in Cargo.lock",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MPL-2.0",
+   "name": "cssparser",
+   "textSource": "archive",
+   "texts": [
+    "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+   ],
+   "used": [
+    "MPL-2.0"
+   ],
+   "version": "0.35.0"
+  },
+  {
+   "checksum": "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "ctr",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "f3bd9e2e7745e49db37c28033e4da290df8cf528aa21369d6861699804c5e5dd"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.2"
+  },
+  {
+   "checksum": "7d5515a3834141de9eafb9717ad39eea8247b5674e6066c404e8c4b365d2a29e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "ctutils",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "44924708b16974ac3a1df266da789724ab84c27a875364aab7c1b2b06d54bf3f"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.4.2"
+  },
+  {
+   "checksum": "d751e9e49156b02b44f9c1815bcb94b984cdcc4396ecc32521c739452808b134",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "derive_more",
+   "textSource": "archive",
+   "texts": [
+    "4a4d43f3f90d1d8b5f55a3598015779f5aa94baa203a0e5a7b7c853f7d2426ea"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.1.1"
+  },
+  {
+   "checksum": "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "digest",
+   "textSource": "archive",
+   "texts": [
+    "9c5127ab88e8f55b26f7846eefbe1f582b9c2c596c65bfbb9a622b0c6f678d13",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.7"
+  },
+  {
+   "checksum": "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "digest",
+   "textSource": "archive",
+   "texts": [
+    "c8d7f4fd612a2da8e6688d4f93aa4cf298d6423fd86df22d9db03935e56abcd6",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.3"
+  },
+  {
+   "checksum": "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "dotenvy",
+   "textSource": "archive",
+   "texts": [
+    "37653ea50ac84bb5e93bf59d801df1ecbe17f0042a30bfe335e3b20f4a4465fa"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.15.7"
+  },
+  {
+   "checksum": "4c3cf4824e2d5f025c7b531afcb2325364084a16806f6d47fbc1f5fbd9960590",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "dtoa",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.11"
+  },
+  {
+   "checksum": "cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87",
+   "ecosystem": "cargo",
+   "exception": "Copyleft per file only. Linked unchanged through cssparser; the source of these files stays available at crates.io under the checksum in Cargo.lock",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MPL-2.0",
+   "name": "dtoa-short",
+   "textSource": "archive",
+   "texts": [
+    "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1"
+   ],
+   "used": [
+    "MPL-2.0"
+   ],
+   "version": "0.3.5"
+  },
+  {
+   "checksum": "1a8bfa975b1aec2145850fcaa1c6fe269a16578c44705a532ae3edc92b8881c7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "ecb",
+   "textSource": "archive",
+   "texts": [
+    "305f0f8f4db8470887a8819b2dd0779371b960de48067f4a4ace0bb311ba71da"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.2"
+  },
+  {
+   "checksum": "b2972feb8dffe7bc8c5463b1dacda1b0dfbed3710e50f977d965429692d74cd8",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "ISC",
+   "name": "ego-tree",
+   "textSource": "archive",
+   "texts": [
+    "f95a80c3167d49d2842f3c37e571f2b26348669cbee683505e019f99ca8f051a"
+   ],
+   "used": [
+    "ISC"
+   ],
+   "version": "0.10.0"
+  },
+  {
+   "checksum": "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "either",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "fdd1c2117bcf8157d1d013d0953c0a7e6e5fab73df9e36773cd77634428568eb"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.18.0"
+  },
+  {
+   "checksum": "420b9da095f052ea597503e39073b5b3c522f7db933fbac202d91d24492693fd",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "email-encoding",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "c57966c52f5aaf2eea38956b9c9d6698449ce7def4ab73b55d32a4c0e21c4f83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.2"
+  },
+  {
+   "checksum": "e079f19b08ca6239f47f8ba8509c11cf3ea30095831f7fed61441475edd8c449",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "email_address",
+   "textSource": "archive",
+   "texts": [
+    "997aa5213699e9025e5a71770e04eb958e5e259fe68530d2123c3156247db465"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.9"
+  },
+  {
+   "checksum": "8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+   "name": "encoding_rs",
+   "textSource": "archive",
+   "texts": [
+    "1961703c278284db0ba353f5cfb2f3e2b1c1f584a2791db44aacfe7d78656f70",
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "7dc2f64024477c92b147ae4a93bbcef90031b33ba0de6a84bd570d59e6c0688b",
+    "b1d6d97b0476a82862312e776bd4f2b902fb6c53e46f28166ccd2f63b17d4f8a"
+   ],
+   "used": [
+    "Apache-2.0",
+    "BSD-3-Clause"
+   ],
+   "version": "0.8.42"
+  },
+  {
+   "checksum": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "equivalent",
+   "textSource": "archive",
+   "texts": [
+    "4428cd87371acbd49f9f6380125492cd1e89df621d2fd7f55e30a0891f96a433",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.0.2"
+  },
+  {
+   "checksum": "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "errno",
+   "textSource": "archive",
+   "texts": [
+    "7f91c2a4eddb48282e1f4c1e6a8f9e7d1842655212bcb9b5c0f9f8044aaf0ac5",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.14"
+  },
+  {
+   "checksum": "2bb7ef65b3777a325d1eeefefab5b6d4959da54747e33bd6258e789640f307ad",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT / Apache-2.0",
+   "name": "euclid",
+   "textSource": "archive",
+   "texts": [
+    "3bfacc197ff245b6217891d481f11cf9be791a06baa086ba1f80c80a2273e947",
+    "537db907352420cef04106e138b6b9a62c23c0acdb5909319deb6d4183b339d0",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.20.14"
+  },
+  {
+   "checksum": "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "event-listener",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "5.4.2"
+  },
+  {
+   "checksum": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "fastrand",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.5.0"
+  },
+  {
+   "checksum": "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "fdeflate",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe",
+    "77949ead506e84e3ff5c31f784bdc17b6c4095d4102edae05dc5557ef6c61c8c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.7"
+  },
+  {
+   "checksum": "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "flate2",
+   "textSource": "archive",
+   "texts": [
+    "1b7402ea003f3186c7365a26343794193828b67f2650bdbb75d5a4f588e56c7d",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.10"
+  },
+  {
+   "checksum": "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 / MIT",
+   "name": "fnv",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "c48b7333c00b9776f5571ecaaabf73b9a5343b049bdad89ed05894b45cdc7cc5"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.0.7"
+  },
+  {
+   "checksum": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Zlib",
+   "name": "foldhash",
+   "textSource": "archive",
+   "texts": [
+    "b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744"
+   ],
+   "used": [
+    "Zlib"
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "checksum": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "form_urlencoded",
+   "textSource": "archive",
+   "texts": [
+    "33ed9a8ecf556f161ec5d7e8761712f404d082bf9eeb8f6085d43517b5938be4",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.2.2"
+  },
+  {
+   "checksum": "df420e2e84819663797d1ec6544b13c5be84629e7bb00dc960d6917db2987843",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT / Apache-2.0",
+   "name": "futf",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "dfa7fbad0178fda1a1294a35f2d7b04b054341a7811b00b0ff638d5a1f01c07f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.5"
+  },
+  {
+   "checksum": "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-channel",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-core",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "1d930c203dd0b6ff06e0201a4a2fe9149b43c684fd4420555b26d21b1a02956f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-intrusive",
+   "textSource": "archive",
+   "texts": [
+    "24bb077b88bacee077c4db0f8aa636685482afcbab37078a4a8f949f26192eaf",
+    "53b796ce5ff2909b97cc8a25a520646b0b2ba444e2cb713a052842f9e0d61709"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.0"
+  },
+  {
+   "checksum": "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-io",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "f78e10609fe0e0b3f4157ffab1876319b5b0db102a2c60dc4626306dc46b44ad",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "futures-lite",
+   "textSource": "archive",
+   "texts": [
+    "20746cc8a2fdc9caf9103183f00056ca8f6012874d269b696f563b04472a8d5c",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.6.1"
+  },
+  {
+   "checksum": "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-sink",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-task",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "futures-util",
+   "textSource": "archive",
+   "texts": [
+    "27480f391bd92f66f0261466abd9456bcd58a7d8552955af6d2acc051acec5af",
+    "b420d8add23b5cf7663f17f012b06a4c16b722c5dd8fb049b285417214b5702e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.34"
+  },
+  {
+   "checksum": "c31b6d751ae2c7f11320402d34e41349dd1016f8d5d45e48c4312bc8625af50c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0/MIT",
+   "name": "fxhash",
+   "textSource": "standard",
+   "texts": [
+    "c274f80372d90c012937370f0e1f15087d22e308ef98b27cea5dc0d2d088366c"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.2.1"
+  },
+  {
+   "checksum": "4bb6743198531e02858aeaea5398fcc883e71851fcbcb5a2f773e2fb6cb1edf2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "generic-array",
+   "textSource": "archive",
+   "texts": [
+    "ad4fcfaf8d5b12b97409c137a03d4a4e4b21024c65c54f976cc3b609c1bd5b0f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.14.9"
+  },
+  {
+   "checksum": "cfe4fbac503b8d1f88e6676011885f34b7174f46e59956bba534ba83abded4df",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "getopts",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.24"
+  },
+  {
+   "checksum": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "getrandom",
+   "textSource": "archive",
+   "texts": [
+    "478d530cbce79fc122b1a7c067ad706b000ef79ae914a4d060195f0f23b4a50d",
+    "e7330bf53074b4a9c5896f4a03d782be7f163381e45923d5e2369fe194a19f99"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.17"
+  },
+  {
+   "checksum": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "getrandom",
+   "textSource": "archive",
+   "texts": [
+    "94b1870d380ccf537d5bdfda2de882965c9afb814acc375cb1b47fc1a0014ee3",
+    "e7330bf53074b4a9c5896f4a03d782be7f163381e45923d5e2369fe194a19f99"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.3"
+  },
+  {
+   "checksum": "f0d8a4362ccb29cb0b265253fb0a2728f592895ee6854fd9bc13f2ffda266ff1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "ghash",
+   "textSource": "archive",
+   "texts": [
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4",
+    "fc15b628f1c4fccfd3c3028d99453826b49b1e3711e8c4af843223a78e5e3847"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.5.1"
+  },
+  {
+   "checksum": "0bf7f043f89559805f8c7cacc432749b2fa0d0a0a9ee46ce47164ed5ba7f126c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "gimli",
+   "textSource": "archive",
+   "texts": [
+    "033a9383ff21d1e4811d98dd2e0081b0ba0d9c9a31d6c7ba9e63e3488479bf29",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.33.0"
+  },
+  {
+   "checksum": "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hashbrown",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "ae9791f02f2bbe0ce17b434753af97be6e5284b6f8e9f22db3c1f0f11b2e015a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.16.1"
+  },
+  {
+   "checksum": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hashbrown",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "ae9791f02f2bbe0ce17b434753af97be6e5284b6f8e9f22db3c1f0f11b2e015a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.17.1"
+  },
+  {
+   "checksum": "824e001ac4f3012dd16a264bec811403a67ca9deb6c102fc5049b32c4574b35f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hashlink",
+   "textSource": "archive",
+   "texts": [
+    "7e1b38c60796dd9949d6f26bd124e353a4a709b70e90810e2608f30195454da0",
+    "e915669a595b11a200873df8286561881b0e04932f6412a585db6297ba0bc97c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.1"
+  },
+  {
+   "checksum": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hex",
+   "textSource": "archive",
+   "texts": [
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+    "9dde4a6ad496606322ae0b61b70dc7123fa231be543caa0896d567e34d20fbf8"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.3"
+  },
+  {
+   "checksum": "4aaa26c720c68b866f2c96ef5c1264b3e6f473fe5d4ce61cd44bbe913e553018",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hkdf",
+   "textSource": "archive",
+   "texts": [
+    "2ab57d98da8310e83d38b9e53f97187cefb44b21917f7ccb4b78aa191854b717",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.13.0"
+  },
+  {
+   "checksum": "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hmac",
+   "textSource": "archive",
+   "texts": [
+    "9c5127ab88e8f55b26f7846eefbe1f582b9c2c596c65bfbb9a622b0c6f678d13",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hmac",
+   "textSource": "archive",
+   "texts": [
+    "9c5127ab88e8f55b26f7846eefbe1f582b9c2c596c65bfbb9a622b0c6f678d13",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.13.0"
+  },
+  {
+   "checksum": "55d958c2f74b664487a2035fe1dadb032c48718a03b63f3ab0b8537db8549ed4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "html5ever",
+   "textSource": "archive",
+   "texts": [
+    "35af0fd883383c93182e1905fcfab6ee99d70fdc34254ab8da24b9c8ac2e69f1",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.35.0"
+  },
+  {
+   "checksum": "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "http",
+   "textSource": "archive",
+   "texts": [
+    "881c9fe2d29b216aac4499364653fda35310c7212321b54dc4f8af51fa1d5d36",
+    "f47894ff9c86dc7e364e3c161a13b4b7414da6192b91d0eccf0161f944f753e5"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.0"
+  },
+  {
+   "checksum": "ca2a8f2913ee65f60facd6a5905613afaa448497a0230cc41ce022d93290bc2c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "http-body",
+   "textSource": "archive",
+   "texts": [
+    "57f841bc9767b5b843e0c0c471bd50a95ddb00f13b1f4a2c6d6f57a7dbfdc1f3"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "checksum": "23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "http-body-util",
+   "textSource": "archive",
+   "texts": [
+    "57f841bc9767b5b843e0c0c471bd50a95ddb00f13b1f4a2c6d6f57a7dbfdc1f3"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.5"
+  },
+  {
+   "checksum": "9171a2ea8a68358193d15dd5d70c1c10a2afc3e7e4c5bc92bc9f025cebd7359c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "http-range-header",
+   "textSource": "archive",
+   "texts": [
+    "e30cd0c9491a3e002604f8da8665758286e5ac6ce684b9f320719216327a84e6"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.2"
+  },
+  {
+   "checksum": "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "httparse",
+   "textSource": "archive",
+   "texts": [
+    "8502803cebb30a728a7589325d3a9fa666d259013201558c1362d8900596a0de",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.10.1"
+  },
+  {
+   "checksum": "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "httpdate",
+   "textSource": "archive",
+   "texts": [
+    "793b7448f5beb1535d9197bd3d2fd2f167c22322e3457465eec50159d96d7858",
+    "8ee77b53f70150c23a51858d303c3c53d250780a6e2b72d38f869826043e9bae"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.3"
+  },
+  {
+   "checksum": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "hybrid-array",
+   "textSource": "archive",
+   "texts": [
+    "a1aa15c3898d79b739990fd6bdc2c0acb73410f8eea62de02d693633bf664193",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.15"
+  },
+  {
+   "checksum": "27b501faa50e7a26c3d3560ca625132f4078a17771f4810baf70475ae48cbe43",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "hyper",
+   "textSource": "archive",
+   "texts": [
+    "05f344491a7d18e1a3188acbddf6f921284cb192e49d16391128d453000468ff"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.11.1"
+  },
+  {
+   "checksum": "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR ISC OR MIT",
+   "name": "hyper-rustls",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "a3320aa8d192a02cc2c9f31ebcceb861d71b737acdff1397d0d8a49361e86e73",
+    "af6da3f3f6b4929e02f81fd890835fd6d70ffddae12a8d735c0d7f294ac5ffd7"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.27.10"
+  },
+  {
+   "checksum": "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "hyper-util",
+   "textSource": "archive",
+   "texts": [
+    "e7d622e4783e8c97aba7ddccb4469d7b495d550e95b9dc7b2e2d86fad6523bf6"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.21"
+  },
+  {
+   "checksum": "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "iana-time-zone",
+   "textSource": "archive",
+   "texts": [
+    "3444712f3370b1c8e01c59c8fc887e4ebcdf5fa0276fc9af6146ab6068028c54",
+    "793420c92f3ce7d37390df60db0abc7eb8c7b990aeb1800bd010890c06411b70"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.65"
+  },
+  {
+   "checksum": "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_collections",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_locale_core",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_normalizer",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_normalizer_data",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_properties",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_properties_data",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.0"
+  },
+  {
+   "checksum": "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "icu_provider",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "2.3.1"
+  },
+  {
+   "checksum": "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "idna",
+   "textSource": "archive",
+   "texts": [
+    "7a8093fb4a93f23e2bc9081b53b6187ea14a1c9303e513184726d8cdcbfa418a",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "checksum": "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "idna_adapter",
+   "textSource": "archive",
+   "texts": [
+    "0d8a0aecbcbaf0573dea8de966d252874fa4b99f3e1650976dc8a0a2fc062c71",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.2.2"
+  },
+  {
+   "checksum": "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "image",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe",
+    "77949ead506e84e3ff5c31f784bdc17b6c4095d4102edae05dc5557ef6c61c8c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.25.10"
+  },
+  {
+   "checksum": "525e9ff3e1a4be2fbea1fdf0e98686a6d98b4d8f937e1bf7402245af1909e8c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "image-webp",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe",
+    "77949ead506e84e3ff5c31f784bdc17b6c4095d4102edae05dc5557ef6c61c8c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.4"
+  },
+  {
+   "checksum": "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "indexmap",
+   "textSource": "archive",
+   "texts": [
+    "4f2ac128e429d9646bf481baaa120eb561234f980503d337c710c06d0af6bbf9",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.14.2"
+  },
+  {
+   "checksum": "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "inout",
+   "textSource": "archive",
+   "texts": [
+    "71366a4092ad07b6fc29c4aa94ceeac8b892f7a24fcdedf8df7cba8112cdc15b",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.4"
+  },
+  {
+   "checksum": "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "ipnet",
+   "textSource": "archive",
+   "texts": [
+    "9d8e882729a53481b83a5fba9da762bec38a289be159690c607a5375778331ee",
+    "c935506fff2ef821003680006758f03bd869f1ae051b11c5879a0c24b0c07ecf"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.12.2"
+  },
+  {
+   "checksum": "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "itertools",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "fdd1c2117bcf8157d1d013d0953c0a7e6e5fab73df9e36773cd77634428568eb"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.14.0"
+  },
+  {
+   "checksum": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "itoa",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.18"
+  },
+  {
+   "checksum": "7421438de105a0827e44fadd05377727847d717c80ce29a229f85fd04c427b72",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "json-patch",
+   "textSource": "archive",
+   "texts": [
+    "19328c46c44f54ceb009d22439de53222d4b51071b1150a91ee64faac3b14741",
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "4.2.0"
+  },
+  {
+   "checksum": "a5a3cc660ba5d72bce0b3bb295bf20847ccbb40fd423f3f05b61273672e561fe",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "jsonptr",
+   "textSource": "archive",
+   "texts": [
+    "055a1711063672c832485672bf05e5d58306a5761cc182a26fc9d10187882b6d",
+    "5f89ce4ac63b1c6047860d26210d61c5a7ace16ec3fe4a612c4c2c0c6635a96a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.7.1"
+  },
+  {
+   "checksum": "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "lazy_static",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.1"
+  },
+  {
+   "checksum": "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "leb128fmt",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.0"
+  },
+  {
+   "checksum": "f2c646bd5cc763b1087b15493e29a64be6147ba8f19342004fa52048ee596eae",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "lettre",
+   "textSource": "archive",
+   "texts": [
+    "96543c7a9e064a75ff80b5faa3a42c1616b614e9925b024243644714624cb88a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.23"
+  },
+  {
+   "checksum": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "libc",
+   "textSource": "archive",
+   "texts": [
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
+    "c96302294382bf166f3963bdbce0760aa2b9f0abaa2a7bdb296de7a1c7b51867"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.189"
+  },
+  {
+   "checksum": "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "libm",
+   "textSource": "archive",
+   "texts": [
+    "5f5535fee8ec2ca694194338af28838569d643911d535632f8fcdfa748851a0c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.16"
+  },
+  {
+   "checksum": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "linux-raw-sys",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "7813bacdaa2b101210b073010307f381a880d6457bed79d2becf26901dc3b93f",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "litemap",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.8.3"
+  },
+  {
+   "checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "lock_api",
+   "textSource": "archive",
+   "texts": [
+    "8d1f81ea4e87111d557b185d58d996e7bcb974c19c364197fffd4e814fd9b6fa",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.14"
+  },
+  {
+   "checksum": "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "log",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.34"
+  },
+  {
+   "checksum": "25aab26d99567469098e64a02f42679f8965c6401263eefa31d8f2dcc37a221c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "lopdf",
+   "textSource": "archive",
+   "texts": [
+    "acd31f1bfb5aa002e9de4faf3783f88fae4d2dca9b7021e0db31177276adeb5b"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.42.0"
+  },
+  {
+   "checksum": "7f66e8d5d03f609abc3a39e6f08e4164ebf1447a732906d39eb9b99b7919ef39",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "lru",
+   "textSource": "archive",
+   "texts": [
+    "061dc50af2cd9340703daf61978af3200cf681b12ea67a323c33ba109a23a45e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.16.4"
+  },
+  {
+   "checksum": "c41e0c4fef86961ac6d6f8a82609f55f31b05e4fce149ac5710e439df7619ba4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "mac",
+   "textSource": "standard",
+   "texts": [
+    "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.1"
+  },
+  {
+   "checksum": "311fe69c934650f8f19652b3946075f0fc41ad8757dbb68f1ca14e7900ecc1c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "markup5ever",
+   "textSource": "archive",
+   "texts": [
+    "35af0fd883383c93182e1905fcfab6ee99d70fdc34254ab8da24b9c8ac2e69f1",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.35.0"
+  },
+  {
+   "checksum": "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "matchers",
+   "textSource": "archive",
+   "texts": [
+    "2aca90f05dbbee76b7dbf8775b98c76d9e12ca6e6a7de39da64e5f5fa989bff4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "checksum": "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT AND BSD-3-Clause",
+   "name": "matchit",
+   "textSource": "archive",
+   "texts": [
+    "2f77e11b6c268b71dfafb396ca740845123dcf4e76fc46588f3e1bba4bb3af25",
+    "805009861c8ca63daf5e15ada289eddd32eff7f40d9e4b403a2110df2a77f4c5"
+   ],
+   "used": [
+    "BSD-3-Clause",
+    "MIT"
+   ],
+   "version": "0.8.4"
+  },
+  {
+   "checksum": "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "md-5",
+   "textSource": "archive",
+   "texts": [
+    "4031faf6212ee74481b2597dc84fb61568d6a732480c3efdf317f2ac83d330b4",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.6"
+  },
+  {
+   "checksum": "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "md-5",
+   "textSource": "archive",
+   "texts": [
+    "535a6aa345e8622e7a5cfd384e0c812d67f9c8f8f49f8b8369565fcb98c547fe",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.0"
+  },
+  {
+   "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unlicense OR MIT",
+   "name": "memchr",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "65314a6c96683f76f7495709bb0ddecb4eaa6fa244b28f23c4812ef8e5524066",
+    "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "checksum": "57804b2c9b69967f1536a56f86297e367a33b19e98852ed624b84551cdbc0d90",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "memfd",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "70441a45ee4a3a2e719ff48e055c2531884b9feed5582a5862f8f003e14a1b39"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.6.6"
+  },
+  {
+   "checksum": "6877bb514081ee2a7ff5ef9de3281f14a4dd4bceac4c09388074a6b5df8a139a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "mime",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "a302dc760d97dc623f8549327a3db1793dd22efc5cce07ec583c278c50b4c3b7"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.17"
+  },
+  {
+   "checksum": "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "mime_guess",
+   "textSource": "archive",
+   "texts": [
+    "e3c1a4eb6fceeaa695fce3ed84cd855a12c9d96449379b6a89fb63d2fc477d08"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.0.5"
+  },
+  {
+   "checksum": "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Zlib OR Apache-2.0",
+   "name": "miniz_oxide",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe",
+    "7427abc630365f6335b3ced8b620b6c8a87b3793edea701d15cdde01ec7a6cde",
+    "ac9859ce4e9a80a4846ee0b453981427f4fc2ba9ac7d0e568de61ab80a53d86d",
+    "eac3911cc3d41ffb7de705edeec755d3f83189b61839389cc9079acb54d8c5af"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.9"
+  },
+  {
+   "checksum": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Zlib OR Apache-2.0",
+   "name": "miniz_oxide",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe",
+    "7427abc630365f6335b3ced8b620b6c8a87b3793edea701d15cdde01ec7a6cde",
+    "ac9859ce4e9a80a4846ee0b453981427f4fc2ba9ac7d0e568de61ab80a53d86d",
+    "eac3911cc3d41ffb7de705edeec755d3f83189b61839389cc9079acb54d8c5af"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.1"
+  },
+  {
+   "checksum": "4b18443e9c262bfe8fa82f51666e2642c53393f7e5c27b3e1aeab922cff5b9d8",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "mio",
+   "textSource": "archive",
+   "texts": [
+    "c804065b0956d00a65ce119456ec48ee456f5446b904b07ee85225ba5a88ce41"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.2.3"
+  },
+  {
+   "checksum": "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause OR Apache-2.0",
+   "name": "moxcms",
+   "textSource": "archive",
+   "texts": [
+    "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff",
+    "836a9c1227c6446925bee567ecfbcd4620780b4cc020c2c6019ba4b8d1295520"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "0.8.1"
+  },
+  {
+   "checksum": "83e87776546dc87511aa5ee218730c92b666d7264ab6ed41f9d215af9cd5224b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "multer",
+   "textSource": "archive",
+   "texts": [
+    "e6a7acaed4385702fbc99c5854d387a309dea4598003e2bc12fa2c3d41bbda7e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.1.0"
+  },
+  {
+   "checksum": "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "new_debug_unreachable",
+   "textSource": "archive",
+   "texts": [
+    "42d8a095dbffdf17dba2e5ab859b56bf19909eace29d1ece1357e2044a7ab8f6"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.6"
+  },
+  {
+   "checksum": "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "nom",
+   "textSource": "archive",
+   "texts": [
+    "e9f8a16f9ed6671fc411c5eb0d6c663b2da3d5ba0a4591ef0409688842903397"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "8.0.0"
+  },
+  {
+   "checksum": "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "nu-ansi-term",
+   "textSource": "archive",
+   "texts": [
+    "b03a9c03f816ac018fcf98b7ee40a2209e9cee5b32f5a158002089857e6ed232"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.50.3"
+  },
+  {
+   "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "num-traits",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.19"
+  },
+  {
+   "checksum": "dd229a0361b9d0d4396176e02d65897f487eebeab7caa6d443855ee152ca0b9c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "object",
+   "textSource": "archive",
+   "texts": [
+    "3526044d67fd6cfbecc3b48b02cef71b8cc7fb80343b71b92cc1ba152f7bdca9",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.40.0"
+  },
+  {
+   "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "once_cell",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.21.4"
+  },
+  {
+   "checksum": "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "opaque-debug",
+   "textSource": "archive",
+   "texts": [
+    "7873dbb4b8660923e8fdfb93c71ee31ed8bb44bffb5851e6d6a5e62adf65adbd",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.1"
+  },
+  {
+   "checksum": "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "parking",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "c43e20176655c7a74c12af7470b65065fac4c81cfd511c69520fcc7f738a3f91"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.2.1"
+  },
+  {
+   "checksum": "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "parking_lot",
+   "textSource": "archive",
+   "texts": [
+    "8d1f81ea4e87111d557b185d58d996e7bcb974c19c364197fffd4e814fd9b6fa",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.5"
+  },
+  {
+   "checksum": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "parking_lot_core",
+   "textSource": "archive",
+   "texts": [
+    "8d1f81ea4e87111d557b185d58d996e7bcb974c19c364197fffd4e814fd9b6fa",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.12"
+  },
+  {
+   "checksum": "346f04948ba92c43e8469c1ee6736c7563d71012b17d40745260fe106aac2166",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "password-hash",
+   "textSource": "archive",
+   "texts": [
+    "8a87674755cec4feeaa77d7d0f55d25f0c018516fe838e2b0626fb8bc870129e",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.0"
+  },
+  {
+   "checksum": "e5c4820f5811e424ce037d08493ac87752ecc54339e0f1e40c3d17da93278861",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "pdf-extract",
+   "textSource": "standard",
+   "texts": [
+    "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "percent-encoding",
+   "textSource": "archive",
+   "texts": [
+    "7a8093fb4a93f23e2bc9081b53b6187ea14a1c9303e513184726d8cdcbfa418a",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.3.2"
+  },
+  {
+   "checksum": "44cf434b793f79ab490e99ae3b2f9acce4ef02cdac3eee541a69de78c1aadd7c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "pest",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.9.7"
+  },
+  {
+   "checksum": "9ac6154fd4418b8f0b82532c59c26f303f9ca59a64c883e8ce3971fd82733439",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "pest_stack_guard",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "c31465f7943ddb15b54e95caf30bc848b97ddd6b1e667278fb07eed8ee63eccf"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.1"
+  },
+  {
+   "checksum": "1fd6780a80ae0c52cc120a26a1a42c1ae51b247a253e4e06113d23d2c2edd078",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "phf",
+   "textSource": "archive",
+   "texts": [
+    "ec5d7c32366268f1c8c110c2db8dc745dadc8f35a99a44c6ec3c7ed31b61413a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.3"
+  },
+  {
+   "checksum": "913273894cec178f401a31ec4b656318d95473527be05c0752cc41cdc32be8b7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "phf",
+   "textSource": "archive",
+   "texts": [
+    "ec5d7c32366268f1c8c110c2db8dc745dadc8f35a99a44c6ec3c7ed31b61413a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "67eabc2ef2a60eb7faa00097bd1ffdb5bd28e62bf39990626a582201b7a754e5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "phf_shared",
+   "textSource": "archive",
+   "texts": [
+    "ec5d7c32366268f1c8c110c2db8dc745dadc8f35a99a44c6ec3c7ed31b61413a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.3"
+  },
+  {
+   "checksum": "06005508882fb681fd97892ecff4b7fd0fee13ef1aa569f8695dae7ab9099981",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "phf_shared",
+   "textSource": "archive",
+   "texts": [
+    "ec5d7c32366268f1c8c110c2db8dc745dadc8f35a99a44c6ec3c7ed31b61413a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "pin-project-lite",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.2.17"
+  },
+  {
+   "checksum": "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "png",
+   "textSource": "archive",
+   "texts": [
+    "80cdd90699e446abbe50d005e6c4de2a827a5f6dce34deacce04900c7a825ecf",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.18.1"
+  },
+  {
+   "checksum": "5d0e4f59085d47d8241c88ead0f274e8a0cb551f3625263c05eb8dd897c34218",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "polling",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "3.11.0"
+  },
+  {
+   "checksum": "9d1fe60d06143b2430aa532c94cfe9e29783047f06c0d7fd359a9a51b729fa25",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "polyval",
+   "textSource": "archive",
+   "texts": [
+    "3dad7b7974471e2c4787dc6cad7d74daf7067cbd45eee8f323c74b35733f1acc",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.6.2"
+  },
+  {
+   "checksum": "60f6ce597ecdcc9a098e7fddacb1065093a3d66446fa16c675e7e71d1b5c28e6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "pom",
+   "textSource": "archive",
+   "texts": [
+    "acd31f1bfb5aa002e9de4faf3783f88fae4d2dca9b7021e0db31177276adeb5b"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "checksum": "6764c3b5dd454e283a30e6dfe78e9b31096d9e32036b5d1eaac7a6119ccb9a24",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "postcard",
+   "textSource": "archive",
+   "texts": [
+    "2e707360a5744102e902a6326fe52131cb5d030b36718bd00e42590cc97dd34b",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.3"
+  },
+  {
+   "checksum": "78451badbdaebaf17f053fd9152b3ffb33b516104eacb45e7864aaa9c712f306",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0/MIT",
+   "name": "postscript",
+   "textSource": "archive",
+   "texts": [
+    "bf5d263bdbfac31bd3a455de8b5ce498254b25cbbf8cacbbd82bbe79f763e392"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.14.1"
+  },
+  {
+   "checksum": "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "potential_utf",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.1.6"
+  },
+  {
+   "checksum": "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "precomputed-hash",
+   "textSource": "archive",
+   "texts": [
+    "695de7436b470fd94bf51ecb275c1352ec9be3560873e65b03fd736b286536cb"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.1"
+  },
+  {
+   "checksum": "4dcd034599e63b970727f70d79e02d62390a4a84f7c6b827c27c46d5ac3fa622",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "psm",
+   "textSource": "archive",
+   "texts": [
+    "041f184d92c8ab8000e4c4925245b2df5084d7390a10f453db9c6372069274cc",
+    "5299390bd4b8fa248c0e781896af7580e7ca6a77aac1af645394889353ab50e0"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.32"
+  },
+  {
+   "checksum": "0091857bc410bd7117eb6ac042ced7714c69f994a8b9c2ae30add2f73e3a25ac",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "pulley-interpreter",
+   "textSource": "project",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "BSD-3-Clause OR Apache-2.0",
+   "name": "pxfm",
+   "textSource": "archive",
+   "texts": [
+    "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff",
+    "836a9c1227c6446925bee567ecfbcd4620780b4cc020c2c6019ba4b8d1295520"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "0.1.30"
+  },
+  {
+   "checksum": "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "quick-error",
+   "textSource": "archive",
+   "texts": [
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+    "cf798811e9a07bf36e8acfec6e72984b6e010f9c1477df4d08324db6cdf84bf7"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.0.1"
+  },
+  {
+   "checksum": "478e0585659a122aa407eb7e3c0e1fa51b1d8a870038bd29f0cf4a8551eea972",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "0BSD",
+   "name": "quoted_printable",
+   "textSource": "archive",
+   "texts": [
+    "3b2b8c4935862fcda7e25262149917212074b1c5194005c49064e8efae32d3a2"
+   ],
+   "used": [
+    "0BSD"
+   ],
+   "version": "0.5.2"
+  },
+  {
+   "checksum": "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "rand",
+   "textSource": "archive",
+   "texts": [
+    "2411d70acb18e15ac32f7aace439a5c2725b8d0074510caf651d4c270d7c05aa",
+    "cc367a7134c2b07d995a2f8dea591094a1d100e49c68513f729fdf3eaf580a21",
+    "fee4d7ce394c9161daabd2797e22d8d5ed80ea3c0f4524b242ab22582d2cc412"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.3"
+  },
+  {
+   "checksum": "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "rand_core",
+   "textSource": "archive",
+   "texts": [
+    "179c83ef07a51414e7fb13941958470bbd43c072efbe9635951ebcd7583ae5d5",
+    "704f0e5f1c8486094f9b08e23ff0955c895dcee8d7de7390beafcad46b5dc4d5",
+    "c9027c55c9307b0cc5252b75c7bb74bb8fbf7270c881fa3a0a745ef742568156"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.1"
+  },
+  {
+   "checksum": "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "rand_core",
+   "textSource": "archive",
+   "texts": [
+    "179c83ef07a51414e7fb13941958470bbd43c072efbe9635951ebcd7583ae5d5",
+    "2411d70acb18e15ac32f7aace439a5c2725b8d0074510caf651d4c270d7c05aa",
+    "cc367a7134c2b07d995a2f8dea591094a1d100e49c68513f729fdf3eaf580a21"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.6.4"
+  },
+  {
+   "checksum": "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "rangemap",
+   "textSource": "archive",
+   "texts": [
+    "669312b448b7003fca62f652674aeffed003e75ca2b840236cf09ba7d3d681e6",
+    "d67de7009d65e41eaf4e0a629fb2017f3771a4d179eb31eb05b9e8bde49fd7e1"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "checksum": "757712e8e61590d6d4f5d563483755538b5aa13467837a3b41cd9832509a7f85",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "regalloc2",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.15.2"
+  },
+  {
+   "checksum": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "regex",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.13.1"
+  },
+  {
+   "checksum": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "regex-automata",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.18"
+  },
+  {
+   "checksum": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "regex-syntax",
+   "textSource": "archive",
+   "texts": [
+    "14435fbcd271e2783f721b57b7bf4f6502c1379249a4300e0e5bb774686c2d90",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "ea8df489e83b7674d5c9d50c320bec3b15d2e2eeb7a3a8879a666d91e5640c16"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.11"
+  },
+  {
+   "checksum": "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "reqwest",
+   "textSource": "archive",
+   "texts": [
+    "54987d63f26601410d0ef10b12769e0bf0e5889a2798eea03ea786cdbc1e65a5",
+    "5c3866f31ed28362d86aa475660b5bc4d8f064188261fbbfa421fab5da09198c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.12.28"
+  },
+  {
+   "checksum": "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 AND ISC",
+   "name": "ring",
+   "textSource": "archive",
+   "texts": [
+    "07414b6c33f30acfd5e0dda512e77ddbeb9f8a37290568fd056a01a0b50244c1",
+    "473867fcf89f75954018ee72124015779a1b9ca0d1a33328f2ddcf538690c067",
+    "740a360e4d9c99a258a4a870097a4641af896babd62ca7ab2a2c6de4d5ada151",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "edb9c6dbff4676b90e729ffdb6c9239076a2e01b3bb8aadf080bdc7a682296da",
+    "f1954d2b51ee6ac825defdc6ee947930241269d40ad6082b9d9e758613ce7b61"
+   ],
+   "used": [
+    "Apache-2.0",
+    "ISC"
+   ],
+   "version": "0.17.14"
+  },
+  {
+   "checksum": "f1964b10c76125c36f8afe190065a4bf9a87bf324842c05701330bba9f1cacbb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "roxmltree",
+   "textSource": "archive",
+   "texts": [
+    "92f2a160c78f21187374d5c315addf57b70e80b286976b66baa62da60f6ca032",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.21.1"
+  },
+  {
+   "checksum": "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "rustc-hash",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.1.3"
+  },
+  {
+   "checksum": "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "rustix",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "fde2a68c47d279384c0113efbc29bb43e263dd4cb33137c87365b0218a11d6aa"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "1.1.5"
+  },
+  {
+   "checksum": "0d41d731c7d2f962d1ccc364cec258de3c0e93b38c2fb3ba97ac74513048d634",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR ISC OR MIT",
+   "name": "rustls",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "a3320aa8d192a02cc2c9f31ebcceb861d71b737acdff1397d0d8a49361e86e73",
+    "af6da3f3f6b4929e02f81fd890835fd6d70ffddae12a8d735c0d7f294ac5ffd7"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "0.23.45"
+  },
+  {
+   "checksum": "dce314e5fee3f39953d46bb63bb8a46d40c2f8fb7cc5a3b6cab2bde9721d6e50",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 OR ISC OR MIT",
+   "name": "rustls-pemfile",
+   "textSource": "archive",
+   "texts": [
+    "7c5c1249c53b754766a68f8fc06051ac89c135e6a12ea12fad35f746f0f60f14",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "a3320aa8d192a02cc2c9f31ebcceb861d71b737acdff1397d0d8a49361e86e73",
+    "af6da3f3f6b4929e02f81fd890835fd6d70ffddae12a8d735c0d7f294ac5ffd7"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.2.0"
+  },
+  {
+   "checksum": "2f4925028c7eb5d1fcdaf196971378ed9d2c1c4efc7dc5d011256f76c99c0a96",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "rustls-pki-types",
+   "textSource": "archive",
+   "texts": [
+    "430e912c26cec30cdf52f4367b6d15dd3f898d2a19db349a62a9f3095ca98a5b",
+    "c5e7f780f961f850c7ac6e80e29b6aa3e5c3a503677eb7b7a9826fc6d735eb2e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.15.1"
+  },
+  {
+   "checksum": "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "ISC",
+   "name": "rustls-webpki",
+   "textSource": "archive",
+   "texts": [
+    "3ac27594ed56fd079c95a71f8beabc498c5b997ec31e91f4a18e59a5974adb2a"
+   ],
+   "used": [
+    "ISC"
+   ],
+   "version": "0.103.15"
+  },
+  {
+   "checksum": "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR BSL-1.0",
+   "name": "ryu",
+   "textSource": "archive",
+   "texts": [
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
+    "8d8291caf1cee26d23acf3eb67c9f9a2d58f1c681b16a4fbe8cbfb9e3c0b5a9b"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.0.23"
+  },
+  {
+   "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "scopeguard",
+   "textSource": "archive",
+   "texts": [
+    "1a6aa2616e74056910aa02ac3a764d45c1b5309eac53768153ad2119637c95cb",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.2.0"
+  },
+  {
+   "checksum": "e5f3a24d916e78954af99281a455168d4a9515d65eca99a18da1b813689c4ad9",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "ISC",
+   "name": "scraper",
+   "textSource": "archive",
+   "texts": [
+    "1480f3f404a770be46d855980a9a9194338574f0b9704a84e5fa989edb18ad73"
+   ],
+   "used": [
+    "ISC"
+   ],
+   "version": "0.24.0"
+  },
+  {
+   "checksum": "5685b6ae43bfcf7d2e7dfcfb5d8e8f61b46442c902531e41a32a9a8bf0ee0fb6",
+   "ecosystem": "cargo",
+   "exception": "Copyleft per file only. Linked unchanged through scraper; the source of these files stays available at crates.io under the checksum in Cargo.lock",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MPL-2.0",
+   "name": "selectors",
+   "textSource": "project",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MPL-2.0"
+   ],
+   "version": "0.31.0"
+  },
+  {
+   "checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "semver",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.28"
+  },
+  {
+   "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "serde",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.229"
+  },
+  {
+   "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "serde_core",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.229"
+  },
+  {
+   "checksum": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "serde_json",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.151"
+  },
+  {
+   "checksum": "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "serde_path_to_error",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.20"
+  },
+  {
+   "checksum": "d3491c14715ca2294c4d6a88f15e84739788c1d030eed8c110436aafdaa2f3fd",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "serde_urlencoded",
+   "textSource": "archive",
+   "texts": [
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
+    "b5dae953242620882b4803d63538e87d69fd3ea38efed9754bfa9253bd03da41"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.7.1"
+  },
+  {
+   "checksum": "170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "servo_arc",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.3"
+  },
+  {
+   "checksum": "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "sha2",
+   "textSource": "archive",
+   "texts": [
+    "4031faf6212ee74481b2597dc84fb61568d6a732480c3efdf317f2ac83d330b4",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.10.9"
+  },
+  {
+   "checksum": "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "sha2",
+   "textSource": "archive",
+   "texts": [
+    "535a6aa345e8622e7a5cfd384e0c812d67f9c8f8f49f8b8369565fcb98c547fe",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.11.0"
+  },
+  {
+   "checksum": "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "sharded-slab",
+   "textSource": "archive",
+   "texts": [
+    "23c3dce12b908f6f44f977b861bc8c40937d157c45dca8e29116ee228dd33d77"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.7"
+  },
+  {
+   "checksum": "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "signal-hook-registry",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "aaac889d0a4a18753c87911502e36f2e04185d0c8bab33b42895c8bcc2570cfd"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.4.8"
+  },
+  {
+   "checksum": "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "simd-adler32",
+   "textSource": "archive",
+   "texts": [
+    "627eff66d6c4b984355e737e8a92b262d584865956e93a1ece6e285a083d8be9"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.10"
+  },
+  {
+   "checksum": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "simdutf8",
+   "textSource": "archive",
+   "texts": [
+    "1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f",
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.5"
+  },
+  {
+   "checksum": "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "siphasher",
+   "textSource": "archive",
+   "texts": [
+    "21a2121221d2a35df2d8d333d00a61ed240446b6107092741ff996941acdc919",
+    "24e26e8fb783e2db1c502733a49f69865ea6cb6245bc13ae8429796a0f5e0a48",
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.4"
+  },
+  {
+   "checksum": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "slab",
+   "textSource": "archive",
+   "texts": [
+    "12c7116c4425c559c9d7aed5cafbc1d4039286f17619ee2e6dd25f59728e679e"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.12"
+  },
+  {
+   "checksum": "f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "smallvec",
+   "textSource": "archive",
+   "texts": [
+    "7f194ae45c2525a57443f7edabd392e8218109ee81a4bce70d385104c87c1a71",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.16.2"
+  },
+  {
+   "checksum": "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "socket2",
+   "textSource": "archive",
+   "texts": [
+    "84e1bbfebd74e4196cfa0ea5cf58e677aa24b47c6661adbb19fb07920d089d1d",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.6.5"
+  },
+  {
+   "checksum": "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "spin",
+   "textSource": "archive",
+   "texts": [
+    "6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.9"
+  },
+  {
+   "checksum": "378620ccc25c62c89d8be1c819e76a88d59bdcc3304733330788948e619bfd71",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "sqlx",
+   "textSource": "archive",
+   "texts": [
+    "215ac3dd4434b7c4b4c0fb2b6bb1e7273d30815059226695a287bc7d5e858015",
+    "73167a4e1b0151033249ac05c679def97f249397924785b23e7065a67330f07d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.0"
+  },
+  {
+   "checksum": "05b44e85bf579a8eeb4ceaa77a3a523baf2bf0e9bac7e40f405d537b5d2d5ccb",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "sqlx-core",
+   "textSource": "archive",
+   "texts": [
+    "154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+    "72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.0"
+  },
+  {
+   "checksum": "87a2bdd6e83f6b3ea525ca9fee568030508b58355a43d0b2c1674d5f79dcd65e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "sqlx-postgres",
+   "textSource": "archive",
+   "texts": [
+    "154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+    "72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.9.0"
+  },
+  {
+   "checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "stable_deref_trait",
+   "textSource": "archive",
+   "texts": [
+    "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.2.1"
+  },
+  {
+   "checksum": "707f49d46706bacf8a2b00d51dace3f9de527c13eec3778f570c411f89e69967",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "stacker",
+   "textSource": "archive",
+   "texts": [
+    "84e1bbfebd74e4196cfa0ea5cf58e677aa24b47c6661adbb19fb07920d089d1d",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.25"
+  },
+  {
+   "checksum": "d7beae5182595e9a8b683fa98c4317f956c9a2dec3b9716990d20023cc60c766",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "static_assertions_next",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "95a6a71a30f39d33a1fe6c03a52d1b57f0d1d43305a9137780a0c616231b4a52"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.2"
+  },
+  {
+   "checksum": "bf776ba3fa74f83bf4b63c3dcbbf82173db2632ed8452cb2d891d33f459de70f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "string_cache",
+   "textSource": "archive",
+   "texts": [
+    "3bfacc197ff245b6217891d481f11cf9be791a06baa086ba1f80c80a2273e947",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.8.9"
+  },
+  {
+   "checksum": "7b4df3d392d81bd458a8a621b8bffbd2302a12ffe288a9d931670948749463b1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "stringprep",
+   "textSource": "archive",
+   "texts": [
+    "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+    "c881b8347510cf9ffd0dc7b931ff1bd82af0d676ee0be0e38be34859cd233ce0"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.5"
+  },
+  {
+   "checksum": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "subtle",
+   "textSource": "archive",
+   "texts": [
+    "24fa06d8eae3c3ba93e1f863f0640ef57c8996f4bece3e14c3d29c5efb7c0089"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "2.6.1"
+  },
+  {
+   "checksum": "0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0",
+   "name": "sync_wrapper",
+   "textSource": "archive",
+   "texts": [
+    "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.0.2"
+  },
+  {
+   "checksum": "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "target-lexicon",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.13.5"
+  },
+  {
+   "checksum": "d24a120c5fc464a3458240ee02c299ebcb9d67b5249c8848b09d639dca8d7bb0",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "tendril",
+   "textSource": "archive",
+   "texts": [
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "dfa7fbad0178fda1a1294a35f2d7b04b054341a7811b00b0ff638d5a1f01c07f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.4.3"
+  },
+  {
+   "checksum": "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Unlicense OR MIT",
+   "name": "termcolor",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "65314a6c96683f76f7495709bb0ddecb4eaa6fa244b28f23c4812ef8e5524066",
+    "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.4.1"
+  },
+  {
+   "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "thiserror",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.0.21"
+  },
+  {
+   "checksum": "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "thread_local",
+   "textSource": "archive",
+   "texts": [
+    "8d1f81ea4e87111d557b185d58d996e7bcb974c19c364197fffd4e814fd9b6fa",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.1.10"
+  },
+  {
+   "checksum": "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "tinystr",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.8.4"
+  },
+  {
+   "checksum": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Zlib OR Apache-2.0 OR MIT",
+   "name": "tinyvec",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "943f36fd309fb5ea67a82f577433f4ed3bc877e5b00f9b874e2f8b7f72bf0bdc",
+    "bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3"
+   ],
+   "used": [
+    "Zlib"
+   ],
+   "version": "1.13.3"
+  },
+  {
+   "checksum": "202caea871b69668250d242070849eb495be178ed697a3e98aebce5bc81a0bed",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tokio",
+   "textSource": "archive",
+   "texts": [
+    "3e1bef82aa0dfee4504ad211f7e4895153e3191db6ab179f94a7e20f990a0b67"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.53.1"
+  },
+  {
+   "checksum": "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "tokio-rustls",
+   "textSource": "archive",
+   "texts": [
+    "1b0258c48739a24ea7c8e4e45fd32862666ea416630cdae24179b2d64ef742e3",
+    "acddfb05f07ab0048f60a6080856befa9a37cd2f2e4aaef35bd3fe5cba145b62"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.26.6"
+  },
+  {
+   "checksum": "a3d06f0b082ba57c26b79407372e57cf2a1e28124f78e9479fe80322cf53420b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tokio-stream",
+   "textSource": "archive",
+   "texts": [
+    "3e1bef82aa0dfee4504ad211f7e4895153e3191db6ab179f94a7e20f990a0b67"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.19"
+  },
+  {
+   "checksum": "494815d09bf52b5548659851081238f0ca39ff638363907596da739561c62c52",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "tokio-util",
+   "textSource": "archive",
+   "texts": [
+    "3e1bef82aa0dfee4504ad211f7e4895153e3191db6ab179f94a7e20f990a0b67"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.7.19"
+  },
+  {
+   "checksum": "ebe5ef63511595f1344e2d5cfa636d973292adc0eec1f0ad45fae9f0851ab1d4",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tower",
+   "textSource": "archive",
+   "texts": [
+    "da6b30502badfa054473f2f0df66b8014e0636c1ccfe9725fc25efcde2b626ad"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.3"
+  },
+  {
+   "checksum": "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tower-http",
+   "textSource": "archive",
+   "texts": [
+    "edd4b164997f67092b618b91fa823c3143ca080c1914b3d6f9bf2071f3e47359"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.6.11"
+  },
+  {
+   "checksum": "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tower-layer",
+   "textSource": "archive",
+   "texts": [
+    "da6b30502badfa054473f2f0df66b8014e0636c1ccfe9725fc25efcde2b626ad"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.3"
+  },
+  {
+   "checksum": "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tower-service",
+   "textSource": "archive",
+   "texts": [
+    "da6b30502badfa054473f2f0df66b8014e0636c1ccfe9725fc25efcde2b626ad"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.3"
+  },
+  {
+   "checksum": "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tracing",
+   "textSource": "archive",
+   "texts": [
+    "c1e08ee9a7288bf649d6a78f6079006333df4212f5fcda85be1a0a451f71852d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.44"
+  },
+  {
+   "checksum": "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "tracing-core",
+   "textSource": "archive",
+   "texts": [
+    "6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+    "c1e08ee9a7288bf649d6a78f6079006333df4212f5fcda85be1a0a451f71852d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.36"
+  },
+  {
+   "checksum": "ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "tracing-log",
+   "textSource": "archive",
+   "texts": [
+    "c1e08ee9a7288bf649d6a78f6079006333df4212f5fcda85be1a0a451f71852d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "checksum": "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "tracing-subscriber",
+   "textSource": "archive",
+   "texts": [
+    "c1e08ee9a7288bf649d6a78f6079006333df4212f5fcda85be1a0a451f71852d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.23"
+  },
+  {
+   "checksum": "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "try-lock",
+   "textSource": "archive",
+   "texts": [
+    "381f992f70f7089ddd7c450295f7a3c5e7ee776ded8771991281a6b146c5e5b9"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.5"
+  },
+  {
+   "checksum": "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "ttf-parser",
+   "textSource": "archive",
+   "texts": [
+    "0b3a181cccee1c281218857e56a4bbb3709f795f1353150002db51a8704bc1c5",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.25.1"
+  },
+  {
+   "checksum": "fa10c302f5a53b7ad27fd42a3996e23d096ba39b5b8dd6d9e683a05b01bee749",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "type1-encoding-parser",
+   "textSource": "standard",
+   "texts": [
+    "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.1"
+  },
+  {
+   "checksum": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "typenum",
+   "textSource": "archive",
+   "texts": [
+    "65dc2a869ff7fe71d6c062f9f0977b0274e109e0a407fa4eea2570063902c2e7",
+    "87ebb37988efc3285a41635c6a9fd38147e1e581b5f0556a284d5ab8fa5cdd4c",
+    "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.20.1"
+  },
+  {
+   "checksum": "8f20bdbfc9915686faa18fb5bbe8b4552778505defbf9f12289beefbc44092a6",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "ucd-trie",
+   "textSource": "archive",
+   "texts": [
+    "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.8"
+  },
+  {
+   "checksum": "dbc4bc3a9f746d862c45cb89d705aa10f187bb96c76001afab07a0d35ce60142",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "unicase",
+   "textSource": "archive",
+   "texts": [
+    "05f344491a7d18e1a3188acbddf6f921284cb192e49d16391128d453000468ff",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.9.0"
+  },
+  {
+   "checksum": "5c1cb5db39152898a79168971543b1cb5020dff7fe43c8dc468b0885f5e29df5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "unicode-bidi",
+   "textSource": "archive",
+   "texts": [
+    "033a9383ff21d1e4811d98dd2e0081b0ba0d9c9a31d6c7ba9e63e3488479bf29",
+    "7c7940368dc9f42d4f9f428662ee2117ec490b32de45382eab47805e1280a754",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76",
+    "d5de29d766d2c35671be0597dbabb5b1c8064756023f0e91134366bd347187bf"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.18"
+  },
+  {
+   "checksum": "5fd4f6878c9cb28d874b009da9e8d183b5abc80117c40bbd187a1fde336be6e8",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "unicode-normalization",
+   "textSource": "archive",
+   "texts": [
+    "033a9383ff21d1e4811d98dd2e0081b0ba0d9c9a31d6c7ba9e63e3488479bf29",
+    "20cec30ad77804372faa6c82e5a1a4be426a75e32808a159ef646c2037649071",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.25"
+  },
+  {
+   "checksum": "7df058c713841ad818f1dc5d3fd88063241cc61f49f5fbea4b951e8cf5a8d71d",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT/Apache-2.0",
+   "name": "unicode-properties",
+   "textSource": "archive",
+   "texts": [
+    "033a9383ff21d1e4811d98dd2e0081b0ba0d9c9a31d6c7ba9e63e3488479bf29",
+    "20cec30ad77804372faa6c82e5a1a4be426a75e32808a159ef646c2037649071",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.4"
+  },
+  {
+   "checksum": "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "unicode-width",
+   "textSource": "archive",
+   "texts": [
+    "033a9383ff21d1e4811d98dd2e0081b0ba0d9c9a31d6c7ba9e63e3488479bf29",
+    "20cec30ad77804372faa6c82e5a1a4be426a75e32808a159ef646c2037649071",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.2.2"
+  },
+  {
+   "checksum": "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "universal-hash",
+   "textSource": "archive",
+   "texts": [
+    "7cfd98aeed13ac52b89eb0b91cb2900f3723686a85786c317d706f0d94ae657f",
+    "e8541ea93f027a6c2cf077362f74492bdf0bb8354f63029962d84f1c130937a4"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.1"
+  },
+  {
+   "checksum": "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "ISC",
+   "name": "untrusted",
+   "textSource": "archive",
+   "texts": [
+    "a1fff344297822d3e229f6943007694a29e6bede5b83349cb7c39117f4302e3c"
+   ],
+   "used": [
+    "ISC"
+   ],
+   "version": "0.9.0"
+  },
+  {
+   "checksum": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "url",
+   "textSource": "archive",
+   "texts": [
+    "7a8093fb4a93f23e2bc9081b53b6187ea14a1c9303e513184726d8cdcbfa418a",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.5.8"
+  },
+  {
+   "checksum": "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "utf-8",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.7.6"
+  },
+  {
+   "checksum": "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "utf8_iter",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "76c0e37c107dd35a99628d1c9817a685668b89d1c2a465d0d898bacd7eb94475",
+    "7dc2f64024477c92b147ae4a93bbcef90031b33ba0de6a84bd570d59e6c0688b"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.0.4"
+  },
+  {
+   "checksum": "2ef6dac1e96601b4fb3acccccff2139741fcb757cb9a36089bf5be91cfb285ce",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "uuid",
+   "textSource": "archive",
+   "texts": [
+    "11cd7e6caed4b2377bdc3a08deb5a565efb76f0d747cfb2e26c7f7c1f6302e54",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.26.1"
+  },
+  {
+   "checksum": "bfa7760aed19e106de2c7c0b581b509f2f25d3dacaf737cb82ac61bc6d760b0e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "want",
+   "textSource": "archive",
+   "texts": [
+    "f7dfffe03f9faba8e83911d59bbf459371a0fe8d18f6c84f71d5386030fba26c"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.3.1"
+  },
+  {
+   "checksum": "e974fe6821a8cf64575d51ea2194e2c8f77e7b66e9afe7419ce8a97f9ee0d251",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wasm-encoder",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.258.0"
+  },
+  {
+   "checksum": "e1e9692da9ef627c5ee12b45378f68ac2689ce306f88078f5cf849b7c3444ed8",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wasm-encoder",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.260.0"
+  },
+  {
+   "checksum": "d9a61719f93a87b16d325921e251800c4833f8fab50fa21c7de73aed50086313",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wasmparser",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.258.0"
+  },
+  {
+   "checksum": "3a65e30fb2cd3cc5cb7761a6064787b2abf017e6566d8d0dedf2bb7f55ad5383",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wasmprinter",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "0.258.0"
+  },
+  {
+   "checksum": "942ddd2fc5800ec01d4b11c28ad62ab00517dcd416aff728f7d73fddf75872c1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "98f2ca21b23a51c1b1944297e9671a628c368e92aa6250e4c38f48e2dc251f0c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-environ",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "294c7f12f062ceb148cd26c77170ff739552db76d1f203f6127f249684988a70",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-component-util",
+   "textSource": "project",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "64b67114739063bb72bb8ed2b4994b8b22809d354432db68553ad529850f9536",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-core",
+   "textSource": "standard",
+   "texts": [
+    "7aefd3e513fd89770458188d813cc95db5884512eb7946bb0a2919fe1dd4a3fb"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "b7d19868a30cc20df6f6648c9a4b3f700fcd1ddd0a63af9a98cb75f2b58dc874",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-cranelift",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "7162d829c56265e183d23b17d67afc5c6876433daaed54c137388a8078a1bb6b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-jit-icache-coherence",
+   "textSource": "project",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "4e167cf144f3cee40838f7663e3a589f93bba65151efa084a2d58b2bd47469f1",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "wasmtime-internal-unwinder",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "49.0.1"
+  },
+  {
+   "checksum": "17573754cde137d26852892330414efb6d1d33480adcd10e8825d092b2132229",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wast",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "260.0.0"
+  },
+  {
+   "checksum": "5f56de9341c410d04121da51dd16c11d095cb6a914bd2b2850cd3c60558c0c15",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "name": "wat",
+   "textSource": "archive",
+   "texts": [
+    "2f213ec6b1355dc841dc489c9e7ce1dddd07611df474efcf61b8a960797398e9",
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "Apache-2.0 WITH LLVM-exception"
+   ],
+   "version": "1.260.0"
+  },
+  {
+   "checksum": "57ffde1dc01240bdf9992e3205668b235e59421fd085e8a317ed98da0178d414",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "web_atoms",
+   "textSource": "archive",
+   "texts": [
+    "35af0fd883383c93182e1905fcfab6ee99d70fdc34254ab8da24b9c8ac2e69f1",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.3"
+  },
+  {
+   "checksum": "7dcd9d09a39985f5344844e66b0c530a33843579125f23e21e9f0f220850f22a",
+   "ecosystem": "cargo",
+   "exception": "Licence of a data set, the Mozilla root certificates. It asks only that the agreement text accompanies the shared data",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "CDLA-Permissive-2.0",
+   "name": "webpki-roots",
+   "textSource": "archive",
+   "texts": [
+    "d30183ec6610abca89d6095d5f1dc56ea50248a1001cbb4549fadc3a582f6f9a"
+   ],
+   "used": [
+    "CDLA-Permissive-2.0"
+   ],
+   "version": "1.0.9"
+  },
+  {
+   "checksum": "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT OR Apache-2.0",
+   "name": "weezl",
+   "textSource": "archive",
+   "texts": [
+    "603c83c4c200b7a9119c10f2e9f793d7f67a7b982682fd86a646f167a5e96efb",
+    "954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.1.12"
+  },
+  {
+   "checksum": "626c4bac6755d76ffc12cb01b2eac751db1996b9e0041de9aa02c8c211ddc82c",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR BSL-1.0 OR MIT",
+   "name": "whoami",
+   "textSource": "archive",
+   "texts": [
+    "1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f",
+    "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
+    "8d8291caf1cee26d23acf3eb67c9f9a2d58f1c681b16a4fbe8cbfb9e3c0b5a9b"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "2.1.3"
+  },
+  {
+   "checksum": "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT",
+   "name": "winnow",
+   "textSource": "archive",
+   "texts": [
+    "8793aa4141de4b16b6fdd5f7eb3d30e78ccd6fcb13292202f11a9050c0da7f5d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.7.15"
+  },
+  {
+   "checksum": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "writeable",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.6.4"
+  },
+  {
+   "checksum": "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "yoke",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.8.3"
+  },
+  {
+   "checksum": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "zerofrom",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.1.8"
+  },
+  {
+   "checksum": "e13c156562582aa81c60cb29407084cdb54c4164760106ab78e6c5b0858cf64e",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Apache-2.0 OR MIT",
+   "name": "zeroize",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "836ed921bbad486c21fe437f1f565aef73cf20f242f7344eae04b01ed53a2d57"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.9.0"
+  },
+  {
+   "checksum": "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "zerotrie",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.2.5"
+  },
+  {
+   "checksum": "bb0464e17806c1d976d5cba29399c7f08e516e279e2ba493f63123b5fca67dd8",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "Unicode-3.0",
+   "name": "zerovec",
+   "textSource": "archive",
+   "texts": [
+    "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae"
+   ],
+   "used": [
+    "Unicode-3.0"
+   ],
+   "version": "0.11.8"
+  },
+  {
+   "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors",
+    "migration"
+   ],
+   "licence": "MIT",
+   "name": "zmij",
+   "textSource": "archive",
+   "texts": [
+    "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.23"
+  },
+  {
+   "checksum": "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0 OR Zlib",
+   "name": "zune-core",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "4ae441972cdd6fe41abb11d67cf6ae8731271a82cd0c864cc450b55248e4966c",
+    "b8cba0284c86612bc1113ef3dc114b47d70fdcfb923498c07569d09ffcda5a30"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.3"
+  },
+  {
+   "checksum": "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce",
+    "connectors"
+   ],
+   "licence": "MIT OR Apache-2.0 OR Zlib",
+   "name": "zune-jpeg",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+    "4ae441972cdd6fe41abb11d67cf6ae8731271a82cd0c864cc450b55248e4966c",
+    "b8cba0284c86612bc1113ef3dc114b47d70fdcfb923498c07569d09ffcda5a30"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.5.15"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-8z1SB5sPlzKoak5mdx/D31brBakPYm3Qi31EfAucHAUrtrHHCbabypkKvSwReYhUpPaxyJ46oT47uWE/hrs1Zw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "Apache-2.0",
+   "name": "@google/model-viewer",
+   "textSource": "archive",
+   "texts": [
+    "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "4.4.0"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "@lit/reactive-element",
+   "textSource": "archive",
+   "texts": [
+    "45d31799d0db956cc3eb5469346abbd9b7025babc5ff29fab10d7095da992ef1"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "2.1.2"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-nwbyP5gskF1clzuEynSG8uqmLhZYDkQa0zZYBQmh30OoVVqaDaZOUy93NIDjdTJB34go3mqVAQgxJKBlStOnig==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@monogrid/gainmap-js",
+   "textSource": "archive",
+   "texts": [
+    "3b10d28afe1d90fca798948fea6d7f2e451a7b919bb72e3c2abdfba9388250a9",
+    "59fd12ad5bb1010aeda01789fe38ad0409793f37409e3aa0e2871bccba85d913"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.7.2"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-mxrWXgSmGx9N8ZHFiRgvqCmCH8j3x0PTHJVRvtRPlucxDAihthgMR4W6RXJN5KnCl/5fk1SzcT9JHrvGTKcBFw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@openuidev/lang-core",
+   "textSource": "archive",
+   "texts": [
+    "acac9969f8b5dc09e0ea01da390576cd078e3159f642a628bfdade5e90058f25"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.2"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-4fjIrWu3TqTlfDE/m7cG10CH1vV7wQk5GPwMOmXeF9vJtkg92dg4Bdk3AjKgud7H7Xypwwjgt52VcLGZCE2CJQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@openuidev/observability",
+   "textSource": "archive",
+   "texts": [
+    "acac9969f8b5dc09e0ea01da390576cd078e3159f642a628bfdade5e90058f25"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.0.4"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-jt5AKWyKe73BjD+bRC2kKerHCeAurI/D9KMQvbi736963D2lehpPGAvVGoxAN4MG6sM/7OOlfWvErQBPPPx30A==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@openuidev/react-lang",
+   "textSource": "archive",
+   "texts": [
+    "acac9969f8b5dc09e0ea01da390576cd078e3159f642a628bfdade5e90058f25"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.0.1"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-cIVUQYBycighzsk6GbmCef8ZiEDVxoT5EuAe4xg2q9dNkDqCXVqI4YGr9aavCQEiAS4uHiRwqvcsPqJHipFDfg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/core",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-FHnbvCIW0eDKgUUFjmvEB0ax9YUBW7/Unm+38qpuQROvU872yRqhnDtycKT9IKk46jNdjM4A4fAGUbge10CrAA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-blockquote",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-QX1xoXvO0gz6uVsoLegumqQ4MJXL7lcUDQZ4J7la7LBqiIh4efrCmp2EXbhpr37M/YQL7w8q3g7H/VovSh7xIg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-bold",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-pzi8GNDs5J1DEoO1HNYiJ5WZpgOZzlc/2VIa77mMpEuD4hZxuK0BQzlF/O6Ps/O5P1lGJT4xS0Yowpzb9mD9RA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-code",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-su/B/cfQ1HpiHl6JfJ6wa+RVEptiYsV4dCntE8XQNj2dUcII4y6w6PQbbswOoDrU79uXHsAvpy44215rghG4LA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-code-block",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-vT20u62RWR+BLIyNJ54e24MPUY4zm8VF7tcgJnxQXi7BgVJWcNMtMWWDIkPJ4JNXwfoIznKh3jzYsaYmbCJgQQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-document",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-oLNajLyUvRMg1qtzFgKGduygTlpaHFB9PU+M+pUWdA4sa1bRnxS2Y++Ao4lHYopJ7nxatLndrYoCIHkotqkPDQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-hard-break",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-KqlSeLathpdxCc3kVHBCA/RkHvb+V7u5vgiSEu1Cv3L70r7F19COMGODav/k1AGYBgEXKL6lM9cy8cloE5/28g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-heading",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-ws0Kh8kfHL7ESILSXj0HJAXs8G10ewlW1sedXKm8dm0op9L8il+xl8bEJVoqG/jMf77900Fc2CaQldcCGRpF1g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-horizontal-rule",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-vtD+rK73abJnPRKOjU37sQTCa5Auyg451yhqZD/3lZKiFJDBHAZKI7lQARkXBQYK289hBhK6yMIwofoqCBvi3g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-image",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-pftTQBPYZocNDAj/u6OyDIp7YxmN0+N895cQPogJQ6qMHdLiRhzgawiEewJkniyN1w8k3Wx/Etp8pTKrxaOOBQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-italic",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-LLxW3qfeL9gvDdMPVdxYFYZ0zZSjsoIDhOqjJ5U2UfaK3U2iwkKTBgV2qT+FWf3uUHmBRjBZ08q3dRPmWBAD5g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-link",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-Wd4YRYxOdf+TtF33/QsRo1RK1CecVxjYGjUBIKNGHAywfh8tghgV4YOUCiV1iJqYt2IBs+RWlIqTmdIPzBrd4A==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-list",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-WZlBgw+XVKXerRlmEsoQ7x1PwSU+dh3X+b70+ViZsLebdfsmmYBIaNDrvIGwG9UQr5eLnddJnZplMSTI2YKs+g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-paragraph",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-4MBr63TJIMqxCjE+gAPdlY1IdELgvbAP516K3Ntn/BkcpEbEoPMEYVz+XTxULyHQEuARDO6jsXPPxRXpA74jaw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-strike",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-WL2ZRpFksgQcXJN05/UQH09YCH9LlhdLrSEcviASvEH/aAfsKiJlDrouN8PET+YAWK/F5xFc5/Q1z0xj+I23jw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-text",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-0iFGPIqmqGkCrOFh1OPo7Dzv5s86dVN3bZaugsz0jK04otkb8bn04ZDKP2/6Wq+lcK0M9DfJ0QqfW5hC2nBZxQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extension-underline",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-nIupIne/sHpV2Kw1M4MOmr4+G454KI8BXM5+LWKOU2EpzfALZWVSy7koF9lVRna4Zp5Gv8hfg5Z8kvmrYQvhkw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/extensions",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-lmR9V1/eQ41BaR2zBgYG/+Liy7K7Ch17ZNxVy8dpUVlNpWxxoHUMXNsCg2uEyXP3NLpZaKiY0+drSu9oK1DbSA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/markdown",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-mBvvXgdPhMinT1NPfwHvFK1dFdMXHVWMSeNn0IPj7/zV0XBmOnASkEOwoIvl8NluKYEtpZBE1yA+6pN2enLa5g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/react",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-u7HIJ9vK6kFe4S4J2CIcDLrhRZzoTMSyU0XxjQ6lUNF7pWW3rMi//pvi8RcsZmxGjyb8CpXAqYgNl7f9WyaUeA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "@tiptap/starter-kit",
+   "textSource": "archive",
+   "texts": [
+    "06728620f4eea8e736fd63c6e7785afe7e2f5e5a4db467eaf806be0afced896f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.31.4"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==",
+   "ecosystem": "npm",
+   "images": [
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "@types/react",
+   "textSource": "archive",
+   "texts": [
+    "ff82c90f84945c60601e96b43246009b9bc589f3ebe1cd8a0fd39a3520d8c310"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "19.3.0"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+   "ecosystem": "npm",
+   "images": [
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "@types/react-dom",
+   "textSource": "archive",
+   "texts": [
+    "ff82c90f84945c60601e96b43246009b9bc589f3ebe1cd8a0fd39a3520d8c310"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "19.3.0"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-1whNuSFa316UTsEcGEu/kO01j2hhU8/DTp/+GcBcFM+Bacvqdokq18qxauHmtrHuRBvpSw9qadrmFI/7JaX6SA==",
+   "ecosystem": "npm",
+   "exception": "Published by this project itself under the licence text inside the package archive, which the notices reproduce",
+   "images": [
+    "commerce"
+   ],
+   "licence": "SEE LICENSE IN LICENSE",
+   "name": "@veyndo/sdk",
+   "textSource": "archive",
+   "texts": [
+    "c2d426c8bac9ec26c714522bf7fd730c009374ed587e74fe19690c80cbe4e0c4"
+   ],
+   "used": [
+    "SEE LICENSE IN LICENSE"
+   ],
+   "version": "0.4.15"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==",
+   "ecosystem": "npm",
+   "exception": "Copyleft per file only. The page verifier image loads the unchanged file into the page it measures; its source stays available at registry.npmjs.org under the checksum in deploy/verifier/package-lock.json",
+   "images": [
+    "verifier"
+   ],
+   "licence": "MPL-2.0",
+   "name": "axe-core",
+   "textSource": "archive",
+   "texts": [
+    "499e0b5ff026e7d7c84d23dfb71986e229927419f0298217cf70fb7d3aaa1cbe",
+    "812e9d96e900a093ae4d1d3f22c5f82f568a0a0461c3007a99d00573d41c5461"
+   ],
+   "used": [
+    "MPL-2.0"
+   ],
+   "version": "4.14.1"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+   "ecosystem": "npm",
+   "images": [
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "csstype",
+   "textSource": "archive",
+   "texts": [
+    "6a972b33787e14304b4cfca68387f8644d11788a5d551731196b8e64dd9f0431"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "3.2.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-8unmvA0qrfpFWBYUate9BTGtQdKHWBYt+KdAIkag7Vvxe7wz8Q2nJg7fLMC0bJqe0bjP31kca7Ckaawrs4Istg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "fast-equals",
+   "textSource": "archive",
+   "texts": [
+    "c0e4b0b302173791312fb6a29289ecc2f23d6ccf63e08232b7a06e14b2eaeefb"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "5.4.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-P8aEP5U/D1/IlTY2OeYsErdwh9bGuLE30NcXtKEjgdHcahveQoQwM2yZNsioQHsWFz0P7KKudisbrzCgR0sDHg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "linkifyjs",
+   "textSource": "archive",
+   "texts": [
+    "699b4f57c56807f6cfbb7a289a74dfe35aca402aa137fe20dcaa77a79cb89adb"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "4.3.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-aFKhNToWxoyhkNDmWZwEva2SlQia+jfG0fjIWV//YeTaWrVnOxD89dPKfigCUspXFmjzOEUQpOkejH5Ly6sG0w==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "lit-element",
+   "textSource": "archive",
+   "texts": [
+    "45d31799d0db956cc3eb5469346abbd9b7025babc5ff29fab10d7095da992ef1"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "4.2.2"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-el8M6jK2o3RXBnrSHX3ZKrsN8zEV63pSExTO1wYJz7QndGYZ8353e2a5PPX+qHe2aGayfnchQmkAojaWAREOIA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "lit-html",
+   "textSource": "archive",
+   "texts": [
+    "45d31799d0db956cc3eb5469346abbd9b7025babc5ff29fab10d7095da992ef1"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "3.3.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "marked",
+   "textSource": "archive",
+   "texts": [
+    "dd923de9769808b2820f68a2ea9d90b62d9348709e13ee95c234e4acc6d3ee09"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "17.0.6"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "orderedmap",
+   "textSource": "archive",
+   "texts": [
+    "4c54c0a6cedf9284bd56748ea6eb49bc0b3a5c8c621b17ccd0e1d9ffdb1a3a8f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.1.1"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==",
+   "ecosystem": "npm",
+   "images": [
+    "verifier"
+   ],
+   "licence": "Apache-2.0",
+   "name": "playwright-core",
+   "textSource": "archive",
+   "texts": [
+    "5b475effab78d12623dfa54915387571ec075e7f7e026cc0a196cfce2d764049",
+    "7b1444e03705067d36e59fc8cd3260daf245b8d06006cad06d462578fb92eab5",
+    "f871ccc2a1af1e913de63e1c7840c74bdf0abf57f1bcd8ebcdf58ccfe381e232"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "1.64.1"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-q6Q6szxqdu9Xd6EcdKsqXghu5nQdZTpB4Q9yd04WRc7/jt763e/rT60Owh0L1GYY+T46o5rD+9lEN36dZS43tw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-commands",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.7.2"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-VmKxhcA6a+h5oPSYmfF1ZNeQqPbyYaIxqZsKqeYCyTlPtrjUgNaHL3P8vVaO19oqAV0zuaM/axkowZHrB1P3Tg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-dropcursor",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.8.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-pMdYaEnjNMSwl11yjEGtgTmLkR08m/Vl+Jj443167p9eB3HVQKhYCc4gmHVDsLPODfZfjr/MmirsdyZziXbQKw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-gapcursor",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.4.1"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-onlwnqKvgtFg6srZOmDOAhlAy1FIHQpOExORybX0S+DvJepE5tPALrB9iGet/2sqqqrelSnB10OoiOJqAvu2DA==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-history",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.1"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-4HucRlpiLd1IPQQXNqeo81BGtkY8Ai5smHhKW9jjPKRc2wQIxksg7Hl1tTI2IfT2B/LgX6bfYvXxEpJl7aKYKw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-keymap",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.2.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-Ue2gTmXMa7EhpLNhC7J+h4+ykD8ha12K6rrZFFKKJHBForfIStw5gJ6Zrf1mqqAa9NmpmEB4wp9bKmA4eUVjWg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-model",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.25.12"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-927lFx/uwyQaGwJxLWCZRkjXG0p48KpMj6ueoYiu4JX05GGuGcgzAy62dfiV8eFZftgyBUvLx76RsMe20fJl+Q==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-schema-list",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.5.1"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-6jiYHH2CIGbCfnxdHbXZ12gySFY/fz/ulZE333G6bPqIZ4F+TXo9ifiR86nAHpWnfoNjOb3o5ESi7J8Uz1jXHw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-state",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.4.4"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-PE/aY0HEY4zczvmqrilgkUK/WautF0chvMqkmM/iN5/aPHvwrCWaQZjS6CIZp+K84YrvPFqrL+YArrfJX8xX7g==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-transform",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.12.2"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-3g25f6hKV2bBxo3puH3EcYWmmVNSH0iWmNsMVT7sugDSpA025jgpOLarcDWr39SdzPjYMaiYtRdNtXialPSjEQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "prosemirror-view",
+   "textSource": "archive",
+   "texts": [
+    "32b18408ca2d9dd65e84ab250271f939b82b6274b8724ed79f67ff37402b9649"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.42.6"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "glass-runtime",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce",
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "react",
+   "textSource": "archive",
+   "texts": [
+    "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "19.3.0"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "glass-runtime",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce",
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "react-dom",
+   "textSource": "archive",
+   "texts": [
+    "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "19.3.0"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-UT5EDe2cu2E/6O4igUr5PSFs23nvvukicWHx6GnOPlHAiiYbzNuCRQCuiUdHJQcqKalLKlrYJnjY0ySGsXNQXQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "rope-sequence",
+   "textSource": "archive",
+   "texts": [
+    "962bf55435d8d68b330d4fa9ef7eb1e9aac31ed04c597b0ce7b0c0f943a1db6d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.3.4"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "glass-runtime",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce",
+    "verifier"
+   ],
+   "licence": "MIT",
+   "name": "scheduler",
+   "textSource": "archive",
+   "texts": [
+    "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.28.0"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "three",
+   "textSource": "archive",
+   "texts": [
+    "e3bfc1f4c962e288be103bb5b6fb9b5a160d78887fcfd93f287284c25dc4ea75",
+    "e981c93a41a4ee2785c1ca73b9f0b66959fcb014d9b8a85fb6155aaffd0eaae7",
+    "f1c19460de3a01d078ee196289e5e2e8c2628490824a8c32446d26ed02247b5b"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "0.183.2"
+  },
+  {
+   "bundles": [],
+   "checksum": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+   "ecosystem": "npm",
+   "images": [
+    "verifier"
+   ],
+   "licence": "Apache-2.0",
+   "name": "typescript",
+   "textSource": "archive",
+   "texts": [
+    "424e7ba09572e64264707dbba6f53f54de3f3225e2f0659acef2ed2c54bcb3d3",
+    "c5217b0544ea9c91d010863582d6f6b35ec50e4146c34dee085ddcec5dd92def"
+   ],
+   "used": [
+    "Apache-2.0"
+   ],
+   "version": "5.9.3"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "use-sync-external-store",
+   "textSource": "archive",
+   "texts": [
+    "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "1.7.0"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-4XP60spRGjSZFf1qYH+dJIkK2znL3zQfl9KkOV9MkkRR/3Dls0dxaBsQPTloEc5BLXWPL9vsOxopxyKoMmDueg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "vite",
+   "textSource": "archive",
+   "texts": [
+    "a26fe66748b6d03fa797f45d2260c8400de1f47cd22e3abfcb622eb0276216d2"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "7.3.6"
+  },
+  {
+   "bundles": [
+    "main"
+   ],
+   "checksum": "sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "w3c-keyname",
+   "textSource": "archive",
+   "texts": [
+    "4c54c0a6cedf9284bd56748ea6eb49bc0b3a5c8c621b17ccd0e1d9ffdb1a3a8f"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "2.2.8"
+  },
+  {
+   "bundles": [
+    "gallery",
+    "main",
+    "mcp"
+   ],
+   "checksum": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+   "ecosystem": "npm",
+   "images": [
+    "commerce"
+   ],
+   "licence": "MIT",
+   "name": "zod",
+   "textSource": "archive",
+   "texts": [
+    "f61cacc2acb8b71aa79a128b3e732bf25e02aab40747bbbd5bf00c97c9cda28d"
+   ],
+   "used": [
+    "MIT"
+   ],
+   "version": "4.6.7"
+  }
+ ],
+ "summary": {
+  "crates": {
+   "commerce": 319,
+   "connectors": 277,
+   "migration": 184
+  },
+  "cratesNotLinked": 67,
+  "npm": {
+   "commerce": 53,
+   "verifier": 9
+  },
+  "standardText": 8,
+  "textFromOwnProject": 6
+ },
+ "targets": [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu"
+ ],
+ "vendored": [
+  {
+   "licence": "MIT",
+   "name": "Country and region names (countries-list 3.4.1)",
+   "notice": "fixtures/licenses/countries-list.txt",
+   "paths": [
+    "fixtures/geography.json"
+   ],
+   "reason": "Compiled into the server as the country data set; the derived file cannot carry a comment",
+   "texts": [
+    "c9432406e5de59ddf91998817a244a73a0ddcc8ca1c6300f85ba0041ba7c7a33"
+   ]
+  },
+  {
+   "licence": "MIT",
+   "name": "Localized country names (i18n-iso-countries 7.14.0)",
+   "notice": "fixtures/licenses/i18n-iso-countries.txt",
+   "paths": [
+    "fixtures/geography.json"
+   ],
+   "reason": "Compiled into the server as the localized names of the country data set",
+   "texts": [
+    "ad444389eed2d8dfa6e621afc819b45ef96766bc463794d468187ae6b275dd9c"
+   ]
+  },
+  {
+   "licence": "MIT",
+   "name": "onX 1.0.0 JSON Schemas (Commerce Operations Foundation)",
+   "notice": "fixtures/licenses/onx-commerce-operations-foundation.txt",
+   "paths": [
+    "fixtures/onx"
+   ],
+   "reason": "Copied into the build stage for the conformance tests; the server does not load the files",
+   "texts": [
+    "22605a8f814f10e9273665f56d2147556ae14551ba3e6f2ddf1a5bdc4227a0c5"
+   ]
+  },
+  {
+   "licence": "MIT",
+   "name": "Price, context and rule comparison behaviour ported from Shopware Core 6.7.14.2",
+   "notice": "THIRD_PARTY.md",
+   "paths": [
+    "components/pricing/src/domain/pricing.rs",
+    "components/pricing/src/domain/context.rs",
+    "crates/automation/src/rule_comparison.rs"
+   ],
+   "reason": "Partial behavioural port named with its reference commit; THIRD_PARTY.md reproduces the MIT text of shopware AG",
+   "texts": [
+    "5d8428046d3287353112115d1fa6466b8e8a77a20115743c799899d7adeea484"
+   ]
+  }
+ ]
+}

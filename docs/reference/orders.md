@@ -11,7 +11,7 @@ Order state, fulfilment, receipts, documents and merchant order work. Contract v
 Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; keep it on your server.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://your-server.example
 export VEYNDO_SHOP=<your-shop-id>
 export VEYNDO_TOKEN=<personal-session-or-integration-key>
 ```
@@ -2272,6 +2272,7 @@ Compile versioned business-model definitions, reject dependency cycles, and pers
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `bindApps` | array of object | no |
 | `composeProfiles` | array of object | no |
 | `definitions` | array of object | yes |
 | `previewOnly` | boolean | no |

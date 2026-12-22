@@ -1,8 +1,9 @@
 //! Reviewed work binds bounded native configuration commands and managed app saves before any worker effect; approval re-binds and queues it.
+use super::proposal_merge::{self, decided, merged, settle};
 use super::work_execution::validate_translation;
 use crate::domain::proposal::{NATIVE, Step};
 use crate::domain::views::{Evidence, ProposalParts};
-use crate::ports::WorkHost;
+use crate::ports::{WorkHost, WorkOperation};
 use crate::store::{products, tasks};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -11,6 +12,7 @@ use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_catalog::domain::product_admission::{admit_product_write, product_write_guidance};
 use veyndo_catalog::service::categories::admit as admit_category;
 use veyndo_core::document::{lenient, merge, view};
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::model_contract::validate_native;
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::environments::parent;
@@ -22,24 +24,24 @@ use veyndo_intelligence::store::agent_runs::claim_conversation;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OperationEntry {
-    name: &'static str,
-    input_schema: Value,
+    #[serde(flatten)]
+    operation: WorkOperation,
     #[serde(skip_serializing_if = "Option::is_none")]
     product_contract: Option<Value>,
 }
 
-/// The native configuration operations the actor may propose, with their schemas and the product write contract.
+/// The native configuration operations the actor may propose, as their contracts describe them, with the product write contract.
 pub fn catalogue<H: WorkHost>(host: &H, h: &RequestContext) -> Vec<Value> {
     host.work_operations(h)
         .into_iter()
-        .filter(|(name, _)| NATIVE.contains(name))
-        .map(|(name, schema)| {
+        .filter(|operation| NATIVE.contains(&operation.name))
+        .map(|operation| {
             json!(OperationEntry {
-                name,
-                input_schema: schema,
-                product_contract: name
+                product_contract: operation
+                    .name
                     .starts_with("merchant.product.")
                     .then(product_write_guidance),
+                operation,
             })
         })
         .collect()
@@ -64,8 +66,32 @@ struct Target {
     #[serde(deserialize_with = "lenient")]
     content_revision: Option<i64>,
 }
-/// Binds reviewed work to its current targets: app saves to their revision, native steps to their admitted schema and stable targets.
+/// The size of a plan's own work, without the versions its steps started from.
+fn size(steps: &[Step]) -> usize {
+    steps.iter().map(Step::size).sum()
+}
+/// Binds proposed work within its size limits to its targets and to the versions it started from.
 pub async fn bind<H: WorkHost>(
+    host: &H,
+    t: &str,
+    h: &RequestContext,
+    steps: &mut [Step],
+) -> Result<()> {
+    if steps.len() > 12 || size(steps) > 16384 {
+        return Err(bad("Work plan exceeds 12 steps or 16 KiB"));
+    }
+    if steps.iter().any(|step| step.arguments_json.len() > 8192) {
+        return Err(bad("Invalid work step"));
+    }
+    bind_targets(host, t, h, steps).await?;
+    if size(steps) > 24576 {
+        return Err(bad("Bound work exceeds 24 KiB"));
+    }
+    Ok(())
+}
+/// Binds app saves to their revision and native steps to their admitted schema and stable targets. Approval repeats
+/// this on work that was merged with later edits, which may have made it larger.
+async fn bind_targets<H: WorkHost>(
     host: &H,
     t: &str,
     h: &RequestContext,
@@ -75,16 +101,14 @@ pub async fn bind<H: WorkHost>(
     if steps.is_empty() {
         return Ok(());
     }
-    if steps.len() > 12 || json!(steps).to_string().len() > 16384 {
-        return Err(bad("Work plan exceeds 12 steps or 16 KiB"));
-    }
     if parent(a, t).await?.is_none() {
         return Err(bad("Agent configuration work requires a private workspace"));
     }
     let mut created_products: Vec<String> = Vec::new();
     for step in steps.iter_mut() {
         step.binding = None;
-        if step.label.is_empty() || step.label.len() > 200 || step.arguments_json.len() > 8192 {
+        step.base = None;
+        if step.label.is_empty() || step.label.len() > 200 {
             return Err(bad("Invalid work step"));
         }
         let args: Value = serde_json::from_str(&step.arguments_json)
@@ -98,6 +122,7 @@ pub async fn bind<H: WorkHost>(
                 action: action.into(),
                 arguments_json: step.arguments_json.clone(),
                 expected_app_revision: 0,
+                base: None,
             };
             host.bind_change(t, &mut change, h).await?;
             step.arguments_json = change.arguments_json.clone();
@@ -106,12 +131,13 @@ pub async fn bind<H: WorkHost>(
             let schema = host
                 .work_operations(h)
                 .into_iter()
-                .find(|(name, _)| *name == step.name && NATIVE.contains(name))
-                .map(|(_, schema)| schema)
+                .find(|o| o.name == step.name && NATIVE.contains(&o.name))
+                .map(|o| o.input_schema)
                 .ok_or(bad(
                     "Operation is not admitted for private configuration work",
                 ))?;
             validate_native(&schema, &args)?;
+            proposal_merge::start(a, t, step).await?;
             let work: WorkArguments = view(&args);
             if step.name.starts_with("merchant.product.") {
                 admit_product_write(&work.product, step.name.ends_with(".create"))?;
@@ -173,17 +199,16 @@ pub async fn bind<H: WorkHost>(
             }
         }
     }
-    if json!(steps).to_string().len() > 24576 {
-        return Err(bad("Bound work exceeds 24 KiB"));
-    }
     Ok(())
 }
-/// Personal approval re-binds the exact reviewed work and queues its execution under the live-shop stop lock.
+/// Personal approval merges the reviewed work with what a person changed since, re-binds exactly that work and queues
+/// its execution under the live-shop stop lock.
 pub async fn approve<H: WorkHost>(
     host: &H,
     t: &str,
     id: &str,
     h: &RequestContext,
+    decisions: &Decisions,
 ) -> Result<Value> {
     let a = host.models().core;
     if !h.principal.personal_session && header(h, "x-rac-user") != Some("bootstrap") {
@@ -229,17 +254,19 @@ pub async fn approve<H: WorkHost>(
         return Err(conflict("Work proposal is not ready"));
     }
     let evidence = row.proposal;
-    let mut steps: Vec<Step> = serde_json::from_value(
+    let reviewed: Vec<Step> = serde_json::from_value(
         view::<ProposalParts>(&view::<Evidence>(&evidence).proposal).operations,
     )
     .map_err(|_| bad("Invalid saved work plan"))?;
-    if steps.is_empty() {
+    if reviewed.is_empty() {
         return Err(bad("Work plan has no steps"));
     }
-    // Rebinding may only confirm the exact original review, never refresh stale revisions silently.
-    let reviewed = json!(steps);
-    bind(host, t, h, &mut steps).await?;
-    if reviewed != json!(steps) {
+    let (mut steps, changed) = settle(host, t, h, &reviewed, decisions).await?;
+    decided(&changed)?;
+    // Rebinding may only confirm this exact work, never refresh stale revisions silently.
+    let settled = json!(steps);
+    bind_targets(host, t, h, &mut steps).await?;
+    if settled != json!(steps) {
         return Err(conflict("Work targets changed after review"));
     }
     // The native coordinator reads the live-shop stop flag outside the private
@@ -278,5 +305,5 @@ pub async fn approve<H: WorkHost>(
     )
     .await?;
     tx.commit().await?;
-    Ok(json!({"taskId":id,"applied":false,"queued":true}))
+    Ok(json!({"taskId":id,"applied":false,"queued":true,"merged":merged(changed)}))
 }

@@ -1,11 +1,13 @@
 //! Versioned app packages: managed data, UI slots, agent tools and isolated service calls.
-mod action_index;
+pub(crate) mod action_index;
 mod approval;
 mod capability_binding;
 pub(crate) mod capability_contract_bridge;
 mod capability_projection;
 #[cfg(test)]
-mod capability_tests;
+pub(crate) mod capability_tests;
+pub(crate) mod need_index;
+mod need_match;
 mod record_import;
 pub(crate) mod system_index;
 pub(crate) use record_import::{import_record, inspect_import_record};
@@ -72,6 +74,7 @@ mod ui_documents;
 pub(crate) use ui_documents::SandboxedAppDocument;
 mod observability;
 mod planning;
+mod price_rules;
 pub(crate) use planning::*;
 mod manifest;
 mod manifest_validation;
@@ -85,7 +88,7 @@ mod registry;
 mod routes;
 pub(crate) use cart_contributions::*;
 pub(crate) use events::*;
-pub(crate) use gateway::{invoke_app, validate_native_input};
+pub(crate) use gateway::{invoke_app, service_call, validate_native_input};
 pub(crate) use manifest::*;
 pub(crate) use registry::*;
 pub(crate) use routes::*;

@@ -2,6 +2,13 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs13 {
+  "merchant.site.task": {
+    agent?: "codex" | "claude_code";
+    id: string;
+    instruction: string;
+    revision: number;
+    selected?: string;
+  };
   "merchant.site.propose": {
     fields: JsonValue;
     id: string;
@@ -127,5 +134,4 @@ export interface Inputs13 {
       warnings: Array<string>;
     };
   };
-  "merchant.customer.creation": JsonValue;
 }

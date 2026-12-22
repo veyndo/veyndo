@@ -13,6 +13,7 @@ use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::store::managed_data::list_page;
 use veyndo_app_platform::store::packages::package;
+use veyndo_app_platform::store::record_merge::version;
 use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::admission::reserve_ai_attempt;
@@ -25,7 +26,9 @@ use veyndo_core::store::lease::Lease;
 use veyndo_identity::route_policy::SecureRoutes;
 use veyndo_identity::{merchant, permit, person};
 use veyndo_shop::service::language::language_context;
+use veyndo_studio::domain::decisions::decisions;
 mod agent_handoff;
+mod drafts;
 mod edits;
 mod proposals;
 const DESIGN_PROMPT: &str = include_str!("prompts/site-design.v1.txt");
@@ -65,6 +68,11 @@ where
             &[("POST", "channels.manage")],
             post(apply_route),
         )
+        .secure_route(
+            "/api/merchant/site/merge",
+            &[("POST", "channels.manage")],
+            post(drafts::merge_route),
+        )
         .layer(axum::extract::DefaultBodyLimit::max(4 * 1024 * 1024))
 }
 /// The input schema of a design operation.
@@ -101,6 +109,8 @@ pub(crate) struct DesignRequest {
     approve: Option<bool>,
     #[serde(deserialize_with = "lenient")]
     task_id: Option<String>,
+    /// A person's decisions on the places both sides changed; not part of the schema agents call.
+    merge: Value,
     id: Value,
     revision: Value,
     instruction: Value,
@@ -243,13 +253,16 @@ async fn run(
         .as_array()
         .and_then(|r| r.first())
         .ok_or(bad("Save the page before asking the agent"))?;
-    if row["revision"] != input.revision {
-        return Err(conflict("Page changed; reload before preparing a design"));
-    }
     let selected = input.selected.as_str().filter(|s| !s.is_empty());
     let mut fields = row.clone();
     fields.as_object_mut().unwrap().remove("id");
     fields.as_object_mut().unwrap().remove("revision");
+    if row["revision"] != input.revision {
+        // A coding agent worked on the version it was given; its answer is merged with the edits made since.
+        fields = answered_version(a, &t, (&m, entity), name, &input)
+            .await?
+            .ok_or(conflict("Page changed; reload before preparing a design"))?;
+    }
     if name == "merchant.site.commands" {
         return edits::apply(site, h, entity, &fields, &input, writer).await;
     }
@@ -261,18 +274,26 @@ async fn run(
         return agent_handoff::export(site, h, &fields, &input).await;
     }
     if name == "merchant.site.propose" {
-        return agent_handoff::propose(site, h, (&m, entity), &fields, &input, instruction).await;
+        return agent_handoff::propose(site, h, entity, &fields, &input, instruction).await;
     }
-    plan(
-        site,
-        h,
-        v,
-        (&m, entity),
-        &fields,
-        &input,
-        (instruction, selected),
-    )
-    .await
+    plan(site, h, v, entity, &fields, &input, (instruction, selected)).await
+}
+
+/// The earlier page version an answer names, if the answer may refer to one and the page history still keeps it.
+async fn answered_version(
+    a: &veyndo_core::State,
+    t: &str,
+    (m, entity): (&Manifest, &Entity),
+    name: &str,
+    input: &DesignRequest,
+) -> Result<Option<Value>> {
+    let (Some(id), Some(revision)) = (input.id.as_str(), input.revision.as_i64()) else {
+        return Ok(None);
+    };
+    if name != "merchant.site.propose" {
+        return Ok(None);
+    }
+    version(a, t, m, entity, id, revision).await
 }
 
 /// A model or agent asked only about protected sections has nothing it may change.
@@ -312,7 +333,7 @@ async fn approve(
     {
         return Err(bad("Not a shop design proposal"));
     }
-    site.apply(t, id, h).await
+    site.apply(t, id, h, &decisions(h, &input.merge)?).await
 }
 
 /// Prepares two or three revision-bound design alternatives (theme, content, structure) from the instruction and references.
@@ -320,7 +341,7 @@ async fn plan(
     site: &dyn SiteHost,
     h: &RequestContext,
     v: &Value,
-    (m, entity): (&Manifest, &Entity),
+    entity: &Entity,
     fields: &Value,
     input: &DesignRequest,
     (instruction, selected): (&str, Option<&str>),
@@ -384,7 +405,6 @@ async fn plan(
     proposals::prepare(
         a,
         h,
-        m,
         entity,
         fields,
         input,

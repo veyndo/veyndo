@@ -1,9 +1,10 @@
 /** Shared Veyndo identity; product branding is independent of tenant-owned company logos and session keys. */
+import { sourceRepository } from "../api/installation";
 import "./brand.css";
 export const BRAND = Object.freeze({
   name: "VEYNDO",
   studio: "Studio",
-  repository: "https://github.com/veyndo/veyndo",
+  repository: sourceRepository,
   mark: "/brand/veyndo-mark.svg?v=blue-20261014",
   logo: "/brand/veyndo-logo.svg?v=blue-20261014",
   logoDark: "/brand/veyndo-logo-dark.svg?v=blue-20261014",

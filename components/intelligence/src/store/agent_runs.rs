@@ -1,4 +1,7 @@
 //! Durable agent runs in storage: the caller projection, the conversation turn fence, publication under the run lease and the checkpoint journal.
+use crate::domain::development;
+use crate::domain::run_result::shown;
+use crate::types::events::RunChanged;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::postgres::PgRow;
@@ -279,7 +282,7 @@ pub async fn transition(
     .execute(&mut *tx)
     .await?;
     sqlx::query!(
-        "UPDATE tasks SET run_after=now() WHERE tenant=$1 AND id=$2",
+        "UPDATE tasks SET run_after=CASE WHEN run_request ? 'development' THEN 'infinity'::timestamptz ELSE now() END WHERE tenant=$1 AND id=$2",
         t,
         id
     )
@@ -400,8 +403,8 @@ pub fn project(row: &TaskRun) -> Value {
     let state = &row.run_state;
     let cp = &row.run_checkpoint;
     let request = &row.run_request;
-    let shown = view::<ProjectedRequest>(request);
-    let execution=shown.execution.as_ref().map(|plan|json!({"total":plan.len(),"completed":cp.as_object().map_or(0,|o|o.keys().filter(|k|k.starts_with("operation-")).count()),"steps":plan.iter().enumerate().map(|(n,s)|{let s=view::<PlanStep>(s);json!({"name":s.name,"label":s.label,"completed":cp.get(format!("operation-{n}")).is_some(),"translationJobId":cp.get(format!("translation-{n}"))})}).collect::<Vec<_>>()}));
+    let asked = view::<ProjectedRequest>(request);
+    let execution=asked.execution.as_ref().map(|plan|json!({"total":plan.len(),"completed":cp.as_object().map_or(0,|o|o.keys().filter(|k|k.starts_with("operation-")).count()),"steps":plan.iter().enumerate().map(|(n,s)|{let s=view::<PlanStep>(s);json!({"name":s.name,"label":s.label,"completed":cp.get(format!("operation-{n}")).is_some(),"translationJobId":cp.get(format!("translation-{n}"))})}).collect::<Vec<_>>()}));
     let steps = cp
         .as_object()
         .map_or(0, |o| o.keys().filter(|k| k.starts_with("model-")).count());
@@ -415,7 +418,7 @@ pub fn project(row: &TaskRun) -> Value {
         .ok()?;
         Some(result)
     });
-    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
+    json!({"taskId":row.id,"agentId":asked.agent_id,"channel":asked.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {shown(&row.proposal)}else{Value::Null},"development":development::progress(request,cp),"cost":development::spent(&row.proposal,cp),"updatedAt":row.updated_text})
 }
 
 /// The published evidence of an agent run.
@@ -449,7 +452,7 @@ pub async fn publish(a: &State, t: &str, id: &str, evidence: &Value, lease: &str
     .ok_or(conflict("Agent run cancelled or lease lost"))?;
     if let Some(c) = row.conversation_id {
         release_turn(&mut *tx, t, Some(&c), id).await?;
-        let data = json!({"taskId":id,"preview":evidence,"approvalRequired":true});
+        let data = json!({"taskId":id,"preview":shown(evidence),"approvalRequired":true});
         let summary = view::<RunEvidence>(evidence).proposal.summary;
         message(
             &mut *tx,
@@ -498,6 +501,21 @@ pub async fn save(a: &State, r: Lease<'_>, key: &str, value: &Value) -> Result<(
     Ok(())
 }
 
+/// Notes a checkpoint of the running task beside its pending call, whose outcome stays as open as it is.
+pub async fn note(a: &State, r: Lease<'_>, key: &str, value: &Value) -> Result<()> {
+    sqlx::query!(
+        "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_lease=$3 AND run_state='running'",
+        r.tenant,
+        r.id,
+        r.lease,
+        key,
+        value
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
+}
+
 /// Marks an inference call as pending before the provider is called, so an ambiguous outcome stays visible.
 pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
     let changed = sqlx::query!(
@@ -518,14 +536,16 @@ pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
 
 /// Requeues expired runs, or parks them when a pause was requested; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
 pub async fn recover(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
 /// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
+/// A queued development run is due at once, although its `run_after` never comes: a worker of the previous
+/// release goes by that column alone and would plan the need again instead of building.
 pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     let mut tx = a.db.begin().await?;
     // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND run_after<=now() AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
+    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(None) };
     let t: String = row.get("tenant");
     let id: String = row.get("id");
@@ -658,6 +678,72 @@ pub async fn step_pending(a: &State, r: Lease<'_>, step: &str) -> Result<bool> {
 pub async fn complete_scenario(a: &State, r: Lease<'_>, report: &Value) -> Result<bool> {
     Ok(sqlx::query!("UPDATE tasks SET proposal=$4,applied=true,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
         r.tenant, r.id, r.lease, report).execute(&a.db).await?.rows_affected() == 1)
+}
+
+/// The database time, as approvals and saved builds are compared by it.
+pub async fn now(e: impl PgExecutor<'_>) -> Result<String> {
+    Ok(sqlx::query_scalar!(r#"SELECT now()::text AS "now!""#)
+        .fetch_one(e)
+        .await?)
+}
+
+/// Keeps the lease of a running task while one long call works; false when it was cancelled, stopped or lost.
+pub async fn extend(a: &State, r: Lease<'_>) -> Result<bool> {
+    Ok(sqlx::query!("UPDATE tasks SET run_until=now()+interval '240 seconds' WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
+        r.tenant, r.id, r.lease).execute(&a.db).await?.rows_affected() == 1)
+}
+
+/// Completes a development run under its lease and releases its conversation turn. Only a build counts as applied work.
+pub async fn complete_development(a: &State, r: Lease<'_>, built: bool) -> Result<()> {
+    let mut tx = a.db.begin().await?;
+    let conversation = sqlx::query_scalar!("UPDATE tasks SET applied=$4,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now() RETURNING conversation_id",
+        r.tenant, r.id, r.lease, built)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(conflict("Agent run cancelled or lease lost"))?;
+    release_turn(&mut *tx, r.tenant, conversation.as_deref(), r.id).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// A run that no worker holds, in the state its reader saw.
+#[derive(Clone, Copy)]
+pub struct Resting<'a> {
+    pub tenant: &'a str,
+    pub id: &'a str,
+    pub state: &'a str,
+}
+/// Adds a note to a run that rests in this state and asks for its experience once more: the change of state announced
+/// itself before the note was known. A run that moved on meanwhile keeps its own record.
+pub async fn annotate(
+    tx: &mut PgConnection,
+    Resting {
+        tenant: t,
+        id,
+        state,
+    }: Resting<'_>,
+    key: &str,
+    value: &Value,
+) -> Result<()> {
+    let revision = sqlx::query_scalar!(
+        "UPDATE tasks SET run_checkpoint=jsonb_set(run_checkpoint,ARRAY[$4],$5,true) WHERE tenant=$1 AND id=$2 AND run_state=$3 AND run_lease IS NULL RETURNING run_revision",
+        t,
+        id,
+        state,
+        key,
+        value
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(revision) = revision {
+        let changed = RunChanged {
+            task_id: id,
+            state,
+            revision,
+        };
+        veyndo_core::events::emit(&mut *tx, t, &changed).await?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

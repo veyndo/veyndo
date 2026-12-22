@@ -1,0 +1,19 @@
+{
+  "name": "veyndo-page-verifier",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "description": "Pinned tools of the page verifier image. The versions of the shared libraries equal frontend/package-lock.json.",
+  "dependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
+    "csstype": "3.2.3",
+    "playwright-core": "1.64.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "scheduler": "0.28.0",
+    "typescript": "5.9.3"
+  }
+}

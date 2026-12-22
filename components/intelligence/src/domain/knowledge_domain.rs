@@ -62,7 +62,9 @@ pub fn classify_source_domain(source_kind: &str) -> KnowledgeDomain {
         "manifest" | "app" | "contract" | "route" | "api" | "operation" => {
             KnowledgeDomain::SoftwareArchitecture
         }
-        "experiment" | "scenario" | "feedback" | "repair" | "ui_qa" => KnowledgeDomain::Experience,
+        "experiment" | "scenario" | "feedback" | "repair" | "attempt" | "ui_qa" => {
+            KnowledgeDomain::Experience
+        }
         _ => KnowledgeDomain::Enterprise,
     }
 }
@@ -120,6 +122,9 @@ pub struct DomainContext {
     /// The latest experiment results (experience).
     #[serde(skip_serializing_if = "Value::is_null")]
     pub experiment_results: Value,
+    /// The latest attempts of this shop that ended without a result (experience).
+    #[serde(skip_serializing_if = "Value::is_null")]
+    pub recent_attempts: Value,
 }
 
 impl DomainContext {
@@ -292,6 +297,7 @@ mod tests {
             ("experiment", KnowledgeDomain::Experience),
             ("scenario", KnowledgeDomain::Experience),
             ("repair", KnowledgeDomain::Experience),
+            ("attempt", KnowledgeDomain::Experience),
             ("document", KnowledgeDomain::Enterprise),
             ("guidance", KnowledgeDomain::Enterprise),
         ] {

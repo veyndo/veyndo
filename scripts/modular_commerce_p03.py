@@ -15,6 +15,7 @@ from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, GOODS, LOAN, SLOT, builtin_line, number, part, publish
 from testing.usage_agreement import bind, publish_tariff, usage_agreement
+from testing.model_plans import Offers
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 checks = []
@@ -683,6 +684,17 @@ def main():
         headers=auth,
         expected=409,
     )
+    # An agreement may carry the shop's own name, such as that of a meter; contact data is no name.
+    named = {
+        "modelId": "messdienst-bundle",
+        "modelVersion": "1.0.0",
+        "compiledDigest": comp_a["digest"],
+        "obligations": ["ob-1"],
+        "openObligations": 1,
+    }
+    own = req("/api/merchant/commerce/agreements", {**named, "agreementId": "Zähler 4711"}, headers=auth)
+    assert own["authority"] == "kernel", own
+    req("/api/merchant/commerce/agreements", {**named, "agreementId": "buyer@example.test"}, headers=auth, expected=400)
     # Compile version 2.0.0 explicitly before binding agr-v2
     bundle_v2 = {**bundle_a, "version": "2.0.0"}
     comp_v2 = req(
@@ -1069,10 +1081,10 @@ def main():
     check("C10 cross-model PostgreSQL reconciliation closes cleanly when obligations and money settle")
 
     # 8. Live server endpoints for profiles, TaskSpecs, tool discovery, design, handover and release status
+    offers = Offers()
     for prof in ["physical-goods", "digital-access", "rental", "subscription", "usage-billing", "combined-messdienst"]:
         for ch in ["agent", "storefront", "admin"]:
-            tp = req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth)
-            assert tp["profileId"] == prof and len(tp["tasks"]) >= 3
+            offers.check(req(f"/api/merchant/commerce/tasks/{prof}/{ch}", headers=auth), prof, ch)
         sf = req(f"/store-api/commerce/tasks/{prof}", headers=public)
         assert sf["requiresAiSession"] is False and sf["preservesHostChrome"] is True
     tools = req("/api/merchant/commerce/tools/discover?q=orders", headers=auth)

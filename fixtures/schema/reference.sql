@@ -783,6 +783,27 @@ ALTER TABLE ONLY public.developer_drafts
 
 ALTER TABLE ONLY public.developer_drafts FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.developer_jobs
+    ADD CONSTRAINT developer_jobs_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.developer_jobs
+    ADD CONSTRAINT developer_jobs_subject_key UNIQUE (tenant, kind, subject);
+
+ALTER TABLE ONLY public.developer_jobs FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.developer_modules
+    ADD CONSTRAINT developer_modules_pkey PRIMARY KEY (tenant, module, source_sha256);
+
+ALTER TABLE ONLY public.developer_modules FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.developer_reviews
+    ADD CONSTRAINT developer_reviews_build_fkey FOREIGN KEY (tenant, build_id) REFERENCES public.developer_builds(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.developer_reviews
+    ADD CONSTRAINT developer_reviews_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.developer_reviews FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.embedding_generations
     ADD CONSTRAINT embedding_generations_pkey PRIMARY KEY (tenant);
 
@@ -831,6 +852,14 @@ ALTER TABLE ONLY public.extensions
     ADD CONSTRAINT extensions_pkey PRIMARY KEY (tenant);
 
 ALTER TABLE ONLY public.extensions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.failed_builds
+    ADD CONSTRAINT failed_builds_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.failed_builds
+    ADD CONSTRAINT failed_builds_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.failed_builds FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.flow_jobs
     ADD CONSTRAINT flow_jobs_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.outbox(id);
@@ -2492,6 +2521,12 @@ ALTER TABLE public.developer_builds ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.developer_drafts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.developer_jobs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.developer_modules ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.developer_reviews ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.embedding_generations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.embedding_jobs ENABLE ROW LEVEL SECURITY;
@@ -2505,6 +2540,8 @@ ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exposures ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.extensions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.failed_builds ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.flow_jobs ENABLE ROW LEVEL SECURITY;
 
@@ -3410,6 +3447,18 @@ CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
  AND NEW.capture_confirmed_at IS NULL THEN NEW.capture_confirmed_at=now();END IF;
  IF TG_OP='UPDATE' AND OLD.capture_confirmed_at IS NOT NULL THEN NEW.capture_confirmed_at=OLD.capture_confirmed_at;END IF;
  RETURN NEW;END$$;
+
+CREATE FUNCTION public.keep_published_model_version() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+    IF NEW.definition = OLD.definition THEN
+        RETURN OLD;
+    END IF;
+    RETURN NULL;
+END;
+$$;
 
 CREATE FUNCTION public.kernel_check_ledger_conservation() RETURNS trigger
     LANGUAGE plpgsql
@@ -4436,6 +4485,12 @@ CREATE INDEX customers_sales_channel_lookup ON public.customers USING btree (ten
 
 CREATE INDEX developer_builds_library ON public.developer_builds USING btree (tenant, archived, created_at DESC);
 
+CREATE INDEX developer_jobs_waiting_idx ON public.developer_jobs USING btree (created_at, id) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
+
+CREATE INDEX developer_reviews_build_idx ON public.developer_reviews USING btree (tenant, build_id);
+
+CREATE INDEX developer_reviews_latest_idx ON public.developer_reviews USING btree (tenant, build_digest, role, created_at DESC, id DESC);
+
 CREATE INDEX embedding_generations_pending ON public.embedding_generations USING btree (model, tenant) WHERE (phase <> 'complete'::text);
 
 CREATE INDEX embedding_jobs_diagnostics ON public.embedding_jobs USING btree (tenant, error_code) WHERE (error_code IS NOT NULL);
@@ -4447,6 +4502,8 @@ CREATE INDEX embedding_jobs_tenant_ready ON public.embedding_jobs USING btree (t
 CREATE INDEX entity_history_lookup ON public.entity_history USING btree (tenant, entity, entity_id, id DESC);
 
 CREATE INDEX environments_live ON public.shop_environments USING btree (live_tenant);
+
+CREATE INDEX failed_builds_recent ON public.failed_builds USING btree (tenant, created_at DESC);
 
 CREATE INDEX flow_jobs_event_retention ON public.flow_jobs USING btree (event_id);
 
@@ -4882,6 +4939,12 @@ CREATE POLICY authenticated_scope ON public.developer_builds AS RESTRICTIVE USIN
 
 CREATE POLICY authenticated_scope ON public.developer_drafts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.developer_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.developer_modules AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.developer_reviews AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.embedding_generations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.embedding_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4895,6 +4958,8 @@ CREATE POLICY authenticated_scope ON public.experiences AS RESTRICTIVE USING ((C
 CREATE POLICY authenticated_scope ON public.exposures AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.extensions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.failed_builds AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.flow_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5332,6 +5397,12 @@ CREATE POLICY core_tenant_scope ON public.customers USING (((current_setting('ra
 
 CREATE POLICY core_tenant_scope ON public.developer_builds USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.developer_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.developer_modules USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.developer_reviews USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.embedding_generations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.embedding_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5345,6 +5416,8 @@ CREATE POLICY core_tenant_scope ON public.experiences USING (((current_setting('
 CREATE POLICY core_tenant_scope ON public.exposures USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.extensions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.failed_builds USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.flow_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6813,6 +6886,63 @@ CREATE TABLE public.developer_drafts (
     lineage jsonb
 );
 
+CREATE TABLE public.developer_jobs (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    kind text NOT NULL,
+    subject text NOT NULL,
+    request jsonb NOT NULL,
+    state text DEFAULT 'queued'::text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    lease_owner text,
+    lease_until timestamp with time zone,
+    result jsonb,
+    error text,
+    runner_id text,
+    runner_signature text,
+    created_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT developer_jobs_kind_check CHECK ((kind = ANY (ARRAY['hook_build'::text, 'interface_review'::text]))),
+    CONSTRAINT developer_jobs_result_check CHECK (((state = 'done'::text) = (result IS NOT NULL))),
+    CONSTRAINT developer_jobs_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'failed'::text]))),
+    CONSTRAINT developer_jobs_subject_check CHECK ((subject ~ '^[0-9a-f]{64}$'::text))
+);
+
+CREATE TABLE public.developer_modules (
+    tenant text NOT NULL,
+    module text NOT NULL,
+    source_sha256 text NOT NULL,
+    contract_digest text NOT NULL,
+    descriptor jsonb NOT NULL,
+    created_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT developer_modules_source_check CHECK ((source_sha256 ~ '^[0-9a-f]{64}$'::text))
+);
+
+CREATE TABLE public.developer_reviews (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    build_id text NOT NULL,
+    build_digest text NOT NULL,
+    app text NOT NULL,
+    role text NOT NULL,
+    outcome text NOT NULL,
+    judged_by text NOT NULL,
+    reviewer text NOT NULL,
+    author text NOT NULL,
+    instruction text NOT NULL,
+    instruction_sha256 text NOT NULL,
+    findings jsonb NOT NULL,
+    evidence jsonb NOT NULL,
+    requested_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT developer_reviews_judge_check CHECK ((judged_by = ANY (ARRAY['rules'::text, 'browser'::text, 'model'::text]))),
+    CONSTRAINT developer_reviews_outcome_check CHECK ((outcome = ANY (ARRAY['passed'::text, 'failed'::text, 'not_applicable'::text]))),
+    CONSTRAINT developer_reviews_reviewer_check CHECK ((reviewer <> author)),
+    CONSTRAINT developer_reviews_role_check CHECK ((role = ANY (ARRAY['architecture'::text, 'security'::text, 'behaviour'::text, 'interface'::text, 'economics'::text])))
+);
+
 CREATE TABLE public.embedding_generations (
     tenant text NOT NULL,
     model text NOT NULL,
@@ -6882,6 +7012,22 @@ CREATE TABLE public.extensions (
     wat text NOT NULL,
     digest text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE public.failed_builds (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    run_id text,
+    app text,
+    brief_digest text NOT NULL,
+    status integer NOT NULL,
+    kind text NOT NULL,
+    pointer text,
+    detail text,
+    cost jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT failed_builds_app_check CHECK ((app ~ '^[a-z][a-z0-9_]{0,31}$'::text)),
+    CONSTRAINT failed_builds_cost_check CHECK ((jsonb_typeof(cost) = 'object'::text))
 );
 
 CREATE TABLE public.flow_jobs (
@@ -9141,6 +9287,8 @@ CREATE TRIGGER trg_kernel_obligations_due_fixed BEFORE UPDATE ON public.kernel_o
 
 CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
+CREATE TRIGGER trg_published_model_version_kept BEFORE UPDATE ON public.business_model_definitions FOR EACH ROW EXECUTE FUNCTION public.keep_published_model_version();
+
 CREATE TRIGGER work_ready AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.app_deliveries FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
@@ -9182,6 +9330,8 @@ CREATE UNIQUE INDEX connector_stripe_accounts_exclusive ON public.connector_stri
 CREATE UNIQUE INDEX connector_stripe_intents_remote ON public.connector_stripe_intents USING btree (environment, intent_id);
 
 CREATE UNIQUE INDEX connector_stripe_operations_sequence ON public.connector_stripe_operations USING btree (tenant, environment, attempt_id, kind, seq);
+
+CREATE UNIQUE INDEX developer_builds_tenant_id_key ON public.developer_builds USING btree (tenant, id);
 
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
 
@@ -9472,6 +9622,15 @@ COPY public.developer_builds (id, tenant, environment, app, version, digest, man
 COPY public.developer_drafts (tenant, actor_key, id, manifest, environment, revision, updated_at, lineage) FROM stdin;
 
 
+COPY public.developer_jobs (tenant, id, kind, subject, request, state, attempts, lease_owner, lease_until, result, error, runner_id, runner_signature, created_by, created_at, updated_at) FROM stdin;
+
+
+COPY public.developer_modules (tenant, module, source_sha256, contract_digest, descriptor, created_by, created_at) FROM stdin;
+
+
+COPY public.developer_reviews (tenant, id, build_id, build_digest, app, role, outcome, judged_by, reviewer, author, instruction, instruction_sha256, findings, evidence, requested_by, created_at) FROM stdin;
+
+
 COPY public.embedding_generations (tenant, model, phase, cursor, updated_at, model_revision) FROM stdin;
 
 
@@ -9491,6 +9650,9 @@ COPY public.exposures (tenant, session, variant, propensity, rewarded, created_a
 
 
 COPY public.extensions (tenant, wat, digest, revision) FROM stdin;
+
+
+COPY public.failed_builds (tenant, id, run_id, app, brief_digest, status, kind, pointer, detail, cost, created_at) FROM stdin;
 
 
 COPY public.flow_jobs (id, tenant, flow, event_id, definition, state, lease_until, attempts, result, error, available_at, cursor, execution) FROM stdin;

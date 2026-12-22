@@ -128,6 +128,16 @@ class IdentityApi:
         """`POST /api/auth/mfa/verify`. Permission `public`."""
         return self._transport.request("POST", "/api/auth/mfa/verify", {}, body=body, query=query, headers=headers)
 
+    def post_auth_recovery(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/auth/recovery`. Permission `public`."""
+        return self._transport.request("POST", "/api/auth/recovery", {}, body=body, query=query, headers=headers)
+
+    def post_auth_recovery_complete(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/auth/recovery/complete`. Permission `public`."""
+        return self._transport.request("POST", "/api/auth/recovery/complete", {}, body=body, query=query, headers=headers)
+
     def post_auth_redeem(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/auth/redeem`. Permission `public`."""

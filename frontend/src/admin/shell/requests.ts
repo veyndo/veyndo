@@ -51,10 +51,16 @@ export function createStudioRequest(
     });
     const value = response.value;
     if (!response.ok)
-      throw responseError(
-        value.errors?.[0]?.detail || response.statusText,
-        response.status,
-        value.errors?.[0],
+      throw Object.assign(
+        responseError(
+          value.errors?.[0]?.detail || response.statusText,
+          response.status,
+          value.errors?.[0],
+        ),
+        // Every cause of a refused plan, for the view that explains them.
+        value.errors?.[0]?.reasons
+          ? { reasons: value.errors[0].reasons }
+          : undefined,
       );
     return value;
   };

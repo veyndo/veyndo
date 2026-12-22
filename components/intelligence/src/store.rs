@@ -15,6 +15,7 @@ pub mod embedding_jobs;
 pub mod evidence;
 pub mod experiment_release;
 pub mod experiments;
+pub mod failed_builds;
 pub mod flow_proposals;
 pub mod flow_tasks;
 pub mod knowledge_projection;

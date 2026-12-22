@@ -101,12 +101,13 @@ searches, applied before the candidate limit.
 | `enterprise` | Sources that merchants write and publish | none |
 | `business_model` | Compiled commerce models | `settings.read` |
 | `software_architecture` | Active installed apps | `apps.read` |
-| `experience` | Finished or stopped experiments, customer scenario results, agent runs that failed, stayed uncertain or needed a proposal repair | none |
+| `experience` | Finished or stopped experiments, customer scenario results, agent runs that failed, stayed uncertain, were cancelled or refused, or needed a proposal repair, and rejected builds | none |
 
 The last three are **projections**. The cognition lane of the outbox writes them
 from `commerce.model.compiled`, `app.installed`, `app.activated`,
-`app.deactivated`, `intelligence.experiment.*`, `intelligence.run.changed` and
-`projection.knowledge.requested`, in the same transaction as its acknowledgement.
+`app.deactivated`, `intelligence.experiment.*`, `intelligence.run.changed`,
+`intelligence.build.failed` and `projection.knowledge.requested`, in the same
+transaction as its acknowledgement.
 The origin record stays the owner; a projection is a private text about it.
 
 - **Idempotent.** Each projection keeps the digest of its origin (`origin_digest`). An
@@ -137,8 +138,8 @@ or by its own read.
 `GET /api/knowledge/status` returns sources, passages, searchable and waiting
 passages and the last change per domain; Studio shows them under **Shop knowledge**.
 
-Not projected: rejected App Studio builds, because they are not stored anywhere.
-A shop keeps the 100 most recent such runs.
+A shop keeps the 100 most recent such runs and the 100 most recent failed builds. The
+latest attempts also reach the next plan [as `recentAttempts`](durable-agent-runs.md#one-entrance-for-every-need).
 `knowledge_domains` runs the whole path with real PostgreSQL and Qdrant and
 synthetic embeddings; it proves the contracts, not the quality of an answer.
 

@@ -23,7 +23,7 @@ pub async fn active_manifests(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec
 pub async fn packages(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Package>> {
     Ok(sqlx::query_as!(
         Package,
-        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR UPDATE",
+        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE",
         t
     )
     .fetch_all(&mut *c)

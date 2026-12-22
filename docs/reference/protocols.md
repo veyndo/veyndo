@@ -11,7 +11,7 @@ MCP, UCP, onX and the shared capability dispatch; adapters without business rule
 Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; keep it on your server.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://your-server.example
 export VEYNDO_SHOP=<your-shop-id>
 export VEYNDO_TOKEN=<personal-session-or-integration-key>
 ```
@@ -1110,7 +1110,7 @@ let result = client.mcp().call_raw("merchant.operations.check", json!({"steps": 
 
 ### `merchant.operations.index` {: #tool-merchant-operations-index }
 
-Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset.
+Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset.
 
 | Fact | Value |
 | --- | --- |
@@ -1128,9 +1128,11 @@ Read the module index of this shop: native modules and installed apps with owner
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `availability` | `"native"` \| `"active"` \| `"inactive"` \| `"installable"` | no |
 | `kind` | `"native"` \| `"local"` \| `"app"` | no |
 | `limit` | integer (≥ 1, ≤ 50) | no |
 | `module` | string (max length 120) | no |
+| `need` | string (min length 1, max length 400) | no |
 | `offset` | integer (≥ 0, ≤ 100000) | no |
 | `operation` | string (max length 120) | no |
 

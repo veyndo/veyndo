@@ -16,4 +16,6 @@ These files record real host-side Rust/React work built under V4 (`P0`–`P6`), 
 | [`p5-autonomous-dev.md`](p5-autonomous-dev.md) | `autonomous_dev.rs` authoring spec, 5-role QA gate, `KnowledgeLibrary` types | Not yet connected to Visual App Studio (`components/apps/ui/admin/developer/`), `components/intelligence/`, or persistent PG/Qdrant Knowledge Graph |
 | [`p6-optimization-benchmark.md`](p6-optimization-benchmark.md) | Friction ranking, experiment guardrails, 10-domain holdout, 2×100 reuse harness | `run_two_series_benchmark` uses stub logic, hardcoded QA signoffs, and 10 repeating gap templates (labeled `synthetic_reuse_mechanics` on PR #579) |
 
+The types of `p5-autonomous-dev.md` and the holdout and benchmark harness of `p6-optimization-benchmark.md` are no longer in `crates/host`. App Studio does this work on real builds: it answers a brief, writes rules, and holds a release until five separate reviews passed (see [App Studio](../../app-studio.md)). The check of a goal specification moved to `crates/host/src/goal_spec.rs`.
+
 `docs/evidence/architecture-v3/release-ledger.json` remains pinned to `feedd15e` (`Blocked`).

@@ -13,6 +13,9 @@ import { useCanvasText } from "../../../../../frontend/src/shared/canvas/canvas-
 import type { AppCanvasContext } from "./AppCanvasAgent";
 import AppProposalTest from "./AppProposalTest";
 import AppProposalReview from "./AppProposalReview";
+import AppBriefAnswer from "./AppBriefAnswer";
+import { useBriefAnswerText } from "./brief-answer-i18n";
+import type { Mode } from "./useAppProposal";
 import { useControlText } from "../../../../../frontend/src/shared/i18n/control-i18n";
 import { useState, useEffect, useRef } from "react";
 import AgentComposer, {
@@ -38,7 +41,7 @@ export type AppAgentRequest = {
   app: string;
   environment: string;
   prompt: string;
-  mode?: "edit" | "compose";
+  mode?: Mode;
 };
 export default function AppAgentPanel({
   studio,
@@ -73,11 +76,12 @@ export default function AppAgentPanel({
     setTask("");
   }, [referenceScope]);
   const c = useControlText(),
-    t = useBuildingText();
+    t = useBuildingText(),
+    answer = useBriefAnswerText();
   const { a } = useAppStudioText(),
     { w } = useWorkbenchText();
   const [prompt, setPrompt] = useState(""),
-    [mode, setMode] = useState<"edit" | "compose">("edit"),
+    [mode, setMode] = useState<Mode>("edit"),
     [provider, setProvider] = useState("platform"),
     [model, setModel] = useState(""),
     [agent, setAgent] = useState<AgentEngine>("platform"),
@@ -193,12 +197,15 @@ export default function AppAgentPanel({
               <Field label={t("generationMode")}>
                 <Select
                   value={mode}
-                  onChange={(e) =>
-                    setMode(e.target.value as "edit" | "compose")
-                  }
+                  onChange={(e) => setMode(e.target.value as Mode)}
                 >
                   <option value="edit">{t("editMode")}</option>
                   <option value="compose">{t("composeMode")}</option>
+                  <option value="hook">{answer("hookMode")}</option>
+                  {!!studio.manifest.capability?.examples.length &&
+                    !!studio.manifest.commerceHooks && (
+                      <option value="program">{answer("programMode")}</option>
+                    )}
                 </Select>
               </Field>
               <Field label={w("provider")}>
@@ -229,11 +236,15 @@ export default function AppAgentPanel({
               </Field>
             </div>
           )}
+          {agent === "platform" && (mode === "hook" || mode === "program") && (
+            <small>{answer("hookModeHint")}</small>
+          )}
           {agent === "platform" && !configured && (
             <small>{w("providerMissing")}</small>
           )}
         </AgentComposer>
       </section>
+      <AppBriefAnswer studio={studio} />
       <AppProposalReview
         studio={studio}
         comparing={comparing}

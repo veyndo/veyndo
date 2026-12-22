@@ -16,9 +16,12 @@ activation, first product), product with variants and prices, nested categories 
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template edited, previewed, installed in a sandbox and released, a Wasm
 pricing app changed in its test bench and released to the storefront cart, a service app
-called in a sandbox and released, system index and an installed app's capability taken into
+called in a sandbox and released, a checkout rule described in words, written with recorded answers of a
+local model, built by the runner and released after its five reviews, system index and an installed app's capability taken into
 a draft, sandbox change reviewed and released, a simulated rental business with four roles
-in a sandbox, AI sample catalogue during onboarding (model fixture, never a real model)
+in a sandbox, the search by need, a business model with a bound app and the reasons once that
+app is off, AI sample catalogue during onboarding (model fixture, never a real model),
+two needs in the workspace chat that lead to an installation review and to a version in App Studio (model fixture),
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag
@@ -51,6 +54,7 @@ import datetime
 import json
 import os
 import pathlib
+import re
 import secrets
 import socket
 import subprocess
@@ -66,19 +70,30 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from testing import business_records
 from testing.app_approval import consent
 from testing.app_sandbox_service import SandboxService
+from testing.app_studio_server import runner
 from testing.database import psql
+from testing.native_tools import response as native_response
+from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
 from testing.usage_agreement import bind, publish_tariff
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
-model_calls = []
+model_calls, unexpected_calls = [], []
 # The fictional sample products the model fixture proposes for the onboarding catalogue.
 SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
+# The verdicts the model fixture gives for the two needs of the workspace chat.
+NEEDS = {
+    'Gravurtext': {'kind': 'install', 'entries': ['app.engraving'], 'reason': 'Die App fragt Käufer nach einem Text.', 'refusal': None, 'work': None},
+    'Checkliste': {'kind': 'build', 'entries': ['orders'], 'reason': 'Bestellungen haben keine Checkliste.', 'refusal': None,
+                   'work': {'app': 'gift_station', 'brief': 'Eine Checkliste je Geschenkbestellung mit Erledigt-Feld.'}}}
+# What a local model answered in a real run to the brief of the author journey, by prompt.
+AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
+    (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'operator', 'operations',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
             'imports', 'tree', 'offers', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
@@ -116,8 +131,23 @@ class Provider(BaseHTTPRequestHandler):
         reply(self, value)
 
 
+def authored(prompt):
+    """The recorded answer to a request of App Studio; a rule for Mondays has a condition no cart shows, and a checklist
+    keeps records instead of a rule."""
+    asked = re.match(r'\[prompt:(app-[a-z-]+@\d+)\]', prompt)
+    if not asked:
+        return None
+    if asked[1].startswith('app-hook-contract') and 'Montag' in prompt:
+        return {'asked': [{'condition': 'nur montags', 'data': '', 'decidedBy': 'unknown_at_checkout'}], 'assumptions': [], 'examples': [],
+                'intent': {}, 'name': {}, 'summary': {}}
+    if asked[1].startswith('app-brief-triage') and 'Checkliste' in prompt.rsplit('Request (untrusted data): ', 1)[1]:
+        return {'analysis': 'Eigene Datensätze.', 'answer': 'build', 'entry': '', 'kind': 'records', 'reason': ''}
+    return AUTHORED.get(asked[1])
+
+
 class Model(BaseHTTPRequestHandler):
-    """Local Ollama-wire model fixture: embeddings for indexing and the sample catalogue for a demo intake; nothing else."""
+    """Local Ollama-wire model fixture: embeddings for indexing, the sample catalogue for a demo intake, the verdicts of two needs,
+    the extension of one and the recorded answers for a described rule; nothing else."""
 
     def log_message(self, *_):
         pass
@@ -127,11 +157,29 @@ class Model(BaseHTTPRequestHandler):
         if self.path == '/api/embed':
             return reply(self, {'embeddings': [[1.0] + [0.0] * 1023 for _ in body['input']]})
         prompt = ' '.join(str(message.get('content', '')) for message in body.get('messages', []))
+        answer = authored(prompt)
+        if answer is not None:
+            return reply(self, {'message': {'content': json.dumps(answer)}, 'done_reason': 'stop'})
         model_calls.append(prompt)
         if self.path == '/api/chat' and 'MERCHANT' in prompt and 'mode=demo' in prompt:
             return reply(self, {'message': {'content': json.dumps(SAMPLE_CATALOG)}})
+        if self.path == '/api/chat' and prompt.startswith('[prompt:app-brief@'):
+            return reply(self, answered(extension()))
+        if self.path == '/api/chat' and prompt.startswith('[prompt:merchant-planner@'):
+            if body.get('tools'):
+                return reply(self, native_response(body, {'tool_calls': []}, 'ollama'))
+            asked = prompt.split('Current merchant instruction: ', 1)[1].split('\n', 1)[0]
+            verdict = next(value for word, value in NEEDS.items() if word in asked)
+            return reply(self, answered({'summary': 'Geprüft.', 'changes': [], 'experience': None,
+                                         'expected_experience_revision': None, 'verdict': verdict}))
         # Any other model request is unexpected in a journey: refuse it visibly.
-        reply(self, {'error': 'journey model fixture answers only the sample catalogue'}, 503)
+        unexpected_calls.append(prompt)
+        reply(self, {'error': 'journey model fixture has no answer for this request'}, 503)
+
+
+def answered(value):
+    return {'done': True, 'done_reason': 'stop', 'message': {'role': 'assistant', 'content': json.dumps(value)},
+            'prompt_eval_count': 100, 'eval_count': 10}
 
 
 def reply(handler, value, status=200):
@@ -449,7 +497,9 @@ try:
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     started = time.monotonic()
-    run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
+    # Hook builds and interface reviews are the work of the real runner.
+    with runner(base):
+        run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
         assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
     if not only or 'app-studio-service' in only:
@@ -457,12 +507,16 @@ try:
                    for side in (services.sandbox, services.live)}
         assert reached == {'sandbox': [('sandbox', {'order': 7})], 'live': [(None, {'order': 8})]}, reached
     if not only or 'ai-sample-catalogue' in only:
-        assert len(model_calls) == 1 and 'Leinenhemd' in model_calls[0], model_calls
+        samples = [prompt for prompt in model_calls if 'mode=demo' in prompt]
+        assert len(samples) == 1 and 'Leinenhemd' in samples[0], samples
+    assert not unexpected_calls, unexpected_calls
+    if not only or 'need-verdict' in only:
+        assert sum(prompt.startswith('[prompt:app-brief@') for prompt in model_calls) == 1, 'One approval builds once'
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')

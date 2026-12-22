@@ -37,6 +37,10 @@ struct Prior {
     #[serde(deserialize_with = "present")]
     distribution: Option<Value>,
     #[serde(deserialize_with = "present")]
+    license: Option<Value>,
+    #[serde(deserialize_with = "present")]
+    origin: Option<Value>,
+    #[serde(deserialize_with = "present")]
     configuration: Option<Value>,
     #[serde(deserialize_with = "present")]
     events: Option<Value>,
@@ -52,11 +56,13 @@ struct Prior {
 
 impl Prior {
     /// Advanced/manual integrations the generation schema intentionally does not own.
-    fn manual(&self) -> [(&'static str, Option<&Value>); 9] {
+    fn manual(&self) -> [(&'static str, Option<&Value>); 11] {
         [
             ("commerceHooks", self.commerce_hooks.as_ref()),
             ("capability", self.capability.as_ref()),
             ("distribution", self.distribution.as_ref()),
+            ("license", self.license.as_ref()),
+            ("origin", self.origin.as_ref()),
             ("configuration", self.configuration.as_ref()),
             ("events", self.events.as_ref()),
             ("eventFilters", self.event_filters.as_ref()),
@@ -477,6 +483,8 @@ mod legacy {
             "commerceHooks",
             "capability",
             "distribution",
+            "license",
+            "origin",
             "configuration",
             "events",
             "eventFilters",

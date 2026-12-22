@@ -1,4 +1,4 @@
-//! Reads the recorded versions of one entity of a shop; compact versions are reconstructed by `entity_history_states`.
+//! Reads the recorded versions of one entity of a shop and the definition a revision of it held; compact versions are reconstructed by `entity_history_states`.
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Error, Result, State, StatusCode};
@@ -67,4 +67,19 @@ pub async fn forget_customer(
 /// One version with the state before and after the change.
 pub async fn record(a: &State, t: &str, entity: &str, id: &str, version: i64) -> Result<Value> {
     sqlx::query_scalar!(r#"SELECT jsonb_build_object('id',s.id,'before',s.before_state,'after',s.after_state) AS "record!" FROM entity_history_states($1,$2,$3,$4::bigint+1,1,false) s WHERE s.id=$4::bigint"#, t, entity, id, version).fetch_optional(&a.db).await?.ok_or(Error(StatusCode::NOT_FOUND,"History version unavailable".into()))
+}
+
+/// The document one definition had at an earlier revision, if a recorded version still holds it. A rule's
+/// document is built from its columns, like everywhere else.
+pub async fn definition(
+    a: &State,
+    t: &str,
+    entity: &str,
+    id: &str,
+    revision: i64,
+) -> Result<Option<Value>> {
+    let mut tx = a.db.begin().await?;
+    let found = sqlx::query_scalar!(r#"SELECT CASE WHEN $2='rule' THEN jsonb_build_object('name',s.before_state->'name','condition',s.before_state->'condition','active',s.before_state->'active') ELSE s.before_state->'data' END AS "document?" FROM entity_history_states($1,$2,$3,9223372036854775807,31,true) s WHERE s.before_state->'revision'=to_jsonb($4::bigint) LIMIT 1"#, t, entity, id, revision).fetch_optional(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(found.flatten())
 }

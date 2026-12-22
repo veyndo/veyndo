@@ -2,6 +2,15 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.capacity.reserve": {
+    cartId?: string;
+    endsAt: number;
+    id?: string;
+    orderId?: string;
+    quantity: number;
+    resourceKey: string;
+    startsAt: number;
+  } & Record<string, JsonValue>;
   "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
   "commerce.entitlements.grant": {
     holderId: string;
@@ -74,8 +83,4 @@ export interface Inputs20 {
     query?: string;
     state?: string;
   };
-  "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
-    string,
-    JsonValue
-  >;
 }

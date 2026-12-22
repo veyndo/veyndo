@@ -4,6 +4,7 @@ use axum::extract::{FromRef, State};
 use serde_json::Value;
 use std::sync::Arc;
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{PortFuture, Result};
 use veyndo_intelligence::service::models::Models;
@@ -43,8 +44,11 @@ impl SiteHost for Site {
         tenant: &'a str,
         id: &'a str,
         h: &'a RequestContext,
+        decided: &'a Decisions,
     ) -> PortFuture<'a, Value> {
-        Box::pin(crate::proposal_apply::apply(&self.0, tenant, id, h))
+        Box::pin(crate::proposal_apply::apply(
+            &self.0, tenant, id, h, decided,
+        ))
     }
     fn save_page<'a>(&'a self, h: &'a RequestContext, v: &'a Value) -> PortFuture<'a, Value> {
         Box::pin(crate::apps::gateway::invoke_app(

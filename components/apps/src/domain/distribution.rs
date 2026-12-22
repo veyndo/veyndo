@@ -44,19 +44,31 @@ pub fn verify(m: &Manifest, keys: &Value) -> Result<()> {
         shared::VerifyError::Host(e) => e,
     })
 }
-/// Refuses an unsigned package whose ID lies in the namespace of a registered publisher.
+/// The publisher of the packages this platform ships. Its name is never free, whether or not a key is registered.
+pub const PLATFORM_PUBLISHER: &str = "veyndo";
+/// Refuses an unsigned package that uses the namespace or the name of a publisher it cannot prove to be.
 pub fn unsigned_namespace(m: &Manifest, publishers: &Value) -> Result<()> {
-    // A local unsigned app cannot occupy a registered publisher's namespace.
-    if m.distribution.is_none()
-        && publishers
-            .as_object()
-            .into_iter()
-            .flat_map(|keys| keys.keys())
-            .any(|publisher| m.id.starts_with(&format!("{publisher}_")))
-    {
+    if m.distribution.is_some() {
+        return Ok(());
+    }
+    let protected = || {
+        let registered = publishers.as_object().into_iter().flat_map(|k| k.keys());
+        registered.map(String::as_str).chain([PLATFORM_PUBLISHER])
+    };
+    // A local unsigned app cannot occupy the namespace of another publisher.
+    if protected().any(|publisher| m.id.starts_with(&format!("{publisher}_"))) {
         return Err(Error(
             StatusCode::FORBIDDEN,
             "Registered publisher namespaces require signed packages".into(),
+        ));
+    }
+    if m.origin
+        .as_ref()
+        .is_some_and(|origin| protected().any(|publisher| publisher == origin.publisher))
+    {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Only a package signed by this publisher may state its name".into(),
         ));
     }
     Ok(())
@@ -69,6 +81,7 @@ mod tests {
     use serde_json::json;
     use veyndo_app_model::distribution::Distribution;
     use veyndo_app_model::manifest::Manifest;
+    use veyndo_app_model::origin::Origin;
     #[test]
     fn publisher_signature_covers_permissions_and_channel() {
         let seed = [7u8; 32];
@@ -107,5 +120,24 @@ mod tests {
         m.id = "fixture_engraving".into();
         assert!(unsigned_namespace(&m, &publishers).is_err());
         assert!(unsigned_namespace(&m, &json!({})).is_ok());
+        m.id = "veyndo_engraving".into();
+        assert!(unsigned_namespace(&m, &json!({})).is_err());
+    }
+    #[test]
+    fn an_unsigned_package_cannot_state_the_name_of_another_publisher() {
+        let mut m: Manifest = serde_json::from_str(include_str!(
+            "../../../../extensions/apps/engraving/manifest.json"
+        ))
+        .unwrap();
+        let publishers = json!({"fixture":{"first":"key"}});
+        for (publisher, allowed) in [("local_shop", true), ("fixture", false), ("veyndo", false)] {
+            m.origin = Some(Origin {
+                publisher: publisher.into(),
+                name: "Engraving".into(),
+                version: "1.0.0".into(),
+                digest: "ab".repeat(32),
+            });
+            assert_eq!(unsigned_namespace(&m, &publishers).is_ok(), allowed);
+        }
     }
 }

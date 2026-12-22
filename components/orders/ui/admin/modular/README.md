@@ -20,3 +20,5 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`offer-i18n.ts`](offer-i18n.ts): The words of both panels.
 - [`business-overview.ts`](business-overview.ts): The typed overview answer: published models and the exact number of records per kind. A kind the member may not read has no number, which is not 0.
 - [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace. It holds no sample values: a model, a brand or a record is chosen or entered first.
+- [`AppBindings.tsx`](AppBindings.tsx): The installed apps a merchant binds to the model being combined.
+- [`PlanReasons.tsx`](PlanReasons.tsx): Why a plan stopped, from the reasons the server states, and what a plan does not offer.

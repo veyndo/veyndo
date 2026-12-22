@@ -11,7 +11,7 @@ Rules, coupons, promotions, flows and sales channels. Contract version 1.0.0, ge
 Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; keep it on your server.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://your-server.example
 export VEYNDO_SHOP=<your-shop-id>
 export VEYNDO_TOKEN=<personal-session-or-integration-key>
 ```
@@ -926,7 +926,10 @@ Read own rule, promotion and flow definitions and jobs.
 | Data | automation |
 | Requires | none |
 
-Input: no arguments.
+| Argument | Type | Required |
+| --- | --- | --- |
+| `id` | string | no |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

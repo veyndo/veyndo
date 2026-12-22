@@ -40,6 +40,10 @@ const GLASS_MESSAGES = {
     rollbackButton: "Rollback UI Only",
     buildExperienceButton: "Build Signed Experience Artifact",
     directionSelectLabel: "Visual Direction",
+    surfaceSelectLabel: "Shown in",
+    surfaceStorefrontLabel: "Shop",
+    surfaceAdminLabel: "Studio",
+    surfaceEmbedLabel: "Another website",
     modelIdLabel: "Model Lock ID",
     isolatedPreviewHeading:
       "Isolated Origin Experience Frame (No Secrets / No Parent DOM Access)",
@@ -68,6 +72,10 @@ const GLASS_MESSAGES = {
     candidateBundleLabel: "Candidate digest",
     qualityWaitingText:
       "The quality check is waiting to start. It builds this version, opens it at three screen sizes and tests it with the keyboard. It can go live once the check has passed.",
+    verifierMissingText:
+      "This installation has no page verifier, so this version cannot go live. The operator has to set {setting} on the server and on the page verifier.",
+    verifierSilentText:
+      "The page verifier has not answered since {since}. This version cannot go live until the operator starts the page verifier again. The check then continues on its own.",
     qualityRunningText: "The quality check is running.",
     qualityPassedText:
       "The quality check has passed for exactly this version. It can go live.",
@@ -114,6 +122,10 @@ const GLASS_MESSAGES = {
     rollbackButton: "Nur UI zurücksetzen",
     buildExperienceButton: "Signiertes Experience-Artefakt bauen",
     directionSelectLabel: "Visuelle Richtung",
+    surfaceSelectLabel: "Angezeigt in",
+    surfaceStorefrontLabel: "Shop",
+    surfaceAdminLabel: "Studio",
+    surfaceEmbedLabel: "Andere Website",
     modelIdLabel: "Model-Lock-ID",
     isolatedPreviewHeading:
       "Isolierter Origin-Container (Keine Secrets / Kein Parent-DOM)",
@@ -142,6 +154,10 @@ const GLASS_MESSAGES = {
     candidateBundleLabel: "Kandidaten-Digest",
     qualityWaitingText:
       "Die Qualitätsprüfung wartet auf den Start. Sie baut diese Version, öffnet sie in drei Bildschirmgrößen und bedient sie mit der Tastatur. Nach bestandener Prüfung kann sie live gehen.",
+    verifierMissingText:
+      "Diese Installation hat keinen Seitenprüfer. Diese Version kann deshalb nicht live gehen. Der Betreiber muss {setting} auf dem Server und beim Seitenprüfer setzen.",
+    verifierSilentText:
+      "Der Seitenprüfer antwortet seit {since} nicht. Diese Version kann erst live gehen, wenn der Betreiber den Seitenprüfer wieder startet. Die Prüfung läuft dann von selbst weiter.",
     qualityRunningText: "Die Qualitätsprüfung läuft.",
     qualityPassedText:
       "Genau diese Version hat die Qualitätsprüfung bestanden. Sie kann live gehen.",
@@ -188,6 +204,10 @@ const GLASS_MESSAGES = {
     rollbackButton: "Revertir Solo UI",
     buildExperienceButton: "Compilar Artefacto Firmado",
     directionSelectLabel: "Dirección Visual",
+    surfaceSelectLabel: "Se muestra en",
+    surfaceStorefrontLabel: "Tienda",
+    surfaceAdminLabel: "Studio",
+    surfaceEmbedLabel: "Otro sitio web",
     modelIdLabel: "Model Lock ID",
     isolatedPreviewHeading:
       "Marco de Origen Aislado (Sin Secretos / Sin Acceso DOM)",
@@ -216,6 +236,10 @@ const GLASS_MESSAGES = {
     candidateBundleLabel: "Digest candidato",
     qualityWaitingText:
       "El control de calidad está a la espera. Compila esta versión, la abre en tres tamaños de pantalla y la prueba con el teclado. Podrá publicarse cuando lo supere.",
+    verifierMissingText:
+      "Esta instalación no tiene verificador de páginas, por eso esta versión no se puede publicar. El operador debe definir {setting} en el servidor y en el verificador de páginas.",
+    verifierSilentText:
+      "El verificador de páginas no responde desde {since}. Esta versión no se puede publicar hasta que el operador vuelva a iniciarlo. El control continúa entonces por sí solo.",
     qualityRunningText: "El control de calidad está en curso.",
     qualityPassedText:
       "Esta versión exacta ha superado el control de calidad. Se puede publicar.",
@@ -262,6 +286,10 @@ const GLASS_MESSAGES = {
     rollbackButton: "Revenir UI Uniquement",
     buildExperienceButton: "Construire un Artefact Signé",
     directionSelectLabel: "Direction Visuelle",
+    surfaceSelectLabel: "Affiché dans",
+    surfaceStorefrontLabel: "Boutique",
+    surfaceAdminLabel: "Studio",
+    surfaceEmbedLabel: "Autre site web",
     modelIdLabel: "Model Lock ID",
     isolatedPreviewHeading:
       "Cadre d'Origine Isolée (Sans Secrets / Sans Accès DOM)",
@@ -290,6 +318,10 @@ const GLASS_MESSAGES = {
     candidateBundleLabel: "Empreinte candidate",
     qualityWaitingText:
       "Le contrôle qualité attend de démarrer. Il construit cette version, l’ouvre dans trois tailles d’écran et la teste au clavier. Elle pourra être publiée une fois le contrôle réussi.",
+    verifierMissingText:
+      "Cette installation n’a pas de vérificateur de pages. Cette version ne peut donc pas être publiée. L’opérateur doit définir {setting} sur le serveur et sur le vérificateur de pages.",
+    verifierSilentText:
+      "Le vérificateur de pages ne répond plus depuis {since}. Cette version ne pourra être publiée que lorsque l’opérateur l’aura redémarré. Le contrôle reprendra alors de lui-même.",
     qualityRunningText: "Le contrôle qualité est en cours.",
     qualityPassedText:
       "Cette version précise a réussi le contrôle qualité. Elle peut être publiée.",

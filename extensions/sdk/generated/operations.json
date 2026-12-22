@@ -3201,7 +3201,22 @@
       },
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "id": {
+            "description": "Only this definition of the kind; read it before proposing a change",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Only the definitions of this kind",
+            "enum": [
+              "rules",
+              "flows",
+              "promotions",
+              "channels"
+            ],
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -10185,6 +10200,129 @@
     },
     {
       "cost": "model",
+      "description": "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "run",
+            "app"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall",
+          "backgroundJob",
+          "event"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read",
+          "developer.manage"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "reversibility": {
+          "by": "merchant.run.cancel",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "environment": {
+            "maxLength": 64,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.run.develop",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "model",
       "description": "Run a bounded fictional customer cohort in a private sandbox",
       "facts": {
         "audience": "merchant",
@@ -13230,7 +13368,7 @@
     },
     {
       "cost": "standard",
-      "description": "Restore today's automatic price changes to the day's baseline",
+      "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -13268,6 +13406,10 @@
           },
           "productId": {
             "maxLength": 160,
+            "type": "string"
+          },
+          "taskId": {
+            "maxLength": 64,
             "type": "string"
           }
         },
@@ -24614,6 +24756,28 @@
       },
       "inputSchema": {
         "properties": {
+          "bindApps": {
+            "description": "Installed apps whose actions this model may use. Apps left out take no part in it.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "app": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "version": {
+                  "description": "Accepted versions such as ^1.2; the installed one when left out.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "app"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
           "composeProfiles": {
             "items": {
               "properties": {
@@ -26530,7 +26694,7 @@
     },
     {
       "cost": "free",
-      "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+      "description": "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -28986,7 +29150,7 @@
     },
     {
       "cost": "free",
-      "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+      "description": "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -29013,6 +29177,15 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "availability": {
+            "enum": [
+              "native",
+              "active",
+              "inactive",
+              "installable"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "native",
@@ -29028,6 +29201,11 @@
           },
           "module": {
             "maxLength": 120,
+            "type": "string"
+          },
+          "need": {
+            "maxLength": 400,
+            "minLength": 1,
             "type": "string"
           },
           "offset": {
@@ -29111,8 +29289,14 @@
             "items": {
               "additionalProperties": false,
               "properties": {
-                "active": {
-                  "type": "boolean"
+                "availability": {
+                  "enum": [
+                    "native",
+                    "active",
+                    "inactive",
+                    "installable"
+                  ],
+                  "type": "string"
                 },
                 "bindings": {
                   "additionalProperties": {
@@ -29144,6 +29328,9 @@
                     "local",
                     "app"
                   ],
+                  "type": "string"
+                },
+                "license": {
                   "type": "string"
                 },
                 "name": {
@@ -29194,11 +29381,45 @@
                   },
                   "type": "array"
                 },
+                "origin": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "digest": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "type": "string"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "publisher",
+                    "name",
+                    "version",
+                    "digest",
+                    "verified"
+                  ],
+                  "type": "object"
+                },
                 "ports": {
                   "items": {
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "purpose": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
                 },
                 "routes": {
                   "items": {
@@ -29227,6 +29448,12 @@
                   },
                   "type": "array"
                 },
+                "title": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
                 "unresolved": {
                   "type": "string"
                 },
@@ -29239,7 +29466,8 @@
                 "id",
                 "version",
                 "kind",
-                "active",
+                "availability",
+                "title",
                 "contractHash",
                 "sourceHash",
                 "bindings",
@@ -29304,7 +29532,7 @@
           },
           "version": {
             "enum": [
-              1
+              2
             ],
             "type": "integer"
           }

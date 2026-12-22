@@ -1,29 +1,52 @@
-/** What the Glass quality runner checks on one opened page: layout, accessibility and a walk with the keyboard alone. */
+/** What the quality runner checks on one opened page: layout, accessibility and a walk with the keyboard alone. */
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT } from "../locked/container.mjs";
+
+const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
+export const AXE_VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(AXE), "package.json"), "utf8")).version;
+
+/** Violations axe finds in a page or frame, or in one part of it. */
+export async function accessibility(frame, within = "html") {
+  // The library is run by the driver, not added to the page, so a page that forbids inline scripts is measured too.
+  await frame.evaluate(fs.readFileSync(AXE, "utf8"));
+  return frame.evaluate(async (selector) => (await globalThis.axe.run(document.querySelector(selector))).violations.map(({ id, impact, nodes }) => ({
+    id, impact, targets: nodes.slice(0, 3).map((node) => node.target.join(" ")),
+  })), within);
+}
 
 /** Page on the shop's own origin that hosts the experience the way the storefront does and answers its actions with sample receipts. */
-export const harness = (frameUrl) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Glass quality harness</title>
-<style>html,body{margin:0;background:#fff}iframe{border:0;display:block;width:100vw;height:100vh}</style></head><body>
-<iframe id="experience" title="experience" sandbox="allow-scripts" src="${frameUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></iframe>
-<button id="after" type="button" style="position:absolute;top:0;opacity:0;pointer-events:none">end</button>
-<script>
-window.executed = [];
-window.addEventListener("message", (event) => {
-  const frame = document.getElementById("experience").contentWindow;
-  if (event.source !== frame || event.data?.type !== "veyndo.headless.exec") return;
-  const { requestId, verb, actionId } = event.data;
-  window.executed.push({ verb, actionId });
-  const id = "sample-" + window.executed.length;
-  const quote = verb === "request_quote" ? { quote: { id, totalMinor: 123456, currency: "EUR" } } : {};
-  frame.postMessage({ type: "veyndo.headless.result", requestId,
-    receipt: { operation: verb, idempotencyKey: id, status: "succeeded", result: quote } }, "*");
-});
-</script></body></html>`;
+export function embed(frameUrl) {
+  document.title = "Glass quality harness";
+  document.body.replaceChildren();
+  document.documentElement.style.cssText = document.body.style.cssText = "margin:0;background:#fff";
+  const frame = Object.assign(document.createElement("iframe"), { id: "experience", title: "experience" });
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.style.cssText = "border:0;display:block;width:100vw;height:100vh";
+  const after = Object.assign(document.createElement("button"), { id: "after", type: "button", textContent: "end" });
+  after.style.cssText = "position:absolute;top:0;opacity:0;pointer-events:none";
+  window.executed = [];
+  window.addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow || event.data?.type !== "veyndo.headless.exec") return;
+    const { requestId, verb, actionId } = event.data;
+    window.executed.push({ verb, actionId });
+    const id = `sample-${window.executed.length}`;
+    const quote = verb === "request_quote" ? { quote: { id, totalMinor: 123456, currency: "EUR" } } : {};
+    frame.contentWindow.postMessage({ type: "veyndo.headless.result", requestId,
+      receipt: { operation: verb, idempotencyKey: id, status: "succeeded", result: quote } }, "*");
+  });
+  document.body.append(frame, after);
+  return new Promise((loaded) => {
+    frame.addEventListener("load", () => loaded(), { once: true });
+    frame.src = frameUrl;
+  });
+}
 
-/** Runs in the frame: page overflow, clipped or overlapping controls. */
+/** Runs in the frame: page overflow, clipped or overlapping controls. A closed popover has a box but is not shown. */
 export function measureLayout() {
   const shown = (node) => {
     const box = node.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
+    return box.width > 0 && box.height > 0 && node.checkVisibility({ visibilityProperty: true });
   };
   const name = (node) => `${node.tagName.toLowerCase()} '${(node.textContent || node.getAttribute("aria-label") || node.id).trim().slice(0, 40)}'`;
   const scrolls = (node) => {
@@ -75,7 +98,7 @@ function numberControls() {
   window.__plain = new Map();
   const reachable = [...document.querySelectorAll(selector)].filter((node) => {
     const box = node.getBoundingClientRect();
-    return !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden";
+    return node.id !== "after" && !node.disabled && node.tabIndex >= 0 && box.width > 0 && box.height > 0 && node.checkVisibility({ visibilityProperty: true });
   });
   reachable.forEach((node, at) => {
     node.dataset.walk = String(at);
@@ -91,9 +114,11 @@ function focused() {
   const at = node.dataset.walk ?? null;
   const holder = node.closest("[data-operation]");
   const button = node.matches("button,a[href],[role=button]");
+  // The calendar button inside a date field takes the focus itself, and the browser draws its ring.
+  const inner = node.matches("input") && !node.matches(":focus");
   return {
     at: at === null ? null : Number(at),
-    visible: at === null ? false : window.__look(node) !== window.__plain.get(at),
+    visible: at === null ? false : inner || window.__look(node) !== window.__plain.get(at),
     operation: button ? (holder?.dataset.operation ?? null) : null,
     unavailable: node.getAttribute("aria-disabled") === "true",
     label: (node.getAttribute("aria-label") || node.labels?.[0]?.textContent || node.textContent || node.id || node.tagName).trim().slice(0, 60),

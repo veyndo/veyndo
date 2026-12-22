@@ -14,7 +14,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use base64::Engine;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -36,8 +36,9 @@ use veyndo_studio::store::glass::{
     get_build_run, insert_build_run, queue_build_run, update_artifact_audit,
 };
 use veyndo_studio::store::glass_quality::{
-    NewAudit, NewScreenshot, active_audit_counts, claim_quality_run, held_quality_run,
-    insert_audit, insert_screenshot, latest_audit, promotion_of, record_build, screenshot,
+    NewAudit, NewScreenshot, Promotion, PromotionBlock, active_audit_counts, claim_quality_run,
+    held_quality_run, insert_audit, insert_screenshot, latest_audit, promotion_of, record_build,
+    screenshot, unanswered_since,
 };
 
 /// Shared with the runner process and nobody else; no API user can sign a measurement.
@@ -57,7 +58,12 @@ fn not_found() -> Error {
 }
 
 /// Checks the runner's signature over time, shop, path and body, and returns it for the record.
-fn runner_signature(h: &RequestContext, shop: &str, path: &str, body: &[u8]) -> Result<String> {
+pub(crate) fn runner_signature(
+    h: &RequestContext,
+    shop: &str,
+    path: &str,
+    body: &[u8],
+) -> Result<String> {
     let key = require_secret_env(RUNNER_KEY)?;
     let signature = req_header(h, "x-glass-runner-signature").unwrap_or("");
     let message = format!("{shop}.{path}.{}", sha256_bytes(body));
@@ -72,20 +78,30 @@ fn frame_message(shop: &str, digest: &str) -> String {
 /// Address of an artifact that is not public: a candidate for the runner, or a merchant's admin surface in the Studio.
 /// The server signs and checks the pass itself, so nobody else can issue one.
 pub(crate) fn frame_url(a: &App, shop: &str, surface: &str, digest: &str) -> Result<String> {
+    let pass = signed_pass(a, &frame_message(shop, digest))?;
+    Ok(format!(
+        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&pass={pass}"
+    ))
+}
+
+/// A pass the server gives for what `message` names; it runs out after a quarter of an hour.
+pub(crate) fn signed_pass(a: &App, message: &str) -> Result<String> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
     let until = i64::try_from(now + FRAME_SECONDS).map_err(|e| bad(e.to_string()))?;
-    let message = frame_message(shop, digest);
     let mac = sign_timed(&glass_signing_secret(a)?, until, message.as_bytes());
-    Ok(format!(
-        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&pass={until}.{mac}"
-    ))
+    Ok(format!("{until}.{mac}"))
 }
 
 /// Whether a frame request carries a valid pass for exactly this artifact.
 pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) -> bool {
+    pass_valid(a, &frame_message(shop, digest), pass)
+}
+
+/// Whether the server itself issued a pass for `message` and it still holds.
+pub(crate) fn pass_valid(a: &App, message: &str, pass: &str) -> bool {
     let (Ok(secret), Some((until, mac))) = (glass_signing_secret(a), pass.split_once('.')) else {
         return false;
     };
@@ -95,7 +111,7 @@ pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) ->
     ) else {
         return false;
     };
-    let expected = sign_timed(&secret, until, frame_message(shop, digest).as_bytes());
+    let expected = sign_timed(&secret, until, message.as_bytes());
     let same = expected.len() == mac.len()
         && expected
             .bytes()
@@ -103,6 +119,58 @@ pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) ->
             .fold(0, |diff, (a, b)| diff | (a ^ b))
             == 0;
     same && u64::try_from(until).is_ok_and(|until| until >= now.as_secs())
+}
+
+/// Whether this installation can measure experiences at all.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Verifier {
+    /// The server has the key it shares with the page verifier.
+    configured: bool,
+    /// Work has waited since then although no verifier took it.
+    unanswered_since: Option<String>,
+}
+
+impl Verifier {
+    pub(crate) async fn state(a: &App) -> Result<Self> {
+        let unanswered_since = scoped(Scope::System, async {
+            let mut tx = a.core.db.begin().await?;
+            let since = unanswered_since(&mut tx).await?;
+            tx.commit().await?;
+            Ok::<_, Error>(since)
+        })
+        .await?;
+        Ok(Self {
+            configured: require_secret_env(RUNNER_KEY).is_ok(),
+            unanswered_since,
+        })
+    }
+
+    /// Why an unmeasured experience stays unmeasured, when the reason is the verifier.
+    fn fault(&self) -> Option<String> {
+        if !self.configured {
+            return Some(format!(
+                "{RUNNER_KEY} is not configured, so no page verifier can measure this experience and it cannot go live"
+            ));
+        }
+        self.unanswered_since.as_ref().map(|since| {
+            format!(
+                "the page verifier has not taken any work since {since}, so this experience is not measured and cannot go live; start the page verifier and the waiting measurement runs"
+            )
+        })
+    }
+}
+
+/// Refuses to publish an experience nobody measured, and names a missing or stopped verifier as the reason.
+/// The store checks the audit itself again when it promotes.
+pub(crate) async fn refuse_unmeasured(a: &App, promotion: Option<&Promotion>) -> Result<()> {
+    if promotion.and_then(|p| p.reason) != Some(PromotionBlock::AuditMissing) {
+        return Ok(());
+    }
+    match Verifier::state(a).await?.fault() {
+        Some(reason) => Err(conflict(&reason)),
+        None => Ok(()),
+    }
 }
 
 /// One step of work for the runner.
@@ -141,11 +209,11 @@ struct ClaimReq {
     tenant: Option<String>,
 }
 
-fn parsed<T: serde::de::DeserializeOwned>(raw: &[u8]) -> Result<T> {
+pub(crate) fn parsed<T: serde::de::DeserializeOwned>(raw: &[u8]) -> Result<T> {
     serde_json::from_slice(raw).map_err(|e| bad(format!("invalid runner request: {e}")))
 }
 
-fn check_runner_id(id: &str) -> Result<()> {
+pub(crate) fn check_runner_id(id: &str) -> Result<()> {
     let sound = (1..=64).contains(&id.len())
         && id
             .bytes()
@@ -563,6 +631,8 @@ async fn request_audit_http(
             "measurements are accepted only from the signed quality runner; send an empty body to queue one",
         ));
     }
+    // Without the key nobody could ever take the queued work.
+    require_secret_env(RUNNER_KEY)?;
     let mut tx = a.core.db.begin().await?;
     let artifact = get_artifact(&mut tx, &t, &digest)
         .await?
@@ -637,6 +707,7 @@ async fn read_audit_http(
         "audit": audit,
         "promotion": promotion,
         "screenshots": screenshots,
+        "verifier": Verifier::state(&a).await?,
     })))
 }
 

@@ -9,6 +9,8 @@ Files and their individual responsibilities are listed in [the generated source 
 ## Modules
 
 - Assistant replies use the [shared Markdown renderer](../../../../../frontend/src/shared/content/AssistantMarkdown.tsx).
+- [`NeedVerdict.tsx`](NeedVerdict.tsx): how a need is answered, why, what it cost and the button of its next step; [`need-verdict-model.ts`](need-verdict-model.ts) reads the stored verdict and [`need-verdict-i18n.ts`](need-verdict-i18n.ts) holds its words.
+- [`DevelopmentProgress.tsx`](DevelopmentProgress.tsx): what the build of a run is doing, where its version opens in App Studio and how a released one is taken back.
 - [`SettingsDialog.tsx`](SettingsDialog.tsx): SettingsDialog keeps merchant interaction separate from workspace orchestration.
 
 ## Studio registration

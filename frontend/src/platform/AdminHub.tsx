@@ -2,6 +2,7 @@
 import Brand from "../shared/ui/Brand";
 import { useControlText } from "../shared/i18n/control-i18n";
 import PlatformLanguage from "./PlatformLanguage";
+import { documentation } from "../shared/api/installation";
 import { useStudioOrigin } from "../shared/api/studio-origin";
 import "./styles/platform.css";
 export default function AdminHub() {
@@ -32,11 +33,7 @@ export default function AdminHub() {
             <h2>{t("operator")}</h2>
             <p>{t("operatorHint")}</p>
           </a>
-          <a
-            href="https://sthamann.github.io/veyndo/docs/"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href={documentation()} target="_blank" rel="noreferrer">
             <span aria-hidden="true">⌘</span>
             <h2>{t("documentation")}</h2>
           </a>

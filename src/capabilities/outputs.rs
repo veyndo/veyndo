@@ -278,14 +278,21 @@ fn index() -> Value {
         "schemaHash":{"type":"string"},"available":{"type":"boolean"}
     },"required":["name","permissions","requires","requiresApproval","hasOutput","schemaHash","available"],
       "additionalProperties":false});
+    let by_language = json!({"type":"object","additionalProperties":{"type":"string"}});
+    let origin = json!({"type":"object","properties":{
+        "publisher":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"},
+        "digest":{"type":"string"},"verified":{"type":"boolean"}
+    },"required":["publisher","name","version","digest","verified"],"additionalProperties":false});
     let module = json!({"type":"object","properties":{
         "name":{"type":"string"},"id":{"type":"string"},"version":{"type":"string"},
-        "kind":{"type":"string","enum":["native","local","app"]},"active":{"type":"boolean"},
+        "kind":{"type":"string","enum":["native","local","app"]},
+        "availability":{"type":"string","enum":["native","active","inactive","installable"]},
+        "title":by_language,"purpose":by_language,"license":{"type":"string"},"origin":origin,
         "unresolved":{"type":"string"},"contractHash":{"type":"string"},"sourceHash":{"type":"string"},
         "bindings":{"type":"object","additionalProperties":{"type":"string","enum":["required","optional","projection","host"]}},
         "ports":strings(),"routes":strings(),"tables":strings(),"events":strings(),
         "surfaces":strings(),"studio":strings(),"operations":{"type":"array","items":operation}
-    },"required":["name","id","version","kind","active","contractHash","sourceHash","bindings","ports",
+    },"required":["name","id","version","kind","availability","title","contractHash","sourceHash","bindings","ports",
         "routes","tables","events","surfaces","studio","operations"],"additionalProperties":false});
     let service = json!({"type":"object","properties":{
         "id":{"type":"string"},"module":{"type":"string"},
@@ -301,7 +308,7 @@ fn index() -> Value {
         "subject":{"type":"string"},"participants":{"type":"array","items":participant}
     },"required":["reason","subject","participants"],"additionalProperties":false});
     json!({"type":"object","properties":{
-        "version":{"type":"integer","enum":[1]},"digest":{"type":"string"},
+        "version":{"type":"integer","enum":[2]},"digest":{"type":"string"},
         "totalModules":{"type":"integer","minimum":0},"nextOffset":{"type":"integer","minimum":0},
         "modules":{"type":"array","items":module},"services":{"type":"array","items":service},
         "duplicates":{"type":"array","items":duplicate},"admitted":strings()

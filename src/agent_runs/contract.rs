@@ -50,6 +50,11 @@ pub(crate) fn router() -> Router<App> {
             &[("POST", "assistant.use")],
             post(agents::resume),
         )
+        .secure_route(
+            "/api/agent/runs/{id}/develop",
+            &[("POST", "developer.manage")],
+            post(agents::develop),
+        )
 }
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     if scenarios::schema(name).is_some() {

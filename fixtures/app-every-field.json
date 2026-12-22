@@ -12,6 +12,13 @@
       "nl-NL": "Voorbeeld met alle velden"
     },
     "category": "payment",
+    "license": "MIT",
+    "origin": {
+      "publisher": "fixture",
+      "name": "Every field",
+      "version": "1.1.0",
+      "digest": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+    },
     "distribution": {
       "publisher": "fixture",
       "keyId": "first",
@@ -294,6 +301,7 @@
       "admin.slot",
       "commerce.hooks",
       "commerce.lifecycle",
+      "commerce.prices",
       "data.read",
       "data.write",
       "events.publish",
@@ -538,6 +546,68 @@
         }
       ]
     },
+    "priceRules": [
+      {
+        "name": "tenth_free",
+        "version": "1.0.0",
+        "label": {
+          "en": "Every tenth piece is free",
+          "de": "Jedes zehnte Stück ist frei",
+          "fr": "Chaque dixième pièce est gratuite",
+          "es": "Cada décima pieza es gratis"
+        },
+        "source": "(component\n  (core module $m\n    (memory (export \"memory\") 1 4)\n    (global $bump (mut i32) (i32.const 4096))\n    (data (i32.const 64) \"ok\")\n\n    (func (export \"cabi_realloc\") (param $orig i32) (param $old_size i32) (param $align i32) (param $new_size i32) (result i32)\n      (local $ptr i32)\n      (local $mask i32)\n      (local.set $mask (i32.sub (local.get $align) (i32.const 1)))\n      (local.set $ptr (i32.and (i32.add (global.get $bump) (local.get $mask)) (i32.xor (local.get $mask) (i32.const -1))))\n      (global.set $bump (i32.add (local.get $ptr) (local.get $new_size)))\n      (local.get $ptr)\n    )\n\n    (func (export \"evaluate-line\")\n      (param $sel_ptr i32) (param $sel_len i32)\n      (param $unit_minor i64) (param $qty i64) (param $usage i64)\n      (param $tax_bps i32) (param $cur_ptr i32) (param $cur_len i32)\n      (result i32)\n      (local $total_units i64)\n      (local $net_minor i64)\n      (local $tax_minor i64)\n      (local $total_minor i64)\n      (local $line_ptr i32)\n      (local $res_ptr i32)\n\n      (local.set $total_units (i64.add (local.get $qty) (local.get $usage)))\n      (local.set $net_minor (i64.mul (local.get $unit_minor) (i64.sub (local.get $qty) (i64.div_u (local.get $qty) (i64.const 10)))))\n      (local.set $tax_minor (i64.add (i64.mul (i64.div_s (local.get $net_minor) (i64.const 10000)) (i64.extend_i32_u (local.get $tax_bps))) (i64.div_s (i64.mul (i64.rem_s (local.get $net_minor) (i64.const 10000)) (i64.extend_i32_u (local.get $tax_bps))) (i64.const 10000))))\n      (local.set $total_minor (i64.add (local.get $net_minor) (local.get $tax_minor)))\n\n      (local.set $line_ptr (i32.const 1024))\n      (i32.store (local.get $line_ptr) (local.get $sel_ptr))\n      (i32.store (i32.add (local.get $line_ptr) (i32.const 4)) (local.get $sel_len))\n      (i32.store (i32.add (local.get $line_ptr) (i32.const 8)) (local.get $cur_ptr))\n      (i32.store (i32.add (local.get $line_ptr) (i32.const 12)) (local.get $cur_len))\n      (i64.store (i32.add (local.get $line_ptr) (i32.const 16)) (local.get $unit_minor))\n      (i64.store (i32.add (local.get $line_ptr) (i32.const 24)) (local.get $total_units))\n      (i64.store (i32.add (local.get $line_ptr) (i32.const 32)) (local.get $total_minor))\n      (i32.store (i32.add (local.get $line_ptr) (i32.const 40)) (local.get $tax_bps))\n      (i64.store (i32.add (local.get $line_ptr) (i32.const 48)) (local.get $tax_minor))\n\n      (local.set $res_ptr (i32.const 1280))\n      (i32.store8 (local.get $res_ptr) (i32.const 1))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 4)) (i32.const 64))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 8)) (i32.const 2))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 12)) (local.get $line_ptr))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 16)) (i32.const 1))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 20)) (local.get $cur_ptr))\n      (i32.store (i32.add (local.get $res_ptr) (i32.const 24)) (local.get $cur_len))\n      (i64.store (i32.add (local.get $res_ptr) (i32.const 32)) (local.get $total_minor))\n      (i64.store (i32.add (local.get $res_ptr) (i32.const 40)) (local.get $tax_minor))\n      (local.get $res_ptr)\n    )\n  )\n  (core instance $mi (instantiate $m))\n  (alias core export $mi \"memory\" (core memory $mem))\n  (alias core export $mi \"cabi_realloc\" (core func $realloc))\n\n  (type $priced-line (record\n    (field \"line-id\" string)\n    (field \"unit\" string)\n    (field \"unit-minor\" s64)\n    (field \"quantity\" u64)\n    (field \"total-minor\" s64)\n    (field \"tax-bps\" u32)\n    (field \"tax-minor\" s64)\n  ))\n  (type $eval-result (record\n    (field \"accepted\" bool)\n    (field \"reason-code\" string)\n    (field \"lines\" (list $priced-line))\n    (field \"currency\" string)\n    (field \"total-minor\" s64)\n    (field \"tax-minor\" s64)\n  ))\n  (func $evaluate-line\n    (param \"selection-key\" string)\n    (param \"unit-minor\" s64)\n    (param \"quantity\" u64)\n    (param \"usage-units\" u64)\n    (param \"tax-bps\" u32)\n    (param \"currency\" string)\n    (result $eval-result)\n    (canon lift (core func $mi \"evaluate-line\") (memory $mem) (realloc $realloc))\n  )\n  (instance $evaluator\n    (export \"priced-line\" (type $priced-line))\n    (export \"evaluation-result\" (type $eval-result))\n    (export \"evaluate-line\" (func $evaluate-line))\n  )\n  (export \"veyndo:kernel/evaluator@1.0.0\" (instance $evaluator))\n)",
+        "examples": [
+          {
+            "id": "ten",
+            "label": {
+              "en": "Ten pieces",
+              "de": "Zehn Stück",
+              "fr": "Dix pièces",
+              "es": "Diez piezas"
+            },
+            "input": {
+              "selectionKey": "mug",
+              "unitMinor": 500,
+              "quantity": 10,
+              "taxBps": 0,
+              "currency": "EUR"
+            },
+            "expected": {
+              "accepted": true,
+              "totalMinor": 4500,
+              "taxMinor": 0,
+              "reasonCode": "ok"
+            }
+          },
+          {
+            "id": "taxed",
+            "label": {
+              "en": "With tax",
+              "de": "Mit Steuer",
+              "fr": "Avec taxe",
+              "es": "Con impuesto"
+            },
+            "input": {
+              "selectionKey": "mug",
+              "unitMinor": 500,
+              "quantity": 25,
+              "taxBps": 1900,
+              "currency": "EUR"
+            },
+            "expected": {
+              "accepted": true,
+              "totalMinor": 13685,
+              "taxMinor": 2185,
+              "reasonCode": "ok"
+            }
+          }
+        ],
+        "unitSchema": {
+          "quantity": "pieces"
+        }
+      }
+    ],
     "paymentProvider": {
       "apiVersion": "1",
       "methods": [

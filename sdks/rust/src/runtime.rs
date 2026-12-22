@@ -42,6 +42,8 @@ pub enum ProblemKind {
     InternalError,
     /// `revision_conflict`
     RevisionConflict,
+    /// `merge_conflict`
+    MergeConflict,
     /// `output_contract_error`
     OutputContractError,
     /// A kind added by a newer server.
@@ -69,6 +71,12 @@ pub struct Problem {
     /// `approval`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval: Option<Value>,
+    /// `documents`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    /// `reasons`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasons: Option<Vec<Value>>,
     /// `code`
     pub code: String,
     /// `status`
@@ -148,7 +156,7 @@ fn problems(body: &Value) -> Vec<Problem> {
 /// Shop, channel, context and credential for every call of one client.
 #[derive(Clone, Debug, Default)]
 pub struct ClientOptions {
-    /// Origin of the Veyndo server, for example `https://api.veyndo.ai`.
+    /// Origin of the Veyndo server, for example `https://shop.example.com`.
     pub base_url: String,
     /// Credential sent as a bearer token.
     pub auth: Option<Auth>,

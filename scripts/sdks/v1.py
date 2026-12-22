@@ -38,11 +38,23 @@ def sort_values(route):
 
 
 # The OpenAPI document ---------------------------------------------------------------------------
+def open_documents():
+    """The documents of a `merge_conflict`: what `veyndo_core::document_merge::Met` serializes in a refusal."""
+    place = {'type': 'object', 'required': ['pointer', 'kind', 'human', 'ai'], 'properties': {
+        'pointer': {'type': 'string'}, 'kind': {'type': 'string', 'enum': ['changed', 'removed', 'restored', 'order']},
+        'human': {'description': 'The value a person saved.'}, 'ai': {'description': 'The proposed value.'}}}
+    open_document = {'type': 'object', 'required': ['key', 'kind', 'id', 'revision', 'conflicts'], 'properties': {
+        'key': {'type': 'string'}, 'kind': {'type': 'string'}, 'id': {'type': 'string'}, 'revision': {'type': 'integer'},
+        'conflicts': {'type': 'array', 'items': place}}}
+    return {'type': 'array', 'items': open_document, 'description': 'On `merge_conflict`: the documents that wait for a person.'}
+
+
 def problem_schema():
     entry = {'type': 'object', 'required': ['kind', 'status', 'detail'], 'properties': {
         'kind': {'type': 'string'}, 'status': {'type': 'integer'}, 'detail': {'type': 'string'},
         'retryable': {'type': 'boolean'}, 'pointer': {'type': 'string'}, 'scope': {'type': 'string'},
-        'currentRevision': {'type': 'integer'}, 'approval': {'type': 'object', 'additionalProperties': True}}}
+        'currentRevision': {'type': 'integer'}, 'approval': {'type': 'object', 'additionalProperties': True},
+        'documents': open_documents()}}
     return {'type': 'object', 'description': 'RFC 9457 Problem JSON; `errors` keeps every problem the owner reported.',
             'required': ['type', 'title', 'status', 'kind', 'errors'], 'properties': {
                 'type': {'type': 'string', 'description': '`urn:veyndo:problem:<kind>`'}, 'title': {'type': 'string'},

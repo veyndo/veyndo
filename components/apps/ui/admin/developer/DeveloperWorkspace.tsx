@@ -15,6 +15,7 @@ import { useCatalogueText } from "./catalogue/catalogue-i18n";
 import { useSystemIndexText } from "./system-index-i18n";
 const UICatalogue = lazy(() => import("./catalogue/UICatalogue"));
 const SystemIndex = lazy(() => import("./SystemIndex"));
+const NativeModules = lazy(() => import("./NativeModules"));
 type Tab = "studio" | "console" | "components" | "system";
 import "./api-console.css";
 export default function DeveloperWorkspace(
@@ -80,6 +81,12 @@ export default function DeveloperWorkspace(
       {tab === "system" && (
         <Suspense fallback={<div role="status">…</div>}>
           <SystemIndex request={props.request} />
+          {may("developer.read") && (
+            <NativeModules
+              request={props.request}
+              mayManage={may("developer.manage")}
+            />
+          )}
         </Suspense>
       )}
     </>

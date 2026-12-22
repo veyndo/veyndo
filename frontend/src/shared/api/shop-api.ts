@@ -360,7 +360,9 @@ export async function shopApi<T = unknown>(
   }
   if (!r.ok)
     throw Object.assign(
-      responseError(v.errors?.[0]?.detail ?? r.statusText, r.status),
+      responseError(v.errors?.[0]?.detail ?? r.statusText, r.status, {
+        documents: v.errors?.[0]?.documents,
+      }),
       {
         customerScope: { tenant: shop, generation: sessionGeneration },
         ...(r.checkoutAdmissionRefused

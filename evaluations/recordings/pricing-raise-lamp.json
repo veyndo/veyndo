@@ -4,16 +4,16 @@
  "runDigest": "cbcc995333c702d4928c20f515b7f18b96d217922750a33b95eb1a4124462df0",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T19:30:38+00:00",
-  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority",
-  "head": "06b84101b3642f1dfc49169e696c404d0458a005"
+  "recordedAt": "2026-12-22T20:17:25+00:00",
+  "reason": "The tool list and planner prompts of five merged packages: verdicts, record lists, reviewed App Studio builds",
+  "head": "a697a48ce6a294c9bf58f6f9e7accfe90c1f1b0c"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -21,12 +21,10 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
-     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
-     "commerce.offers.list",
      "commerce.reconcile",
      "commerce.records.list",
      "commerce.tasks.plan",
@@ -57,7 +55,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "f7e72f3d43444c3a57ec4245e928d66ff21ce525fbfae1cfccf332892da81ff1",
+    "toolsDigest": "9b35bae7a219695193f215fd76405a0d50cb2029297b1f2c972b5249ceebc45f",
     "schemaDigest": null
    },
    "decision": {
@@ -77,7 +75,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -85,12 +83,10 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
-     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
-     "commerce.offers.list",
      "commerce.reconcile",
      "commerce.records.list",
      "commerce.tasks.plan",
@@ -121,7 +117,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "f7e72f3d43444c3a57ec4245e928d66ff21ce525fbfae1cfccf332892da81ff1",
+    "toolsDigest": "9b35bae7a219695193f215fd76405a0d50cb2029297b1f2c972b5249ceebc45f",
     "schemaDigest": null
    },
    "decision": {
@@ -136,11 +132,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "0c622e557ae2a9c74e146bf025dc4fa136b2f03de80e806ded24aa6f9f6d8c18"
+    "schemaDigest": "042e62dccc0d17a34f60cae8ccbd5b99f2d4f6a3dc6cf45293cb59655de61c3c"
    },
    "decision": {
     "final": {

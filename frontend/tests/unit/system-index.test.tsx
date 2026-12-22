@@ -6,6 +6,7 @@ import DeveloperWorkspace from "../../../components/apps/ui/admin/developer/Deve
 import SystemIndex from "../../../components/apps/ui/admin/developer/SystemIndex";
 import { useSystemIndexText } from "../../../components/apps/ui/admin/developer/system-index-i18n";
 import type {
+  Availability,
   ModuleKind,
   OverlapReason,
   ServiceState,
@@ -67,6 +68,70 @@ it("lists owners with their operations, the caller's access, services and overla
   expect(screen.getByText("No module matches this search.")).toBeTruthy();
 });
 
+it("shows what exists for a need, how far it is from being used and who vouches for it", async () => {
+  const slack = capabilities.index.modules.find((m) => m.name === "app.slack")!;
+  const stated = {
+    ...slack,
+    name: "app.own_alerts",
+    title: { en: "Own alerts" },
+    availability: "inactive",
+    license: "MIT",
+    origin: { ...slack.origin!, publisher: "own_shop", verified: false },
+  };
+  const request = vi.fn(async (path: string) =>
+    path.includes("need=")
+      ? {
+          ...capabilities.index,
+          modules: path.includes("Slack") ? [slack, stated] : [],
+        }
+      : capabilities.index,
+  );
+  show(request as RequestFn);
+  await screen.findByText("app.engraving");
+  const field = screen.getByLabelText("What should the shop be able to do?");
+  const ask = (need: string) => {
+    fireEvent.change(field, { target: { value: need } });
+    fireEvent.click(screen.getByRole("button", { name: "Find what exists" }));
+  };
+  ask("Tell the team in Slack");
+  expect(
+    await screen.findByRole("heading", {
+      name: "Entries that meet this need, best match first (2)",
+    }),
+  ).toBeTruthy();
+  expect(request).toHaveBeenLastCalledWith(
+    "/api/apps/system-index?need=Tell+the+team+in+Slack",
+  );
+  const entry = (name: string) => screen.getByText(name).closest("details")!;
+  expect(within(entry("app.slack")).getByText("Installable")).toBeTruthy();
+  expect(entry("app.slack").textContent).toContain(
+    "Notify the team in a Slack channel",
+  );
+  expect(entry("app.slack").textContent).toMatch(
+    /veyndo · Slack Notifications \d+\.\d+\.\d+ · proven/,
+  );
+  expect(within(entry("app.own_alerts")).getByText("Inactive")).toBeTruthy();
+  expect(entry("app.own_alerts").textContent).toMatch(
+    /LicenceMIT.*own_shop .* stated by the package, not proven/,
+  );
+  fireEvent.change(screen.getByLabelText("Availability"), {
+    target: { value: "installable" },
+  });
+  expect(screen.queryByText("app.own_alerts")).toBeNull();
+
+  ask("Wash my car");
+  expect(
+    await screen.findByText(
+      "Neither this shop nor the app catalogue has an entry for this.",
+    ),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Show everything" }));
+  fireEvent.change(screen.getByLabelText("Availability"), {
+    target: { value: "" },
+  });
+  expect(await screen.findByText("app.engraving")).toBeTruthy();
+});
+
 it("opens from the developer area for whoever may read apps", async () => {
   const request = vi.fn(async (path: string) =>
     path === "/api/apps/system-index" ? capabilities.index : {},
@@ -108,7 +173,7 @@ it("names a failed read and reads again on request", async () => {
 });
 
 it("has its own words for every value the server can send, in all four languages", () => {
-  const { reasons, kinds, states } = capabilities.vocabulary;
+  const { reasons, kinds, states, availabilities } = capabilities.vocabulary;
   const gaps = capabilities.inventory.apps.flatMap((app) => app.unmappedGaps);
   const seen: string[][] = [];
   function Words() {
@@ -117,6 +182,7 @@ it("has its own words for every value the server can send, in all four languages
       ...reasons.map((r) => text.reason(r as OverlapReason, "x")),
       ...kinds.map((k) => text.kind(k as ModuleKind)),
       ...states.map((s) => text.state(s as ServiceState)),
+      ...availabilities.map((a) => text.availability(a as Availability)),
       ...text.gapLines(gaps),
     ]);
     return null;

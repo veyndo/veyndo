@@ -21,7 +21,8 @@ export function handler(shop: Shop) {
 declare const process: { env: Record<string, string | undefined>; argv: string[] };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const shop = { url: process.env.VEYNDO_URL ?? "https://api.veyndo.ai", shop: process.env.VEYNDO_SHOP ?? "" };
+  const shop = { url: process.env.VEYNDO_URL ?? "", shop: process.env.VEYNDO_SHOP ?? "" };
+  if (!shop.url) throw new Error("Set VEYNDO_URL to the address of your Veyndo server.");
   if (!shop.shop) throw new Error("Set VEYNDO_SHOP to your shop or sandbox ID.");
   const serve = handler(shop);
   const port = Number(process.env.PORT ?? 3000);

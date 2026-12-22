@@ -4192,6 +4192,16 @@ impl Tool for MerchantOrderCompleteInput {
 
 /// Part of the `commerce.models.compile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputBindAppsItem {
+    #[serde(rename = "app")]
+    pub app: String,
+    /// Accepted versions such as ^1.2; the installed one when left out.
+    #[serde(rename = "version", default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInputComposeProfilesItemResourcesItem {
     #[serde(rename = "lineId")]
     pub line_id: String,
@@ -4254,6 +4264,9 @@ pub struct CommerceModelsCompileInputComposeProfilesItem {
 /// Input of `commerce.models.compile`: Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInput {
+    /// Installed apps whose actions this model may use. Apps left out take no part in it.
+    #[serde(rename = "bindApps", default, skip_serializing_if = "Option::is_none")]
+    pub bind_apps: Option<Vec<CommerceModelsCompileInputBindAppsItem>>,
     #[serde(
         rename = "composeProfiles",
         default,
@@ -5473,7 +5486,14 @@ impl Tool for AutomationCatalogInput {
 
 /// Input of `automation.list`: Read own rule, promotion and flow definitions and jobs
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct AutomationListInput {}
+pub struct AutomationListInput {
+    /// Only this definition of the kind; read it before proposing a change
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Only the definitions of this kind
+    #[serde(rename = "kind", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
 
 /// Part of the `automation.list` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -10704,6 +10724,58 @@ impl Tool for MerchantRunResumeInput {
     type Output = MerchantRunResumeOutput;
 }
 
+/// Input of `merchant.run.develop`: Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunDevelopInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(
+        rename = "environment",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub environment: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+/// Part of the `merchant.run.develop` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunDevelopOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantRunDevelopInput {
+    const NAME: &'static str = "merchant.run.develop";
+    type Output = MerchantRunDevelopOutput;
+}
+
 /// Part of the `merchant.scenario.create` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioCreateInputInference {
@@ -11610,13 +11682,15 @@ impl Tool for KnowledgeAutonomyApplyInput {
     type Output = KnowledgeAutonomyApplyOutput;
 }
 
-/// Input of `knowledge.autonomy.revert`: Restore today's automatic price changes to the day's baseline
+/// Input of `knowledge.autonomy.revert`: Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeAutonomyRevertInput {
     #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
     pub approve: Option<bool>,
     #[serde(rename = "productId", default, skip_serializing_if = "Option::is_none")]
     pub product_id: Option<String>,
+    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
 }
 
 /// Part of the `knowledge.autonomy.revert` contract.
@@ -12811,15 +12885,23 @@ impl Tool for MerchantOperationsCheckInput {
     type Output = MerchantOperationsCheckOutput;
 }
 
-/// Input of `merchant.operations.index`: Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset
+/// Input of `merchant.operations.index`: Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsIndexInput {
+    #[serde(
+        rename = "availability",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub availability: Option<String>,
     #[serde(rename = "kind", default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(rename = "module", default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
+    #[serde(rename = "need", default, skip_serializing_if = "Option::is_none")]
+    pub need: Option<String>,
     #[serde(rename = "offset", default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<i64>,
     #[serde(rename = "operation", default, skip_serializing_if = "Option::is_none")]
@@ -12869,9 +12951,24 @@ pub struct MerchantOperationsIndexOutputModulesItemOperationsItem {
 
 /// Part of the `merchant.operations.index` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputModulesItemOrigin {
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "publisher")]
+    pub publisher: String,
+    #[serde(rename = "verified")]
+    pub verified: bool,
+    #[serde(rename = "version")]
+    pub version: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsIndexOutputModulesItem {
-    #[serde(rename = "active")]
-    pub active: bool,
+    #[serde(rename = "availability")]
+    pub availability: String,
     #[serde(rename = "bindings")]
     pub bindings: BTreeMap<String, String>,
     #[serde(rename = "contractHash")]
@@ -12882,12 +12979,18 @@ pub struct MerchantOperationsIndexOutputModulesItem {
     pub id: String,
     #[serde(rename = "kind")]
     pub kind: String,
+    #[serde(rename = "license", default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
     #[serde(rename = "name")]
     pub name: String,
     #[serde(rename = "operations")]
     pub operations: Vec<MerchantOperationsIndexOutputModulesItemOperationsItem>,
+    #[serde(rename = "origin", default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<MerchantOperationsIndexOutputModulesItemOrigin>,
     #[serde(rename = "ports")]
     pub ports: Vec<String>,
+    #[serde(rename = "purpose", default, skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<BTreeMap<String, String>>,
     #[serde(rename = "routes")]
     pub routes: Vec<String>,
     #[serde(rename = "sourceHash")]
@@ -12898,6 +13001,8 @@ pub struct MerchantOperationsIndexOutputModulesItem {
     pub surfaces: Vec<String>,
     #[serde(rename = "tables")]
     pub tables: Vec<String>,
+    #[serde(rename = "title")]
+    pub title: BTreeMap<String, String>,
     #[serde(
         rename = "unresolved",
         default,
@@ -13139,7 +13244,7 @@ impl Tool for MerchantCustomSearchInput {
     type Output = MerchantCustomSearchOutput;
 }
 
-/// Input of `commerce.tasks.plan`: Compile live UI/agent TaskSpecs from a business-model profile and target surface channel
+/// Input of `commerce.tasks.plan`: Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceTasksPlanInput {
     #[serde(rename = "channel")]
@@ -14273,6 +14378,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.run.pause", "intelligence", false),
     ("merchant.run.cancel", "intelligence", false),
     ("merchant.run.resume", "intelligence", false),
+    ("merchant.run.develop", "intelligence", false),
     ("merchant.scenario.create", "intelligence", false),
     ("merchant.scenario.business", "intelligence", false),
     ("merchant.scenario.stop", "intelligence", false),

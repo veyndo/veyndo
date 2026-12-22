@@ -73,7 +73,7 @@ See [`docs/quickstart.md`](docs/quickstart.md) and [`scripts/try.sh`](scripts/tr
 
 ```bash
 # Authenticate cleanly without exposing secrets in process arguments
-veyndo login --email owner@shop.example --password-stdin < .pwd
+veyndo --server http://127.0.0.1:8787 login --email owner@shop.example --password-stdin < .pwd
 
 # Generate TaskSpec execution plans for any profile & channel
 veyndo model plan combined-messdienst storefront

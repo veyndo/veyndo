@@ -7,7 +7,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::{Action, Entity};
+use veyndo_core::document_merge::DocumentKind;
 use veyndo_core::{RequestContext, Result, State};
+use veyndo_runtime::scoped_pool::ScopedPool;
 
 /// The pending check of a record against the rules of its bundled app.
 pub type RuleFuture<'a> = Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
@@ -20,6 +22,10 @@ pub trait RecordRules: Send + Sync {
     fn check(&self, m: &Manifest, e: &Entity, fields: &Value) -> Result<()>;
     /// The nested format a planner must follow for the records of this app; null without one.
     fn planning_format(&self, m: &Manifest) -> Value;
+    /// The kind of document the records of an entity are, which decides how a proposal merges with later edits.
+    fn document(&self, _m: &Manifest, _e: &Entity) -> DocumentKind {
+        DocumentKind::Record
+    }
     /// What a person protected in a record stays when a machine (model, agent, integration) writes it: puts it
     /// back in `next`, removes protection the machine set itself, and names what it had changed.
     fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String>;
@@ -49,6 +55,9 @@ pub trait CommerceInstall: Send + Sync {
         t: &'a str,
         m: &'a Manifest,
     ) -> RuleFuture<'a>;
+    /// Brings what the active apps register outside of their package (price rules) in line after a committed change
+    /// of packages. It opens its own transactions and may be repeated.
+    fn settle<'a>(&'a self, db: &'a ScopedPool, t: &'a str) -> RuleFuture<'a>;
     /// What callers of `old` lose when `new` answers instead, by the host's capability contracts; it reads nothing.
     fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change>;
 }

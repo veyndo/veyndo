@@ -18,7 +18,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
-| [Identity](identity.md) | 40 | 4 | 0 |
+| [Identity](identity.md) | 42 | 4 | 0 |
 | [Shop](shop.md) | 48 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
@@ -31,9 +31,9 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 87 | 9 | 1 |
-| [Intelligence](intelligence.md) | 61 | 48 | 0 |
-| [Studio](studio.md) | 42 | 16 | 0 |
+| [Apps](apps.md) | 98 | 9 | 1 |
+| [Intelligence](intelligence.md) | 63 | 49 | 0 |
+| [Studio](studio.md) | 43 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 62 | 22 | 1 |
 
@@ -63,11 +63,13 @@ Every failure is `{"errors":[Problem, …]}` on HTTP and inside `structuredConte
 | `pointer` | no |
 | `currentRevision` | no |
 | `approval` | no |
+| `documents` | no |
+| `reasons` | no |
 | `code` | yes |
 | `status` | yes |
 | `detail` | yes |
 
-Kinds: `validation_error`, `authentication_required`, `permission_denied`, `not_found`, `conflict`, `quota_exceeded`, `rate_limited`, `temporarily_unavailable`, `provider_unavailable`, `internal_error`, `revision_conflict`, `output_contract_error`.
+Kinds: `validation_error`, `authentication_required`, `permission_denied`, `not_found`, `conflict`, `quota_exceeded`, `rate_limited`, `temporarily_unavailable`, `provider_unavailable`, `internal_error`, `revision_conflict`, `merge_conflict`, `output_contract_error`.
 
 ## MCP tool catalog
 
@@ -291,6 +293,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.reports.read`](studio.md#tool-merchant-reports-read) | studio | merchant | no | low | no |
 | [`merchant.run.cancel`](intelligence.md#tool-merchant-run-cancel) | intelligence | merchant | yes | medium | yes |
 | [`merchant.run.create`](intelligence.md#tool-merchant-run-create) | intelligence | merchant | yes | low | no |
+| [`merchant.run.develop`](intelligence.md#tool-merchant-run-develop) | intelligence | merchant | yes | medium | no |
 | [`merchant.run.explain`](intelligence.md#tool-merchant-run-explain) | intelligence | merchant | no | low | no |
 | [`merchant.run.pause`](intelligence.md#tool-merchant-run-pause) | intelligence | merchant | yes | low | no |
 | [`merchant.run.resume`](intelligence.md#tool-merchant-run-resume) | intelligence | merchant | yes | low | no |

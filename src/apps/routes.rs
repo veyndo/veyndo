@@ -22,6 +22,7 @@ use veyndo_app_platform::domain::package_contract;
 use veyndo_app_platform::domain::service_endpoint::Audience;
 use veyndo_app_platform::http::actions::{app_action, entity_list, entity_save, slots};
 use veyndo_app_platform::http::packages;
+use veyndo_app_platform::service::release_reviews;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, merge, view};
@@ -135,7 +136,7 @@ async fn app_list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>
         .collect::<Result<_>>()?;
     Ok(Json(json!({
         "apiVersion":"1", "mainLocale":config.main_locale, "packages":packages,
-        "builtIns":["migration","site_builder","site_forms","marketplaces","engraving","paypal","shopware_payments","stripe","storyfront","google_analytics","gmail","slack","email","vercel","klaviyo","hubspot","contentful","algolia","google_merchant","meta_catalog","openai_feed"],
+        "builtIns":approval::bundled_ids().collect::<Vec<_>>(),
         "serviceExecution":"digest-approved external services and bounded typed Wasm commerce hooks"
     })))
 }
@@ -163,6 +164,11 @@ async fn app_install(
         return Err(veyndo_core::conflict(
             "The package contract changed after review; review it again",
         ));
+    }
+    if stage.is_none() {
+        let mut tx = a.core.db.begin().await?;
+        release_reviews::admit(&mut tx, &t, &m).await?;
+        tx.commit().await?;
     }
     let result = install_package(&a, &t, m, contract.as_ref()).await?;
     if input.built_in == "paypal" {

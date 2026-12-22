@@ -3,9 +3,10 @@ use crate::{
     Action, business_capability, commerce_hooks, configuration, distribution, events, evolution,
     intelligence,
     manifest::{self, Manifest},
-    native_lifecycle, object_extensions, ontology,
+    native_lifecycle, object_extensions, ontology, origin,
     package::{self, CompileError},
-    payment_provider, presentation, settings, subscriptions, surfaces, triggers, views,
+    payment_provider, presentation, price_rules, settings, subscriptions, surfaces, triggers,
+    views,
 };
 pub use chrono::{DateTime, Utc};
 /// Trusted host policies have no defaults. These decisions never come from package JSON or a caller's role/tenant fields.
@@ -16,6 +17,7 @@ pub trait Policy:
     + native_lifecycle::CompilerPolicy
     + distribution::SignatureVerifier
 {
+    /// Refuses an unsigned package that uses a registered publisher's namespace or states its name as origin.
     fn unsigned_namespace(&self, manifest: &Manifest) -> Result<(), Self::Error>;
     fn destination(&self, url: &str) -> Result<(), Self::Error>;
     fn readonly(&self, action: &Action) -> bool;
@@ -68,6 +70,8 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
         runtime: _,
         name: _,
         category: _,
+        license: _,
+        origin: _,
         distribution: _,
         presentation: _,
         capability: _,
@@ -76,6 +80,7 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
         configuration: _,
         settings: _,
         commerce_hooks: _,
+        price_rules: _,
         payment_provider: _,
         entities: _,
         slots: _,
@@ -126,6 +131,7 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
     })
     .map_err(model)?;
     evolution::validate(&m.version, &m.schema_migrations).map_err(model)?;
+    origin::validate(m).map_err(model)?;
     distribution::verify(m, policy).map_err(|e| match e {
         distribution::VerifyError::Host(e) => CompileError::Host(e),
         distribution::VerifyError::Model(e) => CompileError::Model(e),
@@ -139,6 +145,10 @@ pub fn compile<P: Policy>(m: &Manifest, policy: &P) -> Result<(), CompileError<P
         },
         |s| package::Policy::component_source(policy, s),
     )
+    .map_err(model)?;
+    price_rules::validate(&m.price_rules, &m.permissions, |s| {
+        package::Policy::component_source(policy, s)
+    })
     .map_err(model)?;
     business_capability::validate(
         &business_capability::Context {

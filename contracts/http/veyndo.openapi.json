@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
@@ -1007,6 +1007,67 @@
         ]
       }
     },
+    "/api/agent/runs/{id}/develop": {
+      "post": {
+        "operationId": "postAgentRunsByIdDevelop",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_runs/contract.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/agent/runs/{id}/explanation": {
       "get": {
         "operationId": "getAgentRunsByIdExplanation",
@@ -1733,6 +1794,67 @@
         ]
       }
     },
+    "/api/agent/tasks/{id}/merge": {
+      "post": {
+        "operationId": "postAgentTasksByIdMerge",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "assistant.use",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/apps": {
       "get": {
         "operationId": "getApps",
@@ -2133,6 +2255,20 @@
         ],
         "parameters": [
           {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "native",
+                "active",
+                "inactive",
+                "installable"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "kind",
             "in": "query",
             "required": false,
@@ -2161,6 +2297,16 @@
             "required": false,
             "schema": {
               "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "need",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 400,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -2260,8 +2406,14 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
-                          "active": {
-                            "type": "boolean"
+                          "availability": {
+                            "enum": [
+                              "native",
+                              "active",
+                              "inactive",
+                              "installable"
+                            ],
+                            "type": "string"
                           },
                           "bindings": {
                             "additionalProperties": {
@@ -2293,6 +2445,9 @@
                               "local",
                               "app"
                             ],
+                            "type": "string"
+                          },
+                          "license": {
                             "type": "string"
                           },
                           "name": {
@@ -2343,11 +2498,45 @@
                             },
                             "type": "array"
                           },
+                          "origin": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "digest": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "publisher": {
+                                "type": "string"
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "publisher",
+                              "name",
+                              "version",
+                              "digest",
+                              "verified"
+                            ],
+                            "type": "object"
+                          },
                           "ports": {
                             "items": {
                               "type": "string"
                             },
                             "type": "array"
+                          },
+                          "purpose": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
                           },
                           "routes": {
                             "items": {
@@ -2376,6 +2565,12 @@
                             },
                             "type": "array"
                           },
+                          "title": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
                           "unresolved": {
                             "type": "string"
                           },
@@ -2388,7 +2583,8 @@
                           "id",
                           "version",
                           "kind",
-                          "active",
+                          "availability",
+                          "title",
                           "contractHash",
                           "sourceHash",
                           "bindings",
@@ -2453,7 +2649,7 @@
                     },
                     "version": {
                       "enum": [
-                        1
+                        2
                       ],
                       "type": "integer"
                     }
@@ -5032,6 +5228,96 @@
         "x-veyndo-source": "src/auth/routes.rs",
         "x-veyndo-permission": "public",
         "security": []
+      },
+      "post": {
+        "operationId": "postAuthRecovery",
+        "tags": [
+          "identity"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/auth/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
+    "/api/auth/recovery/complete": {
+      "post": {
+        "operationId": "postAuthRecoveryComplete",
+        "tags": [
+          "identity"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/auth/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
       }
     },
     "/api/auth/redeem": {
@@ -6225,6 +6511,59 @@
         ]
       }
     },
+    "/api/developer/briefs": {
+      "post": {
+        "operationId": "postDeveloperBriefs",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/developer/builds/{id}/merge": {
       "post": {
         "operationId": "postDeveloperBuildsByIdMerge",
@@ -6265,6 +6604,116 @@
           }
         },
         "x-veyndo-source": "src/developer/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/builds/{id}/reviews": {
+      "get": {
+        "operationId": "getDeveloperBuildsByIdReviews",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/reviews.rs",
+        "x-veyndo-permission": "developer.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postDeveloperBuildsByIdReviews",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/reviews.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -6606,6 +7055,59 @@
         ]
       }
     },
+    "/api/developer/hooks/build": {
+      "post": {
+        "operationId": "postDeveloperHooksBuild",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/developer/import": {
       "post": {
         "operationId": "postDeveloperImport",
@@ -6649,6 +7151,273 @@
           }
         },
         "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/modules": {
+      "get": {
+        "operationId": "getDeveloperModules",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/modules.rs",
+        "x-veyndo-permission": "developer.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postDeveloperModules",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/modules.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/modules/{name}": {
+      "get": {
+        "operationId": "getDeveloperModulesByName",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/modules.rs",
+        "x-veyndo-permission": "developer.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/modules/{name}/task": {
+      "post": {
+        "operationId": "postDeveloperModulesByNameTask",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/modules.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/developer/modules/{name}/test": {
+      "post": {
+        "operationId": "postDeveloperModulesByNameTest",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/modules.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "developer.read",
         "security": [
           {
             "personalSession": []
@@ -6710,6 +7479,104 @@
             "integrationKey": []
           }
         ]
+      }
+    },
+    "/api/developer/review-page/{id}": {
+      "get": {
+        "operationId": "getDeveloperReviewPageById",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/reviews.rs",
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
+    "/api/developer/runner/{id}/result": {
+      "post": {
+        "operationId": "postDeveloperRunnerByIdResult",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/runner.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
       }
     },
     "/api/developer/schema": {
@@ -18311,6 +19178,59 @@
           }
         },
         "x-veyndo-source": "src/assets/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/site/merge": {
+      "post": {
+        "operationId": "postMerchantSiteMerge",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "extensions/apps/site-builder/design_agent.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -30608,6 +31528,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -30626,6 +31547,91 @@
           "approval": {
             "type": "object",
             "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -32509,7 +33515,22 @@
       },
       "AutomationListInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "id": {
+            "description": "Only this definition of the kind; read it before proposing a change",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Only the definitions of this kind",
+            "enum": [
+              "rules",
+              "flows",
+              "promotions",
+              "channels"
+            ],
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -37109,6 +38130,83 @@
         },
         "type": "object"
       },
+      "MerchantRunDevelopInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "environment": {
+            "maxLength": 64,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantRunDevelopOutput": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -38989,6 +40087,10 @@
           },
           "productId": {
             "maxLength": 160,
+            "type": "string"
+          },
+          "taskId": {
+            "maxLength": 64,
             "type": "string"
           }
         },
@@ -46864,6 +47966,28 @@
       },
       "CommerceModelsCompileInput": {
         "properties": {
+          "bindApps": {
+            "description": "Installed apps whose actions this model may use. Apps left out take no part in it.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "app": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "version": {
+                  "description": "Accepted versions such as ^1.2; the installed one when left out.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "app"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
           "composeProfiles": {
             "items": {
               "properties": {
@@ -49804,6 +50928,15 @@
       "MerchantOperationsIndexInput": {
         "additionalProperties": false,
         "properties": {
+          "availability": {
+            "enum": [
+              "native",
+              "active",
+              "inactive",
+              "installable"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "native",
@@ -49819,6 +50952,11 @@
           },
           "module": {
             "maxLength": 120,
+            "type": "string"
+          },
+          "need": {
+            "maxLength": 400,
+            "minLength": 1,
             "type": "string"
           },
           "offset": {
@@ -49901,8 +51039,14 @@
             "items": {
               "additionalProperties": false,
               "properties": {
-                "active": {
-                  "type": "boolean"
+                "availability": {
+                  "enum": [
+                    "native",
+                    "active",
+                    "inactive",
+                    "installable"
+                  ],
+                  "type": "string"
                 },
                 "bindings": {
                   "additionalProperties": {
@@ -49934,6 +51078,9 @@
                     "local",
                     "app"
                   ],
+                  "type": "string"
+                },
+                "license": {
                   "type": "string"
                 },
                 "name": {
@@ -49984,11 +51131,45 @@
                   },
                   "type": "array"
                 },
+                "origin": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "digest": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "type": "string"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "publisher",
+                    "name",
+                    "version",
+                    "digest",
+                    "verified"
+                  ],
+                  "type": "object"
+                },
                 "ports": {
                   "items": {
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "purpose": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
                 },
                 "routes": {
                   "items": {
@@ -50017,6 +51198,12 @@
                   },
                   "type": "array"
                 },
+                "title": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
                 "unresolved": {
                   "type": "string"
                 },
@@ -50029,7 +51216,8 @@
                 "id",
                 "version",
                 "kind",
-                "active",
+                "availability",
+                "title",
                 "contractHash",
                 "sourceHash",
                 "bindings",
@@ -50094,7 +51282,7 @@
           },
           "version": {
             "enum": [
-              1
+              2
             ],
             "type": "integer"
           }
@@ -53967,6 +55155,53 @@
       }
     },
     {
+      "name": "merchant.run.develop",
+      "description": "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantRunDevelopInput"
+      },
+      "cost": "model",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "run",
+            "app"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall",
+          "backgroundJob",
+          "event"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read",
+          "developer.manage"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "reversibility": {
+          "by": "merchant.run.cancel",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunDevelopOutput"
+      }
+    },
+    {
       "name": "merchant.scenario.create",
       "description": "Run a bounded fictional customer cohort in a private sandbox",
       "readOnly": false,
@@ -55171,7 +56406,7 @@
     },
     {
       "name": "knowledge.autonomy.revert",
-      "description": "Restore today's automatic price changes to the day's baseline",
+      "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/KnowledgeAutonomyRevertInput"
@@ -59567,7 +60802,7 @@
     },
     {
       "name": "commerce.tasks.plan",
-      "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+      "description": "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/CommerceTasksPlanInput"
@@ -60245,7 +61480,7 @@
     },
     {
       "name": "merchant.operations.index",
-      "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+      "description": "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/MerchantOperationsIndexInput"

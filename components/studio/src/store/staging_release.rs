@@ -52,6 +52,14 @@ pub async fn lock_configuration(tx: &mut Tx<'_>, t: &str) -> Result<()> {
     Ok(())
 }
 
+/// Takes the fence every installation and activation in a shop takes before its package fence.
+pub async fn lock_packages(tx: &mut Tx<'_>, t: &str) -> Result<()> {
+    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,543))", t)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
 /// Takes an app package fence (`<tenant>:<app>`).
 pub async fn lock_package(tx: &mut Tx<'_>, key: &str) -> Result<()> {
     sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,7))", key)

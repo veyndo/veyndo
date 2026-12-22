@@ -1,7 +1,9 @@
 //! Native admission of model proposals and list views; every initial or repaired proposal traverses the same read-only checks and receives trusted aggregate and content clocks.
+use super::proposal_merge::DEFINITION;
 use super::work_plan::bind;
 use crate::domain::grid_criteria::validate as validate_criteria;
 use crate::domain::proposal::{Proposal, View, validate_proposal};
+use crate::domain::read_versions::Shown;
 use crate::domain::view_components::validate as validate_components;
 use crate::domain::views::Criteria;
 use crate::domain::workspace_document;
@@ -92,6 +94,7 @@ pub async fn admit<H: WorkHost>(
     candidate: &Value,
 ) -> Result<(Proposal, Vec<Product>, i64)> {
     let input: AdmitInput = view(prepared);
+    let shown: Shown = view(prepared);
     let a = host.models().core;
     let mut ps: Vec<Product> = serde_json::from_value(input.products.clone())
         .map_err(|_| bad("Invalid saved agent context"))?;
@@ -130,6 +133,17 @@ pub async fn admit<H: WorkHost>(
                 "Review native work separately from legacy commerce changes",
             ));
         }
+        for step in &mut p.operations {
+            if let Some((app, _)) = step
+                .name
+                .strip_prefix("app.")
+                .and_then(|s| s.split_once('.'))
+            {
+                step.arguments_json = shown.bind(app, &step.arguments_json)?;
+            } else if step.name == DEFINITION {
+                step.arguments_json = shown.bind_definition(&step.arguments_json)?;
+            }
+        }
         bind(host, t, authority, &mut p.operations).await?;
     }
     // Read tools may discover another requested SKU; only hydrate its current owning-tenant row.
@@ -147,6 +161,7 @@ pub async fn admit<H: WorkHost>(
         }
     }
     if let Some(change) = &mut p.app_action {
+        shown.bind_change(change)?;
         host.bind_change(t, change, authority).await?;
     }
     // Concurrency tokens are trusted state, never facts invented by the model.

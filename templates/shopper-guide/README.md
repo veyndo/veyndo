@@ -36,7 +36,7 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
 ```
 
 In the sandbox, add a care entry to a product, then ask the storefront

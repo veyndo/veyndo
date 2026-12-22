@@ -42,7 +42,7 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         INDEX,
-        "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+        "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset",
     ),
 ];
 
@@ -60,7 +60,9 @@ pub(super) fn schema(name: &str) -> Option<Value> {
             },"required":["name"],"additionalProperties":false}}
         },"required":["steps"],"additionalProperties":false})),
         INDEX => Some(json!({"type":"object","properties":{
+            "need":{"type":"string","minLength":1,"maxLength":400},
             "kind":{"type":"string","enum":["native","local","app"]},
+            "availability":{"type":"string","enum":["native","active","inactive","installable"]},
             "module":{"type":"string","maxLength":120},
             "operation":{"type":"string","maxLength":120},
             "offset":{"type":"integer","minimum":0,"maximum":100_000},

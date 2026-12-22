@@ -6,7 +6,7 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 591 | 9 | 87 | 13 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 621 | 9 | 98 | 13 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 8 | 291 | 27 | 58 | 5 |
@@ -14,20 +14,20 @@ Required, optional, projection and host describe the target installation contrac
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 33 | 7 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 62 | 0 |
-| [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 68 | 22 | 62 | 0 |
+| [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 5 | 202 | 48 | 61 | 16 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 6 | 207 | 49 | 63 | 17 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 2 | 2 | 0 | 3 | 6 | 1 |
-| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 129 | 28 | 46 | 9 |
+| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 165 | 9 | 14 | 0 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 135 | 28 | 46 | 9 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 3 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 42 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
 
 ## apps
 
@@ -40,7 +40,7 @@ Resolve permissions and slots from active manifests. Preserve package fences and
 - Optional via `veyndo_app_platform::ports::CarrierBooking` · shipping
 - Optional via `veyndo_app_platform::ports::Directory` · b2b
 - Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `customers`, `host`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `app_action_log`, `app_deliveries`, `app_evidence`, `app_export_cursors`, `app_jobs`, `app_models`, `app_packages`, `app_record_indexes`, `app_record_named_versions`, `app_record_references`, `app_record_versions`, `app_records`, `app_schedule_runs`, `app_schedules`, `app_schema_history`, `app_service_secrets`, `app_storage_usage`, `app_surface_grants`, `app_versions`, `app_webhook_receipts`, `developer_builds`, `developer_drafts`, `extensions`, `onx_deliveries`, `onx_partners`, `onx_receipts`, `webhook_deliveries`, `webhook_subscriptions`
+- Owned tables · `app_action_log`, `app_deliveries`, `app_evidence`, `app_export_cursors`, `app_jobs`, `app_models`, `app_packages`, `app_record_indexes`, `app_record_named_versions`, `app_record_references`, `app_record_versions`, `app_records`, `app_schedule_runs`, `app_schedules`, `app_schema_history`, `app_service_secrets`, `app_storage_usage`, `app_surface_grants`, `app_versions`, `app_webhook_receipts`, `developer_builds`, `developer_drafts`, `developer_jobs`, `developer_modules`, `developer_reviews`, `extensions`, `onx_deliveries`, `onx_partners`, `onx_receipts`, `webhook_deliveries`, `webhook_subscriptions`
 - Published events · `app.activated.v1.json`, `app.callback_approved.v1.json`, `app.configuration.changed.v1.json`, `app.deactivated.v1.json`, `app.replay_requested.v1.json`, `app.{app}.source_imported.v1.json`, `app.{app}.submitted.v1.json`, `app.{app}.{event}.v1.json`, `delivery.booking_released.v1.json`, `delivery.booking_reserved.v1.json`, `frontend.configured.v1.json`, `frontend.disconnected.v1.json`, `order.placed.v1.json`
 - UI surfaces · `admin`
 - Checks · `apps`
@@ -203,8 +203,8 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 - Optional · checkout
 - Projection · catalog, customers, inventory, marketing, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `intelligence_assignments`, `intelligence_experiments`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
-- Published events · `ai.autonomy.reverted.v1.json`, `intelligence.agents.controlled.v1.json`, `intelligence.claim.reviewed.v1.json`, `intelligence.decision.v1.json`, `intelligence.experiment.changed.v1.json`, `intelligence.experiment.result.v1.json`, `intelligence.run.changed.v1.json`, `knowledge.document.archived.v1.json`, `knowledge.document.ingested.v1.json`, `knowledge.document.restored.v1.json`, `knowledge.document.updated.v1.json`, `knowledge.document.visibility.v1.json`, `privacy.consent_changed.v1.json`, `product.updated.v1.json`, `projection.knowledge.requested.v1.json`, `supply.reorder.approved.v1.json`
+- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `failed_builds`, `intelligence_assignments`, `intelligence_experiments`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
+- Published events · `ai.autonomy.reverted.v1.json`, `intelligence.agents.controlled.v1.json`, `intelligence.build.failed.v1.json`, `intelligence.claim.reviewed.v1.json`, `intelligence.decision.v1.json`, `intelligence.experiment.changed.v1.json`, `intelligence.experiment.result.v1.json`, `intelligence.run.changed.v1.json`, `knowledge.document.archived.v1.json`, `knowledge.document.ingested.v1.json`, `knowledge.document.restored.v1.json`, `knowledge.document.updated.v1.json`, `knowledge.document.visibility.v1.json`, `privacy.consent_changed.v1.json`, `product.updated.v1.json`, `projection.knowledge.requested.v1.json`, `supply.reorder.approved.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `intelligence`
 

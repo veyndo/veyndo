@@ -2285,7 +2285,22 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "id": {
+                                "description": "Only this definition of the kind; read it before proposing a change",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "description": "Only the definitions of this kind",
+                                "enum": [
+                                  "rules",
+                                  "flows",
+                                  "promotions",
+                                  "channels"
+                                ],
+                                "type": "string"
+                              }
+                            },
                             "required": [],
                             "type": "object"
                           }
@@ -6916,6 +6931,76 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.run.develop"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              },
+                              "environment": {
+                                "maxLength": 64,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "id": {
+                                "maxLength": 64,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "revision",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.scenario.create"
                           },
                           "arguments": {
@@ -8866,6 +8951,10 @@
                               },
                               "productId": {
                                 "maxLength": 160,
+                                "type": "string"
+                              },
+                              "taskId": {
+                                "maxLength": 64,
                                 "type": "string"
                               }
                             },
@@ -17721,6 +17810,28 @@
                           },
                           "arguments": {
                             "properties": {
+                              "bindApps": {
+                                "description": "Installed apps whose actions this model may use. Apps left out take no part in it.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "app": {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "description": "Accepted versions such as ^1.2; the installed one when left out.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "app"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 64,
+                                "type": "array"
+                              },
                               "composeProfiles": {
                                 "items": {
                                   "properties": {
@@ -20552,6 +20663,15 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "availability": {
+                                "enum": [
+                                  "native",
+                                  "active",
+                                  "inactive",
+                                  "installable"
+                                ],
+                                "type": "string"
+                              },
                               "kind": {
                                 "enum": [
                                   "native",
@@ -20567,6 +20687,11 @@
                               },
                               "module": {
                                 "maxLength": 120,
+                                "type": "string"
+                              },
+                              "need": {
+                                "maxLength": 400,
+                                "minLength": 1,
                                 "type": "string"
                               },
                               "offset": {
@@ -23961,6 +24086,50 @@
             "type": "object"
           },
           "merchant.run.resume": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.develop": {
             "properties": {
               "elements": {
                 "items": {
@@ -29349,8 +29518,14 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
-                    "active": {
-                      "type": "boolean"
+                    "availability": {
+                      "enum": [
+                        "native",
+                        "active",
+                        "inactive",
+                        "installable"
+                      ],
+                      "type": "string"
                     },
                     "bindings": {
                       "additionalProperties": {
@@ -29382,6 +29557,9 @@
                         "local",
                         "app"
                       ],
+                      "type": "string"
+                    },
+                    "license": {
                       "type": "string"
                     },
                     "name": {
@@ -29432,11 +29610,45 @@
                       },
                       "type": "array"
                     },
+                    "origin": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "publisher": {
+                          "type": "string"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "publisher",
+                        "name",
+                        "version",
+                        "digest",
+                        "verified"
+                      ],
+                      "type": "object"
+                    },
                     "ports": {
                       "items": {
                         "type": "string"
                       },
                       "type": "array"
+                    },
+                    "purpose": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
                     },
                     "routes": {
                       "items": {
@@ -29465,6 +29677,12 @@
                       },
                       "type": "array"
                     },
+                    "title": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
                     "unresolved": {
                       "type": "string"
                     },
@@ -29477,7 +29695,8 @@
                     "id",
                     "version",
                     "kind",
-                    "active",
+                    "availability",
+                    "title",
                     "contractHash",
                     "sourceHash",
                     "bindings",
@@ -29542,7 +29761,7 @@
               },
               "version": {
                 "enum": [
-                  1
+                  2
                 ],
                 "type": "integer"
               }

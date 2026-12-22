@@ -309,7 +309,8 @@
               ],
               "to": "selected"
             }
-          ]
+          ],
+          "agreementVerb": "discover_offers"
         },
         "bindings": {
           "core": "required",
@@ -451,7 +452,8 @@
               ],
               "to": "rated"
             }
-          ]
+          ],
+          "agreementVerb": "request_quote"
         },
         "bindings": {
           "core": "required",
@@ -778,7 +780,8 @@
               ],
               "to": "cancelled"
             }
-          ]
+          ],
+          "agreementVerb": "submit_attestation"
         },
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
@@ -899,7 +902,8 @@
               ],
               "to": "cancelled"
             }
-          ]
+          ],
+          "agreementVerb": "commit_agreement"
         },
         "portBindings": {
           "inventory": "veyndo_payments::ports::PaymentReservations"
@@ -1072,7 +1076,8 @@
               ],
               "to": "rejected"
             }
-          ]
+          ],
+          "agreementVerb": "approve_mandate_action"
         },
         "bindings": {
           "core": "required",
@@ -1205,6 +1210,9 @@
         "app_webhook_receipts",
         "developer_builds",
         "developer_drafts",
+        "developer_jobs",
+        "developer_modules",
+        "developer_reviews",
         "extensions",
         "onx_deliveries",
         "onx_partners",
@@ -1355,6 +1363,7 @@
         "embedding_jobs",
         "embedding_turns",
         "experiences",
+        "failed_builds",
         "intelligence_assignments",
         "intelligence_experiments",
         "knowledge_chunk_lexemes",
@@ -1764,6 +1773,7 @@
         "src/outbox",
         "src/outbox.rs",
         "src/payments",
+        "src/page_shell.rs",
         "src/performance",
         "src/performance/delivery.rs",
         "src/planner.rs",

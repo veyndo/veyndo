@@ -1,56 +1,6 @@
-/** Review of a proposed app version: decisions between a person and the AI, and the names of every part of an app definition. */
+/** Review of a proposed app version: its changes and the names of every part of an app definition. */
 import { useLocale } from "./i18n";
 export const appReviewWords = {
-  conflicts: [
-    "Your changes and the AI differ here",
-    "Hier unterscheiden sich deine Änderungen und die KI",
-    "Ici, vos modifications et l’IA diffèrent",
-    "Aquí difieren tus cambios y la IA",
-  ],
-  conflictsHint: [
-    "Your version stays unless you choose the AI version.",
-    "Deine Fassung bleibt, solange du nicht die Fassung der KI wählst.",
-    "Votre version est conservée, sauf si vous choisissez celle de l’IA.",
-    "Se conserva tu versión salvo que elijas la de la IA.",
-  ],
-  mine: ["Your version", "Deine Fassung", "Votre version", "Tu versión"],
-  ai: ["AI version", "Fassung der KI", "Version de l’IA", "Versión de la IA"],
-  allMine: [
-    "Keep all of mine",
-    "Alle meine behalten",
-    "Garder toutes les miennes",
-    "Conservar todas las mías",
-  ],
-  allAi: [
-    "Use all from the AI",
-    "Alle von der KI übernehmen",
-    "Prendre toutes celles de l’IA",
-    "Usar todas las de la IA",
-  ],
-  conflictChanged: [
-    "You both changed this.",
-    "Ihr habt das beide geändert.",
-    "Vous l’avez modifié tous les deux.",
-    "Ambos lo habéis cambiado.",
-  ],
-  conflictRemoved: [
-    "The AI left out something you wrote.",
-    "Die KI hat etwas weggelassen, das von dir stammt.",
-    "L’IA a omis quelque chose que vous avez écrit.",
-    "La IA omitió algo que escribiste.",
-  ],
-  conflictRestored: [
-    "The AI brings back something you deleted.",
-    "Die KI bringt etwas zurück, das du gelöscht hast.",
-    "L’IA rétablit quelque chose que vous avez supprimé.",
-    "La IA recupera algo que eliminaste.",
-  ],
-  conflictOrder: [
-    "You and the AI chose a different order.",
-    "Du und die KI habt eine andere Reihenfolge gewählt.",
-    "Vous et l’IA avez choisi un ordre différent.",
-    "Tú y la IA elegisteis un orden distinto.",
-  ],
   stale: [
     "The draft changed after this proposal was made. Merge again to add it to your current version. Your edits stay.",
     "Der Entwurf wurde nach diesem Vorschlag geändert. Führe ihn erneut mit deiner aktuellen Fassung zusammen. Deine Änderungen bleiben erhalten.",
@@ -78,7 +28,6 @@ export const appReviewWords = {
   moved: ["Reordered", "Neu geordnet", "Réordonné", "Reordenado"],
   before: ["Before", "Vorher", "Avant", "Antes"],
   after: ["After", "Nachher", "Après", "Después"],
-  nothing: ["Not set", "Nicht gesetzt", "Non défini", "Sin definir"],
   showValues: [
     "Show values",
     "Werte anzeigen",
@@ -111,6 +60,8 @@ export const manifestWords = {
   runtime: ["Runtime", "Laufzeit", "Exécution", "Ejecución"],
   name: ["Name", "Name", "Nom", "Nombre"],
   category: ["Category", "Kategorie", "Catégorie", "Categoría"],
+  license: ["Licence", "Lizenz", "Licence", "Licencia"],
+  origin: ["Origin", "Herkunft", "Origine", "Origen"],
   presentation: ["Presentation", "Darstellung", "Présentation", "Presentación"],
   distribution: ["Publisher", "Herausgeber", "Éditeur", "Editor"],
   settings: ["Settings", "Einstellungen", "Paramètres", "Ajustes"],
@@ -163,6 +114,12 @@ export const manifestWords = {
     "Configuration du produit",
     "Configuración del producto",
   ],
+  priceRules: [
+    "Price rules",
+    "Preisregeln",
+    "Règles de prix",
+    "Reglas de precio",
+  ],
   permissions: ["Permissions", "Berechtigungen", "Droits", "Permisos"],
   actions: ["Actions", "Aktionen", "Actions", "Acciones"],
   apiRoutes: ["API routes", "API-Routen", "Routes d’API", "Rutas de API"],
@@ -211,10 +168,5 @@ export function useAppReviewText() {
   const i = index(locale);
   return {
     r: (key: AppReviewKey) => appReviewWords[key][i],
-    /** The reader's word for a member, or undefined for a technical name. */
-    member: (name: string): string | undefined =>
-      Object.hasOwn(manifestWords, name)
-        ? manifestWords[name as keyof typeof manifestWords][i]
-        : undefined,
   };
 }

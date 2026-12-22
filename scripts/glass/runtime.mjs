@@ -6,11 +6,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, buildInContainer, lockedLibraries, sha256 } from "./container.mjs";
+import { ROOT } from "../locked/container.mjs";
+import { buildExperience, lockedLibraries, sha256 } from "./container.mjs";
 
 const assets = path.join(ROOT, "crates/host/assets/glass");
 const read = (name) => fs.readFileSync(path.join(assets, name), "utf8");
-const built = buildInContainer({
+const built = await buildExperience({
   "src/experience.ts": read("experience.ts"),
   "src/index.html": read("index.html"),
   "src/themes.css": read("themes.css"),

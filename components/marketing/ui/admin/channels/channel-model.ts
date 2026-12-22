@@ -1,4 +1,8 @@
 /** Existing sales-channel contract and safe storefront URLs; independent tenants remain a separate concept. */
+import {
+  installation,
+  publicHost,
+} from "../../../../../frontend/src/shared/api/installation";
 import { storefrontURL } from "../../../../../frontend/src/shared/api/shop-scope";
 export type Channel = {
   id: string;
@@ -35,9 +39,9 @@ export function posUrl(shop: string, channel: string) {
   return `/?shop=${encodeURIComponent(shop)}&studio=pos&posMode=focus&posChannel=${encodeURIComponent(channel)}#merchant`;
 }
 export function channelUrl(shop: string, channel: string) {
-  const publicOrigin = location.hostname.endsWith(".veyndo.ai")
-    ? "https://app.veyndo.ai"
-    : location.origin;
+  const publicOrigin =
+    (publicHost(location.hostname) && installation().studioOrigin) ||
+    location.origin;
   const url = new URL(
     channel === "default"
       ? storefrontURL(shop)

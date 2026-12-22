@@ -318,6 +318,21 @@ impl IntelligenceApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent/runs/{id}/develop` · permission `developer.manage`
+    pub async fn post_agent_runs_by_id_develop(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/runs/{id}/develop",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/agent/runs/{id}/pause` · permission `assistant.use`
     pub async fn post_agent_runs_by_id_pause(
         &self,
@@ -403,6 +418,21 @@ impl IntelligenceApi<'_> {
             .request(
                 Method::POST,
                 "/api/agent/tasks/{id}/apply",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/agent/tasks/{id}/merge` · permission `assistant.use`
+    pub async fn post_agent_tasks_by_id_merge(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/tasks/{id}/merge",
                 &[("id", id)],
                 options,
             )

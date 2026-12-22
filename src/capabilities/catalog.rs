@@ -142,7 +142,7 @@ const COGNITIVE: &[(&str, &str)] = &[
     ),
     (
         "knowledge.autonomy.revert",
-        "Restore today's automatic price changes to the day's baseline",
+        "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
     ),
     (
         "knowledge.autonomy.status",

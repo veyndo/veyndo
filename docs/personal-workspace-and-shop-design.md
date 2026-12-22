@@ -370,16 +370,46 @@ section as a new draft, then save/review. Archiving a page removes it from publi
 projection after publication; deleting live orders or form responses is not a
 page rollback operation.
 
+### When you change the page while a proposal waits
+
+Every proposal for a page keeps the version it started from. When the page was changed
+since, the server merges both, the same way as in [App Studio](app-studio.md):
+
+- What only you changed stays, what only the proposal changed arrives. Sections are
+  recognised by their identity, not by their position.
+- A place both sides changed waits for you. The designer shows both values, your own is
+  selected, and nothing is saved before you choose **Apply with these choices**.
+- Protected sections stay as they are and are named.
+- Your choice counts for the version you looked at. If the page changed again in the
+  meantime, you are asked again.
+
+This holds for requests from the generated page, design alternatives, results of a coding
+agent, agent changes in the chat, page saves the Studio assistant prepares, and for your
+own unsaved draft when somebody else saved the page. A proposal whose starting version is
+unknown is refused with `409`; it never replaces the page.
+
+| Step | HTTP |
+| --- | --- |
+| Look at the merged page and the open places, nothing is written | `POST /api/agent/tasks/{id}/merge` |
+| Apply, with the choices of a person | `POST /api/merchant/site/apply` or `POST /api/agent/tasks/{id}/apply` with `merge` |
+| Merge an unsaved draft with the saved page, nothing is written | `POST /api/merchant/site/merge` |
+
+`merge` is `{"<document>": {"revision": N, "decisions": {"<pointer>": "mine" | "ai"}}}`.
+The document key and the pointers come from the answer or from the `documents` member of
+the `merge_conflict` problem. Only a signed-in person may send choices; integration keys
+and MCP clients get `403`.
+
 ## References and reviewed alternatives
 
 Open **Agent**, describe the change and choose the whole page or selected section. The agent saves the current private baseline before preparing a proposal; this never publishes the page. Select **Veyndo AI** to use the centrally configured provider. **Start with a design you like** is directly visible in the agent rail: enter up to three public HTTPS URLs, or upload/drop up to two PNG/JPEG/WebP screenshots/designs. The browser accepts files up to 12 MB each, validates dimensions (16 megapixels, 8192 pixels per side), reduces them to a 2000-pixel long edge and encodes a bounded WebP before sending. The API keeps its existing image/payload limits; a failed upload preserves previous references.
 
-Use **Use this design brief** or describe the desired adaptation yourself. Choose style, structure and content separately; copying content starts disabled, keeping your own products and facts. The agent saves only a private baseline, then shows reviewed alternatives. A late result after a manual edit or shop/channel change is discarded. Coding-agent export/import still uses the existing shared Codex/Claude Code handoff, without exporting browser credentials. Visual references are used by the centrally configured Veyndo AI path.
+Use **Use this design brief** or describe the desired adaptation yourself. Choose style, structure and content separately; copying content starts disabled, keeping your own products and facts. The agent saves only a private baseline, then shows reviewed alternatives. A late result after a manual edit is kept and merged with that edit; after a shop or channel change it is discarded. Coding-agent export/import still uses the existing shared Codex/Claude Code handoff, without exporting browser credentials. Visual references are used by the centrally configured Veyndo AI path.
 
 The centrally configured inference provider returns two or three alternatives.
 Review its interpretation and the capture status, compare before/after in the
 same renderer, then explicitly apply one native task to the sandbox. Applying
-one alternative invalidates competing alternatives bound to the old revision.
+one alternative changes the page for the others: they are merged like any other proposal,
+and places both alternatives changed wait for your choice.
 No model can publish, change prices or run reference HTML/scripts.
 
 The server enforces deselected style/content/structure. A section edit cannot
@@ -549,7 +579,8 @@ handoff, not an embedded Codex subscription or automatic remote execution.
 
 Copy/download the task into your coding agent, paste its JSON result into **Returned
 result**, then choose **Review changes**. `/api/merchant/site/propose` validates only
-content/theme changes, selected-section scope, owned references and the current revision.
+content/theme changes, selected-section scope, owned references and that the page still
+keeps the revision the answer was written for; an answer for an earlier one is merged.
 The returned proposal uses the same native review tasks as built-in AI. **Apply** writes
 the approved revision to the private sandbox; public release remains separate. HTTP and
 MCP share the same handlers and current `channels.read/manage` + `assistant.use` checks.
@@ -563,6 +594,11 @@ Component tests cover the toolbar per viewport, the spacing handle, inline text,
 with multi-select, clipboard and shortcuts, the command palette, header and footer,
 tracked changes and the autosave conflict; `command-fixtures.json` makes the browser and
 server apply, refuse and invert every command identically.
+
+The real Rust/PostgreSQL suite `document_merge` covers edits and proposals that meet on
+one page, on flows, rules and promotions, and in an unsaved draft. The browser suite
+`testing/glass_proposal_suite` goes from the dock of a generated page to the published
+page, with a heading a person changes while the proposal waits.
 
 The real Rust/PostgreSQL suite `visual_workspace` covers export → validation → explicit
 apply, omitted/foreign/current/stale rights/revisions, no secret export, app placement,

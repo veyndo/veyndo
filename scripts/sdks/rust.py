@@ -159,7 +159,7 @@ fn problems(body: &Value) -> Vec<Problem> {
 /// Shop, channel, context and credential for every call of one client.
 #[derive(Clone, Debug, Default)]
 pub struct ClientOptions {
-    /// Origin of the Veyndo server, for example `https://api.veyndo.ai`.
+    /// Origin of the Veyndo server, for example `https://shop.example.com`.
     pub base_url: String,
     /// Credential sent as a bearer token.
     pub auth: Option<Auth>,
@@ -409,7 +409,8 @@ where
 
 def runtime(contract):
     kinds = '\n'.join(f'    /// `{k}`\n    {pascal(k)},' for k in contract.problem_kinds)
-    types = {'string': 'String', 'integer': 'i64', 'boolean': 'bool', 'object': 'Value'}
+    types = {'string': 'String', 'integer': 'i64', 'boolean': 'bool', 'object': 'Value',
+             'array': 'Vec<Value>'}
     lines = []
     for name, required, kind in contract.problem_fields:
         typ = 'ProblemKind' if name == 'kind' else types[kind]

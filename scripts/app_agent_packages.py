@@ -3,6 +3,7 @@
 import base64,copy,json,os,socket,subprocess,tempfile,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT,artifact_path,serve,stop
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 from testing.project_workspace import project, resolution
 seed=base64.b64encode(bytes([11])*32).decode()
 def signed(manifest,contract=None):
@@ -233,12 +234,13 @@ try:
     stage=call('/api/environments',{'name':'Swap guard stage'},own)['id']
     def draft(m,status=200):
         build=call('/api/developer/import',{'environment':stage,'prompt':'Swap guard','summary':m['name'],'manifest':m},own)
-        return call(f"/api/developer/builds/{build['id']}/stage",{'approve':True,'digest':build['digest']},own,status)
+        call(f"/api/developer/builds/{build['id']}/stage",{'approve':True,'digest':build['digest']},own,status)
+        return build
     seen=call('/api/apps/review',{'manifest':dropped,'environment':stage},own)['upgrade'];assert not seen['ready'] and broken(seen)[0][2]=='capability_removed',seen
     draft(dropped,409)
     # Drafts are measured against the live shop: an app it does not have yet may change with every build.
     fresh={**plain,'id':f'draft_{unique}','version':'0.1.0'};draft(fresh);draft({**fresh,'version':'0.1.1','actions':[LIST]})
-    draft({**dropped,'version':'2.0.0'});change=next(c for c in call(f'/api/environments/{stage}/diff',h=own)['changes'] if c['key']==f"app:{plain['id']}")
+    reviewed(base,own,draft({**dropped,'version':'2.0.0'}));change=next(c for c in call(f'/api/environments/{stage}/diff',h=own)['changes'] if c['key']==f"app:{plain['id']}")
     call(f'/api/environments/{stage}/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},own)
     assert installed(plain,own)=='2.0.0' and f"app.{plain['id']}.save_entry" not in tools(own)
     print('PASS a dropped approval or operation needs a new major version, also in a stage and for an app without all translations; unpublished drafts change freely')

@@ -6,10 +6,8 @@ use crate::marketing;
 use crate::storefront_islands;
 use axum::extract::Path;
 use axum::extract::State;
-use axum::http::StatusCode;
 use axum::{extract::Query, response::Html};
 use serde::Deserialize;
-use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
@@ -62,14 +60,7 @@ async fn page(
     }
     marketing::admit_product(a, &h, id).await?;
     let island = storefront_islands::product_summary(a, &h, id).await;
-    let html = tokio::fs::read_to_string(crate::project::web_root().join("index.html"))
-        .await
-        .map_err(|_| {
-            Error(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "Storefront unavailable".into(),
-            )
-        })?;
+    let html = crate::page_shell::html("Storefront unavailable").await?;
     Ok(Html(match island {
         Some((island, title)) => storefront_islands::inject(&html, &island, &title),
         None => html,

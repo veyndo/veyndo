@@ -46,7 +46,7 @@ struct Cli {
 /// Options every command accepts.
 #[derive(Args, Debug, Clone)]
 struct Global {
-    /// Server origin (default: the stored profile, else https://api.veyndo.ai)
+    /// Server origin (default: the one stored at sign-in)
     #[arg(long, global = true, env = "VEYNDO_SERVER", value_name = "URL")]
     server: Option<String>,
     /// Shop ID for this call (default: the shop chosen with `veyndo shop use`)

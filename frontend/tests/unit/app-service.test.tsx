@@ -149,7 +149,8 @@ it("installs an open service proposal in its sandbox without taking it over", as
     if (path === "/api/developer")
       return { builds: [], archivedBuilds: [], providers: { providers: [] } };
     if (path === "/api/developer/drafts") return { drafts: [] };
-    if (path === "/api/developer/generate") return proposal;
+    if (path === "/api/developer/generate")
+      return { outcome: "build", ...proposal };
     return {};
   });
   let studio!: AppStudio;

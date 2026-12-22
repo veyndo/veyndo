@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT credential_revision FROM merchant_users WHERE id=$1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "credential_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "merchant_users",
+            "name": "credential_revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "48037ad321674efb4c97b191f678db3bd7f0794e1eb3c7b7af9229f07a9a17a4"
+}

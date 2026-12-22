@@ -2,8 +2,16 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "automation.compare_history": {
+    condition: JsonValue;
+    flowId: string;
+    limit: number;
+    revision: number;
+    ruleId: string;
+  };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
   "commerce.models.compile": {
+    bindApps?: Array<{ app: string; version?: string }>;
     composeProfiles?: Array<
       {
         id: string;
@@ -62,14 +70,5 @@ export interface Inputs19 {
     resourceKey: string;
     totalCapacity: number;
     unit?: string;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.reserve": {
-    cartId?: string;
-    endsAt: number;
-    id?: string;
-    orderId?: string;
-    quantity: number;
-    resourceKey: string;
-    startsAt: number;
   } & Record<string, JsonValue>;
 }

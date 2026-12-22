@@ -3,14 +3,6 @@ import { useRef, useState, type RefObject } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import type { Build } from "./useAppStudio";
-/** A place both sides touched. The person's value is in the proposal unless `accepted` gives it to the AI. */
-export type Conflict = {
-  pointer: string;
-  kind: "changed" | "removed" | "restored" | "order";
-  human: unknown;
-  ai: unknown;
-  accepted: boolean;
-};
 /** What a draft started from: a stored version, or the pattern a person began with. */
 export type Origin = { parent?: string; start?: Manifest };
 export type Proposal = {
@@ -32,6 +24,24 @@ export function overtaken(
       proposal.build.environment !== env)
   );
 }
+/** An answer that starts no build: something in this shop already does it, or App Studio cannot build it. */
+export type BriefAnswer = (
+  | {
+      outcome: "exists";
+      entry: {
+        id: string;
+        module: string;
+        kind: string;
+        availability: string;
+        title: string;
+      };
+    }
+  | { outcome: "not_possible"; reason: string }
+) & {
+  /** Asks again for an own app although something similar exists. */
+  again: () => Promise<void>;
+};
+export type Mode = "edit" | "compose" | "hook" | "program";
 export type Design = {
   context?: {
     view: string;
@@ -57,7 +67,8 @@ export function useAppProposal({
   epoch: RefObject<number>;
   adopt: (build: Build) => void;
 }) {
-  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null),
+    [briefAnswer, setBriefAnswer] = useState<BriefAnswer | null>(null);
   const definition = stored ?? manifest;
   const live = useRef({ manifest, definition, env });
   live.current = { manifest, definition, env };
@@ -86,8 +97,43 @@ export function useAppProposal({
       setProposal(next);
   };
   const stale = overtaken(proposal, manifest, env);
+  const generate = async (
+    prompt: string,
+    provider: string,
+    model: string,
+    mode: Mode = "edit",
+    design?: Design,
+    regardless = false,
+  ) => {
+    const current = epoch.current;
+    setProposal(null);
+    setBriefAnswer(null);
+    const answer = await request("/api/developer/generate", {
+      environment: env,
+      prompt,
+      manifest: definition,
+      inference: { provider, model },
+      // A program for frozen examples is a hook whose examples stay as they are.
+      mode: mode === "program" ? "hook" : mode,
+      ...(mode === "program" ? { examples: "keep" } : {}),
+      ...(regardless ? { regardless } : {}),
+      ...originOf(manifest.id),
+      ...design,
+    });
+    if (answer.outcome === "build") {
+      await settle(answer, JSON.stringify(manifest), current);
+      return;
+    }
+    if (current === epoch.current)
+      setBriefAnswer({
+        ...answer,
+        again: () => generate(prompt, provider, model, mode, design, true),
+      });
+  };
   return {
     proposal,
+    briefAnswer,
+    dismissBriefAnswer: () => setBriefAnswer(null),
     originOf,
     startFrom: (app: string, origin: Origin) =>
       void origins.current.set(app, origin),
@@ -146,26 +192,7 @@ export function useAppProposal({
       adopt(build);
       setProposal(null);
     },
-    generate: async (
-      prompt: string,
-      provider: string,
-      model: string,
-      mode: "edit" | "compose" = "edit",
-      design?: Design,
-    ) => {
-      const current = epoch.current;
-      setProposal(null);
-      const build = await request("/api/developer/generate", {
-        environment: env,
-        prompt,
-        manifest: definition,
-        inference: { provider, model },
-        mode,
-        ...originOf(manifest.id),
-        ...design,
-      });
-      await settle(build, JSON.stringify(manifest), current);
-    },
+    generate,
     /** A definition a coding agent wrote. For the open app it is merged like an AI answer. */
     proposeImport: async (m: Manifest) => {
       const current = epoch.current;

@@ -139,6 +139,8 @@ env.update({
     "CANONICAL_DOMAIN": "veyndo.ai", "LEGACY_DOMAINS": "migration.previous.test",
     "HOSTED_FRONTEND_ORIGIN": f"http://127.0.0.1:{frontend_port}",
     "HOSTED_FRONTEND_KEY": "fixture-gateway-" + "x"*64,
+    # Lets suites that need a release answer the interface review with a recorded, signed measurement.
+    "GLASS_QA_SIGNING_KEY": "quality-only-runner-fixture-" + "r"*32,
     "HOSTED_FRONTEND_EDITOR_URL": f"http://127.0.0.1:{frontend_port}/design/{{alias}}",
 })
 for key in ("LIVE_STUDIO", "LIVE_MODEL", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):

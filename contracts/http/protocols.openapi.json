@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
@@ -1168,6 +1168,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -1186,6 +1187,91 @@
           "approval": {
             "type": "object",
             "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -1557,6 +1643,15 @@
       "MerchantOperationsIndexInput": {
         "additionalProperties": false,
         "properties": {
+          "availability": {
+            "enum": [
+              "native",
+              "active",
+              "inactive",
+              "installable"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "native",
@@ -1572,6 +1667,11 @@
           },
           "module": {
             "maxLength": 120,
+            "type": "string"
+          },
+          "need": {
+            "maxLength": 400,
+            "minLength": 1,
             "type": "string"
           },
           "offset": {
@@ -1654,8 +1754,14 @@
             "items": {
               "additionalProperties": false,
               "properties": {
-                "active": {
-                  "type": "boolean"
+                "availability": {
+                  "enum": [
+                    "native",
+                    "active",
+                    "inactive",
+                    "installable"
+                  ],
+                  "type": "string"
                 },
                 "bindings": {
                   "additionalProperties": {
@@ -1687,6 +1793,9 @@
                     "local",
                     "app"
                   ],
+                  "type": "string"
+                },
+                "license": {
                   "type": "string"
                 },
                 "name": {
@@ -1737,11 +1846,45 @@
                   },
                   "type": "array"
                 },
+                "origin": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "digest": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "type": "string"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "publisher",
+                    "name",
+                    "version",
+                    "digest",
+                    "verified"
+                  ],
+                  "type": "object"
+                },
                 "ports": {
                   "items": {
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "purpose": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
                 },
                 "routes": {
                   "items": {
@@ -1770,6 +1913,12 @@
                   },
                   "type": "array"
                 },
+                "title": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
                 "unresolved": {
                   "type": "string"
                 },
@@ -1782,7 +1931,8 @@
                 "id",
                 "version",
                 "kind",
-                "active",
+                "availability",
+                "title",
                 "contractHash",
                 "sourceHash",
                 "bindings",
@@ -1847,7 +1997,7 @@
           },
           "version": {
             "enum": [
-              1
+              2
             ],
             "type": "integer"
           }
@@ -1959,7 +2109,7 @@
     },
     {
       "name": "merchant.operations.index",
-      "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+      "description": "Find what exists for a need before building anything: describe it in need and get the native modules, installed apps and bundled apps this shop could install that meet it, best first, each marked native, active, inactive or installable. Without need it lists the whole module index with owner, routes, operations, permissions, origin, services by binding state and overlaps to review. Filter by kind, availability, module or operation and follow nextOffset",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/MerchantOperationsIndexInput"

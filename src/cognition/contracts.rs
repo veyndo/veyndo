@@ -29,7 +29,7 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
         "knowledge.autonomy.apply" => json!({"taskId":{"type":"string"}}),
         "knowledge.autonomy.status" => json!({}),
         "knowledge.autonomy.revert" => {
-            json!({"approve":{"type":"boolean"},"productId":{"type":"string","maxLength":160}})
+            json!({"approve":{"type":"boolean"},"productId":{"type":"string","maxLength":160},"taskId":{"type":"string","maxLength":64}})
         }
         "knowledge.claims" => json!({"productId":{"type":"string"}}),
         "knowledge.claim.propose" => {
@@ -86,7 +86,9 @@ pub(crate) async fn invoke_contract(
             .await
         }
         "knowledge.autonomy.status" => autonomy::status(a, &t, h).await,
-        "knowledge.autonomy.revert" => autonomy_revert::request(a, &t, h, v).await,
+        "knowledge.autonomy.revert" => {
+            autonomy_revert::request(&crate::agent_host::Host(a), &t, h, v).await
+        }
         "knowledge.claims" => evidence::claims(a, &t, product()?, false).await,
         "knowledge.claim.propose" => evidence::propose(a, h, v).await,
         "knowledge.claim.review" => evidence::decide(a, h, v).await,

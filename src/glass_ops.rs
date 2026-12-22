@@ -389,7 +389,10 @@ async fn glass_get_run_http(
         None => None,
     };
     tx.commit().await?;
-    Ok(Json(json!({ "run": run, "promotion": promotion })))
+    let verifier = quality::Verifier::state(&a).await?;
+    Ok(Json(
+        json!({ "run": run, "promotion": promotion, "verifier": verifier }),
+    ))
 }
 
 async fn glass_list_artifacts_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
@@ -439,6 +442,11 @@ async fn glass_promote_http(
     let t = merchant(&a, &h)?;
     let actor = enforce_operator_role(&h, req.role.as_deref())?;
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
+    let mut tx = a.core.db.begin().await?;
+    let promotion = promotion_state(&mut tx, &t, &req.candidate_digest).await?;
+    tx.commit().await?;
+    // The state of the verifier is read over a connection of its own; nobody may wait for a second one while holding a first.
+    quality::refuse_unmeasured(&a, promotion.as_ref()).await?;
     let mut tx = a.core.db.begin().await?;
     let deployment = promote_deployment_cas(
         &mut tx,

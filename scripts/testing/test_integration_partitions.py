@@ -24,7 +24,9 @@ class IntegrationPartitions(unittest.TestCase):
 
     def test_kernel_and_glass_gates_run_nightly_beside_the_pooler_and_cannot_be_dropped(self):
         gates = ['testing/eis_contract_suite', 'testing/model_algebra', 'testing/kernel_invariants',
-                 'testing/recovery_and_release', 'testing/glass_browser_suite']
+                 'testing/recovery_and_release', 'testing/glass_browser_suite',
+                 'testing/app_hook_programs', 'testing/app_release_reviews', 'testing/vendor_free_install',
+                 'testing/glass_proposal_suite']
         self.assertEqual(partition(self.registry, 'pooler')['tooling'], gates)
         for gate in gates:
             self.assertTrue((Path(__file__).resolve().parents[1] / f'{gate}.py').is_file(), gate)

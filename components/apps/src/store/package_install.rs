@@ -46,8 +46,6 @@ impl<'db> InstallHooks<'db> for Host<'_> {
             let stage = live_parent(tx, t).await?.is_some();
             approval::installation(m, &config.services, Audience::of(stage))?;
             verify_package(m).await?;
-            self.commerce.lock(tx, t).await?;
-            self.commerce.install(tx, t, m).await?;
             if let Some(c) = &m.configuration {
                 let entity = m.entities.iter().find(|e| e.name == c.entity).unwrap();
                 field_values::validate(entity, &c.default_fields)?;
@@ -56,7 +54,8 @@ impl<'db> InstallHooks<'db> for Host<'_> {
                     .ok_or(bad("Default price required"))?;
                 validate_fee(c, fee).await?;
             }
-            Ok(())
+            // The shared installer takes the package fences next; nothing is written before them.
+            self.commerce.lock(tx, t).await
         })
     }
     fn admit<'a>(
@@ -67,6 +66,9 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         'db: 'a,
     {
         Box::pin(async move {
+            self.commerce
+                .install(tx, self.tenant, self.manifest)
+                .await?;
             dependencies::check(
                 tx,
                 self.tenant,
@@ -182,6 +184,7 @@ pub async fn install_package(
     let mut tx = a.db.begin_privileged().await?;
     let result = install_tx(a.rules, a.commerce, &mut tx, t, m, contract).await?;
     tx.commit().await?;
+    a.commerce.settle(&a.db, t).await?;
     Ok(result)
 }
 /// Explicitly returns an installed package to an earlier published version of this shop. The exact
@@ -190,28 +193,36 @@ pub async fn install_package(
 pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
     crate::store::locks::tenant_scope(&mut tx, t).await?;
-    let current = package_contracts::of_app(&mut *tx, t, app).await?;
+    let steps = declared(&mut tx, t, app, version).await?.ok_or(conflict(
+        "The installed version declares no rollback to this version",
+    ))?;
     let (m, contract) = package_contracts::version(&mut tx, t, app, version).await?;
-    let steps = current
-        .as_ref()
-        .and_then(|c| c.rollbacks.iter().find(|r| r.to_version == version))
-        .ok_or(conflict(
-            "The installed version declares no rollback to this version",
-        ))?
-        .clone();
-    let result = install_inner(
-        a.rules,
-        a.commerce,
-        &mut tx,
-        t,
-        m,
-        true,
-        contract.as_ref(),
-        Some(&steps),
-    )
-    .await?;
+    let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps).await?;
     tx.commit().await?;
+    a.commerce.settle(&a.db, t).await?;
     Ok(result)
+}
+/// The rollback to `version` that the contract of the installed version declares, if it does.
+pub async fn declared(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+    version: &str,
+) -> Result<Option<Rollback>> {
+    Ok(package_contracts::of_app(tx, t, app)
+        .await?
+        .and_then(|c| c.rollbacks.into_iter().find(|r| r.to_version == version)))
+}
+/// Reinstalls an earlier published version with these data steps inside the transaction of the caller.
+pub async fn restore_tx(
+    a: &Platform,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: Manifest,
+    contract: Option<&Contract>,
+    steps: &Rollback,
+) -> Result<Value> {
+    install_inner(a.rules, a.commerce, tx, t, m, true, contract, Some(steps)).await
 }
 /// Installs or upgrades a package inside the transaction of the caller and keeps its version history.
 pub async fn install_tx(
