@@ -29,7 +29,7 @@ export interface Problem {
   currentRevision?: number;
   approval?: Record<string, unknown>;
   documents?: JsonValue[];
-  reasons?: Array<Record<string, unknown>>;
+  reasons?: JsonValue[];
   code: string;
   status: number;
   detail: string;

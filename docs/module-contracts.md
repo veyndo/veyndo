@@ -6,7 +6,7 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 591 | 9 | 87 | 13 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 593 | 9 | 87 | 13 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 7 | 291 | 27 | 58 | 5 |
@@ -15,19 +15,19 @@ Required, optional, projection and host describe the target installation contrac
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 33 | 7 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 61 | 0 |
-| [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
+| [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 5 | 202 | 48 | 61 | 16 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 5 | 202 | 48 | 62 | 16 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 1 | 2 | 0 | 3 | 6 | 1 |
-| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 119 | 22 | 40 | 9 |
+| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 165 | 9 | 14 | 0 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 125 | 22 | 40 | 9 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 3 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 42 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
 
 ## apps
 

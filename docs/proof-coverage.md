@@ -6,7 +6,7 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.2 % of the Rust source files are unproved.
+95.3 % of the Rust source files are unproved.
 
 ## In numbers
 
@@ -15,10 +15,10 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | **Proved rules** | 76 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
 | **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
 | Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 86 | 4.0 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| Reviewed callers | 86 | 3.9 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 2065 | 95.2 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2168 | 100 % | |
+| **Unproved files** | 2093 | 95.3 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2196 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:

@@ -4,6 +4,7 @@ import type { JsonValue } from "./value";
 export interface Inputs19 {
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
   "commerce.models.compile": {
+    bindApps?: Array<{ app: string; version?: string }>;
     composeProfiles?: Array<
       {
         id: string;
