@@ -35,14 +35,15 @@ export const routeSources = {
   "GET /api/apps": "src/apps/routes.rs",
   "POST /api/apps": "src/apps/routes.rs",
   "POST /api/apps/capability-contracts/merge-action":
-    "src/apps/capability_contract_bridge.rs",
+    "src/apps/capability_projection.rs",
+  "POST /api/apps/capability-contracts/to-manifest":
+    "src/apps/capability_projection.rs",
   "POST /api/apps/capability-contracts/to-manifest-action":
-    "src/apps/capability_contract_bridge.rs",
-  "GET /api/apps/capability-inventory":
-    "src/apps/capability_contract_bridge.rs",
+    "src/apps/capability_projection.rs",
+  "GET /api/apps/capability-inventory": "src/apps/system_index.rs",
   "POST /api/apps/review": "src/apps/consent.rs",
   "GET /api/apps/surfaces": "src/apps/surfaces.rs",
-  "GET /api/apps/system-index": "src/apps/capability_contract_bridge.rs",
+  "GET /api/apps/system-index": "src/apps/system_index.rs",
   "GET /api/apps/{app}/entities/{entity}/{record}/history":
     "src/apps/record_history.rs",
   "PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label":
@@ -53,7 +54,7 @@ export const routeSources = {
   "POST /api/apps/{id}/actions/{action}": "src/apps/routes.rs",
   "GET /api/apps/{id}/activity": "src/apps/observability.rs",
   "GET /api/apps/{id}/capability-contracts":
-    "src/apps/capability_contract_bridge.rs",
+    "src/apps/capability_projection.rs",
   "POST /api/apps/{id}/core/asset_upload": "src/apps/asset_surfaces.rs",
   "POST /api/apps/{id}/core/document_upload": "src/apps/core_documents.rs",
   "POST /api/apps/{id}/core/{operation}": "src/apps/core_callbacks.rs",

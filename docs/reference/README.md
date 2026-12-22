@@ -31,10 +31,10 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 84 | 9 | 1 |
+| [Apps](apps.md) | 85 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
-| [Protocols](protocols.md) | 26 | 2 | 1 |
+| [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 56 | 22 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
@@ -256,6 +256,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.media.list`](catalog.md#tool-merchant-media-list) | catalog | merchant | no | low | no |
 | [`merchant.media.provider`](catalog.md#tool-merchant-media-provider) | catalog | merchant | no | low | no |
 | [`merchant.operations.check`](protocols.md#tool-merchant-operations-check) | protocols | merchant | no | low | no |
+| [`merchant.operations.index`](protocols.md#tool-merchant-operations-index) | protocols | merchant | no | low | no |
 | [`merchant.operations.list`](protocols.md#tool-merchant-operations-list) | protocols | merchant | no | low | no |
 | [`merchant.order`](orders.md#tool-merchant-order) | orders | merchant | no | medium | no |
 | [`merchant.order.complete`](orders.md#tool-merchant-order-complete) | orders | merchant | yes | high | yes |

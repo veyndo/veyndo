@@ -55,4 +55,11 @@ export interface Inputs21 {
   "merchant.operations.check": {
     steps: Array<{ arguments?: JsonValue; name: string }>;
   };
+  "merchant.operations.index": {
+    kind?: "native" | "local" | "app";
+    limit?: number;
+    module?: string;
+    offset?: number;
+    operation?: string;
+  };
 }

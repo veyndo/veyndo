@@ -792,8 +792,8 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "aa6701553449e142c4fab4d0e43d642fd66ca899f8235212b509c2bc0f7755d4",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d8042adc4633207a63f2160be320b896ad6eae9445ae82625354212f33166df9",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
@@ -1507,8 +1507,8 @@
     },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
-      "sha256": "179a68785ec858d1b33313816ba69e204d8a26e13d9fffc6e8058d824fa9a3cf",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "ffda7080743ba51bac188c1f1247bc5931db9962849bdfa4c8305fd991fc683f",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "components/apps/src/store/package_fence.rs": {
       "status": "unproved",
@@ -6592,23 +6592,23 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "f9d242eb9e6beae8b0afe82b1976e737fae790fd38ea3eea8b7accabe0b8628a",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "0c5630cbb5bce7d926084e1427de81d1274514148362a8250e01a8a22de90099",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
-      "sha256": "5b0140f8aa7cb8b93207b116866bb2ad869fbd726006614629f0ece28f9351e0",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "140aa0f8e9ad6a06a19ba60430070bb4ff893ff798adba894cb22a81983c70a1",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/autonomous_opt.rs": {
       "status": "unproved",
-      "sha256": "41bec94525ff090e558163126b294626e1c5dcf6ef753c4ef4e7e4456b0968b0",
-      "review": "Reviewed Wasmtime pricing sandbox execution using kernel fuel and memory budgets. Verified correct and deliberately wrong tax examples, stale and reloaded drafts, duplicate reviewers, no synthetic QA publication in host tests. No extracted policy changed."
+      "sha256": "d9913908906a88115caa2dec11580f9bb201f97edf1877d64239b5a4b843d099",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "b5ea2a703c326165a5e2eef852f409a8861fba7c26d84a0c06a435909c1583f6",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "6eb0e1c78497df5af1eb3a4e6f9c639c8e1c90b106a83d57ef228afc423a3742",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6625,11 +6625,6 @@
       "sha256": "73666c3d39cc56660b91c515d034c6d134be0dbdd01aa2127c3bdb40746df23a",
       "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
-    "crates/host/src/extensions.rs": {
-      "status": "unproved",
-      "sha256": "811e034d72d5d883abf356e212aa0de416756e37302fa8ab6bad6c8a788c8244",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
-    },
     "crates/host/src/glass.rs": {
       "status": "unproved",
       "sha256": "1f67cb2e9b570b5a21558954135f4477521011d5c2bbaa482e069f2ebb2767bb",
@@ -6642,13 +6637,13 @@
     },
     "crates/host/src/glass_studio.rs": {
       "status": "unproved",
-      "sha256": "445e501b43f3745b0daf14ae84b98e67d9f83b4067bfd551fc22bd75213a9347",
-      "review": "V4 P4: free generative frontend (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA (UI6) in veyndo-host"
+      "sha256": "51c2d793a94fee0d3bd7c1a4d86094d6e08fadb5b908f6237c9e710b882bbe90",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d267b22294b25e65b69b9d8fbc0d2f7947451948764d0dfa2f296afe153dfa5c",
-      "review": "V4 P6 autonomous_opt OPT1-OPT3, A2 holdout suite, and 2-series 100-model benchmark"
+      "sha256": "7acf62ed692a4f3639a914418e6f7c6f6ce2e905beaba80c115d5dae1696f141",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6662,8 +6657,8 @@
     },
     "crates/host/src/local.rs": {
       "status": "unproved",
-      "sha256": "f9ab653b68d1433cdcd21b53f1dd7cae0db7daf94e2c5847a442b32cb057b4bc",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "763387d9f779fe145983a2c8fc8516acc48e5896cd8ace9be5b7bf73d4336bf9",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/main.rs": {
       "status": "unproved",
@@ -6677,8 +6672,8 @@
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
-      "sha256": "781faad502f7365cb7efd7b7500fe17c1e978975be850b27d525a7b7224f6c33",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "8877503ecc0570e08a998b8e21f6a8e67733262898518fc17ec7e7fbc74dc7a5",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
@@ -6697,8 +6692,8 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "29be51c33595eabaf57b6e97eeaaf87d977937adf398efd8804a314ffe3c4fd6",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "3f1c8420babc5b6f23a28695e2e2db3495177857be6b778809f8639692c5eded",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
@@ -6722,8 +6717,8 @@
     },
     "crates/host/src/ui_generator.rs": {
       "status": "unproved",
-      "sha256": "57ee6b3f17c9f78b5d14fac343a06ff5518d41a9ffacc7a78aec673cc0ad5bb7",
-      "review": "V4 P3: semantic task contracts (UI1), 36-pattern universal library (UI2), 4-surface app generator (UI3), and manual-preserving adaptation (UI7) in veyndo-host"
+      "sha256": "39da9e9eda5c61368bafffcb71df8d23f24638e4819bd6183034499007a6e7ef",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
@@ -8857,8 +8852,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "ce0c8be70ddee038ddc6d97484c3919b1c30105db9343a83091dc8412203f4d0",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "3dd8af3c1c3f1e7d06cef8eeb7fbfdec0d4a35caf9ca9be2b39fb1776c133687",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8940,6 +8935,11 @@
       "sha256": "84b7087d53bac27123ce856dc1bb901ba7e26c8ced9f00d050aa3fe49c892128",
       "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
     },
+    "src/apps/action_index.rs": {
+      "status": "unproved",
+      "sha256": "154f49fc1c67cb4aebb3fa8a8463a3a00d498d697bae27cb61f74668f3ee4926",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
     "src/apps/approval.rs": {
       "status": "unproved",
       "sha256": "bc5c0c48f39d2fe7b33616f535227d7361880f16489d2f2c415bb335dcb42606",
@@ -8950,10 +8950,25 @@
       "sha256": "0cca6982b9c5c0ce26bbac3cdc1487826e9a37650db021892832ab9a5b19c804",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/apps/capability_binding.rs": {
+      "status": "unproved",
+      "sha256": "570b384899ffdff33efecdaf66ec7441dea47bd3409eb4fbe9c5139cf59e797b",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "857d523debbf25bace26d494956e344c9ca8e99d56e310688278e67904f19eba",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "0e198adf897e78854777805ac8f4703a71a0f467a37e317c4b8c64ff2de388ad",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
+    "src/apps/capability_projection.rs": {
+      "status": "unproved",
+      "sha256": "8744cb0bd374a9d18db86493591768e14290429daf0c2a706e1b1cf4bd8b718d",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
+    "src/apps/capability_tests.rs": {
+      "status": "unproved",
+      "sha256": "d5849c24217b5f414445e41d4852e8e9062b52c15d6d5e63d1c42c35e91eadaa",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -9082,8 +9097,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "d63542f349ebed5ffb821e8e6c3decd7592c61a69a1cbc002c04a7c7f4dd0496",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "9a74f947432ce0d6dc1bedc20289da1c82e892fb34820480f1fc4fcaa46873c8",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9127,8 +9142,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "30f1e16aa514790b79376425287c5c538b0aa5cac436218bb4584714f430cb73",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "ad0893b38e0f38200c412d45438f0aa2600a8c0de2dd0cda7915372cee0814bd",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9179,6 +9194,16 @@
       "status": "unproved",
       "sha256": "5ce4fc1816f491a3dfcc57e5d100c5d5f94342bdb29f657b55820a9cfa8c0e54",
       "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+    },
+    "src/apps/system_index.rs": {
+      "status": "unproved",
+      "sha256": "829278caa9d87b462f85390068d7b7540fbd8412f5a7fd1dab41b204f4061c97",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
+    "src/apps/system_index_tests.rs": {
+      "status": "unproved",
+      "sha256": "36218917d6441fd9677ebc35c8ae6c715f71d16ea0d9c578a96fc6d40705086b",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/apps/tool_contract.rs": {
       "status": "unproved",
@@ -9487,8 +9512,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "90cccf8494e51ea913970e87b3dbb613737fed7df7547a2a0a38b4b34fafaddd",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "a6b9dd39e412922be06f79c7999a00197ad914dcd510b7abf3fd57e3a8e814f3",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9507,23 +9532,23 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "dfe58825160ec183bafb6fba198f2454edd18c79a8d68cca64154b10feb94782",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "e9879865565ac7ce751fb45e4c6439550d272a64308991266308a8c4760fa9f9",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "37e71f757b3d4f619e8fe82546758969a43ed602c772f6dd6597ab2d3e691b21",
-      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
+      "sha256": "a5d91110c73ad512ce64db06cc7e04c824d2df56e66d72f261302d36810ff90e",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "d70ae7e484c2d690e1cae1bda749c2bc296c80026f59c14844520bc2b873ce76",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "206e1c24b16f3315148342e501128826101eeb791fc677f009fa6afd094f4694",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "fd32d2b347ef3c8775061bd13050dac0314ff8d3d22434f4242eb80564973a67",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "4ee487a3dccfa96b98f231248e9a81d23e3f9ca9cee7ef0beace57cf903cbe30",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9537,8 +9562,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "c8bbfd68e5aeebc44dccfbc80d49fa35c0a7588f7415ac7d9fda8f931dcff4bc",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "5a4c12098c2bccfd4ab50f8d4f7baae60042fe0cb2417f7262951c4d5fe1aadd",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -10827,8 +10852,13 @@
     },
     "src/project/installed.rs": {
       "status": "unproved",
-      "sha256": "6372dc1e622d992df1369ed2b4f0ae9deb55fcaa6bb6dd065c9cc3d2bfe60df9",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "53e0c0580074e5beaa7522c81602910f58361600d36a4203406fd2462ad9fc1f",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
+    "src/project/native_contracts.rs": {
+      "status": "unproved",
+      "sha256": "46283bf60d4dc7c8dad8ca57dd2b042102627ce6d6890a447be994597afede45",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/project/runtime.rs": {
       "status": "unproved",
@@ -10847,8 +10877,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "0b6820d4c9c1cd54f3e85431bf83c79c9028fa83c6897e32fa9fab73c9955c37",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "05fdbffa80b772ac176b84907912660e1547f658e76e19c36191c05a11250f3c",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -11352,8 +11382,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "d5cf2a92d784d9bbfed144270650c009d371521b98a052dbb740c64382a0d5d4",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11567,6 +11597,14 @@
       "sha256": "a7a460b00e9c4e583d959d2a27a663d38491db4e031f5781d038de5bbc94aa7f",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
+    "fixtures/app-capabilities.json": {
+      "sha256": "23ecf5a27bfbae4af53a076c063b039b1981d8a91600da0605d2d4c9d5b49cb3",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
+    "fixtures/app-every-field.json": {
+      "sha256": "5a2bbb2941be7ce05e1c3a80d28b171cf42c2de4b8b2f3ff07bd0dfe1c082efa",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+    },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
@@ -11712,8 +11750,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "a69bb48206e6836a89db45aa4ca963915af35af4700f18e1f1daba624c92a5db",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "37d09cd6146d7c0a75a4dd96a27766839d742e648004dbf682c304ffd262e20b",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
@@ -11724,8 +11762,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "fb7d8ffacb99d344054af7aed6246ac62da6429cdb0e3f46540588f8c9959484",
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

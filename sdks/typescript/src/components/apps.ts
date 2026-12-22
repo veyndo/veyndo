@@ -228,6 +228,10 @@ export class AppsApi {
   postAppsCapabilityContractsMergeAction(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/capability-contracts/merge-action", {}, options);
   }
+  /** `POST /api/apps/capability-contracts/to-manifest` · permission `apps.manage` */
+  postAppsCapabilityContractsToManifest(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/apps/capability-contracts/to-manifest", {}, options);
+  }
   /** `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage` */
   postAppsCapabilityContractsToManifestAction(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/capability-contracts/to-manifest-action", {}, options);

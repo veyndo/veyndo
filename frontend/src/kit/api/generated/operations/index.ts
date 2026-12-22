@@ -2416,4 +2416,56 @@ export interface OperationOutputs {
       verdict: "allowed" | "approval" | "blocked" | "unknown";
     }>;
   };
+  "merchant.operations.index": {
+    admitted: Array<string>;
+    digest: string;
+    duplicates: Array<{
+      participants: Array<{ active: boolean; id: string; module: string }>;
+      reason:
+        | "providedPort"
+        | "storefrontPlacement"
+        | "commerceHook"
+        | "paymentMethod"
+        | "apiRoute"
+        | "callContract"
+        | "nativeOperation";
+      subject: string;
+    }>;
+    modules: Array<{
+      active: boolean;
+      bindings: Record<string, "required" | "optional" | "projection" | "host">;
+      contractHash: string;
+      events: Array<string>;
+      id: string;
+      kind: "native" | "local" | "app";
+      name: string;
+      operations: Array<{
+        available: boolean;
+        hasOutput: boolean;
+        name: string;
+        permissions: Array<string>;
+        requires: Array<string>;
+        requiresApproval: boolean;
+        schemaHash: string;
+      }>;
+      ports: Array<string>;
+      routes: Array<string>;
+      sourceHash: string;
+      studio: Array<string>;
+      surfaces: Array<string>;
+      tables: Array<string>;
+      unresolved?: string;
+      version: string;
+    }>;
+    nextOffset?: number;
+    services: Array<{
+      digestPinned: boolean;
+      health: "notProbed";
+      id: string;
+      module: string;
+      state: "configured" | "unapproved" | "missing";
+    }>;
+    totalModules: number;
+    version: 1;
+  };
 }

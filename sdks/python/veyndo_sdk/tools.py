@@ -6278,6 +6278,89 @@ class MerchantOperationsCheckOutput:
 
 
 @dataclass
+class MerchantOperationsIndexInput:
+    """Input of the `merchant.operations.index` tool contract."""
+    TOOL: ClassVar[str] = "merchant.operations.index"
+    kind: Optional[Literal["native", "local", "app"]] = field(default=None, metadata={"json": "kind"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    module: Optional[str] = field(default=None, metadata={"json": "module"})
+    offset: Optional[int] = field(default=None, metadata={"json": "offset"})
+    operation: Optional[str] = field(default=None, metadata={"json": "operation"})
+
+
+@dataclass
+class MerchantOperationsIndexOutputDuplicatesItemParticipantsItem:
+    """Part of the `MerchantOperationsIndexOutputDuplicatesItemParticipantsItem` tool contract."""
+    active: bool = field(metadata={"json": "active"})
+    id: str = field(metadata={"json": "id"})
+    module: str = field(metadata={"json": "module"})
+
+
+@dataclass
+class MerchantOperationsIndexOutputDuplicatesItem:
+    """Part of the `MerchantOperationsIndexOutputDuplicatesItem` tool contract."""
+    participants: list[MerchantOperationsIndexOutputDuplicatesItemParticipantsItem] = field(metadata={"json": "participants"})
+    reason: Literal["providedPort", "storefrontPlacement", "commerceHook", "paymentMethod", "apiRoute", "callContract", "nativeOperation"] = field(metadata={"json": "reason"})
+    subject: str = field(metadata={"json": "subject"})
+
+
+@dataclass
+class MerchantOperationsIndexOutputModulesItemOperationsItem:
+    """Part of the `MerchantOperationsIndexOutputModulesItemOperationsItem` tool contract."""
+    available: bool = field(metadata={"json": "available"})
+    has_output: bool = field(metadata={"json": "hasOutput"})
+    name: str = field(metadata={"json": "name"})
+    permissions: list[str] = field(metadata={"json": "permissions"})
+    requires: list[str] = field(metadata={"json": "requires"})
+    requires_approval: bool = field(metadata={"json": "requiresApproval"})
+    schema_hash: str = field(metadata={"json": "schemaHash"})
+
+
+@dataclass
+class MerchantOperationsIndexOutputModulesItem:
+    """Part of the `MerchantOperationsIndexOutputModulesItem` tool contract."""
+    active: bool = field(metadata={"json": "active"})
+    bindings: dict[str, Literal["required", "optional", "projection", "host"]] = field(metadata={"json": "bindings"})
+    contract_hash: str = field(metadata={"json": "contractHash"})
+    events: list[str] = field(metadata={"json": "events"})
+    id: str = field(metadata={"json": "id"})
+    kind: Literal["native", "local", "app"] = field(metadata={"json": "kind"})
+    name: str = field(metadata={"json": "name"})
+    operations: list[MerchantOperationsIndexOutputModulesItemOperationsItem] = field(metadata={"json": "operations"})
+    ports: list[str] = field(metadata={"json": "ports"})
+    routes: list[str] = field(metadata={"json": "routes"})
+    source_hash: str = field(metadata={"json": "sourceHash"})
+    studio: list[str] = field(metadata={"json": "studio"})
+    surfaces: list[str] = field(metadata={"json": "surfaces"})
+    tables: list[str] = field(metadata={"json": "tables"})
+    version: str = field(metadata={"json": "version"})
+    unresolved: Optional[str] = field(default=None, metadata={"json": "unresolved"})
+
+
+@dataclass
+class MerchantOperationsIndexOutputServicesItem:
+    """Part of the `MerchantOperationsIndexOutputServicesItem` tool contract."""
+    digest_pinned: bool = field(metadata={"json": "digestPinned"})
+    health: Literal["notProbed"] = field(metadata={"json": "health"})
+    id: str = field(metadata={"json": "id"})
+    module: str = field(metadata={"json": "module"})
+    state: Literal["configured", "unapproved", "missing"] = field(metadata={"json": "state"})
+
+
+@dataclass
+class MerchantOperationsIndexOutput:
+    """Part of the `MerchantOperationsIndexOutput` tool contract."""
+    admitted: list[str] = field(metadata={"json": "admitted"})
+    digest: str = field(metadata={"json": "digest"})
+    duplicates: list[MerchantOperationsIndexOutputDuplicatesItem] = field(metadata={"json": "duplicates"})
+    modules: list[MerchantOperationsIndexOutputModulesItem] = field(metadata={"json": "modules"})
+    services: list[MerchantOperationsIndexOutputServicesItem] = field(metadata={"json": "services"})
+    total_modules: int = field(metadata={"json": "totalModules"})
+    version: int = field(metadata={"json": "version"})
+    next_offset: Optional[int] = field(default=None, metadata={"json": "nextOffset"})
+
+
+@dataclass
 class MerchantCustomTypesInput:
     """Input of the `merchant.custom.types` tool contract."""
     TOOL: ClassVar[str] = "merchant.custom.types"
@@ -7141,6 +7224,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},
     "merchant.operations.check": {"component": "protocols", "read_only": True, "input": MerchantOperationsCheckInput, "description": "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing"},
+    "merchant.operations.index": {"component": "protocols", "read_only": True, "input": MerchantOperationsIndexInput, "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset"},
     "merchant.custom.types": {"component": "host", "read_only": False, "input": MerchantCustomTypesInput, "description": "Read custom types and app object extensions with their limits"},
     "merchant.custom.type.save": {"component": "host", "read_only": False, "input": MerchantCustomTypeSaveInput, "description": "Create a custom type or replace it compatibly at its revision"},
     "merchant.custom.values": {"component": "host", "read_only": False, "input": MerchantCustomValuesInput, "description": "Read the custom field values of one object"},

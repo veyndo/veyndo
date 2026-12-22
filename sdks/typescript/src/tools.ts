@@ -5455,6 +5455,81 @@ export interface MerchantOperationsCheckOutput {
   "steps": Array<MerchantOperationsCheckOutputStepsItem>;
 }
 
+/** Input of `merchant.operations.index`. */
+export interface MerchantOperationsIndexInput {
+  "kind"?: "native" | "local" | "app";
+  "limit"?: number;
+  "module"?: string;
+  "offset"?: number;
+  "operation"?: string;
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputDuplicatesItemParticipantsItem {
+  "active": boolean;
+  "id": string;
+  "module": string;
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputDuplicatesItem {
+  "participants": Array<MerchantOperationsIndexOutputDuplicatesItemParticipantsItem>;
+  "reason": "providedPort" | "storefrontPlacement" | "commerceHook" | "paymentMethod" | "apiRoute" | "callContract" | "nativeOperation";
+  "subject": string;
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputModulesItemOperationsItem {
+  "available": boolean;
+  "hasOutput": boolean;
+  "name": string;
+  "permissions": Array<string>;
+  "requires": Array<string>;
+  "requiresApproval": boolean;
+  "schemaHash": string;
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputModulesItem {
+  "active": boolean;
+  "bindings": { [key: string]: "required" | "optional" | "projection" | "host" };
+  "contractHash": string;
+  "events": Array<string>;
+  "id": string;
+  "kind": "native" | "local" | "app";
+  "name": string;
+  "operations": Array<MerchantOperationsIndexOutputModulesItemOperationsItem>;
+  "ports": Array<string>;
+  "routes": Array<string>;
+  "sourceHash": string;
+  "studio": Array<string>;
+  "surfaces": Array<string>;
+  "tables": Array<string>;
+  "unresolved"?: string;
+  "version": string;
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutputServicesItem {
+  "digestPinned": boolean;
+  "health": "notProbed";
+  "id": string;
+  "module": string;
+  "state": "configured" | "unapproved" | "missing";
+}
+
+/** Output of `merchant.operations.index`. */
+export interface MerchantOperationsIndexOutput {
+  "admitted": Array<string>;
+  "digest": string;
+  "duplicates": Array<MerchantOperationsIndexOutputDuplicatesItem>;
+  "modules": Array<MerchantOperationsIndexOutputModulesItem>;
+  "nextOffset"?: number;
+  "services": Array<MerchantOperationsIndexOutputServicesItem>;
+  "totalModules": number;
+  "version": number;
+}
+
 /** Input of `merchant.custom.types`. */
 export interface MerchantCustomTypesInput {
   "resource"?: "product" | "variant" | "category" | "customer" | "cart" | "order" | "line-item";
@@ -6236,6 +6311,7 @@ export interface ToolInputs {
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
   "merchant.operations.check": MerchantOperationsCheckInput;
+  "merchant.operations.index": MerchantOperationsIndexInput;
   "merchant.custom.types": MerchantCustomTypesInput;
   "merchant.custom.type.save": MerchantCustomTypeSaveInput;
   "merchant.custom.values": MerchantCustomValuesInput;
@@ -6500,6 +6576,7 @@ export interface ToolOutputs {
   "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
   "merchant.operations.check": MerchantOperationsCheckOutput;
+  "merchant.operations.index": MerchantOperationsIndexOutput;
   "merchant.custom.types": MerchantCustomTypesOutput;
   "merchant.custom.type.save": MerchantCustomTypeSaveOutput;
   "merchant.custom.values": MerchantCustomValuesOutput;
@@ -6766,6 +6843,7 @@ export const toolCatalog = {
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
+  "merchant.operations.index": { component: "protocols", readOnly: true, description: "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },
   "merchant.custom.type.save": { component: "host", readOnly: false, description: "Create a custom type or replace it compatibly at its revision" },
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
