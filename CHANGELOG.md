@@ -9,9 +9,19 @@ Breaking for API clients. These rules now hold:
 - `/store-api/commerce/eis/*` and the buyer tools over MCP: a signed-in customer acts as their own
   principal, a server acts for a customer with a merchant credential. A visitor may discover offers,
   request quotes and hold capacity as the shared principal `buyer`, and gets 401 for naming a
-  principal, for any agreement and for the other verbs.
-- A buyer sees and changes only agreements their principal is a party of. `read_ledger_statement`
-  needs an `agreementId`; `commit_agreement` accepts `quoteId`, `allocationIds` and `approvalDigest`;
+  principal, for an agreement without its cart token and for the other verbs.
+- The checkout names the buyer from the signed-in account, the company or the cart the token proves;
+  the `session` text of a cart names nobody. A principal the shop has deactivated stays
+  deactivated, and its owner's checkout is refused with 403.
+- A visitor reaches the agreement of an order with the cart token it was placed with, an employee the
+  agreements of their company within the unit's purchase rights. `GET
+  /store-api/commerce/eis/action-space` accepts `orderId`.
+- `ttlSeconds` is at most 24 hours for a hold and 30 days for a quote; a longer one is refused.
+- Storefront discovery lists offers on sale only.
+- A model with an unknown `triggerKind` is refused.
+- The kernel refuses names and contact data in references, evidence and payloads (400).
+- A buyer sees and changes only agreements their principal is a party of or whose order is theirs.
+  `read_ledger_statement` needs an `agreementId`; `commit_agreement` accepts `quoteId`, `allocationIds` and `approvalDigest`;
   `submit_attestation` covers obligations the buyer owes and the model leaves to a person
   (`triggerKind` `manual` or `attestation`), never a `ledger`, `effect` or `allocation` type and no
   `outboxEffect`. Unit price, tax rate, currency and evaluator of a quote come from the published
@@ -19,6 +29,12 @@ Breaking for API clients. These rules now hold:
   one published price.
 - `GET /store-api/commerce/entitlements/{holder}` needs the customer session of the holder, the cart
   token (`sw-context-token`) for a cart or order ID, or a merchant credential with `orders.read`.
+
+## Customer erasure · 22 December 2026
+
+- `DELETE /api/merchant/customers/{email}` removes the person behind an account at its revision and
+  emits `customer.erased`. Orders, agreements and balances keep the account ID
+  ([what it covers and what stays](docs/european-operation.md#erase-a-customer)).
 
 ## V4 foundation · 21 December 2026
 

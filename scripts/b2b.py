@@ -57,6 +57,8 @@ assert c['b2b']['quoteId']==rfq['id']
 assert abs(c['lineItems'][0]['price']['totalPrice']+sum(t['tax']for t in c['lineItems'][0]['price']['calculatedTaxes'])-100)<.011,c
 request=employee('approval.request',{'revision':c['revision']});employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},ah)
 order=call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})
+# The company owns the agreement of an approved purchase, not the employee who ordered.
+parties=call('/api/merchant/commerce/agreements/'+order['id'],h=mh)['agreement']['parties'];assert 'principal:company:acme' in parties and len(parties)==2,parties
 assert order['b2b']['unitId']=='it' and order['b2b']['purchaseOrder']=='PO-123'
 assert call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})['id']==order['id']
 assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-2
