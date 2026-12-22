@@ -111,15 +111,20 @@ def quote_args(offer="offer-access", **price):
 PUBLISHED = {"unitMinor": 1500, "taxBps": 1000, "currency": "USD"}
 
 
-def obligation(key, debtor, creditor):
-    return {"nodeKey": key, "debtorParty": debtor, "creditorParty": creditor, "typeUri": f"veyndo:access:{key}", "payload": {}, "state": "ready", "triggerKind": "manual"}
+# Obligations of the buyer side that the shop's records settle: by trigger and type, by type alone, by trigger alone
+RECORDED = {"receivable": ("veyndo:ledger:receivable", "auto"), "deposit": ("veyndo:ledger:deposit", "manual"), "renewal": ("veyndo:access:renewal", "auto")}
+
+
+def obligation(key, debtor, creditor, type_uri=None, trigger="manual"):
+    return {"nodeKey": key, "debtorParty": debtor, "creditorParty": creditor, "typeUri": type_uri or f"veyndo:access:{key}", "payload": {}, "state": "ready", "triggerKind": trigger}
 
 
 def blueprint(name, pinned=None):
     return {
         "modelId": name, "version": "1.0.0", "requiredCapabilities": ["orders.manage"], "pinnedPorts": pinned or {}, "parameters": {}, "values": {},
-        "obligations": [obligation("pay", "buyer", "merchant"), obligation("deliver", "merchant", "buyer")],
-        "edges": [], "submodels": [], "crossEdges": [], "exports": ["pay", "deliver"]}
+        "obligations": [obligation("accept", "buyer", "merchant"), obligation("deliver", "merchant", "buyer")]
+        + [obligation(key, "buyer", "merchant", type_uri, trigger) for key, (type_uri, trigger) in RECORDED.items()],
+        "edges": [], "submodels": [], "crossEdges": [], "exports": ["accept", "deliver"]}
 
 
 def provision(shop, one, two, wat):
@@ -160,10 +165,10 @@ def agreement_for(shop, person):
         f"SELECT node_key||'='||id FROM kernel_obligations WHERE tenant='{shop.tenant}' AND agreement_id='{made}'").splitlines())
     spare = act("request_quote", priced)["quote"]["id"]
     hold = act("reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 900})["allocation"]["id"]
-    return {"agreement": made, "pay": due["pay"], "deliver": due["deliver"], "quote": spare, "allocation": hold}
+    return {"agreement": made, **due, "quote": spare, "allocation": hold}
 
 
-def attestation(owned, node="pay", **extra):
+def attestation(owned, node="accept", **extra):
     return {"agreementId": owned["agreement"], "obligationId": owned[node], "attestationType": node, "proofDigest": hashlib.sha256(node.encode()).hexdigest(), **extra}
 
 
@@ -218,13 +223,15 @@ def foreign_rules(shop, one, two, mine, theirs):
         pair("ledger of an agreement", "read_ledger_statement", lambda o: {"agreementId": o["agreement"]})
         pair("action space of an agreement", "inspect_action_space", lambda o: {"agreementId": o["agreement"]})
         pair("attestation on an agreement", "submit_attestation", attestation)
-        pair("obligation of another agreement", "submit_attestation", lambda o: attestation({**mine, "pay": o["pay"]}))
+        pair("obligation of another agreement", "submit_attestation", lambda o: attestation({**mine, "accept": o["accept"]}))
         pair("quote", "commit_agreement", lambda o: {"quoteId": o["quote"]})
         pair("allocation", "commit_agreement", lambda o: {"quoteId": mine["quote"], "allocationIds": [mine["allocation"], o["allocation"]]})
         shop.refused(f"{channel} ledger of the whole shop", 400, lambda call=call: call(me, "read_ledger_statement", {}))
         shop.refused(f"{channel} ledger with a blank agreement", 400, lambda call=call: call(me, "read_ledger_statement", {"agreementId": " "}))
         shop.refused(f"{channel} effect of a buyer's attestation", 403, lambda call=call: call(me, "submit_attestation", attestation(mine, outboxEffect=EFFECT)))
         shop.refused(f"{channel} attestation of the merchant's obligation", 403, lambda call=call: call(me, "submit_attestation", attestation(mine, "deliver")))
+        for node in RECORDED:
+            shop.refused(f"{channel} attestation of what the shop's records settle ({node})", 403, lambda call=call, n=node: call(me, "submit_attestation", attestation(mine, n)))
         for field, value in reserved_fields(shop):
             shop.refused(f"{channel} commit with {field}", 403, lambda call=call, f=field, v=value: call(me, "commit_agreement", {"quoteId": mine["quote"], f: v}))
         for name, args in price_changes():
@@ -279,8 +286,13 @@ def merchant_rules(shop, operator, one, mine):
     shop.holds("the merchant ledger keeps the shared revenue account", whole and any(a["id"].startswith("acct:rev:") for a in whole["result"]["accounts"]), whole)
 
 
+def attestations(space):
+    """The attestations an action space names, executable or blocked."""
+    return [a for a in space["actions"] + space["blockedActions"] if a["verb"] == "submit_attestation"]
+
+
 def customer_journey(shop, person, channel, call):
-    """Quote at the published price, hold, commit, attest the own payment and read the own ledger."""
+    """Quote at the published price, hold, commit, attest the own acceptance and read the own ledger."""
     me = person["headers"]
     quoted = shop.allowed(f"{channel} customer quotes", lambda: call(me, "request_quote", quote_args(), "journey-quote-" + channel))
     held = shop.allowed(f"{channel} customer holds", lambda: call(me, "reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}, "journey-hold-" + channel))
@@ -302,10 +314,10 @@ def customer_journey(shop, person, channel, call):
     space = shop.allowed(f"{channel} customer inspects the own agreement", lambda: call(me, "inspect_action_space", {"agreementId": agreement}))
     if not space:
         return
-    offered = [a for a in space["result"]["actions"] if a["verb"] == "submit_attestation"]
-    shop.holds(f"{channel} action space offers only the customer's obligation", [a["obligationNodeKey"] for a in offered] == ["pay"], offered)
+    offered = attestations(space["result"])
+    shop.holds(f"{channel} action space offers only the customer's acceptance", [a["obligationNodeKey"] for a in offered] == ["accept"], offered)
     if offered:
-        proof = hashlib.sha256(b"paid").hexdigest()
+        proof = hashlib.sha256(b"accepted").hexdigest()
         attested = shop.allowed(f"{channel} customer attests the own obligation", lambda: call(me, "submit_attestation", {**offered[0]["defaults"], "proofDigest": proof}))
         shop.holds(f"{channel} attestation settles the obligation", attested and attested["result"]["newlySatisfied"] is True, attested)
 
@@ -350,7 +362,13 @@ def checkout_agreement(shop, person, stranger):
     made = shop.sql(f"SELECT id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND idempotency_key='checkout:order:{order['id']}'")
     ledger = shop.allowed("a customer reads the ledger of their checkout", lambda: shop.execute(person["headers"], "read_ledger_statement", {"agreementId": made}))
     shop.holds("the checkout ledger shows the customer's receivable", ledger and [str(a["balanceMinor"]) for a in ledger["result"]["accounts"]] == [total], ledger)
-    shop.allowed("a customer inspects their checkout", lambda: shop.space(person["headers"], f"?agreementId={made}"))
+    space = shop.allowed("a customer inspects their checkout", lambda: shop.space(person["headers"], f"?agreementId={made}"))
+    shop.holds("a checkout leaves nothing to the customer's attestation", space and attestations(space) == [], space and attestations(space))
+    due = [line.split("|") for line in shop.sql(f"SELECT id, node_key FROM kernel_obligations WHERE tenant='{shop.tenant}' AND agreement_id='{made}' ORDER BY node_key").splitlines()]
+    shop.holds("a checkout has obligations", len(due) > 0, due)
+    for obligation_id, node in due:
+        shop.refused(f"a customer attests {node} of their checkout", 403, lambda o=obligation_id: shop.execute(
+            person["headers"], "submit_attestation", {"agreementId": made, "obligationId": o, "attestationType": "manual", "proofDigest": "0" * 64}))
     shop.refused("another customer reads that ledger", 404, lambda: shop.execute(stranger["headers"], "read_ledger_statement", {"agreementId": made}))
     shop.refused("the cart token alone is no kernel identity", 401, lambda: shop.execute({**shop.public, "sw-context-token": cart["token"]}, "read_ledger_statement", {"agreementId": made}))
 

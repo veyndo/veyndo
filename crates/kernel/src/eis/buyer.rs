@@ -44,6 +44,10 @@ pub const GUEST_VERBS: [&str; 4] = [
 
 /// Side names every model uses; they describe an obligation, never a person.
 const SIDES: [&str; 2] = ["buyer", "merchant"];
+/// Triggers with which a model leaves an obligation to a person's word; any other trigger names a step of the shop's own systems.
+const SPOKEN_TRIGGERS: [&str; 2] = ["manual", "attestation"];
+/// Obligation families, the second part of a type URI, that only a posting, an external effect or an allocation settles.
+const RECORDED_FAMILIES: [&str; 3] = ["ledger", "effect", "allocation"];
 /// Largest quantity or usage of one storefront quote; keeps every evaluator inside its integer range.
 const MAX_UNITS: u64 = 1_000_000_000;
 
@@ -191,7 +195,7 @@ async fn own_commitment(
     Ok(())
 }
 
-/// A buyer attests what the buyer side owes on their own agreement, without triggering an external effect.
+/// A buyer attests what [`attestable`] admits on their own agreement, without triggering an external effect.
 async fn own_obligation(
     store: &PgKernelStore,
     scope: &RequestScope,
@@ -211,10 +215,26 @@ async fn own_obligation(
         .iter()
         .find(|(id, _)| *id == parsed.obligation_id)
         .ok_or_else(|| not_found("Obligation"))?;
+    attestable(node, scope)
+}
+
+/// Admits an obligation the buyer side owes and the model leaves to a person's word; what the shop's records settle stays with the shop, whichever trigger it names.
+fn attestable(node: &ObligationNode, scope: &RequestScope) -> Result<(), KernelError> {
     if !owed_by(&node.debtor_party, scope) {
         return Err(KernelError::unauthorized(format!(
             "Obligation '{}' is owed by '{}'",
             node.node_key, node.debtor_party
+        )));
+    }
+    let family = node.type_uri.split(':').nth(1).unwrap_or_default().trim();
+    if !SPOKEN_TRIGGERS.contains(&node.trigger_kind.as_str())
+        || RECORDED_FAMILIES
+            .iter()
+            .any(|recorded| recorded.eq_ignore_ascii_case(family))
+    {
+        return Err(KernelError::unauthorized(format!(
+            "Obligation '{}' is settled by the shop's records, not by an attestation",
+            node.node_key
         )));
     }
     Ok(())
@@ -463,7 +483,7 @@ pub(super) fn shape(report: &mut ActionSpaceReport, scope: &RequestScope, offere
                 "request_quote" => entry.port_id.is_none(),
                 "submit_attestation" => offered.obligations.iter().any(|(_, node)| {
                     entry.obligation_node_key.as_ref() == Some(&node.node_key)
-                        && owed_by(&node.debtor_party, scope)
+                        && attestable(node, scope).is_ok()
                 }),
                 _ => true,
             }
@@ -665,5 +685,40 @@ mod tests {
         let me = scope(BUYER, "principal:one");
         assert!(owed_by("buyer", &me) && owed_by("principal:one", &me));
         assert!(!owed_by("merchant", &me) && !owed_by("principal:two", &me));
+    }
+
+    #[test]
+    fn a_buyer_attests_only_what_the_model_leaves_to_a_person() {
+        let allowed = |debtor: &str, type_uri: &str, trigger: &str| {
+            let node = ObligationNode {
+                node_key: "node".into(),
+                debtor_party: debtor.into(),
+                creditor_party: "merchant".into(),
+                type_uri: type_uri.into(),
+                payload: json!({}),
+                state: crate::obligation_dag::ObligationState::Ready,
+                trigger_kind: trigger.into(),
+            };
+            attestable(&node, &scope(BUYER, "principal:one")).is_ok()
+        };
+        for trigger in ["manual", "attestation"] {
+            assert!(allowed("buyer", "veyndo:fleet:return", trigger));
+            assert!(!allowed("merchant", "veyndo:fleet:return", trigger));
+            for recorded in [
+                "veyndo:ledger:receivable",
+                "veyndo:effect:psp.capture",
+                "veyndo:allocation:reserve",
+                "shop:Ledger:deposit",
+                "veyndo:ledger",
+            ] {
+                assert!(!allowed("buyer", recorded, trigger), "{recorded}");
+            }
+        }
+        for trigger in ["auto", "on_commit", "effect", "outbox", "Manual", ""] {
+            assert!(
+                !allowed("buyer", "veyndo:fleet:return", trigger),
+                "{trigger}"
+            );
+        }
     }
 }

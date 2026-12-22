@@ -2,7 +2,7 @@
 
 ## Access rules of the commerce kernel API · 22 December 2026
 
-Breaking for API clients that relied on naming a principal without the matching permission:
+Breaking for API clients. These rules now hold:
 
 - `principalId`, `role` and `x-principal-id` on the merchant EIS routes and over MCP: writing for
   another principal or in another role needs `settings.write`, reading needs `orders.read`.
@@ -12,9 +12,11 @@ Breaking for API clients that relied on naming a principal without the matching 
   principal, for any agreement and for the other verbs.
 - A buyer sees and changes only agreements their principal is a party of. `read_ledger_statement`
   needs an `agreementId`; `commit_agreement` accepts `quoteId`, `allocationIds` and `approvalDigest`;
-  `submit_attestation` covers the buyer's own obligations and no `outboxEffect`. Unit price, tax rate,
-  currency and evaluator of a quote come from the published offer: a request may leave them out, and a
-  contradicting value is refused, as is an offer without one published price.
+  `submit_attestation` covers obligations the buyer owes and the model leaves to a person
+  (`triggerKind` `manual` or `attestation`), never a `ledger`, `effect` or `allocation` type and no
+  `outboxEffect`. Unit price, tax rate, currency and evaluator of a quote come from the published
+  offer: a request may leave them out, and a contradicting value is refused, as is an offer without
+  one published price.
 - `GET /store-api/commerce/entitlements/{holder}` needs the customer session of the holder, the cart
   token (`sw-context-token`) for a cart or order ID, or a merchant credential with `orders.read`.
 

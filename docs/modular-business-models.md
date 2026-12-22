@@ -97,6 +97,12 @@ Every business model composes the same transactional building blocks in PostgreS
 > [!IMPORTANT]
 > Checkout hot paths contain **zero AI/LLM calls** and strictly isolate tenant rows using PostgreSQL Row-Level Security (`authenticated_scope` / `core_tenant_scope`).
 
+### Who settles an obligation
+
+A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). On the storefront a customer can attest an obligation only if the buyer side owes it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
+
+**Limit for model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare such obligations in the `ledger` or `effect` family. The compiler does not check this yet, and it accepts any text as `triggerKind`; the storefront rule treats an unknown trigger as the shop's.
+
 ---
 
 ## 3. Twelve Composable Profiles (`D02`–`D13`) & Recursive Sub-Models
