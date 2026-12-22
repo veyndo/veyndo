@@ -52,7 +52,9 @@ impl Purchases for Server {
         Box::pin(async move {
             veyndo_payments::store::saved_instruments::revoke_all(&mut *conn, t, person.id).await?;
             #[cfg(feature = "b2b")]
-            veyndo_b2b::store::organization::leave(&mut *conn, t, person.id).await?;
+            if !crate::migrations::procurement_absent(&mut *conn).await? {
+                veyndo_b2b::store::organization::leave(&mut *conn, t, person.id).await?;
+            }
             let carts = veyndo_checkout::store::customer_carts::forget(
                 &mut *conn,
                 t,

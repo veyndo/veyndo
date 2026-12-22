@@ -180,6 +180,12 @@ def manual_order(headers):
     order = request(headers, path+'complete', completion)
     assert order['orderCustomer']['customerId'] == buyer['id']
     assert request(headers, path+'complete', completion)['id'] == order['id']
+    # Erasing the buyer reaches the components this server has, and leaves the order.
+    account = '/api/merchant/customers/'+headers['x-tenant']+'-buyer@example.test'
+    revision = request(headers, account)['revision']
+    assert request(headers, account, {'revision': revision}, method='DELETE') == {'erased': True, 'customerId': buyer['id']}
+    kept = request(headers, '/api/merchant/orders/'+order['id'])
+    assert kept['orderCustomer']['customerId'] == buyer['id']
 
 
 def company(headers):
