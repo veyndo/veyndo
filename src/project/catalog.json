@@ -1764,7 +1764,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "effd7365900e086585292fb4713e4c91cac103480f8175272b7d47607ef9af07",
+    "sourceHash": "3f2ac7cf6f2dc34b412aba443e2669513add26ed6578b248adc7425c187b3aba",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3373,7 +3373,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "4b051ec183170c5fcf398f7d3625b415e57adaffcf240ffad4848db15fd48791",
+    "sourceHash": "22d0ad01b1cd3d37c0133028a4f35f27dd2ecffeca976898e83232aff893a928",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
