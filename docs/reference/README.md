@@ -19,7 +19,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 42 | 4 | 0 |
-| [Shop](shop.md) | 48 | 9 | 2 |
+| [Shop](shop.md) | 49 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
 | [Pricing](pricing.md) | 9 | 9 | 1 |
@@ -33,7 +33,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 98 | 9 | 1 |
 | [Intelligence](intelligence.md) | 63 | 49 | 0 |
-| [Studio](studio.md) | 43 | 16 | 0 |
+| [Studio](studio.md) | 49 | 22 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 61 | 22 | 1 |
 
@@ -339,6 +339,12 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`privacy.policy`](shop.md#tool-privacy-policy) | shop | shopper | no | low | no |
 | [`studio.workspace.read`](studio.md#tool-studio-workspace-read) | studio | merchant | no | low | no |
 | [`studio.workspace.save`](studio.md#tool-studio-workspace-save) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.delete`](studio.md#tool-studio-workspace-view-delete) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.preview`](studio.md#tool-studio-workspace-view-preview) | studio | merchant | no | low | no |
+| [`studio.workspace.view.read`](studio.md#tool-studio-workspace-view-read) | studio | merchant | no | low | no |
+| [`studio.workspace.view.save`](studio.md#tool-studio-workspace-view-save) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.sources`](studio.md#tool-studio-workspace-view-sources) | studio | merchant | no | low | no |
+| [`studio.workspace.views`](studio.md#tool-studio-workspace-views) | studio | merchant | no | low | no |
 | [`studio.workspace.work.read`](studio.md#tool-studio-workspace-work-read) | studio | merchant | no | low | no |
 | [`team.role.delete`](identity.md#tool-team-role-delete) | identity | merchant | yes | high | yes |
 | [`team.role.dependencies`](identity.md#tool-team-role-dependencies) | identity | merchant | no | low | no |

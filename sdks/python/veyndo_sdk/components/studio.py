@@ -13,6 +13,11 @@ class StudioApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_studio_views_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/studio/views/{id}`. Permission `read`."""
+        return self._transport.request("DELETE", "/api/studio/views/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_environments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/environments`. Permission `environments.read`."""
@@ -92,6 +97,21 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/runtime/outbox/quarantine`. Permission `settings.read`."""
         return self._transport.request("GET", "/api/runtime/outbox/quarantine", {}, body=body, query=query, headers=headers)
+
+    def get_studio_views(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/studio/views`. Permission `read`."""
+        return self._transport.request("GET", "/api/studio/views", {}, body=body, query=query, headers=headers)
+
+    def get_studio_views_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/studio/views/{id}`. Permission `read`."""
+        return self._transport.request("GET", "/api/studio/views/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_studio_views_sources(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/studio/views/sources`. Permission `read`."""
+        return self._transport.request("GET", "/api/studio/views/sources", {}, body=body, query=query, headers=headers)
 
     def get_studio_work(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -222,6 +242,16 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/search/product`. Permission `catalog.read`."""
         return self._transport.request("POST", "/api/search/product", {}, body=body, query=query, headers=headers)
+
+    def post_studio_views_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/studio/views/preview`. Permission `read`."""
+        return self._transport.request("POST", "/api/studio/views/preview", {}, body=body, query=query, headers=headers)
+
+    def put_studio_views_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/studio/views/{id}`. Permission `read`."""
+        return self._transport.request("PUT", "/api/studio/views/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def put_studio_workspace(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

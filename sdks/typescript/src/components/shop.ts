@@ -28,6 +28,10 @@ export class ShopApi {
   getMerchantCommerceOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/overview", {}, options);
   }
+  /** `GET /api/merchant/commerce/usage/units` · permission `orders.read` */
+  getMerchantCommerceUsageUnits(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/usage/units", {}, options);
+  }
   /** `GET /api/merchant/legal/requests` · permission `customers.read` */
   getMerchantLegalRequests(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/legal/requests", {}, options);

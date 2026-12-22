@@ -2375,12 +2375,18 @@ class CommerceRecordsListInput:
     TOOL: ClassVar[str] = "commerce.records.list"
     kind: Literal["rentals", "entitlements", "reservations", "pools", "usage", "splits", "agreements"] = field(metadata={"json": "kind"})
     after: Optional[str] = field(default=None, metadata={"json": "after"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+    due: Optional[Literal["overdue", "today", "tomorrow", "week"]] = field(default=None, metadata={"json": "due"})
     ends_before: Optional[int] = field(default=None, metadata={"json": "endsBefore"})
+    ends_from: Optional[int] = field(default=None, metadata={"json": "endsFrom"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
     model: Optional[str] = field(default=None, metadata={"json": "model"})
     order: Optional[str] = field(default=None, metadata={"json": "order"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
+    risk: Optional[str] = field(default=None, metadata={"json": "risk"})
+    sort: Optional[Literal["created", "start", "end"]] = field(default=None, metadata={"json": "sort"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
 
 
 @dataclass
@@ -6286,6 +6292,159 @@ class StudioWorkspaceSaveOutput:
 
 
 @dataclass
+class StudioWorkspaceViewsInput:
+    """Input of the `studio.workspace.views` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.views"
+    pass
+
+
+@dataclass
+class StudioWorkspaceViewsOutput:
+    """Part of the `StudioWorkspaceViewsOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewSourcesInput:
+    """Input of the `studio.workspace.view.sources` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.sources"
+    pass
+
+
+@dataclass
+class StudioWorkspaceViewSourcesOutput:
+    """Part of the `StudioWorkspaceViewSourcesOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewReadInput:
+    """Input of the `studio.workspace.view.read` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.read"
+    id: str = field(metadata={"json": "id"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
+
+
+@dataclass
+class StudioWorkspaceViewReadOutput:
+    """Part of the `StudioWorkspaceViewReadOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInputDefinitionOrder:
+    """Part of the `StudioWorkspaceViewPreviewInputDefinitionOrder` tool contract."""
+    by: str = field(metadata={"json": "by"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInputDefinition:
+    """Part of the `StudioWorkspaceViewPreviewInputDefinition` tool contract."""
+    columns: list[str] = field(metadata={"json": "columns"})
+    source: str = field(metadata={"json": "source"})
+    actions: Optional[list[str]] = field(default=None, metadata={"json": "actions"})
+    filter: Optional[Any] = field(default=None, metadata={"json": "filter"})
+    order: Optional[StudioWorkspaceViewPreviewInputDefinitionOrder] = field(default=None, metadata={"json": "order"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInput:
+    """Input of the `studio.workspace.view.preview` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.preview"
+    definition: StudioWorkspaceViewPreviewInputDefinition = field(metadata={"json": "definition"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewOutput:
+    """Part of the `StudioWorkspaceViewPreviewOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInputDefinitionOrder:
+    """Part of the `StudioWorkspaceViewSaveInputDefinitionOrder` tool contract."""
+    by: str = field(metadata={"json": "by"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInputDefinition:
+    """Part of the `StudioWorkspaceViewSaveInputDefinition` tool contract."""
+    columns: list[str] = field(metadata={"json": "columns"})
+    source: str = field(metadata={"json": "source"})
+    actions: Optional[list[str]] = field(default=None, metadata={"json": "actions"})
+    filter: Optional[Any] = field(default=None, metadata={"json": "filter"})
+    order: Optional[StudioWorkspaceViewSaveInputDefinitionOrder] = field(default=None, metadata={"json": "order"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInput:
+    """Input of the `studio.workspace.view.save` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.save"
+    definition: StudioWorkspaceViewSaveInputDefinition = field(metadata={"json": "definition"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    titles: dict[str, str] = field(metadata={"json": "titles"})
+    shared_role: Optional[Optional[str]] = field(default=None, metadata={"json": "sharedRole"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveOutput:
+    """Part of the `StudioWorkspaceViewSaveOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewDeleteInput:
+    """Input of the `studio.workspace.view.delete` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.delete"
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class StudioWorkspaceViewDeleteOutput:
+    """Part of the `StudioWorkspaceViewDeleteOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantImportInspectInputOptions:
     """Part of the `MerchantImportInspectInputOptions` tool contract."""
     acknowledged_warnings: Optional[list[str]] = field(default=None, metadata={"json": "acknowledgedWarnings"})
@@ -7447,6 +7606,12 @@ TOOLS: dict[str, dict[str, Any]] = {
     "studio.workspace.work.read": {"component": "studio", "read_only": True, "input": StudioWorkspaceWorkReadInput, "description": "Read bounded actionable work from current authorized shop data"},
     "studio.workspace.read": {"component": "studio", "read_only": False, "input": StudioWorkspaceReadInput, "description": "Read the current personal Studio workspace"},
     "studio.workspace.save": {"component": "studio", "read_only": False, "input": StudioWorkspaceSaveInput, "description": "Revise the current personal Studio workspace"},
+    "studio.workspace.views": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewsInput, "description": "List the saved views of the person and those shared with their role"},
+    "studio.workspace.view.sources": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewSourcesInput, "description": "Read the lists, filters, columns, orders and steps the person can put into a saved view"},
+    "studio.workspace.view.read": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewReadInput, "description": "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason"},
+    "studio.workspace.view.preview": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewPreviewInput, "description": "Read what a view definition would show, without saving it"},
+    "studio.workspace.view.save": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewSaveInput, "description": "Save a view of a list for the person, or share it with a role"},
+    "studio.workspace.view.delete": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewDeleteInput, "description": "Remove a saved view"},
     "merchant.import.inspect": {"component": "studio", "read_only": True, "input": MerchantImportInspectInput, "description": "Read current mapped target fields and report missing/changed imports without writing"},
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},

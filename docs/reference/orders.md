@@ -1992,13 +1992,19 @@ List rentals, entitlements, reservations, pools, usage, splits or agreements in 
 | Argument | Type | Required |
 | --- | --- | --- |
 | `after` | string | no |
+| `direction` | `"asc"` \| `"desc"` | no |
+| `due` | `"overdue"` \| `"today"` \| `"tomorrow"` \| `"week"` | no |
 | `endsBefore` | integer | no |
+| `endsFrom` | integer | no |
 | `kind` | `"rentals"` \| `"entitlements"` \| `"reservations"` \| `"pools"` \| `"usage"` \| `"splits"` \| `"agreements"` | yes |
 | `limit` | integer (≥ 1, ≤ 100) | no |
 | `model` | string | no |
 | `order` | string | no |
 | `query` | string | no |
+| `risk` | string | no |
+| `sort` | `"created"` \| `"start"` \| `"end"` | no |
 | `state` | string | no |
+| `zone` | string | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

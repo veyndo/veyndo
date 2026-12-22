@@ -8,6 +8,10 @@ export class StudioApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/studio/views/{id}` · permission `read` */
+  deleteStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/studio/views/{id}", params, options);
+  }
   /** `GET /api/environments` · permission `environments.read` */
   getEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/environments", {}, options);
@@ -71,6 +75,18 @@ export class StudioApi {
   /** `GET /api/runtime/outbox/quarantine` · permission `settings.read` */
   getRuntimeOutboxQuarantine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime/outbox/quarantine", {}, options);
+  }
+  /** `GET /api/studio/views` · permission `read` */
+  getStudioViews(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views", {}, options);
+  }
+  /** `GET /api/studio/views/{id}` · permission `read` */
+  getStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views/{id}", params, options);
+  }
+  /** `GET /api/studio/views/sources` · permission `read` */
+  getStudioViewsSources(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views/sources", {}, options);
   }
   /** `GET /api/studio/work` · permission `read` */
   getStudioWork(options?: RequestOptions): Promise<JsonValue> {
@@ -175,6 +191,14 @@ export class StudioApi {
   /** `POST /api/search/product` · permission `catalog.read` */
   postSearchProduct(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/search/product", {}, options);
+  }
+  /** `POST /api/studio/views/preview` · permission `read` */
+  postStudioViewsPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/studio/views/preview", {}, options);
+  }
+  /** `PUT /api/studio/views/{id}` · permission `read` */
+  putStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/studio/views/{id}", params, options);
   }
   /** `PUT /api/studio/workspace` · permission `read` */
   putStudioWorkspace(options?: RequestOptions): Promise<JsonValue> {

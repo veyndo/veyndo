@@ -38,6 +38,11 @@ class ShopApi:
         """`GET /api/merchant/commerce/overview`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/commerce/overview", {}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_usage_units(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/usage/units`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/usage/units", {}, body=body, query=query, headers=headers)
+
     def get_merchant_legal_requests(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/legal/requests`. Permission `customers.read`."""
