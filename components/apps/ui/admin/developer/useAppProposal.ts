@@ -3,14 +3,6 @@ import { useRef, useState, type RefObject } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 import type { Build } from "./useAppStudio";
-/** A place both sides touched. The person's value is in the proposal unless `accepted` gives it to the AI. */
-export type Conflict = {
-  pointer: string;
-  kind: "changed" | "removed" | "restored" | "order";
-  human: unknown;
-  ai: unknown;
-  accepted: boolean;
-};
 /** What a draft started from: a stored version, or the pattern a person began with. */
 export type Origin = { parent?: string; start?: Manifest };
 export type Proposal = {

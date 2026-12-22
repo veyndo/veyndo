@@ -1,4 +1,5 @@
 //! Durable agent runs in storage: the caller projection, the conversation turn fence, publication under the run lease and the checkpoint journal.
+use crate::domain::run_result::shown;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::postgres::PgRow;
@@ -384,8 +385,8 @@ pub fn project(row: &TaskRun) -> Value {
     let state = &row.run_state;
     let cp = &row.run_checkpoint;
     let request = &row.run_request;
-    let shown = view::<ProjectedRequest>(request);
-    let execution=shown.execution.as_ref().map(|plan|json!({"total":plan.len(),"completed":cp.as_object().map_or(0,|o|o.keys().filter(|k|k.starts_with("operation-")).count()),"steps":plan.iter().enumerate().map(|(n,s)|{let s=view::<PlanStep>(s);json!({"name":s.name,"label":s.label,"completed":cp.get(format!("operation-{n}")).is_some(),"translationJobId":cp.get(format!("translation-{n}"))})}).collect::<Vec<_>>()}));
+    let asked = view::<ProjectedRequest>(request);
+    let execution=asked.execution.as_ref().map(|plan|json!({"total":plan.len(),"completed":cp.as_object().map_or(0,|o|o.keys().filter(|k|k.starts_with("operation-")).count()),"steps":plan.iter().enumerate().map(|(n,s)|{let s=view::<PlanStep>(s);json!({"name":s.name,"label":s.label,"completed":cp.get(format!("operation-{n}")).is_some(),"translationJobId":cp.get(format!("translation-{n}"))})}).collect::<Vec<_>>()}));
     let steps = cp
         .as_object()
         .map_or(0, |o| o.keys().filter(|k| k.starts_with("model-")).count());
@@ -399,7 +400,7 @@ pub fn project(row: &TaskRun) -> Value {
         .ok()?;
         Some(result)
     });
-    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
+    json!({"taskId":row.id,"agentId":asked.agent_id,"channel":asked.channel,"state":state,"pauseRequested":state=="running"&&row.run_pause,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {shown(&row.proposal)}else{Value::Null},"updatedAt":row.updated_text})
 }
 
 /// The published evidence of an agent run.
@@ -433,7 +434,7 @@ pub async fn publish(a: &State, t: &str, id: &str, evidence: &Value, lease: &str
     .ok_or(conflict("Agent run cancelled or lease lost"))?;
     if let Some(c) = row.conversation_id {
         release_turn(&mut *tx, t, Some(&c), id).await?;
-        let data = json!({"taskId":id,"preview":evidence,"approvalRequired":true});
+        let data = json!({"taskId":id,"preview":shown(evidence),"approvalRequired":true});
         let summary = view::<RunEvidence>(evidence).proposal.summary;
         message(
             &mut *tx,

@@ -5,6 +5,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
   expect,
   it,
   vi,
@@ -17,7 +18,7 @@ import BlockPalette from "../studio/BlockPalette";
 import ShopDesigner, { type DesignProposalInput } from "../studio/ShopDesigner";
 import { proposalSection } from "../studio/useGlassProposal";
 import DesignAgent from "../studio/DesignAgent";
-import { newPage, type Page } from "../model";
+import { newPage, pageFields, type Page } from "../model";
 import type { AppSurface } from "../../../../frontend/src/shared/apps/AppSurfaces";
 const app: AppSurface = {
   app: "care",
@@ -571,36 +572,163 @@ it("rejects invalid reference URLs before saving or sending a model request", as
   expect(prepare).not.toHaveBeenCalled();
 });
 
-it("discards a late AI proposal after a manual edit, without replacing the newer draft", async () => {
+const heading = "/content/blocks/opening/text/en-GB";
+/** A proposal for the opening section while a person renames it: the server merges, the panel only shows its answer. */
+function overtaken(conflict: boolean) {
   let finish!: (value: unknown) => void;
-  const request = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    ),
-    preview = vi.fn();
-  const props = {
-    request,
-    page: home,
-    selected: "",
-    disabled: false,
-    onPreview: preview,
-    onApplied: vi.fn(),
-    onPrepare: async () => home,
+  const edited: Page = {
+    ...twoSections,
+    revision: 4,
+    content: {
+      blocks: twoSections.content.blocks.map((block, i) =>
+        i ? block : { ...block, text: { "en-GB": "Written by a person" } },
+      ),
+    },
   };
-  const view = render(<DesignAgent {...props} />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Use this design brief" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Prepare a proposal" }));
-  await waitFor(() => expect(request).toHaveBeenCalled());
-  view.rerender(
+  const proposed = {
+    ...pageFields(twoSections),
+    theme: { ...twoSections.theme, accent: "#123456" },
+  };
+  const answer = (body: any) => {
+    const side = body?.merge?.app;
+    const accepted = side?.decisions[heading] === "ai";
+    return {
+      key: "app",
+      kind: "page",
+      id: home.id,
+      started: 3,
+      revision: 4,
+      document: {
+        ...pageFields(edited),
+        theme: proposed.theme,
+      },
+      conflicts: conflict
+        ? [
+            {
+              pointer: heading,
+              kind: "changed",
+              human: "Written by a person",
+              ai: "Written by the AI",
+              accepted,
+            },
+          ]
+        : [],
+      protected: [],
+      open: conflict && side?.revision !== 4,
+    };
+  };
+  const request = vi.fn(async (path: string, body?: any): Promise<any> => {
+    if (path === "/api/merchant/site/plan")
+      return new Promise((resolve) => (finish = resolve));
+    if (path === "/api/agent/tasks/review-1/merge")
+      return { documents: [answer(body)] };
+    if (path === "/api/merchant/site/apply") {
+      const met = answer(body);
+      if (met.open)
+        throw Object.assign(new Error("Both sides changed the same place"), {
+          status: 409,
+          documents: [{ ...met, document: undefined }],
+        });
+      return { applied: true, merged: [{ ...met, document: undefined }] };
+    }
+    throw new Error("Unexpected request: " + path);
+  });
+  const preview = vi.fn(),
+    applied = vi.fn(async () => {});
+  let page: Page = twoSections;
+  const agent = () => (
     <LocaleScope locale="en-GB">
-      <DesignAgent {...props} page={{ ...home, theme: { spacing: 80 } }} />
-    </LocaleScope>,
+      <DesignAgent
+        request={request}
+        page={page}
+        selected="opening"
+        disabled={false}
+        onPreview={preview}
+        onApplied={applied}
+        onPrepare={async () => page}
+      />
+    </LocaleScope>
   );
-  finish({ interpretation: "Old proposal", sources: [], variants: [] });
-  await waitFor(() => expect(screen.queryByText("Old proposal")).toBeNull());
-  expect(preview.mock.calls.every(([page]) => page === null)).toBe(true);
+  const view = testingRender(agent());
+  return {
+    request,
+    preview,
+    applied,
+    ask: async () => {
+      fireEvent.change(promptBox(), { target: { value: "Fresher colour" } });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Prepare a proposal" }),
+      );
+      await waitFor(() => expect(request).toHaveBeenCalled());
+    },
+    rename: () => {
+      page = edited;
+      view.rerender(agent());
+    },
+    answer: () =>
+      act(async () =>
+        finish({
+          interpretation: "A fresher opening",
+          sources: [],
+          variants: [
+            { taskId: "review-1", fields: proposed, summary: "Fresh" },
+          ],
+        }),
+      ),
+  };
+}
+const sent = (request: ReturnType<typeof vi.fn>, path: string) =>
+  request.mock.calls.filter(([p]) => p === path).map(([, body]) => body);
+
+it("keeps a proposal when a person edits the page meanwhile and previews the server's merge of both", async () => {
+  const o = overtaken(false);
+  await o.ask();
+  o.rename();
+  await o.answer();
+  expect(await screen.findByText("Fresh")).toBeVisible();
+  expect(screen.getByText(/Your changes stay, the proposal is/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Proposed design 1" }));
+  await waitFor(() =>
+    expect(o.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ revision: 4 }),
+    ),
+  );
+  const shown = o.preview.mock.calls.at(-1)![0] as Page;
+  expect(shown.content.blocks[0].text["en-GB"]).toBe("Written by a person");
+  expect(shown.theme.accent).toBe("#123456");
+  fireEvent.click(screen.getByRole("button", { name: "Approve in sandbox" }));
+  await waitFor(() => expect(o.applied).toHaveBeenCalledOnce());
+  expect(
+    screen.getByText(/Your changes stay, the proposal is/),
+  ).toBeInTheDocument();
+});
+
+it("waits for the person where the proposal and their edit changed the same heading", async () => {
+  const o = overtaken(true);
+  await o.ask();
+  await o.answer();
+  o.rename();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Approve in sandbox" }),
+  );
+  // The server refused; both headings are shown and the person's one is selected.
+  const place = await screen.findByRole("group", { name: /Sections.*Text/ });
+  expect(place).toHaveTextContent("Written by a person");
+  expect(place).toHaveTextContent("Written by the AI");
+  expect(o.applied).not.toHaveBeenCalled();
+  const [mine, ai] = within(place).getAllByRole("radio");
+  expect(mine).toBeChecked();
+  fireEvent.click(ai);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply with these choices" }),
+  );
+  await waitFor(() => expect(o.applied).toHaveBeenCalledOnce());
+  expect(sent(o.request, "/api/merchant/site/apply")).toEqual([
+    { taskId: "review-1", approve: true, merge: undefined },
+    {
+      taskId: "review-1",
+      approve: true,
+      merge: { app: { revision: 4, decisions: { [heading]: "ai" } } },
+    },
+  ]);
 });

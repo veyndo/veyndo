@@ -7,7 +7,8 @@ PARTITIONS = ('core', 'signed', 'pooler')
 SPECIAL = {
     'signed': ('signed_runtime',),
     'pooler': ('signed_pooler', 'transaction_pooler', 'testing/eis_contract_suite', 'testing/model_algebra',
-               'testing/kernel_invariants', 'testing/recovery_and_release', 'testing/glass_browser_suite'),
+               'testing/kernel_invariants', 'testing/recovery_and_release', 'testing/glass_browser_suite',
+               'testing/glass_proposal_suite'),
 }
 GROUPS = {'http', 'providers', 'browser_contracts', 'tooling'}
 

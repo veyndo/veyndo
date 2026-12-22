@@ -1,6 +1,6 @@
 /** Visible edit, element, agent and history modes share the same native draft and approval path. */
 import { Button } from "../../../../frontend/src/kit/ui";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AppPanelHandle } from "../../../../components/apps/ui/admin/developer/AppPanelSizing";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import ContentLanguagePicker from "../../../../frontend/src/shared/i18n/ContentLanguagePicker";
@@ -86,6 +86,8 @@ export default function DesignerInspector({
   }, [mode, d.selected, d.draft?.id]);
   const block = d.draft?.content.blocks.find((b) => b.id === d.selected);
   const editing = useBlocks();
+  // Stays open when the request that opened it is done: its result says what was merged.
+  const [alternatives, setAlternatives] = useState(false);
   return (
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
@@ -168,7 +170,11 @@ export default function DesignerInspector({
           <details
             className="designer-alternatives"
             hidden={mode !== "agent"}
-            open={!d.draft || !!initialReference || !!proposal}
+            open={alternatives || !d.draft || !!initialReference || !!proposal}
+            onToggle={(event) => {
+              if (event.target === event.currentTarget)
+                setAlternatives(event.currentTarget.open);
+            }}
           >
             <summary>{x("alternatives")}</summary>
             <DesignAgent

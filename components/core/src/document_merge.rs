@@ -4,7 +4,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeSet, HashMap};
+mod proposal;
 mod shape;
+pub use proposal::{Decided, Decisions, Met, Side, Started, meet};
 use shape::Rows;
 pub use shape::{DocumentKind, Shape};
 
@@ -540,6 +542,6 @@ fn advance(
 }
 
 #[cfg(test)]
-mod property_tests;
+mod merge_tests;
 #[cfg(test)]
-mod tests;
+mod property_tests;

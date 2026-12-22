@@ -7,6 +7,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::{Action, Entity};
+use veyndo_core::document_merge::DocumentKind;
 use veyndo_core::{RequestContext, Result, State};
 
 /// The pending check of a record against the rules of its bundled app.
@@ -20,6 +21,10 @@ pub trait RecordRules: Send + Sync {
     fn check(&self, m: &Manifest, e: &Entity, fields: &Value) -> Result<()>;
     /// The nested format a planner must follow for the records of this app; null without one.
     fn planning_format(&self, m: &Manifest) -> Value;
+    /// The kind of document the records of an entity are, which decides how a proposal merges with later edits.
+    fn document(&self, _m: &Manifest, _e: &Entity) -> DocumentKind {
+        DocumentKind::Record
+    }
     /// What a person protected in a record stays when a machine (model, agent, integration) writes it: puts it
     /// back in `next`, removes protection the machine set itself, and names what it had changed.
     fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String>;

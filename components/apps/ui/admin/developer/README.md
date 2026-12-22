@@ -11,7 +11,7 @@ A visual workbench over the **same versioned Manifest** consumed by the Rust run
 - `AppAgentPanel.tsx`: current-manifest prompting, Codex/Claude task export, authoritative schema download and agent JSON round-trip.
 - `useAppStudio.ts`: immutable build lifecycle and exact saved-snapshot checks.
 - `useAppProposal.ts`: origin of the open draft, proposals merged with a person's edits, conflict choices and merging again.
-- `app-proposal.ts`, `AppProposalReview.tsx`, `AppProposalConflicts.tsx`, `AppProposalValues.tsx`: complete comparison of two definitions, open decisions and readable values.
+- `app-proposal.ts`, `AppProposalReview.tsx`, `AppSourceDiff.tsx`: complete comparison of two definitions and changed source lines; open decisions and readable values come from `frontend/src/shared/merge`.
 - `AppExampleBench.tsx`, `useExampleRun.ts`, `AppCommerceExamples.tsx`, `AppConfigurationExamples.tsx`, `AppExampleInputs.tsx`, `app-examples.ts`: test bench that edits situations and runs the draft in its real module through `POST /api/developer/examples`. A result counts only for the draft it was made from.
 - `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
 - `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.

@@ -6,7 +6,7 @@ use crate::store::asset_references::references;
 use crate::store::core_references::validate_references;
 use crate::store::languages::validate_languages;
 use crate::store::package_fence::lock_package_write;
-use crate::store::{locks, record_write, records};
+use crate::store::{locks, record_merge, record_write, records};
 use serde_json::Value;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
@@ -80,15 +80,21 @@ fn revision(row: Option<&Value>) -> i64 {
     row.and_then(|row| records::RecordMeta::of(row).revision)
         .unwrap_or(0)
 }
-/// The saved revision a proposal binds; 0 for a new record.
-pub async fn record_revision(
+/// The current version of a record a proposal may be based on: its revision, 0 without a record, and its fields.
+pub async fn readable(
     a: &State,
     t: &str,
     m: &Manifest,
     e: &Entity,
     id: &str,
-) -> Result<i64> {
-    Ok(revision(saved(a, t, m, e, id).await?.as_ref()))
+) -> Result<(i64, Value)> {
+    if !m.permissions.contains(&"data.read".into()) {
+        return Err(Error(StatusCode::FORBIDDEN, "App needs data.read".into()));
+    }
+    let mut tx = a.db.begin().await?;
+    let now = record_merge::current(&mut tx, t, m, e, id).await?;
+    tx.commit().await?;
+    Ok(now)
 }
 /// Prepares a machine-written save of one record: puts back in `fields` what a person protected and names it.
 /// The returned revision is the one the comparison used, so a save bound to it cannot meet another state.

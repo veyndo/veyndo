@@ -1,6 +1,7 @@
 //! What reviewed work and proposal approval need from the server: the native operation registry, the app gateway's managed saves and the catalogue state.
 use serde_json::Value;
 use veyndo_app_platform::domain::planning::AppChange;
+use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_intelligence::ports::AgentHost;
 
@@ -15,14 +16,24 @@ pub trait WorkHost: AgentHost {
         change: &'a mut AppChange,
         h: &'a RequestContext,
     ) -> PortFuture<'a, ()>;
-    /// Applies a bound app change inside the caller's transaction.
+    /// Applies a bound app change inside the caller's transaction, merged into what a person changed since;
+    /// a place both sides changed without a decision refuses the whole change.
     fn apply_change<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         change: &'a AppChange,
         h: &'a RequestContext,
-    ) -> PortFuture<'a, ()>;
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, Met>;
+    /// How a bound app change meets its record now, without writing, and the change to run once nothing is open.
+    fn review_change<'a>(
+        &'a self,
+        t: &'a str,
+        change: &'a AppChange,
+        h: &'a RequestContext,
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, (AppChange, Met)>;
     /// The catalogue state with its ports.
     fn catalog(&self) -> veyndo_catalog::ports::Catalog;
 }

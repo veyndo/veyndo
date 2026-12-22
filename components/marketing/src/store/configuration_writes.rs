@@ -1,4 +1,4 @@
-//! Rows of the four configuration kinds (rules, promotions, flows, channels): listing, locked revisions, revisioned upserts and deletion, and the settings and promotion reads their saves check against. Each kind's table has its own checked query.
+//! Rows of the four configuration kinds (rules, promotions, flows, channels): listing, single definitions, locked revisions, revisioned upserts and deletion, and the settings and promotion reads their saves check against. Each kind's table has its own checked query.
 use serde_json::Value;
 use sqlx::{PgConnection, Postgres, Transaction};
 use veyndo_core::{Result, State, bad, conflict};
@@ -21,6 +21,23 @@ pub async fn list(a: &State, tenant: &str, kind: &str) -> Result<Vec<Configurati
         _ => return Err(bad("Unknown configuration type")),
     };
     Ok(rows)
+}
+
+/// One definition with its document and revision; a rule's document is built from its columns.
+pub async fn definition(
+    conn: &mut PgConnection,
+    tenant: &str,
+    kind: &str,
+    id: &str,
+) -> Result<Option<ConfigurationRow>> {
+    let row = match kind {
+        "rules" => sqlx::query_as!(ConfigurationRow, r#"SELECT id,jsonb_build_object('name',name,'condition',condition,'active',active) AS "data!",revision FROM commerce_rules WHERE tenant=$1 AND id=$2"#, tenant, id).fetch_optional(conn).await?,
+        "promotions" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM commerce_promotions WHERE tenant=$1 AND id=$2", tenant, id).fetch_optional(conn).await?,
+        "flows" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM commerce_flows WHERE tenant=$1 AND id=$2", tenant, id).fetch_optional(conn).await?,
+        "channels" => sqlx::query_as!(ConfigurationRow, "SELECT id,data,revision FROM sales_channels WHERE tenant=$1 AND id=$2", tenant, id).fetch_optional(conn).await?,
+        _ => return Err(bad("Unknown configuration type")),
+    };
+    Ok(row)
 }
 
 /// The revision of one definition, `FOR UPDATE` when `locked`.

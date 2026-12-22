@@ -439,6 +439,7 @@ export function useStudioController({
     intent,
     send: chat.send,
     apply,
+    mergeOf: chat.mergeOf,
     onProduct,
     selected,
     w,

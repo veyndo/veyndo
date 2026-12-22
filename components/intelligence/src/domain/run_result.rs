@@ -1,8 +1,29 @@
-//! The synchronous planning result of a saved run: a ready proposal, or the error the run stopped with.
+//! What callers see of a saved run: its evidence without the versions it started from, and the synchronous planning
+//! result, a ready proposal or the error the run stopped with.
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, StatusCode};
+
+/// The evidence of a proposal as people and clients read it. The versions its saves started from stay with the
+/// stored task: only the server merges with them.
+pub fn shown(evidence: &Value) -> Value {
+    let mut shown = evidence.clone();
+    let drop_base = |save: Option<&mut Value>| {
+        if let Some(save) = save.and_then(Value::as_object_mut) {
+            save.remove("base");
+        }
+    };
+    drop_base(shown.pointer_mut("/proposal/app_action"));
+    let steps = shown
+        .pointer_mut("/proposal/operations")
+        .and_then(Value::as_array_mut);
+    for step in steps.into_iter().flatten() {
+        drop_base(step.pointer_mut("/binding"));
+        drop_base(Some(step));
+    }
+    shown
+}
 
 /// Preserve the synchronous planning error contract while the saved run remains inspectable.
 pub fn plan_result(run: Value) -> Result<Value> {
@@ -58,7 +79,7 @@ struct RunError {
 
 #[cfg(test)]
 mod tests {
-    use super::plan_result;
+    use super::{plan_result, shown};
     use serde_json::json;
     use veyndo_core::StatusCode;
 
@@ -92,5 +113,23 @@ mod tests {
             let run = json!({"state":state,"taskId":"t1"});
             assert_eq!(plan_result(run.clone()).ok(), Some(run));
         }
+    }
+
+    #[test]
+    fn readers_see_the_work_and_not_the_versions_it_started_from() {
+        let base = json!({"content":{"blocks":[]}});
+        let evidence = json!({"instruction":"Shorten","proposal":{"summary":"S",
+            "app_action":{"app":"site_builder","arguments_json":"{}","base":base},
+            "operations":[{"name":"automation.save","arguments_json":"{}","base":{"active":true}},
+                {"name":"app.site_builder.save_page","binding":{"app":"site_builder","base":base}}]}});
+        assert_eq!(
+            shown(&evidence),
+            json!({"instruction":"Shorten","proposal":{"summary":"S",
+                "app_action":{"app":"site_builder","arguments_json":"{}"},
+                "operations":[{"name":"automation.save","arguments_json":"{}"},
+                    {"name":"app.site_builder.save_page","binding":{"app":"site_builder"}}]}})
+        );
+        let plain = json!({"proposal":{"changes":[]},"applied":false});
+        assert_eq!(shown(&plain), plain);
     }
 }

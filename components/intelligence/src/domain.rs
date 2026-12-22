@@ -1,4 +1,5 @@
 //! Bounded inputs of the intelligence component, free of I/O.
+pub mod app_evidence;
 pub mod behavior_input;
 pub mod claim_batch;
 pub mod experiment_model;

@@ -13,7 +13,7 @@ import { LocaleScope } from "../../../../frontend/src/shared/i18n/i18n";
 import ShopDesigner from "../studio/ShopDesigner";
 import { checkPage, contrast } from "../studio/QualityPanel";
 import { styleCommands, globalSlugFor } from "../studio/SectionPanel";
-import { newBlock, newPage, type Page } from "../model";
+import { newBlock, newPage, pageFields, type Page } from "../model";
 
 localStorage.setItem("veyndo.designer.coach.v1", "done");
 
@@ -431,4 +431,94 @@ it("opens the keyboard map with ? and shows all viewports side by side", async (
   ).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
   expect(screen.getAllByTestId("actual-storefront")).toHaveLength(3);
+});
+
+it("merges agent changes made for an earlier version through the server and tracks only what they add", async () => {
+  const command = {
+    op: "setText",
+    target: "story",
+    language: "en-GB",
+    value: "Made by hand",
+  };
+  const pointer = "/content/blocks/story/text/en-GB";
+  const { request, calls, pages } = server((path, body) => {
+    if (path === "/api/agent/tasks")
+      return {
+        tasks: [
+          {
+            id: "task_9",
+            applied: false,
+            preview: {
+              source: "site.designer",
+              kind: "commands",
+              page: home().id,
+              revision: 3,
+              changes: [{ id: "change_1", command, reason: "Clearer" }],
+            },
+          },
+        ],
+      };
+    if (path !== "/api/agent/tasks/task_9/merge") return undefined;
+    const side = (body.merge as any)?.app;
+    const accepted = side?.decisions[pointer] === "ai";
+    const page = structuredClone(pages[0]);
+    if (accepted)
+      page.content.blocks.find((b) => b.id === "story")!.text["en-GB"] =
+        command.value;
+    return {
+      documents: [
+        {
+          key: "app",
+          kind: "page",
+          id: page.id,
+          started: 3,
+          revision: page.revision,
+          document: pageFields(page),
+          conflicts: [
+            {
+              pointer,
+              kind: "changed",
+              human: "Our story",
+              ai: command.value,
+              accepted,
+            },
+          ],
+          protected: [],
+          open: side?.revision !== page.revision,
+        },
+      ],
+    };
+  });
+  await open(request);
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Merge 1 agent changes made for an earlier version",
+    }),
+  );
+  // Nothing replaces the person's heading before they decide.
+  const place = await screen.findByRole("group", { name: /Text/ });
+  expect(
+    within(section("story")).queryByRole("heading", { name: command.value }),
+  ).toBeNull();
+  fireEvent.click(within(place).getAllByRole("radio")[1]);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply with these choices" }),
+  );
+  await waitFor(() =>
+    expect(
+      within(section("story")).getByRole("heading", { name: command.value }),
+    ).toBeInTheDocument(),
+  );
+  const tracked = screen.getByRole("region", { name: /Tracked changes/ });
+  expect(within(tracked).getByText("Clearer")).toBeInTheDocument();
+  fireEvent.click(within(tracked).getByRole("button", { name: "Accept all" }));
+  await waitFor(() =>
+    expect(
+      calls.find((c) => c.path === "/api/merchant/site/commands")?.body,
+    ).toEqual({
+      taskId: "task_9",
+      decision: { accepted: ["change_1"], rejected: [] },
+    }),
+  );
 });

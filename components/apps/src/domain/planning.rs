@@ -12,9 +12,13 @@ use veyndo_identity::permit;
 pub struct AppChange {
     pub app: String,
     pub action: String,
+    /// The arguments of the save; `revision` names the record version the proposal started from.
     pub arguments_json: String,
     #[serde(default)]
     pub expected_app_revision: i64,
+    /// The record fields at that version, set by the server: later edits of a person are merged against them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Value>,
 }
 /// App descriptions/records are untrusted data; bound nested JSON before entering a model prompt.
 pub fn bounded_context(v: &Value, depth: usize) -> Value {

@@ -1,4 +1,4 @@
-/** Designer state: every change is a typed command with an inverse; saves keep record CAS, conflicts rebase the unsaved commands, and agent changes stay tracked until accepted or rejected. */
+/** Designer state: every change is a typed command with an inverse; saves keep record CAS, a page saved elsewhere is merged with the unsaved draft by the server, and agent changes stay tracked until accepted or rejected. */
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import {
@@ -7,6 +7,7 @@ import {
   normalizePage,
   newPage,
   type Page,
+  type PageFields,
 } from "../model";
 import {
   applyCommand,
@@ -19,6 +20,11 @@ import {
 } from "../commands";
 import { diffPages } from "../commands-diff";
 import type { SiteProduct } from "../Renderer";
+import {
+  decisions,
+  type Decisions,
+  type Met,
+} from "../../../../frontend/src/shared/merge/merge";
 import type { AppSurface } from "../../../../frontend/src/shared/apps/AppSurfaces";
 export type Context = {
   channels: { id: string; data: { name: Record<string, string> } }[];
@@ -54,7 +60,15 @@ export type TrackedChange = {
   explanation?: unknown;
   status: "pending" | "accepted" | "rejected";
 };
-export type Conflict = { revision: number };
+/** The page was saved elsewhere: how the server merges the unsaved draft into it, and the places given to the draft. */
+export type Conflict = { revision: number; met?: Met; accept: string[] };
+/** A change an agent proposed, as the server validated it. */
+export type AgentChange = {
+  id: string;
+  command: Command;
+  reason: string;
+  outsideSelection?: boolean;
+};
 type Kept = {
   page: Page;
   base: string;
@@ -381,6 +395,19 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       return false;
     }
   };
+  /** How the server merges the draft with the page saved in the meantime. A draft without a saved version has nothing to merge from. */
+  const meet = async (page: Page, merge?: Decisions) => {
+    const base = baseline.current
+      ? (JSON.parse(baseline.current) as Page)
+      : undefined;
+    if (!base?.revision || base.id !== page.id) return undefined;
+    return (await request("/api/merchant/site/merge", {
+      id: page.id,
+      base: { revision: base.revision, fields: pageFields(base) },
+      fields: pageFields(page),
+      merge,
+    })) as Met;
+  };
   /** A save while another runs waits for it, then saves whatever is still unsaved on top of it. */
   const save = async (page = current.current): Promise<Page | undefined> => {
     if (!page) return;
@@ -436,19 +463,26 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       return next;
     } catch (e) {
       if (ticket !== scope.current) return;
-      if ((e as Error & { status?: number }).status === 409)
-        setConflict({ revision: page.revision });
-      else setError((e as Error).message);
+      if ((e as Error & { status?: number }).status === 409) {
+        const met = await meet(page).catch(() => undefined);
+        if (ticket === scope.current)
+          setConflict({ revision: page.revision, met, accept: [] });
+      } else setError((e as Error).message);
     } finally {
       if (ticket === scope.current) setBusy(false);
     }
   };
-  /** Loads the newest saved revision and replays the unsaved commands on it; refused ones are reported. */
-  const resolveConflict = async (choice: "rebase" | "discard") => {
+  /** The draft becomes the merged page on top of the newest saved version, or that version alone. */
+  const resolveConflict = async (choice: "merge" | "discard") => {
     const page = current.current;
-    if (!page) return;
+    if (!page || !conflict) return;
     const ticket = scope.current;
     try {
+      const { met, accept } = conflict;
+      const settled =
+        choice === "merge" && met
+          ? await meet(page, decisions([met], { [met.key]: accept }))
+          : undefined;
       const response = await request(`${appPath}editor_pages`, {
         id: page.id,
       });
@@ -460,37 +494,45 @@ export default function useDesigner(request: RequestFn, workspace: string) {
         setError("unavailable");
         return;
       }
-      let next = latest,
-        skipped = 0;
-      if (choice === "rebase")
-        for (const command of unsaved.current) {
-          try {
-            next = applyCommand(next, command, limits());
-          } catch {
-            skipped++;
-          }
-        }
+      if (
+        choice === "merge" &&
+        (!settled || settled.open || settled.revision !== latest.revision)
+      ) {
+        // Saved once more, or the draft changed: the person sees the new places before anything is taken over.
+        const again =
+          settled?.revision === latest.revision ? settled : await meet(page);
+        if (ticket === scope.current)
+          setConflict({ revision: latest.revision, met: again, accept: [] });
+        return;
+      }
+      const merged = settled
+        ? normalizePage({
+            ...(settled.document as PageFields),
+            id: page.id,
+            revision: latest.revision,
+          })
+        : latest;
+      const own = settled ? diffPages(latest, merged) : [];
       baseline.current = JSON.stringify(latest);
       setPages((rows) => [...rows.filter((p) => p.id !== latest.id), latest]);
-      setDraft(next);
+      setDraft(own.length ? merged : latest);
       setPast([]);
       setFuture([]);
       setTracked([]);
       setConflict(null);
-      setUnsaved(choice === "rebase" ? diffPages(latest, next) : []);
-      setMessage(skipped ? `skipped:${skipped}` : choice);
+      setUnsaved(own);
+      setMessage(choice);
     } catch (e) {
       if (ticket === scope.current) setError((e as Error).message);
     }
   };
+  /** Whether the canvas shows exactly this saved version, without a later edit. */
+  const isAt = (revision: number) =>
+    current.current?.revision === revision &&
+    baseline.current === JSON.stringify(current.current);
   /** Shows server-validated agent commands live; each stays tracked until accepted or rejected. */
   const track = (
-    changes: {
-      id: string;
-      command: Command;
-      reason: string;
-      outsideSelection?: boolean;
-    }[],
+    changes: AgentChange[],
     explanation?: { actions?: unknown[] },
     /** The stored review task these changes belong to; its decision is recorded once all are decided. */
     task?: string,
@@ -534,6 +576,39 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       ...items,
     ]);
     return true;
+  };
+  /** Shows what the server merged into the saved draft as tracked changes; the browser only reads the difference. */
+  const trackMerged = (
+    met: Met,
+    changes: AgentChange[],
+    explanation: { actions?: unknown[] } | undefined,
+    task: string,
+  ): "shown" | "nothing" | "moved" => {
+    const page = current.current;
+    if (!page || !isAt(met.revision)) return "moved";
+    const commands = diffPages(
+      page,
+      normalizePage({
+        ...(met.document as PageFields),
+        id: page.id,
+        revision: page.revision,
+      }),
+    );
+    if (!commands.length) return "nothing";
+    const source = commands.map((command) =>
+      changes.findIndex((c) => fieldKey(c.command) === fieldKey(command)),
+    );
+    const shown = track(
+      commands.map((command, i) => ({
+        id: changes[source[i]]?.id ?? `merged_${i + 1}`,
+        command,
+        reason: changes[source[i]]?.reason ?? "",
+        outsideSelection: changes[source[i]]?.outsideSelection,
+      })),
+      { actions: source.map((i) => explanation?.actions?.[i]) },
+      task,
+    );
+    return shown ? "shown" : "moved";
   };
   const resolve = (id: string, status: "accepted" | "rejected") =>
     setTracked((all) => all.map((t) => (t.id === id ? { ...t, status } : t)));
@@ -662,7 +737,19 @@ export default function useDesigner(request: RequestFn, workspace: string) {
     hasUnsaved,
     unsavedCount,
     conflict,
+    /** Gives places of the open conflict to the draft, or back to the saved page. */
+    chooseConflict: (pointers: string[], draft: boolean) =>
+      setConflict(
+        (c) =>
+          c && {
+            ...c,
+            accept: draft
+              ? [...new Set([...c.accept, ...pointers])]
+              : c.accept.filter((pointer) => !pointers.includes(pointer)),
+          },
+      ),
     resolveConflict,
+    isAt,
     open,
     close: () => {
       remember();
@@ -707,6 +794,7 @@ export default function useDesigner(request: RequestFn, workspace: string) {
     tracked,
     pendingChanges: tracked.filter((t) => t.status === "pending"),
     track,
+    trackMerged,
     accept: (id: string) => resolve(id, "accepted"),
     acceptAll: () =>
       setTracked((all) =>

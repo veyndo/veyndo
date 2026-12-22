@@ -54,6 +54,7 @@ fn title(kind: &str) -> &'static str {
         "method_not_allowed" => "Method not allowed",
         "conflict" => "Conflict",
         "revision_conflict" => "The resource changed",
+        "merge_conflict" => "Both sides changed the same place",
         "quota_exceeded" => "Quota exceeded",
         "rate_limited" => "Too many requests",
         "temporarily_unavailable" => "Temporarily unavailable",

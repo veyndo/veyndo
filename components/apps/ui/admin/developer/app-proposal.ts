@@ -100,20 +100,6 @@ function rows(name: string, value: unknown): Map<string, unknown> | undefined {
 }
 const escape = (part: string) =>
   part.replaceAll("~", "~0").replaceAll("/", "~1");
-export const pointerParts = (pointer: string) =>
-  pointer
-    .split("/")
-    .slice(1)
-    .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
-/** Which parts of a pointer name a member of the definition and which an element of a list. */
-export function describePointer(pointer: string) {
-  let list = false;
-  return pointerParts(pointer).map((text) => {
-    const element = list;
-    list = !element && text in identity;
-    return { text, element };
-  });
-}
 /** Who may use what is an access question wherever it is declared. */
 const exposure =
   /\/(publicRead|public|mcp|flowAllowed|permission|requiredPermissions)$/;

@@ -6,6 +6,7 @@ pub(crate) use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_app_platform::store::planning;
 pub(crate) use veyndo_app_platform::store::planning::planning_context;
 use veyndo_core::Result;
+use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::request_context::RequestContext;
 pub(crate) async fn bind_change(
     a: &App,
@@ -20,8 +21,18 @@ pub(crate) async fn apply_change(
     t: &str,
     c: &AppChange,
     h: &RequestContext,
-) -> Result<()> {
-    planning::apply_change(&data::BUNDLED, tx, t, c, h).await
+    decided: Option<&Decided>,
+) -> Result<Met> {
+    planning::apply_change(&data::BUNDLED, tx, t, c, h, decided).await
+}
+pub(crate) async fn review_change(
+    a: &App,
+    t: &str,
+    c: &AppChange,
+    h: &RequestContext,
+    decided: Option<&Decided>,
+) -> Result<(AppChange, Met)> {
+    planning::review_change(&service_limits::platform(a), t, c, h, decided).await
 }
 pub(crate) async fn planning_contracts(
     a: &App,

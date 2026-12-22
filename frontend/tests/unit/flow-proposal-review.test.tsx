@@ -159,3 +159,64 @@ it("keeps legacy proposals reviewable without fetching a nonexistent durable run
   ]);
   expect(screen.queryByRole("button", { name: /approve/i })).toBeNull();
 });
+it("shows both sides of a flow a person changed since the proposal and approves with their decision", async () => {
+  const pointer = "/pipeline/nodes/wait/seconds";
+  const waiting = {
+    key: "0",
+    kind: "flow",
+    id: "welcome",
+    started: 2,
+    revision: 3,
+    conflicts: [
+      { pointer, kind: "changed", human: 60, ai: 3600, accepted: false },
+    ],
+    protected: [],
+    open: true,
+  };
+  const request = vi.fn(async (path: string, body?: any): Promise<any> => {
+    if (path !== "/api/agent/tasks/flow-merge/apply") return value("queued");
+    if (body.merge?.["0"]?.revision !== 3)
+      throw Object.assign(new Error("Both sides changed the same place"), {
+        status: 409,
+        documents: [waiting],
+      });
+    return { queued: true, applied: false, merged: [] };
+  });
+  render(
+    <LocaleScope locale="en-GB">
+      <FlowProposalReview
+        taskId="flow-merge"
+        preview={preview}
+        applied={false}
+        executionStarted={false}
+        request={request as any}
+        manage
+      />
+    </LocaleScope>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /approve/i }));
+  const place = await screen.findByRole("group", {
+    name: /Steps.*Step.*wait.*Waiting time in seconds/,
+  });
+  expect(place).toHaveTextContent("60");
+  expect(place).toHaveTextContent("3600");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply with these choices" }),
+    );
+  });
+  expect(
+    request.mock.calls.filter(([path]) => path.endsWith("/apply")),
+  ).toEqual([
+    ["/api/agent/tasks/flow-merge/apply", { approve: true }],
+    [
+      "/api/agent/tasks/flow-merge/apply",
+      {
+        approve: true,
+        merge: { "0": { revision: 3, decisions: { [pointer]: "mine" } } },
+      },
+    ],
+  ]);
+  expect(screen.queryByRole("group", { name: /Steps/ })).toBeNull();
+});

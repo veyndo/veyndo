@@ -60,6 +60,9 @@ pub struct Step {
     /// The bound app change of an app step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binding: Option<AppChange>,
+    /// The definition a rule, flow, promotion or channel step started from, set by the server when it binds the step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Value>,
 }
 /// The native operations reviewed work may run.
 pub const NATIVE: &[&str] = &[
@@ -73,6 +76,17 @@ pub const NATIVE: &[&str] = &[
 /// The schema of a work plan in a model response.
 pub fn work_schema() -> Value {
     json!({"type":"array","maxItems":12,"items":{"type":"object","required":["name","label","arguments_json"],"additionalProperties":false,"properties":{"name":{"type":"string","maxLength":160},"label":{"type":"string","minLength":1,"maxLength":200},"arguments_json":{"type":"string","maxLength":8192}}}})
+}
+impl Step {
+    /// The size of the reviewed work itself; the versions it started from are the server's own evidence.
+    pub fn size(&self) -> usize {
+        let mut step = self.clone();
+        step.base = None;
+        if let Some(change) = &mut step.binding {
+            change.base = None;
+        }
+        json!(step).to_string().len()
+    }
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 /// A model proposal after native review.

@@ -133,6 +133,7 @@
     "grid_directory",
     "visual_workspace",
     "site_commands",
+    "document_merge",
     "browser_journeys",
     "schema_baseline",
     "managed_install",
@@ -168,6 +169,7 @@
     "testing/model_algebra",
     "testing/kernel_invariants",
     "testing/recovery_and_release",
-    "testing/glass_browser_suite"
+    "testing/glass_browser_suite",
+    "testing/glass_proposal_suite"
   ]
 }

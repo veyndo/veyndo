@@ -163,6 +163,58 @@ def check_edit_routes(base: str, dtc: dict, fleet: dict, psql_bin: str, db_url: 
         assert now["run"]["state"] == "verified" and now["promotion"]["allowed"] is True, now["run"]
 
 
+def create_browser_tenant(base: str, prefix: str, extra_models, evaluators=None) -> dict:
+    """A disposable shop with its owner, one published business model and one offer."""
+    suffix = uuid.uuid4().hex[:8]
+    ws_id = f"{prefix}-{suffix}"
+    email = f"{prefix}-{suffix}@example.test"
+    password = f"Glass-Phase4-{suffix}!"
+    _, ws = http_req(
+        base,
+        "/api/auth/register",
+        {
+            "workspaceId": ws_id,
+            "workspaceName": f"G4 {prefix}",
+            "email": email,
+            "name": f"{prefix} Operator",
+            "password": password,
+        },
+        expected=200,
+    )
+    token = ws["token"]
+    tenant = ws["workspace"]
+    hdrs = {"Authorization": f"Bearer {token}", "x-tenant": tenant}
+    pins = {}
+    for ev in (evaluators or []):
+        _, made = http_req(base, "/api/merchant/commerce/eis/evaluators", ev, headers=hdrs, expected=200)
+        pins["valuation"] = {"portId": ev["portId"], "version": ev["version"], "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
+    extra_models = {**extra_models, "blueprints": [{**bp, "pinnedPorts": {**bp.get("pinnedPorts", {}), **pins}} for bp in extra_models["blueprints"]]}
+    setup_payload = {
+        "principals": [
+            {"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True},
+            {"id": "merchant", "partyRef": "party:merchant", "displayKind": "operator", "active": True},
+            {"id": "buyer", "partyRef": "party:buyer", "displayKind": "customer", "active": True},
+            {"id": "buyer-revoke", "partyRef": "party:buyer-revoke", "displayKind": "customer", "active": True},
+        ],
+        "mandates": [
+            {"id": "mandate-self", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "active": True},
+            {"id": "mandate-merchant", "principalId": "merchant", "role": "merchant", "allowedActions": ["*"], "active": True},
+            {"id": "mandate-buyer", "principalId": "buyer", "role": "buyer", "allowedActions": ["*"], "active": True},
+            {"id": "mandate-buyer-revoke", "principalId": "buyer-revoke", "role": "buyer", "allowedActions": ["*"], "active": True},
+        ],
+        **extra_models,
+    }
+    _, setup = http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=hdrs, expected=200)
+    return {
+        "id": tenant,
+        "email": email,
+        "password": password,
+        "token": token,
+        "modelId": setup["modelLocks"][0]["id"],
+        "offerId": extra_models["offers"][0]["id"],
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-evidence", action="store_true")
@@ -190,56 +242,6 @@ def main() -> int:
         run_cmd([str(ROOT / "target/debug/veyndo")], env={**os.environ, "DATABASE_URL": scratch_url, "BOOTSTRAP_MODE": "migrate"})
         proc, base, log_path, log_handle = start_patiently(scratch_url)
 
-        def create_browser_tenant(prefix: str, extra_models, evaluators=None):
-            suffix = uuid.uuid4().hex[:8]
-            ws_id = f"{prefix}-{suffix}"
-            email = f"{prefix}-{suffix}@example.test"
-            password = f"Glass-Phase4-{suffix}!"
-            _, ws = http_req(
-                base,
-                "/api/auth/register",
-                {
-                    "workspaceId": ws_id,
-                    "workspaceName": f"G4 {prefix}",
-                    "email": email,
-                    "name": f"{prefix} Operator",
-                    "password": password,
-                },
-                expected=200,
-            )
-            token = ws["token"]
-            tenant = ws["workspace"]
-            hdrs = {"Authorization": f"Bearer {token}", "x-tenant": tenant}
-            pins = {}
-            for ev in (evaluators or []):
-                _, made = http_req(base, "/api/merchant/commerce/eis/evaluators", ev, headers=hdrs, expected=200)
-                pins["valuation"] = {"portId": ev["portId"], "version": ev["version"], "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
-            extra_models = {**extra_models, "blueprints": [{**bp, "pinnedPorts": {**bp.get("pinnedPorts", {}), **pins}} for bp in extra_models["blueprints"]]}
-            setup_payload = {
-                "principals": [
-                    {"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True},
-                    {"id": "merchant", "partyRef": "party:merchant", "displayKind": "operator", "active": True},
-                    {"id": "buyer", "partyRef": "party:buyer", "displayKind": "customer", "active": True},
-                    {"id": "buyer-revoke", "partyRef": "party:buyer-revoke", "displayKind": "customer", "active": True},
-                ],
-                "mandates": [
-                    {"id": "mandate-self", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "active": True},
-                    {"id": "mandate-merchant", "principalId": "merchant", "role": "merchant", "allowedActions": ["*"], "active": True},
-                    {"id": "mandate-buyer", "principalId": "buyer", "role": "buyer", "allowedActions": ["*"], "active": True},
-                    {"id": "mandate-buyer-revoke", "principalId": "buyer-revoke", "role": "buyer", "allowedActions": ["*"], "active": True},
-                ],
-                **extra_models,
-            }
-            _, setup = http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=hdrs, expected=200)
-            return {
-                "id": tenant,
-                "email": email,
-                "password": password,
-                "token": token,
-                "modelId": setup["modelLocks"][0]["id"],
-                "offerId": extra_models["offers"][0]["id"],
-            }
-
         def register_shopper(shop):
             """A signed-in shopper whose kernel principal the shop gave a buyer mandate."""
             email, password = f"shopper-{uuid.uuid4().hex[:8]}@example.test", "Synthetic-glass-shopper-2026!"
@@ -259,6 +261,7 @@ def main() -> int:
             return {"email": email, "password": password}
 
         dtc_tenant = create_browser_tenant(
+            base,
             "g4dtc",
             extra_models={
                 "pools": [{"id": "pool-dtc", "owner": "merchant", "kind": "stock", "resourceId": "sku-dtc-1", "rev": 1, "capacity": 20, "unit": "unit"}],
@@ -270,6 +273,7 @@ def main() -> int:
             },
         )
         fleet_tenant = create_browser_tenant(
+            base,
             "g4fleet",
             extra_models={
                 "pools": [{"id": "pool-crane", "owner": "merchant", "kind": "device", "resourceId": "crane-1", "rev": 1, "capacity": 3, "unit": "unit"}],
@@ -292,6 +296,7 @@ def main() -> int:
             },
         )
         holdout_tenant = create_browser_tenant(
+            base,
             "g4holdout",
             extra_models={
                 "blueprints": [{

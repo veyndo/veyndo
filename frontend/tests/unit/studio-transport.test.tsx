@@ -12,6 +12,7 @@ import { LocaleProvider, locales, useLocale } from "../../src/shared/i18n/i18n";
 import { useStudio } from "../../src/admin/shell/StudioContext";
 import { useStorefront } from "../../src/storefront/shell/StorefrontContext";
 import type { ApiPath } from "../../src/kit/api";
+import { openDocuments } from "../../src/shared/merge/merge";
 // Transport tests use synthetic paths; the catalogue check is for screens.
 const items = "/api/items" as ApiPath;
 const upload = "/api/upload" as ApiPath;
@@ -48,6 +49,20 @@ describe("Studio transport", () => {
       "x-commerce-locale": "de-DE",
     });
     expect(fetcher.mock.calls[1][1].body).toBe('{"revision":6}');
+  });
+  it("hands on the documents that wait for a person, and nothing for any other refusal", async () => {
+    const documents = [{ key: "app", revision: 4, conflicts: [] }];
+    const refused = (problem: object) =>
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: async () => ({ errors: [{ status: 409, ...problem }] }),
+      });
+    const api = createStudioRequest("token-fixture", "tenant-a", "de-DE");
+    vi.stubGlobal("fetch", refused({ kind: "merge_conflict", documents }));
+    expect(openDocuments(await api(items).catch((e) => e))).toEqual(documents);
+    vi.stubGlobal("fetch", refused({ kind: "revision_conflict" }));
+    expect(openDocuments(await api(items).catch((e) => e))).toBeUndefined();
   });
   it("preserves a stable job idempotency key across retries and omits empty options", async () => {
     const fetcher = vi.fn().mockResolvedValue({

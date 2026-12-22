@@ -210,8 +210,13 @@ try:
  assert next(p for p in rows(sh) if p['id']=='home')['revision']==current['revision']
  call('/api/merchant/site/apply',{'taskId':proposal['variants'][0]['taskId'],'approve':False},sh,400)
  call('/api/merchant/site/apply',{'taskId':proposal['variants'][0]['taskId'],'approve':True},sh)
- call('/api/merchant/site/propose',result,sh,409)
- now=next(p for p in rows(sh) if p['id']=='home');result['revision']=now['revision'];result['fields']['channel']='*'
+ # An answer for an earlier version stays a proposal for that version; a version the page never had is refused.
+ now=next(p for p in rows(sh) if p['id']=='home');again=call('/api/merchant/site/propose',result,sh)['variants'][0]['taskId']
+ met=call(f'/api/agent/tasks/{again}/merge',{},sh)['documents'][0]
+ assert (met['started'],met['revision'],met['open'])==(current['revision'],now['revision'],False) and met['document']['content']==now['content']
+ assert next(p for p in rows(sh) if p['id']=='home')==now
+ call('/api/merchant/site/propose',{**result,'revision':now['revision']+7},sh,409)
+ result['revision']=now['revision'];result['fields']['channel']='*'
  call('/api/merchant/site/propose',result,sh,400)
  call('/api/merchant/site/task',{'id':'home','revision':now['revision'],'instruction':'Live'},ah,400)
  call('/api/merchant/site/task',{'id':'home','revision':now['revision'],'instruction':'Denied'},kh,403)

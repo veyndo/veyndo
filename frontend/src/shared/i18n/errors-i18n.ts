@@ -16,6 +16,26 @@ import {
 import { paymentErrors } from "./payment-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
+  "Both sides changed the same place; a person decides which value stays": [
+    "This was changed after the proposal was made. Choose which value stays where both changed the same place.",
+    "Das wurde nach dem Vorschlag geändert. Wähle, welcher Wert bleibt, wo beide dieselbe Stelle geändert haben.",
+    "Ceci a été modifié après la proposition. Choisissez la valeur à conserver là où les deux ont modifié le même endroit.",
+    "Esto se cambió después de la propuesta. Elige qué valor se conserva donde ambos cambiaron el mismo lugar.",
+  ],
+  "App record changed since the proposal, and the version it started from is unknown; prepare it again":
+    [
+      "This was changed after the proposal was made, and the version it started from is no longer available. Ask for a new proposal; nothing was saved.",
+      "Das wurde nach dem Vorschlag geändert, und die Fassung, von der er ausging, ist nicht mehr vorhanden. Bitte um einen neuen Vorschlag. Es wurde nichts gespeichert.",
+      "Ceci a été modifié après la proposition, et sa version de départ n’est plus disponible. Demandez une nouvelle proposition ; rien n’a été enregistré.",
+      "Esto se cambió después de la propuesta y ya no está disponible la versión de la que partía. Pide una nueva propuesta; no se guardó nada.",
+    ],
+  "Configuration changed since the proposal, and the version it started from is unknown; prepare it again":
+    [
+      "This was changed after the proposal was made, and the version it started from is no longer available. Ask for a new proposal; nothing was saved.",
+      "Das wurde nach dem Vorschlag geändert, und die Fassung, von der er ausging, ist nicht mehr vorhanden. Bitte um einen neuen Vorschlag. Es wurde nichts gespeichert.",
+      "Ceci a été modifié après la proposition, et sa version de départ n’est plus disponible. Demandez une nouvelle proposition ; rien n’a été enregistré.",
+      "Esto se cambió después de la propuesta y ya no está disponible la versión de la que partía. Pide una nueva propuesta; no se guardó nada.",
+    ],
   "Consent contact data missing; enter the agreed email or phone, or withdraw marketing consent":
     [
       "Enter the email or phone required for your marketing choice, or withdraw optional marketing under Privacy choices before retrying. No order has been placed.",
@@ -324,7 +344,7 @@ const fallback: Record<string, readonly string[]> = {
 export function responseError(
   detail: string,
   status: number,
-  problem?: { pointer?: string; kind?: string },
+  problem?: { pointer?: string; kind?: string; documents?: unknown[] },
 ): Error {
   const i = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[getLocale()];
   // Identify the declared field from structured metadata, never by parsing diagnostic prose.
@@ -370,6 +390,8 @@ export function responseError(
     diagnostic: detail,
     status,
     ...(problem?.pointer ? { pointer: problem.pointer } : {}),
+    // Documents that wait for a person because a proposal and their own edit changed the same place.
+    ...(problem?.documents ? { documents: problem.documents } : {}),
   });
   return error;
 }

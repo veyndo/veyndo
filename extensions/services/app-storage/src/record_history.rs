@@ -72,6 +72,16 @@ pub async fn list(
         .filter(|row| readable(&row.get::<Value, _>("read_scopes"), authority))
         .collect())
 }
+/// The fields of one kept version, for a caller that already admitted this record for its own work.
+pub async fn fields(
+    tx: &mut PgConnection,
+    key: RecordKey<'_>,
+    revision: i64,
+) -> Result<Option<Value>, sqlx::Error> {
+    sqlx::query_scalar("SELECT fields FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 AND revision=$5")
+        .bind(key.scope.tenant).bind(key.scope.app).bind(key.entity).bind(key.id).bind(revision)
+        .fetch_optional(tx).await
+}
 pub type RestoreFuture<'a, E> = Pin<Box<dyn Future<Output = Result<Value, E>> + Send + 'a>>;
 /// Mandatory normal save path with current package/field/reference/lifecycle/CAS admission,
 /// retained package fences, history and atomic event writes on this same transaction. No defaults.

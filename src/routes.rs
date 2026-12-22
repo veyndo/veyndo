@@ -18,7 +18,7 @@ use crate::foundation::App;
 use crate::localization::context_info;
 use crate::localization::preview_quote;
 use crate::order_routes::orders;
-use crate::proposal_routes::agent_apply;
+use crate::proposal_routes::{agent_apply, agent_merge};
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
@@ -329,6 +329,11 @@ fn assistant_routes() -> Router<App> {
             "/api/agent/tasks/{id}/apply",
             &[("POST", "catalog.write")],
             post(agent_apply),
+        )
+        .secure_route(
+            "/api/agent/tasks/{id}/merge",
+            &[("POST", "assistant.use")],
+            post(agent_merge),
         )
         .secure_route(
             "/api/policy",

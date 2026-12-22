@@ -4,8 +4,10 @@ use super::planning_knowledge::{self, PlanningKnowledge};
 use super::read_rounds::rounds;
 use super::retrieval::context_retrieval;
 use super::run_journal::{load, model, persist, save};
+use crate::domain::app_evidence::withdrawn;
 use crate::domain::explanation;
 use crate::domain::prompt_context::{SOURCE_POLICY, catalog_snapshot, snapshot};
+use crate::domain::run_result::shown;
 use crate::domain::tool_trace::attachments;
 use crate::knowledge;
 use crate::ports::AgentHost;
@@ -52,7 +54,7 @@ pub async fn plan_with<H: AgentHost>(
     if instruction.is_empty() || instruction.len() > 4000 {
         return Err(bad("Instruction must contain 1..4000 characters"));
     }
-    let prepared = match load(host, "context").await? {
+    let mut prepared = match load(host, "context").await? {
         Some(value) => value,
         None => {
             let value = prepare(host, t, turn_of(instruction, history, locale), authority).await?;
@@ -88,6 +90,8 @@ pub async fn plan_with<H: AgentHost>(
         &context.schema,
     )
     .await?;
+    // Admission binds each change to the version the model was shown, by the context or by its own reads.
+    merge(&mut prepared, json!({ "toolTrace": tool_trace }))?;
     let initial = host
         .admit(t, authority, &prepared, locale, &output.value)
         .await;
@@ -123,7 +127,7 @@ pub async fn plan_with<H: AgentHost>(
     let explanation = explanation::proposal(&view(&evidence), event.as_deref());
     merge(&mut evidence, json!({ "explanation": explanation }))?;
     persist(host, t, &id, &evidence, authority).await?;
-    Ok(json!({"taskId":id,"preview":evidence,"approvalRequired":true}))
+    Ok(json!({"taskId":id,"preview":shown(&evidence),"approvalRequired":true}))
 }
 
 /// A planning turn without an inference selection, for preparing its context.
@@ -365,7 +369,7 @@ struct ValidateContextInput {
 }
 
 /// A saved prompt is not continuing permission to disclose withdrawn app, document, model,
-/// architecture or experience evidence.
+/// architecture or experience evidence. A record edited since is not withdrawn: a proposal is merged with it.
 pub async fn validate_context<H: AgentHost>(
     host: &H,
     t: &str,
@@ -383,7 +387,9 @@ pub async fn validate_context<H: AgentHost>(
     };
     let known = planning_knowledge::unchanged(host, t, h, instruction, saved).await?;
     let private = host.private_evidence(t, instruction).await?;
-    if apps != context.app_context || !known || snapshot(&private, 4000) != context.private_sources
+    if withdrawn(&context.app_context, &apps)
+        || !known
+        || snapshot(&private, 4000) != context.private_sources
     {
         return Err(conflict(
             "Agent source permissions or content changed; prepare a new proposal",

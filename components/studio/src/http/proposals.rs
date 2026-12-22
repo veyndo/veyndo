@@ -9,7 +9,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{channel as channel_id, header};
 use veyndo_core::{RequestContext, Result, State};
 use veyndo_identity::{SCOPES, allowed, assistant_access, merchant, permit};
-use veyndo_intelligence::domain::run_result::plan_result;
+use veyndo_intelligence::domain::run_result::{plan_result, shown};
 use veyndo_intelligence::service::agent_runs::{enqueue, wait};
 use veyndo_intelligence::service::models::choice;
 use veyndo_shop::service::language::language_context;
@@ -54,6 +54,6 @@ pub async fn tasks(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<V
     )
     .await?;
     Ok(Json(
-        json!({"tasks":rs.iter().map(|r|json!({"id":r.id,"preview":r.proposal,"applied":r.applied,"executionStarted":r.execution_started})).collect::<Vec<_>>()}),
+        json!({"tasks":rs.iter().map(|r|json!({"id":r.id,"preview":shown(&r.proposal),"applied":r.applied,"executionStarted":r.execution_started})).collect::<Vec<_>>()}),
     ))
 }
