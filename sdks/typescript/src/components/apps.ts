@@ -148,6 +148,18 @@ export class AppsApi {
   getOnxPartnersByIdEvents(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/onx/partners/{id}/events", params, options);
   }
+  /** `GET /api/shared-capabilities` · permission `apps.read` */
+  getSharedCapabilities(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities", {}, options);
+  }
+  /** `GET /api/shared-capabilities/{id}` · permission `apps.read` */
+  getSharedCapabilitiesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities/{id}", params, options);
+  }
+  /** `GET /api/shared-capabilities/sources` · permission `apps.manage` */
+  getSharedCapabilitiesSources(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities/sources", {}, options);
+  }
   /** `GET /store-api/apps/analytics.js` */
   getStoreAppsAnalyticsJs(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/apps/analytics.js", {}, options);
@@ -343,6 +355,26 @@ export class AppsApi {
   /** `POST /api/onx/partners/{id}/events/{event}/redeliver` · permission `team.manage` */
   postOnxPartnersByIdEventsByEventRedeliver(params: { "id": string; "event": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/onx/partners/{id}/events/{event}/redeliver", params, options);
+  }
+  /** `POST /api/shared-capabilities` · permission `apps.manage` */
+  postSharedCapabilities(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities", {}, options);
+  }
+  /** `POST /api/shared-capabilities/{id}/take` · permission `developer.manage` */
+  postSharedCapabilitiesByIdTake(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/{id}/take", params, options);
+  }
+  /** `POST /api/shared-capabilities/{id}/withdraw` · permission `apps.manage` */
+  postSharedCapabilitiesByIdWithdraw(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/{id}/withdraw", params, options);
+  }
+  /** `POST /api/shared-capabilities/preview` · permission `apps.manage` */
+  postSharedCapabilitiesPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/preview", {}, options);
+  }
+  /** `POST /api/shared-capabilities/reviews` · permission `apps.manage` */
+  postSharedCapabilitiesReviews(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/reviews", {}, options);
   }
   /** `POST /store-api/apps/{id}/actions/{action}` */
   postStoreAppsByIdActionsByAction(params: { "id": string; "action": string }, options?: RequestOptions): Promise<JsonValue> {

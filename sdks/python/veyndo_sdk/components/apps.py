@@ -188,6 +188,21 @@ class AppsApi:
         """`GET /api/onx/partners/{id}/events`. Permission `team.manage`."""
         return self._transport.request("GET", "/api/onx/partners/{id}/events", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_shared_capabilities(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/shared-capabilities`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/shared-capabilities", {}, body=body, query=query, headers=headers)
+
+    def get_shared_capabilities_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/shared-capabilities/{id}`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/shared-capabilities/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_shared_capabilities_sources(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/shared-capabilities/sources`. Permission `apps.manage`."""
+        return self._transport.request("GET", "/api/shared-capabilities/sources", {}, body=body, query=query, headers=headers)
+
     def get_store_apps_analytics_js(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/apps/analytics.js`."""
@@ -432,6 +447,31 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/onx/partners/{id}/events/{event}/redeliver`. Permission `team.manage`."""
         return self._transport.request("POST", "/api/onx/partners/{id}/events/{event}/redeliver", {"id": id, "event": event}, body=body, query=query, headers=headers)
+
+    def post_shared_capabilities(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shared-capabilities`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/shared-capabilities", {}, body=body, query=query, headers=headers)
+
+    def post_shared_capabilities_by_id_take(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shared-capabilities/{id}/take`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/shared-capabilities/{id}/take", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_shared_capabilities_by_id_withdraw(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shared-capabilities/{id}/withdraw`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/shared-capabilities/{id}/withdraw", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_shared_capabilities_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shared-capabilities/preview`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/shared-capabilities/preview", {}, body=body, query=query, headers=headers)
+
+    def post_shared_capabilities_reviews(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shared-capabilities/reviews`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/shared-capabilities/reviews", {}, body=body, query=query, headers=headers)
 
     def post_store_apps_by_id_actions_by_action(self, id: str, action: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
