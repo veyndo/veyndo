@@ -10,10 +10,17 @@ SPECIAL = {
                'testing/kernel_invariants', 'testing/recovery_and_release', 'testing/glass_browser_suite'),
 }
 GROUPS = {'http', 'providers', 'browser_contracts', 'tooling'}
+# Suites a person starts by name: they need something a scheduled run does not have, such as sealed briefs and a real model.
+MANUAL = 'manual'
+
+
+def scheduled(registry):
+    """The registry without the suites that only run when they are named."""
+    return {group: suites for group, suites in registry.items() if group != MANUAL}
 
 
 def partition(registry, name):
-    if name not in PARTITIONS or set(registry) != GROUPS:
+    if name not in PARTITIONS or set(registry) != GROUPS | {MANUAL}:
         raise ValueError('Unknown integration partition or suite group')
     entries = [suite for suites in registry.values() for suite in suites]
     if (any(not isinstance(suite, str) or not re.fullmatch(r'[a-z][a-z0-9_-]*(/[a-z][a-z0-9_-]*)?', suite)
@@ -24,4 +31,4 @@ def partition(registry, name):
         raise ValueError(f'Missing required integration suites: {sorted(missing)}')
     return {group: [suite for suite in suites
                     if (suite not in special if name == 'core' else suite in SPECIAL[name])]
-            for group, suites in registry.items()}
+            for group, suites in scheduled(registry).items()}

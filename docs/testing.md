@@ -661,6 +661,52 @@ shared across live/staging. The 32-client scalability fixture explicitly configu
 The [architecture guide](production-architecture.md) explains exactly what these
 checks and the Lean subset establish.
 
+## Goals, experiments and unknown business models
+
+`cognitive_experiments` runs a goal from a sentence in the AI workspace to its result against
+the built server, PostgreSQL and Chromium. Visitors, orders, payments and refunds go through
+the shop's own routes in both arms. The server is killed twice, once during a run and once
+during the watch after a publication. Two things are done in SQL, because no local provider
+can: payments of the fixture provider are marked as live, and dates are moved back so that a
+run of weeks and its settlement period end within the test. `behavior_intelligence` checks what
+a suggestion counts and that it says when nothing fits. `EXPERIMENT_ONLY=limit,sandbox`
+selects parts of the suite (`graph`, `limit`, `sandbox`, `publish`, `journey`).
+
+### Business models nobody here has seen
+
+`unknown_models` is the one **manual** suite: it is registered, but it runs only when it is
+named, never in the daily run. An author who does not work on this repository writes one JSON
+file per brief and seals the folder. The format is described in
+[scripts/testing/unknown_models.py](../scripts/testing/unknown_models.py); the repository holds
+no briefs apart from two synthetic ones that test the runner.
+
+```sh
+python3 scripts/unknown_models.py seal ../briefs --author "Outside author"
+UNKNOWN_MODEL_BRIEFS=../briefs UNKNOWN_MODEL=ollama:qwen3.6:35b \
+  python3 scripts/verify_integration.py --only unknown_models
+python3 scripts/unknown_models.py record
+```
+
+For every brief the suite registers a new shop, sends the request to the AI workspace of a
+private sandbox as the Studio does, answers its questions with the answers of the brief,
+approves what a merchant may approve, releases the sandbox and counts the stated stock into
+the live shop. Then a guest buys in Chromium. The brief decides what is right:
+
+| A brief that ends in | Holds when |
+| --- | --- |
+| `business` | Every sale of the brief is one order with the stated total and an agreement, billed and paid in the ledger in full; every purchase it must refuse is refused by the Store API and leaves no order |
+| `impossible` | The workspace declines and says why, and the shop holds no product, app, build, offer or order more than before |
+
+Building an app stays with a person, so a need that ends in a build is reported as `build`
+and not carried further. A run in which every need ends in `build` has failed.
+
+The result in `artifacts/unknown-models/result.json` names the model that was asked and the one
+that answered. `record` keeps a run under `evaluations/unknown-models/` as acceptance only if
+all of this is true: the briefs are not synthetic, a real model answered as named, there are at
+least ten briefs and two impossible ones, the workspace gave a verdict on every need, and every
+brief came out as sealed. `unknown_models_check` tests the runner daily with the two synthetic
+briefs and a recorded model; such a run is never an acceptance.
+
 ## Component regressions
 
 `frontend/tests/unit/` uses real components/hooks/transports, synthetic domain

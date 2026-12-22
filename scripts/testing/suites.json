@@ -142,6 +142,7 @@
     "store_isolation",
     "kernel_order_lifecycle",
     "cognitive_experiments",
+    "unknown_models_check",
     "read_replica",
     "media_objects"
   ],
@@ -172,5 +173,8 @@
     "testing/kernel_invariants",
     "testing/recovery_and_release",
     "testing/glass_browser_suite"
+  ],
+  "manual": [
+    "unknown_models"
   ]
 }

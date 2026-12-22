@@ -21,7 +21,7 @@ import uuid
 from testing.runtime import ROOT, artifact_path, require_fresh_binary, run as run_checked, serve, stop
 from testing.database import psql
 from testing.parallel_check import ParallelCheck
-from testing.integration_partitions import PARTITIONS, partition
+from testing.integration_partitions import MANUAL, PARTITIONS, partition, scheduled
 
 NATIVE_PROFILES = {
     'full': ('--full',),
@@ -33,7 +33,7 @@ NATIVE_PROFILES = {
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--container", default="veyndo-postgres-1")
 parser.add_argument("--existing-database", action="store_true")
-parser.add_argument("--only", nargs="+", help="Run selected registered HTTP/provider/browser/tooling suites in an isolated database")
+parser.add_argument("--only", nargs="+", help="Run selected registered suites in an isolated database; manual suites run only this way")
 parser.add_argument("--keep-going", action="store_true", help="Run the remaining suites after one fails and list every failed suite at the end")
 parser.add_argument("--partition", choices=PARTITIONS, help="Complete disjoint CI partition, each with its own services and database")
 parser.add_argument("--parallel-pooler", metavar="QDRANT_URL", help="Run signed_pooler concurrently with its own database, logs and a separate disposable Qdrant instance")
@@ -96,6 +96,8 @@ if args.parallel_pooler and suites['providers'].count('signed_pooler') != 1:
 if args.only:
     assert set(args.only) <= {s for group in suites.values() for s in group}, "Only registered suites can be selected"
     suites = {group: [s for s in names if s in args.only] for group, names in suites.items()}
+elif not args.partition:
+    suites = scheduled(suites)
 
 if not args.existing_database:
     sql(f'CREATE DATABASE "{name}";')
@@ -185,6 +187,8 @@ try:
                 parallel.wait()
             else:
                 run([sys.executable, f"scripts/{suite}.py"], env)
+        for suite in suites.get(MANUAL, []):
+            run([sys.executable, f"scripts/{suite}.py"], env)
         for suite in suites["browser_contracts"]:
             run(["node", f"frontend/tests/{suite}.mjs"], env)
         for suite in suites.get("tooling", []):

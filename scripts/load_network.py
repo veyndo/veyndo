@@ -16,6 +16,8 @@ about and the stock those orders leave. The command fails on an SLO breach, more
 errors, wrong stock, a duplicate or unknown order, and on a client that is limited unexpectedly
 or not at all.
 
+Every result says that it is no acceptance for two hosts, because everything runs on one.
+
 The default subnet is a documentation range (RFC 5737): no Internet host has such an address, and
 the server treats it as public. Behind private addresses it has no client identity and no
 per-client limit. Everything created here is removed at the end, and nothing else is touched.
@@ -44,6 +46,10 @@ sys.path.insert(0, str(ROOT / 'scripts/testing'))
 from runtime import artifact_path  # noqa: E402
 
 DATASET = 'builtin-demo'
+# Written into every result: whoever reads one alone must not take it for a run across machines.
+ACCEPTANCE = {'twoHosts': False,
+              'reason': 'server, PostgreSQL and all clients ran on one Docker host: no network between machines was measured, '
+                        'and they shared its processors and disk'}
 # Between naming the common start and the start itself, clients check the server and open connections.
 LEAD_SECONDS = 8
 # Every client container is up before the start is named, however long Docker takes to create them.
@@ -295,11 +301,11 @@ class LoadNetwork:
         elif Path('/proc/cpuinfo').exists():
             cpu = next((line.split(':', 1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
                         if line.startswith('model name')), cpu)
-        return {'os': f'{system.sysname} {system.release} {system.machine}', 'cpu': cpu, 'cpus': os.cpu_count(),
+        return {'acceptance': ACCEPTANCE,
+                'os': f'{system.sysname} {system.release} {system.machine}', 'cpu': cpu, 'cpus': os.cpu_count(),
                 'loadAverage': [round(value, 1) for value in os.getloadavg()], 'dockerEngine': engine,
                 'network': {'driver': 'bridge', 'subnet': self.args.subnet, 'server': self.plan['server'],
-                            'clients': self.plan['clients'],
-                            'note': 'server, PostgreSQL and clients share this machine; no external network latency'},
+                            'clients': self.plan['clients']},
                 'server': {'image': docker('image', 'inspect', '-f', '{{.Id}}', self.args.server_image),
                            'ratePlan': run['plan'], 'settings': self.args.server_env},
                 'database': docker('exec', self.container('postgres'), 'postgres', '--version'),
@@ -357,7 +363,7 @@ class LoadNetwork:
                   f'{sorted(answer["status"] for answer in answers)}, {len(created)} order, '
                   f'stock {before["stock"]} -> {after["stock"]}', flush=True)
             (self.out / f'same-order-{label}.json').write_text(json.dumps(
-                {'answers': answers, 'ordersInDatabase': created, 'findings': found}, indent=2) + '\n')
+                {'acceptance': ACCEPTANCE, 'answers': answers, 'ordersInDatabase': created, 'findings': found}, indent=2) + '\n')
             findings += [f'{label}: {finding}' for finding in found]
         return findings
 
@@ -420,6 +426,7 @@ def main():
     args.load_image = args.load_image or image('deploy/Dockerfile.load', 'veyndo-load')
     with LoadNetwork(args, out).running() as network:
         failures = network.load()
+    print(f"NO ACCEPTANCE for two hosts: {ACCEPTANCE['reason']}", flush=True)
     if failures:
         raise SystemExit(f'FAILED {len(failures)} of {len(args.runs)} load runs: {", ".join(failures)}; results in {out}')
     print(f'PASS {len(args.runs)} load runs from {args.clients} addresses; results in {out}')

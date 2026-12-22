@@ -5,6 +5,7 @@ import tempfile
 import copy
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 import unittest
@@ -373,6 +374,16 @@ class LoadNetworkVerdicts(unittest.TestCase):
         for subnet, clients in (('203.0.113.0/28', 8), ('203.0.113.0/26', 40)):
             with self.subTest(subnet=subnet), self.assertRaises(SystemExit):
                 self.module.addresses(subnet, clients)
+
+    def test_a_result_of_one_machine_says_that_it_is_no_acceptance_for_two_hosts(self):
+        network = self.module.LoadNetwork.__new__(self.module.LoadNetwork)
+        network.args = SimpleNamespace(subnet='203.0.113.0/26', server_image='server', server_env=[])
+        network.plan = {'server': '203.0.113.2', 'clients': ['203.0.113.3']}
+        network.container = lambda service: service
+        with patch.object(self.module, 'docker', return_value='{}'):
+            host = network.host({'plan': 'standard'}, {})
+        self.assertIs(host['acceptance']['twoHosts'], False)
+        self.assertIn('one Docker host', host['acceptance']['reason'])
 
     def test_the_database_must_hold_exactly_the_confirmed_orders_and_their_stock(self):
         findings = self.module.database_findings

@@ -285,7 +285,7 @@ not deployed to the hosted pilot yet. The [roadmap](roadmap.md) tracks them.
 | Try to cheat your own cart and checkout before a release | Attack test | [Customer simulator](customer-scenarios.md#attack-test) |
 | Test a private copy of your shop, also with an imported catalog | Shop twin | [Shop twin](shop-twin.md) |
 | Let an agent change prices inside a daily limit and take changes back | Autopilot | [Autopilot levels](knowledge-workspace.md#autopilot-levels-and-the-daily-limit) |
-| Run a layout experiment that finishes and decides by itself | Experiments | [Self-running experiments](knowledge-workspace.md#experiments-that-run-themselves) |
+| State a goal with limits and a budget, and run layout experiments that stop, decide and take back by themselves | Experiments | [Goals and experiments](knowledge-workspace.md#goals-and-experiments) |
 | Give buying agents a quote they can verify | Signed offers | [Signed offers](agentic-commerce.md#signed-offers) |
 | Reorder from another shop on the same installation | Reorder | [Trade network](trade-network.md) |
 | Be found by personal agents | Poppy file | [Poppy discovery](agentic-commerce.md#poppy-discovery) |
