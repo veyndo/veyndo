@@ -20,3 +20,4 @@ pub mod provisioning;
 pub mod roles;
 pub mod sessions;
 pub mod shop_reads;
+pub mod simulated_members;

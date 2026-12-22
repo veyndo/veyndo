@@ -3333,8 +3333,8 @@
     },
     "components/identity/src/service.rs": {
       "status": "unproved",
-      "sha256": "d24d1c8593d1cb1f5ceeed39c7defcba015df2407be218e65c8e838683e19e1e",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "fcd8c6cd2e6239bc3c63b65f4a0646cd855f686cb35c779858ca92c61bace304",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
@@ -3373,8 +3373,8 @@
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
-      "sha256": "fe397c9d71c419439fad41e2a3925db73b85e3db218663825c22b9ce8146ef0c",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "6e5275decda2ad81630ad0819de0d52187eee1c6cdb4648cb1cfb19224182736",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/store/handoffs.rs": {
       "status": "unproved",
@@ -3443,8 +3443,8 @@
     },
     "components/identity/src/store.rs": {
       "status": "unproved",
-      "sha256": "837ffc05c8fc84f709816a819c6621f4f2999b7fa281ef08f5692228ed38e43c",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "4f53f314530cca01452e32e220249ea6018bcdc0fc61818029d23d20296b5255",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/identity/src/types/agent_identity.rs": {
       "status": "unproved",
@@ -3544,7 +3544,7 @@
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
       "sha256": "b7bf882330b89c66d97b359b3d9cd71649f3f208fa96612ebfa6abe76e64e3ee",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
@@ -3648,8 +3648,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "0d65280ecd149cd89388bd4679bef8c547f586c8d16f4d2fdf46c61d498b2167",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "a05a9abd0128fb471d2d9299a31fc5d382b6e49ce06805dd78e73e92731fb41d",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3664,7 +3664,7 @@
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
       "sha256": "ac369151e39c570455998925112c9a02151f86aef96f742d0c50c288a7ab68f5",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3863,8 +3863,8 @@
     },
     "components/intelligence/src/service/scenarios.rs": {
       "status": "unproved",
-      "sha256": "072dbd8edb947a7d84467f80e5cec5bc0febddebd4ab556f17ef41a9f058e9de",
-      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
+      "sha256": "6d65cb0f38f93f6dc0343f62f3126ad4544d1cc8e2dffe6b8f38216ef203a469",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components/intelligence/src/service/signed_offer.rs": {
       "status": "reviewed-binding",
@@ -3894,7 +3894,7 @@
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
       "sha256": "fd2300b6e0d95e62f9a1fab5ca926925fab5ecffc2a486d1edc931da5517358b",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged; Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -6293,8 +6293,8 @@
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "8c8bca80bbda65e4251bd9815f10658aa88d98f020a59ad672bbd5ef168b1c0a",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "6c0c573c2220258f2117ef7565ec4b69afce05879948eb4a5e3adf084dcdc744",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -6623,8 +6623,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "d34a9cda2cac81e142aebc939293c0b76875a8aee7a30aa8120a1264dd6b061e",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "bba728199dc4d4ef87c8d0ca9b83b3946be63bfb97f593ac3b0d6e7f3679ade3",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -9014,7 +9014,7 @@
     "src/agent_host.rs": {
       "status": "unproved",
       "sha256": "3dd8af3c1c3f1e7d06cef8eeb7fbfdec0d4a35caf9ca9be2b39fb1776c133687",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted.; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -9043,8 +9043,8 @@
     },
     "src/agent_runs/scenarios.rs": {
       "status": "unproved",
-      "sha256": "e09f3b9fe07268a647550b8e813abb075e6dbb15780fdd6201d1412f4291e509",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "be09256f31f2b5656d9422b44eb83a187ca7025913d3c0248d762d8186282c44",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/agent_runs/view.rs": {
       "status": "unproved",
@@ -9063,8 +9063,8 @@
     },
     "src/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "9d3b68973201723079ba50096344008ed15c39ae5840bec104b252b7da09f172",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/api_v1/compose.rs": {
       "status": "unproved",
@@ -9493,8 +9493,8 @@
     },
     "src/auth/identity.rs": {
       "status": "unproved",
-      "sha256": "72c7d69bfcf5b89bd9841a834239a33e9e35c6963da64edad25276972b5e4db7",
-      "review": "F18: server state composed of component-owned state"
+      "sha256": "06e1e6c4cf46a7e3728c2c917a6c460552713d8c7fbab73631e7986034c77a99",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/auth/integrations.rs": {
       "status": "unproved",
@@ -9523,8 +9523,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "33500e5f36730dbfc25380cf3cbf768fdcb0299e5a8d2d2ff58eec4acffa6172",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "06a562af60b4444ff6d738603de80763245d9473ee62877502678f78a559cb83",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -9699,7 +9699,7 @@
     "src/capabilities/facts.rs": {
       "status": "unproved",
       "sha256": "48d68e8908653873ba127d56a15c1d7c6e4dfc142deb70e7265773bc840ac9c8",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10494,7 +10494,7 @@
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "2384dbc4c3f8ccac4d531bd529d274fc8ab087850964ef77308ba970d5116e78",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11555,6 +11555,76 @@
       "status": "unproved",
       "sha256": "9e36b1fc1bb6708fad20566c241743c261de1451176bdae6da5dd4b37eedfbf4",
       "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+    },
+    "components/identity/src/service/simulated_members.rs": {
+      "status": "unproved",
+      "sha256": "c6800f2d141729972b6988364ff1c298275e7054e3211982bbaf8be974f20ec8",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/identity/src/store/simulated_members.rs": {
+      "status": "unproved",
+      "sha256": "40bc7f68830a3d9621cfeca24ef46e09558575824bd0877187ede4d891a33f24",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/domain/actors/roles.rs": {
+      "status": "unproved",
+      "sha256": "9976ec9be2c27406f522b9011cd7fc45dc72e996a25938758fb005c08274e5e6",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors/rules.rs": {
+      "status": "unproved",
+      "sha256": "bb4baffc5b6c6fd732d27c7fa5f41ac9493caa22e8577b04b92eb6e5b0288642",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors/world.rs": {
+      "status": "unproved",
+      "sha256": "6f29b99cd911d63c7f21ffe1e9d652d1be2eb7f6a6f8c9e9f3a69e34c280445b",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/domain/actors.rs": {
+      "status": "unproved",
+      "sha256": "95c37dcc921566f7515dc290d98fbf4e5c4a6a49557b93271e9e8a5fc7f8ab92",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/decide.rs": {
+      "status": "unproved",
+      "sha256": "dcd240f118f61b7d6b3ab9a79a146d273cae72608deefc4dac1043436d606540",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "components/intelligence/src/service/scenarios/business/desk.rs": {
+      "status": "unproved",
+      "sha256": "337fca97b6df0eaf88c99364e6d0656c793a71c925a8e1fc43698a1f1a96634a",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business/moves/lookup.rs": {
+      "status": "unproved",
+      "sha256": "b715f84bfd7c81b825376755a211ef1248a337ff709f8d3bd0fe610b171ed991",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business/moves.rs": {
+      "status": "unproved",
+      "sha256": "abd96c4200464a01127c11a77cbdf6c1297b0a7de49abe7f1cb946e352783fb2",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business/plan.rs": {
+      "status": "unproved",
+      "sha256": "167214a0d7ad930242e1e25e999cd491e6c1157bf6ce4cd343cf6d822e69f256",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business/run.rs": {
+      "status": "unproved",
+      "sha256": "8811c6288d9158520eeb198dadad8c5d3ef8ecc1642ca58e4b7263a37e8bf2f0",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "components/intelligence/src/service/scenarios/business.rs": {
+      "status": "unproved",
+      "sha256": "a45afbe0e1dfbe7726375782cd836836f47f65bd38a735ec72924b83cd41b402",
+      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+    },
+    "src/agent_runs/door.rs": {
+      "status": "unproved",
+      "sha256": "2352557d5d03febe5a03309a0f301ed065d71b725792b557c1f90e5f10a0e915",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     }
   },
   "inputs": {
@@ -11844,7 +11914,7 @@
     },
     "components.json": {
       "sha256": "10d7945de08335b95f3f9adb39f31df3ebe9111e0aa6db25778585f4af6d6c24",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed.; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed.; Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -12228,7 +12298,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite; Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, a merchant settles or attests the payout obligation only while no recorded share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite; Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, a merchant settles or attests the payout obligation only while no recorded share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved.; Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. The project catalogue lists the new source file. No reviewed formal property of commerce, identity or tenancy changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
@@ -12257,6 +12327,14 @@
     "components/pricing/migrations/0027-usage-period-pages.sql": {
       "sha256": "381377d0358579b8abfafe60f296ad84097a50c3f9bb91e85655beb0eef6399b",
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
+    "components/identity/migrations/0026-simulated-members.sql": {
+      "sha256": "353c9fb0730d99d6ea4c028ed624765530e284029b84450c804fab34e7414004",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+    },
+    "crates/cognition/prompts/business-actor.v1.txt": {
+      "sha256": "a749a70f3f49c7c5f3909f2e2ba2ab86ca60311c5921b40d28866f708ac42b8d",
+      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
     }
   }
 }

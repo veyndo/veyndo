@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO simulated_members(tenant,id,run_id,role,digest,permissions,expires_at) VALUES($1,$2,$3,$4,$5,$6,now()+make_interval(secs=>$7::bigint::double precision))\n         ON CONFLICT (tenant,id) DO UPDATE SET digest=EXCLUDED.digest,permissions=EXCLUDED.permissions,expires_at=EXCLUDED.expires_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c9ede53cf8663a95657403ae5424641b910a01b0ab0150cba2b29762b426a63"
+}

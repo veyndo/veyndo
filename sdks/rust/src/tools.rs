@@ -10563,6 +10563,127 @@ impl Tool for MerchantScenarioCreateInput {
     type Output = MerchantScenarioCreateOutput;
 }
 
+/// Part of the `merchant.scenario.business` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessInputInference {
+    #[serde(rename = "model", default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(rename = "provider")]
+    pub provider: String,
+}
+
+/// Input of `merchant.scenario.business`: Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessInput {
+    #[serde(
+        rename = "aiCallLimit",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ai_call_limit: Option<i64>,
+    #[serde(rename = "business")]
+    pub business: String,
+    #[serde(rename = "decision")]
+    pub decision: String,
+    #[serde(rename = "inference", default, skip_serializing_if = "Option::is_none")]
+    pub inference: Option<MerchantScenarioBusinessInputInference>,
+    #[serde(
+        rename = "instruction",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instruction: Option<String>,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    #[serde(rename = "roles")]
+    pub roles: Vec<String>,
+    #[serde(rename = "seconds")]
+    pub seconds: i64,
+    #[serde(rename = "seed")]
+    pub seed: i64,
+    #[serde(rename = "stepLimit")]
+    pub step_limit: i64,
+    #[serde(rename = "title")]
+    pub title: String,
+}
+
+/// Part of the `merchant.scenario.business` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioBusinessInput {
+    const NAME: &'static str = "merchant.scenario.business";
+    type Output = MerchantScenarioBusinessOutput;
+}
+
+/// Input of `merchant.scenario.stop`: Stop a running simulation and end the identities of its roles; recorded steps stay readable
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioStopInput {
+    #[serde(rename = "id")]
+    pub id: String,
+}
+
+/// Part of the `merchant.scenario.stop` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioStopOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioStopInput {
+    const NAME: &'static str = "merchant.scenario.stop";
+    type Output = MerchantScenarioStopOutput;
+}
+
 /// Input of `merchant.scenario.status`: Read actor-private customer journey observations
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioStatusInput {
@@ -13911,6 +14032,8 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.run.cancel", "intelligence", false),
     ("merchant.run.resume", "intelligence", false),
     ("merchant.scenario.create", "intelligence", false),
+    ("merchant.scenario.business", "intelligence", false),
+    ("merchant.scenario.stop", "intelligence", false),
     ("merchant.scenario.status", "intelligence", true),
     ("merchant.scenario.list", "intelligence", true),
     ("merchant.scenario.readiness", "intelligence", true),

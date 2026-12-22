@@ -1,5 +1,8 @@
 # Customer scenario workspace
 
+`business/` is the second tab: a whole business with several roles
+([its contract](business/README.md)). The rest of this folder is about customers.
+
 Owns the private customer cohort editor, native run progress and saved comparisons.
 Consumes Studio scope and the registered scenario/task API; it owns no commerce,
 identity, inference or publication logic. Reports contain fictional profiles and

@@ -46,6 +46,16 @@ Breaking for API clients. These rules now hold, see
 - A payload of an obligation or effect that names money in another `…Minor` field states an
   `amountMinor` that covers it.
 - Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.
+## Simulated businesses · 22 December 2026
+
+- `POST /api/agent/scenario-businesses` and the tool `merchant.scenario.business` run a rental, a
+  marketplace or a supply business in a private sandbox. Every role acts through the normal
+  interfaces with an identity of its own and only the rights of that role; the report names each step,
+  its requests, the orders with their obligations and whether the ledger balances
+  ([customer scenarios](docs/customer-scenarios.md)).
+- `GET /api/agent/scenarios` also returns the `kind` of a run and the businesses the caller may start.
+- Simulated records stay out of releases.
+
 ## Record lists for business models · 22 December 2026
 
 - `GET /api/merchant/commerce/records/{kind}` and the operation `commerce.records.list` page through

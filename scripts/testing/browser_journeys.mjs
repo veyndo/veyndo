@@ -1174,6 +1174,79 @@ await journey("sandbox-release", "de-DE", async (page) => {
   assert.equal(after.translations.en.name, "Everyday Tote Released");
 });
 
+// 14a. Simulator: a rental business with four roles runs in a private sandbox by fixed
+//      rules, is read by role and in the books, and a second run is stopped.
+await journey("business-simulation", "de-DE", async (page) => {
+  const shop = shops.simulator;
+  await signIn(page, shop, "environments");
+  await page
+    .getByRole("textbox", { name: "Name der Sandbox" })
+    .fill("Journey Simulation");
+  await page.getByRole("button", { name: "Sandbox anlegen" }).click();
+  await page.getByRole("button", { name: "Änderungen prüfen" }).waitFor();
+  const sandbox = await sandboxId(page, shop, "Journey Simulation");
+  await page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Staging & Veröffentlichungen" })
+    .selectOption({ label: "Journey Simulation" });
+  await studioNavigation(page, "Shopwissen").click();
+  await page.getByRole("button", { name: "Kundensimulator" }).click();
+  await page.getByRole("tab", { name: "Ganzes Geschäft" }).click();
+  await page.getByLabel("Geschäft", { exact: true }).selectOption("rental");
+  for (const role of ["Händler (nötig)", "Kunde (nötig)", "Mitarbeiter", "Buchhaltung"])
+    assert.ok(await page.getByLabel(role, { exact: true }).isChecked(), role);
+  await page.getByLabel("Startwert").fill("7");
+  await capture(page, "simulator-business-form");
+  await page.getByRole("button", { name: "Simulation starten" }).click();
+  await page
+    .getByText("Fertig: Niemand hat noch etwas zu tun.")
+    .waitFor({ timeout: 120000 });
+  const saved = async () =>
+    (await api(page, shop, "/api/agent/scenarios", {}, sandbox)).scenarios;
+  const [run] = await saved();
+  assert.equal(run.kind, "business");
+  const report = await api(
+    page,
+    shop,
+    `/api/agent/scenarios/${run.id}`,
+    {},
+    sandbox,
+  );
+  const result = report.runs[0].preview.scenario;
+  assert.equal(result.seed, 7);
+  assert.equal(result.outcome, "completed");
+  // The screen shows exactly the steps the shop recorded for the role.
+  const own = result.steps.filter((step) => step.role === "customer");
+  await page.getByRole("tab", { name: `Kunde (${own.length})` }).click();
+  const steps = page.getByRole("list", { name: "Schritte" });
+  assert.equal(await steps.locator(":scope > li").count(), own.length);
+  await steps.locator("summary").nth(1).click();
+  await capture(page, "simulator-business-role");
+  const refused = own.find((step) => step.result === "refused");
+  await steps
+    .getByRole("listitem")
+    .filter({ hasText: "Nimmt ein Produkt auf" })
+    .getByText(refused.problem.detail)
+    .waitFor();
+  const paid = new Intl.NumberFormat("de-DE", {
+    style: "currency",
+    currency: result.currency,
+  }).format(result.orders[0].totalMinor / 10 ** result.scale);
+  await page
+    .getByText(`Bestellung 1: ${paid}, alle Pflichten erfüllt`.replace(/\s/g, " "))
+    .waitFor();
+  await page.getByText("Salden im Hauptbuch").scrollIntoViewIfNeeded();
+  await capture(page, "simulator-business-books");
+  // A run that has just started can be stopped; what it recorded stays readable.
+  await page.getByLabel("Startwert").fill("8");
+  await page.getByRole("button", { name: "Simulation starten" }).click();
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  await page.getByText("Angehalten", { exact: true }).waitFor();
+  assert.equal((await saved()).length, 2);
+  const orders = await api(page, shop, "/api/merchant/orders");
+  assert.equal(orders.total ?? orders.elements.length, 0, "The live shop has no order");
+});
+
 // 15. Onboarding: the AI proposes a fictional sample catalogue (local model fixture),
 //     the merchant reviews it and creates it in a private sandbox, never live.
 await journey("ai-sample-catalogue", "de-DE", async (page) => {

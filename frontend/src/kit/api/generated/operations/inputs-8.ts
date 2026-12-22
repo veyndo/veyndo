@@ -298,21 +298,37 @@ export interface Inputs8 {
       id: string;
       locale: string;
       name: string;
-      role?:
-        | "customer"
-        | "merchant"
-        | "employee"
-        | "supplier"
-        | "partner"
-        | "accounting"
-        | "procurement_agent"
-        | "development_agent"
-        | "qa_agent";
+      role?: "customer";
     }>;
     requestId: string;
     sourceTaskId?: string;
     title: string;
   };
+  "merchant.scenario.business": {
+    aiCallLimit?: number;
+    business: "rental" | "marketplace" | "supply";
+    decision: "rules" | "model";
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId: string;
+    roles: Array<
+      | "customer"
+      | "merchant"
+      | "employee"
+      | "accounting"
+      | "partner"
+      | "supplier"
+      | "procurement"
+    >;
+    seconds: number;
+    seed: number;
+    stepLimit: number;
+    title: string;
+  };
+  "merchant.scenario.stop": { id: string };
   "merchant.scenario.status": { id: string };
   "merchant.scenario.list": JsonValue;
   "merchant.scenario.readiness": JsonValue;

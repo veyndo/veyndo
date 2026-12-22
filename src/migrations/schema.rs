@@ -285,12 +285,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/core/migrations/0026-kernel-agreement-terms.sql"),
     ),
     (
-        "intelligence/0026-paused-agent-runs",
-        include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
-    ),
-    (
-        "core/0027-mandate-authority",
-        include_str!("../../components/core/migrations/0027-mandate-authority.sql"),
+        "identity/0026-simulated-members",
+        include_str!("../../components/identity/migrations/0026-simulated-members.sql"),
     ),
     (
         "inventory/0026-record-pages",
@@ -301,8 +297,16 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/orders/migrations/0026-record-pages.sql"),
     ),
     (
+        "intelligence/0026-paused-agent-runs",
+        include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
+    ),
+    (
         "payments/0026-split-pages",
         include_str!("../../components/payments/migrations/0026-split-pages.sql"),
+    ),
+    (
+        "core/0027-mandate-authority",
+        include_str!("../../components/core/migrations/0027-mandate-authority.sql"),
     ),
     (
         "pricing/0027-usage-period-pages",

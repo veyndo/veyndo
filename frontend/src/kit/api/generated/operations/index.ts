@@ -1019,6 +1019,28 @@ export interface OperationOutputs {
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.scenario.business": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.stop": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.scenario.status": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;

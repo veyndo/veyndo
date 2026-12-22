@@ -148,6 +148,10 @@ export class IntelligenceApi {
   postAgentRunsByIdResume(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/resume", params, options);
   }
+  /** `POST /api/agent/scenario-businesses` · permission `assistant.use` */
+  postAgentScenarioBusinesses(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-businesses", {}, options);
+  }
   /** `POST /api/agent/scenario-probes` · permission `assistant.use` */
   postAgentScenarioProbes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenario-probes", {}, options);
@@ -159,6 +163,10 @@ export class IntelligenceApi {
   /** `POST /api/agent/scenarios` · permission `assistant.use` */
   postAgentScenarios(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenarios", {}, options);
+  }
+  /** `POST /api/agent/scenarios/{id}/stop` · permission `assistant.use` */
+  postAgentScenariosByIdStop(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenarios/{id}/stop", params, options);
   }
   /** `POST /api/agent/tasks/{id}/apply` · permission `catalog.write` */
   postAgentTasksByIdApply(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

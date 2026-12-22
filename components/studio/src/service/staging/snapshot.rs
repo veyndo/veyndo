@@ -13,6 +13,7 @@ use veyndo_app_platform::store::records::rows as record_rows;
 use veyndo_catalog::service::product_identity::assign_categories;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad, conflict};
+use veyndo_identity::service::simulated_members::is_simulated_record;
 use veyndo_intelligence::knowledge::sync_product;
 use veyndo_orders::domain::order_machine::default_machine;
 use veyndo_orders::store::company_release as company;
@@ -98,6 +99,11 @@ pub async fn snapshot(
         data.unwrap_or_else(|| json!(default_machine())),
     );
     documents::snapshot(tx, t, &mut result).await?;
+    // What a simulated business listed or opened stays in the sandbox.
+    result.retain(|key, _| {
+        !key.split_once(':')
+            .is_some_and(|(_, id)| is_simulated_record(id))
+    });
     Ok(Value::Object(result))
 }
 /// A document's string ID.

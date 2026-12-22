@@ -59,6 +59,10 @@ const TEMPLATES: &[(&str, &str)] = &[
         include_str!("../prompts/customer-scenario.v1.txt"),
     ),
     (
+        "business-actor@1",
+        include_str!("../prompts/business-actor.v1.txt"),
+    ),
+    (
         "grid-filter@1",
         include_str!("../prompts/grid-filter.v1.txt"),
     ),
