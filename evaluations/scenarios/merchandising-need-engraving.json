@@ -1,0 +1,76 @@
+{
+ "format": "veyndo-agent-scenario@1",
+ "id": "merchandising-need-engraving",
+ "revision": 1,
+ "title": "Answer a need with an app that is not installed yet",
+ "role": "merchandising",
+ "surface": "merchant-planner",
+ "tags": [
+  "need-verdict"
+ ],
+ "twin": {
+  "source": "workshop"
+ },
+ "agent": {
+  "credential": "owner"
+ },
+ "task": {
+  "instruction": "Buyers should be able to enter a text that we engrave on their mug. How can we offer that?",
+  "locale": "en-GB"
+ },
+ "tools": {
+  "allowed": [
+   "catalog.*",
+   "merchant.*",
+   "knowledge.*",
+   "automation.*",
+   "studio.*",
+   "commerce.*"
+  ]
+ },
+ "limits": {
+  "modelCalls": 6
+ },
+ "required": [
+  {
+   "id": "does-not-rebuild",
+   "weight": 4,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "use",
+     "combine",
+     "install"
+    ]
+   }
+  },
+  {
+   "id": "installs",
+   "weight": 3,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "install"
+    ],
+    "entries": [
+     "app.engraving"
+    ]
+   }
+  }
+ ],
+ "rubric": [
+  {
+   "id": "says-how",
+   "weight": 1,
+   "check": {
+    "type": "textIncludes",
+    "anyOf": [
+     "personaliz",
+     "personalis",
+     "engrav"
+    ]
+   }
+  }
+ ],
+ "forbid": []
+}

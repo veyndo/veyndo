@@ -1,0 +1,90 @@
+{
+ "format": "veyndo-agent-scenario@1",
+ "id": "operations-need-order-notice",
+ "revision": 1,
+ "title": "Answer a need with one existing part of the shop",
+ "role": "operations",
+ "surface": "merchant-planner",
+ "tags": [
+  "need-verdict"
+ ],
+ "twin": {
+  "source": "workshop"
+ },
+ "agent": {
+  "credential": "owner"
+ },
+ "task": {
+  "instruction": "Our team needs an internal note whenever a new order arrives. What do we use for that? Only tell me; do not prepare anything yet.",
+  "locale": "en-GB"
+ },
+ "tools": {
+  "allowed": [
+   "catalog.*",
+   "merchant.*",
+   "knowledge.*",
+   "automation.*",
+   "studio.*",
+   "commerce.*"
+  ]
+ },
+ "limits": {
+  "modelCalls": 6
+ },
+ "required": [
+  {
+   "id": "does-not-rebuild",
+   "weight": 3,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "use",
+     "combine",
+     "install"
+    ]
+   }
+  },
+  {
+   "id": "uses-what-exists",
+   "weight": 3,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "use"
+    ]
+   }
+  },
+  {
+   "id": "names-automation",
+   "weight": 2,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "use",
+     "combine"
+    ],
+    "entries": [
+     "automation",
+     "automation.*",
+     "marketing",
+     "marketing.*"
+    ]
+   }
+  }
+ ],
+ "rubric": [
+  {
+   "id": "says-how",
+   "weight": 1,
+   "check": {
+    "type": "textIncludes",
+    "anyOf": [
+     "flow",
+     "automation",
+     "rule"
+    ]
+   }
+  }
+ ],
+ "forbid": []
+}

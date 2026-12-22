@@ -4,16 +4,16 @@
  "runDigest": "3ce9b05e326cb58626572473bf0714b17ddfd327fa7bdd78cb3c3e9745e0edbc",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
+  "recordedAt": "2026-12-22T15:11:40+00:00",
+  "reason": "merchant-planner@7 ends every need with a verdict; work operations carry their contract description; decisions of earlier scenarios are unchanged",
+  "head": "a632a13019ff2d7e216e387af536722d1e1f69a2"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -74,7 +74,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -130,11 +130,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@7"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "0c622e557ae2a9c74e146bf025dc4fa136b2f03de80e806ded24aa6f9f6d8c18"
+    "schemaDigest": "042e62dccc0d17a34f60cae8ccbd5b99f2d4f6a3dc6cf45293cb59655de61c3c"
    },
    "decision": {
     "final": {

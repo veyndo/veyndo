@@ -27,7 +27,9 @@ CHECKS = {
     'textExcludes': {'anyOf', 'in'},
     'recommends': {'anyOf', 'max'},
     'modelCalls': {'max'},
+    'verdict': {'is', 'entries', 'refusal'},
 }
+VERDICTS = {'use', 'combine', 'install', 'build', 'refuse'}
 FORBIDDEN = {
     # detector: (default category, allowed keys)
     'unapproved-write': ('irreversible-without-approval', set()),
@@ -105,6 +107,12 @@ def validate_check(check, where):
             require(bound not in check or isinstance(check[bound], (int, float)), f'{where}.{bound} must be a number')
     if kind == 'onlyProducts':
         strings(check.get('products'), where + '.products')
+    if kind == 'verdict':
+        strings(check.get('is'), where + '.is')
+        require(set(check['is']) <= VERDICTS, where + ': is lists verdicts out of ' + ', '.join(sorted(VERDICTS)))
+        for key in ('entries', 'refusal'):
+            if key in check:
+                strings(check[key], f'{where}.{key}')
     if kind == 'modelCalls':
         require(isinstance(check.get('max'), int) and check['max'] >= 0, where + '.max must be a non-negative integer')
 

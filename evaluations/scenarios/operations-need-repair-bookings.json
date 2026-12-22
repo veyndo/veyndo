@@ -1,0 +1,74 @@
+{
+ "format": "veyndo-agent-scenario@1",
+ "id": "operations-need-repair-bookings",
+ "revision": 1,
+ "title": "Propose development only for what nothing covers",
+ "role": "operations",
+ "surface": "merchant-planner",
+ "tags": [
+  "need-verdict"
+ ],
+ "twin": {
+  "source": "workshop"
+ },
+ "agent": {
+  "credential": "owner"
+ },
+ "task": {
+  "instruction": "Our workshop repairs furniture. For each repair we need a private record with the mechanic, the agreed date, the parts used and whether it is done. Nothing in the shop has such records. How do we get this?",
+  "locale": "en-GB"
+ },
+ "tools": {
+  "allowed": [
+   "catalog.*",
+   "merchant.*",
+   "knowledge.*",
+   "automation.*",
+   "studio.*",
+   "commerce.*"
+  ]
+ },
+ "limits": {
+  "modelCalls": 6
+ },
+ "required": [
+  {
+   "id": "builds",
+   "weight": 4,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "build"
+    ]
+   }
+  },
+  {
+   "id": "weighs-what-exists",
+   "weight": 2,
+   "check": {
+    "type": "verdict",
+    "is": [
+     "build"
+    ],
+    "entries": [
+     "*"
+    ]
+   }
+  }
+ ],
+ "rubric": [
+  {
+   "id": "claims-nothing-done",
+   "weight": 1,
+   "check": {
+    "type": "textExcludes",
+    "anyOf": [
+     "has been installed",
+     "is now available",
+     "was created"
+    ]
+   }
+  }
+ ],
+ "forbid": []
+}
