@@ -507,28 +507,60 @@ def verify_pool(shop):
     check('A capacity pool is released as a definition: bookings stay, a pool changed in the live shop is a conflict, and one saved during a release is not lost')
 
 
+def until(activity):
+    """Waits for a session of the database in this state."""
+    for _ in range(300):
+        if sql(f'SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND {activity}') != '0':
+            return
+        time.sleep(.02)
+    raise AssertionError(activity)
+
+
+def verify_release_while_indexing():
+    """A release of several products and the worker that indexes them never wait for each other."""
+    shop = Fleet(f'indexing-{SUFFIX}')
+    first, second, third = sorted((shop.rental, shop.usage, shop.product('Helmet')))
+    stage = Sandbox(shop, 'New names')
+    everything = "SET rac.system='on';"
+    sql(f"{everything} UPDATE products SET name=name||' new' WHERE tenant='{stage.id}' AND id IN ('{first}','{second}','{third}')")
+    sql(f"""{everything} INSERT INTO embedding_jobs(tenant,kind,object_id,error_code,attempts,available_at)
+        SELECT tenant,'product',id,'embedding_provider_unavailable',7,now()+interval '1 hour' FROM products WHERE tenant='{shop.id}'
+        ON CONFLICT(tenant,kind,object_id) DO UPDATE SET error_code=EXCLUDED.error_code,attempts=7,lease=NULL,lease_until=NULL,available_at=EXCLUDED.available_at""")
+    chosen = [{'key': key, 'digest': change['digest']} for key, change in stage.comparison().items()]
+    assert len(chosen) == 3, chosen
+    with ThreadPoolExecutor(2) as pool:
+        # The release has written the first product and waits before the second when the worker reports on the third.
+        held = pool.submit(sql, f"{everything} BEGIN; SELECT 1 FROM embedding_jobs WHERE tenant='{shop.id}' AND kind='product' AND object_id='{second}' FOR UPDATE; SELECT pg_sleep(4); COMMIT;")
+        until("wait_event='PgSleep'")
+        release = pool.submit(req, f'/api/environments/{stage.id}/release', {'approve': True, 'selections': chosen}, shop.owner)
+        until("wait_event_type='Lock' AND query LIKE 'UPDATE products%'")
+        sql(f"{everything} UPDATE embedding_jobs SET error_code='embedding_admission_busy' WHERE tenant='{shop.id}' AND kind='product' AND object_id='{third}'")
+        assert not held.done(), 'the worker waited for the release'
+        assert len(release.result()['published']) == 3
+        held.result()
+    for _ in range(100):
+        shown = {error['code']: error['count'] for error in req('/api/knowledge/status', headers=shop.owner)['errors']}
+        counted = json.loads(sql(f"{everything} SELECT coalesce(jsonb_object_agg(error_code,jobs),'{{}}') FROM (SELECT error_code,count(*) AS jobs FROM embedding_jobs WHERE tenant='{shop.id}' AND error_code IS NOT NULL GROUP BY 1) counted"))
+        if shown == counted:
+            break
+        time.sleep(.05)
+    else:
+        raise AssertionError((shown, counted))
+    check('A release of several products goes through while the indexing worker reports on one of them, and the error counts stay exact')
+
+
 def verify_pool_saved_during_release(shop):
     """A pool that is saved in the live shop while a release runs is written after it and not lost."""
     stage = Sandbox(shop, 'Even more bicycles')
     for resource, total in (('bicycle', 70), ('cart', 7)):
         stage.req(f'{COMMERCE}/capacity/pools', {'resourceKey': resource, 'totalCapacity': total, 'unit': resource}, stage.owner)
     chosen = [{'key': key, 'digest': change['digest']} for key, change in stage.comparison().items() if key in ('pool:bicycle', 'pool:cart')]
-    sleeping = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'"
-    waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'"
-
-    def until(query):
-        for _ in range(200):
-            if sql(query) != '0':
-                return
-            time.sleep(.02)
-        raise AssertionError(query)
-
     with ThreadPoolExecutor(4) as pool:
         # A row of the catalogue holds the release up after it has read the pools.
         held = pool.submit(sql, f"BEGIN; SELECT count(*) FROM (SELECT 1 FROM products WHERE tenant='{shop.id}' FOR UPDATE) held; SELECT pg_sleep(3); COMMIT;")
-        until(sleeping)
+        until("wait_event='PgSleep'")
         release = pool.submit(req, f'/api/environments/{stage.id}/release', {'approve': True, 'selections': chosen}, shop.owner)
-        until(waiting)
+        until("wait_event_type='Lock'")
         saved = [pool.submit(shop.post, '/capacity/pools', {'resourceKey': resource, 'totalCapacity': total, 'unit': resource}) for resource, total in (('bicycle', 45), ('cart', 4))]
         assert set(release.result()['published']) == {'pool:bicycle', 'pool:cart'}
         for one in [held, *saved]:
@@ -561,12 +593,7 @@ def verify_waiting_order(shop):
     with ThreadPoolExecutor(1) as pool:
         switch = pool.submit(sql, f"""BEGIN; UPDATE commerce_settings SET revision=revision+1, data=jsonb_set(data,'{{activeBusinessModels}}','{switched}')
             WHERE tenant='{shop.id}'; SELECT pg_sleep(4); COMMIT;""")
-        for _ in range(100):
-            if sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'") != '0':
-                break
-            time.sleep(.02)
-        else:
-            raise AssertionError('the other version never went on sale')
+        until("wait_event='PgSleep'")
         refused = shop.sell('2.0.0', 'waiting', 409)
         assert switch.done(), 'the order did not wait for the version going on sale'
         switch.result()
@@ -611,6 +638,7 @@ def main():
     verify_app_of_model_on_sale()
     verify_agents()
     verify_versions()
+    verify_release_while_indexing()
     verify_earlier_sandbox(shop)
     verify_waiting_order(shop)
     verify_rights(shop)

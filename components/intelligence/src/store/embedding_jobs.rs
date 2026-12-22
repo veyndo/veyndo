@@ -158,3 +158,12 @@ pub async fn fold_status(a: &State) -> Result<u64> {
     Ok(sqlx::query!("WITH d AS (DELETE FROM knowledge_index_deltas WHERE id IN (SELECT id FROM knowledge_index_deltas ORDER BY id LIMIT 10000 FOR UPDATE SKIP LOCKED) RETURNING tenant,indexed_products,pending_jobs), s AS (SELECT tenant,sum(indexed_products)::bigint AS i,sum(pending_jobs)::bigint AS p FROM d GROUP BY tenant) INSERT INTO knowledge_index_status AS k(tenant,indexed_products,pending_jobs) SELECT tenant,greatest(i,0),greatest(p,0) FROM s ON CONFLICT(tenant) DO UPDATE SET indexed_products=greatest(k.indexed_products+(SELECT s.i FROM s WHERE s.tenant=k.tenant),0),pending_jobs=greatest(k.pending_jobs+(SELECT s.p FROM s WHERE s.tenant=k.tenant),0)")
         .execute(&a.db).await?.rows_affected())
 }
+
+/// Folds up to 10 000 appended error counts into the shops' status rows. A count can be below zero until the failure it
+/// takes back is folded too; readers show what is above zero.
+pub async fn fold_errors(a: &State) -> Result<u64> {
+    Ok(sqlx::query_file!("src/store/index_errors_fold.sql")
+        .execute(&a.db)
+        .await?
+        .rows_affected())
+}

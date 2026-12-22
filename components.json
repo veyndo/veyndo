@@ -1369,6 +1369,7 @@
         "knowledge_documents",
         "knowledge_hypotheses",
         "knowledge_index_deltas",
+        "knowledge_index_error_deltas",
         "knowledge_index_status",
         "knowledge_nodes",
         "knowledge_product_lexemes",

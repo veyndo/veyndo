@@ -123,6 +123,7 @@ pub async fn index_errors(
     e: impl PgExecutor<'_>,
     tenant: &str,
 ) -> veyndo_core::Result<Vec<serde_json::Value>> {
-    Ok(sqlx::query_scalar!(r#"SELECT jsonb_build_object('code',e.key,'count',e.value) AS "error!" FROM knowledge_index_status s CROSS JOIN LATERAL jsonb_each(s.errors) e WHERE tenant=$1 ORDER BY e.key LIMIT 16"#,
+    // The folded base row plus the counts appended since the last fold.
+    Ok(sqlx::query_scalar!(r#"SELECT jsonb_build_object('code',c.code,'count',sum(c.jobs)) AS "error!" FROM (SELECT e.key AS code,e.value::text::bigint AS jobs FROM knowledge_index_status s CROSS JOIN LATERAL jsonb_each(s.errors) e WHERE s.tenant=$1 UNION ALL SELECT d.code,d.jobs FROM knowledge_index_error_deltas d WHERE d.tenant=$1) c GROUP BY c.code HAVING sum(c.jobs)>0 ORDER BY c.code LIMIT 16"#,
         tenant).fetch_all(e).await?)
 }

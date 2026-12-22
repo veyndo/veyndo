@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('code',c.code,'count',sum(c.jobs)) AS \"error!\" FROM (SELECT e.key AS code,e.value::text::bigint AS jobs FROM knowledge_index_status s CROSS JOIN LATERAL jsonb_each(s.errors) e WHERE s.tenant=$1 UNION ALL SELECT d.code,d.jobs FROM knowledge_index_error_deltas d WHERE d.tenant=$1) c GROUP BY c.code HAVING sum(c.jobs)>0 ORDER BY c.code LIMIT 16",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "error!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5cdf3dc4b2613083e418434d6184e39073c24f7e06b6d50420f6059a8db64ccf"
+}
