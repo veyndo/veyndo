@@ -11240,6 +11240,9 @@ pub struct KnowledgeGoalCreateInput {
     /// What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.
     #[serde(rename = "goal")]
     pub goal: KnowledgeGoalCreateInputGoal,
+    /// A UUID you choose, so that a repeated request states the goal once; leave it out otherwise
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
 }
 
 /// Part of the `knowledge.goal.create` contract.

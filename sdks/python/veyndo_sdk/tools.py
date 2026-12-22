@@ -5696,6 +5696,7 @@ class KnowledgeGoalCreateInput:
     TOOL: ClassVar[str] = "knowledge.goal.create"
     goal: KnowledgeGoalCreateInputGoal = field(metadata={"json": "goal"})
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
 
 
 @dataclass

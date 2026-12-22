@@ -1314,7 +1314,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "ecc5821d2ccc278d0974b554105423439ffb81dcc58f38f792baa8465ad05d34",
+    "sourceHash": "ce7ddc834fb42592880c31210fe9e71b084d4ce3f7e548704b96c8c6dfcc7d96",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1985,7 +1985,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "bd96be7a91ea2edce614e11db5f4da1c6c68a0125b3e4f03745703c54dfa1744",
+    "sourceHash": "e1ce43e4786e16b5bf4bb98b7f6debfa21420a3669e2abc888d99e4475734e61",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2238,7 +2238,7 @@
         }
       ]
     },
-    "contractHash": "9acf512f4f7513d66e9b023d0b015a358eca6b45364b10f7c5fdf4b55f079f2c",
+    "contractHash": "bbe25afbdf92e7766d6a8d4b5157d0ce938aaff283376ecfb9f7ea9a730e9b6f",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2492,7 +2492,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "67a046305a3b40489269ecd2f9b30506436de40c870c0e126090c51fb7a38bed"
+        "schemaHash": "2349f80aec758b8f0cad9e622a964fbe51f1b0ea457bca992c67566a40c8964e"
       },
       "knowledge.goals": {
         "hasOutput": true,
@@ -2954,7 +2954,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "7e0aa629c9905493a90951a75786e06f0878cf0a4805ed5dcdca291dbef505b7",
+    "sourceHash": "f675b8a9d27bdfef239f119581b508678fabe20a8bb00f00a4dea2ccdcc75198",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",

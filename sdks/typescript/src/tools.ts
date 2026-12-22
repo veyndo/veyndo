@@ -4999,6 +4999,8 @@ export interface KnowledgeGoalCreateInput {
   "approve"?: boolean;
   /** What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one. */
   "goal": KnowledgeGoalCreateInputGoal;
+  /** A UUID you choose, so that a repeated request states the goal once; leave it out otherwise */
+  "id"?: string;
 }
 
 /** Output of `knowledge.goal.create`. */
