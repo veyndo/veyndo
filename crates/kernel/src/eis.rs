@@ -5,6 +5,7 @@ use crate::ledger::LedgerTransaction;
 use crate::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::Mandate;
 use crate::traits::{KernelError, PortRuntimeKind, ProjectLock, VersionedPortId};
+use crate::validity;
 use crate::valuation::ValuationInput;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -16,6 +17,8 @@ use crate::allocation::TimeWindow;
 use crate::effects::Attestation;
 #[cfg(feature = "postgres")]
 use crate::ledger::{LedgerAccount, LedgerEntry};
+#[cfg(feature = "postgres")]
+use crate::references::stated_proof;
 #[cfg(feature = "postgres")]
 use crate::store::{AmendmentDelta, NewOutboxEffect, PgKernelStore, StoredEvaluator};
 #[cfg(feature = "postgres")]
@@ -194,7 +197,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "properties": {
                     "poolId": { "type": "string", "minLength": 1 },
                     "quantity": { "type": "integer", "minimum": 1 },
-                    "ttlSeconds": { "type": "integer", "minimum": 1 },
+                    "ttlSeconds": { "type": "integer", "minimum": 1, "maximum": validity::HOLD.max_secs },
                     "slotStartSecs": { "type": ["integer", "null"] },
                     "slotEndSecs": { "type": ["integer", "null"] }
                 },
@@ -215,7 +218,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "offerId": { "type": "string", "minLength": 1 },
                     "offerVersion": { "type": "integer", "minimum": 1 },
                     "valuationPortId": { "type": ["string", "null"] },
-                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": validity::QUOTE.max_secs },
                     "valuationInput": {
                         "type": "object",
                         "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency", "timeEpochSecs"],
@@ -1697,11 +1700,17 @@ pub async fn build_action_space_report(
 ) -> Result<ActionSpaceReport, KernelError> {
     let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
     let model_locks = store.list_model_locks(&scope.tenant).await?;
-    let offers = store.list_offers(&scope.tenant, None).await?;
     let pools = store.list_resource_pools(&scope.tenant).await?;
     let mandates = store
         .list_mandates(&scope.tenant, Some(&scope.principal_id))
         .await?;
+    let sale = buyer::Sale {
+        registry,
+        evaluators: &evaluators,
+        locks: &model_locks,
+        mandates: &mandates,
+    };
+    let offers = buyer::listed_offers(scope, &sale, store.list_offers(&scope.tenant, None).await?);
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
@@ -1740,13 +1749,17 @@ pub async fn build_action_space_report(
         &effects,
         &mandates,
     );
+    let speaks_for_buyer = match &agreement {
+        Some(agreement) if buyer::is_storefront(scope) => {
+            buyer::is_buyer_of(store, scope, &agreement.id).await?
+        }
+        _ => false,
+    };
     let offered = buyer::Offered {
-        registry,
-        evaluators: &evaluators,
+        sale: &sale,
         offers: &offers,
-        locks: &model_locks,
-        mandates: &mandates,
         obligations: &obligations,
+        buyer: speaks_for_buyer,
     };
     buyer::shape(&mut report, scope, &offered);
     Ok(report)
@@ -1840,10 +1853,23 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
-            let offers = store
-                .list_offers(&scope.tenant, parsed.model_id.as_deref())
-                .await?;
             let model_locks = store.list_model_locks(&scope.tenant).await?;
+            let mandates = store
+                .list_mandates(&scope.tenant, Some(&scope.principal_id))
+                .await?;
+            let sale = buyer::Sale {
+                registry,
+                evaluators,
+                locks: &model_locks,
+                mandates: &mandates,
+            };
+            let offers = buyer::listed_offers(
+                scope,
+                &sale,
+                store
+                    .list_offers(&scope.tenant, parsed.model_id.as_deref())
+                    .await?,
+            );
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
             let enriched: Vec<Value> = offers
@@ -1886,30 +1912,27 @@ async fn eis_exec_discovery_verb(
             let mut accounts = store
                 .read_ledger_accounts(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
-            buyer::visible_accounts(store, scope, parsed.agreement_id.as_deref(), &mut accounts)
+            let mut txs = store
+                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
+            let agreement_net = net_by_unit(&txs);
+            buyer::own_statement(
+                store,
+                scope,
+                parsed.agreement_id.as_deref(),
+                &mut accounts,
+                &mut txs,
+            )
+            .await?;
             if let Some(acc_filter) = parsed.account_id.as_deref() {
                 accounts.retain(|a| a.id == acc_filter);
             }
-            let txs = store
-                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
-                .await?;
             for a in &accounts {
                 st.affected_ids.push(a.id.clone());
             }
             let net_by_unit: BTreeMap<String, i64> =
                 if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
-                    let mut acc = BTreeMap::new();
-                    for tx in &txs {
-                        for e in &tx.entries {
-                            let signed = match e.side {
-                                crate::ledger::EntrySide::Debit => e.amount_minor,
-                                crate::ledger::EntrySide::Credit => -e.amount_minor,
-                            };
-                            *acc.entry(e.unit.clone()).or_insert(0) += signed;
-                        }
-                    }
-                    acc
+                    agreement_net
                 } else {
                     accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
                         *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
@@ -1923,6 +1946,20 @@ async fn eis_exec_discovery_verb(
             }))
         }
     }
+}
+
+/// The signed sum of all entries per unit; zero in every unit when the postings balance.
+#[cfg(feature = "postgres")]
+fn net_by_unit(transactions: &[LedgerTransaction]) -> BTreeMap<String, i64> {
+    let mut net = BTreeMap::new();
+    for entry in transactions.iter().flat_map(|tx| &tx.entries) {
+        let signed = match entry.side {
+            crate::ledger::EntrySide::Debit => entry.amount_minor,
+            crate::ledger::EntrySide::Credit => -entry.amount_minor,
+        };
+        *net.entry(entry.unit.clone()).or_insert(0) += signed;
+    }
+    net
 }
 
 #[cfg(feature = "postgres")]
@@ -2147,7 +2184,7 @@ async fn eis_exec_binding_verb(
                         &scope.principal_id,
                         port.as_ref(),
                         parsed.valuation_input,
-                        parsed.ttl_seconds.unwrap_or(300),
+                        parsed.ttl_seconds.unwrap_or(validity::DEFAULT_QUOTE_SECS),
                     )
                     .await?
             };
@@ -2322,18 +2359,20 @@ async fn eis_exec_submit_attestation(
             parsed.approval_digest.as_deref(),
         )
         .await?;
+    stated_proof("evidence", &parsed.evidence)?;
     let att_id = format!(
         "att-{}",
         &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, idem_str))
             .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
     );
+    let attester = buyer::speaks_for(store, scope, &parsed.agreement_id).await?;
     let (stored_att, newly_satisfied) = store
         .submit_attestation(&Attestation {
             tenant: scope.tenant.clone(),
             id: att_id,
             agreement_id: parsed.agreement_id.clone(),
             obligation_id: parsed.obligation_id.clone(),
-            attester_principal_id: scope.principal_id.clone(),
+            attester_principal_id: attester,
             attestation_type: parsed.attestation_type,
             proof_digest: parsed.proof_digest,
             evidence: parsed.evidence,
@@ -2634,7 +2673,7 @@ pub async fn execute_eis_verb_traced(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     project_lock: &ProjectLock,
-    scope: RequestScope,
+    mut scope: RequestScope,
     raw_operation: &str,
     mut args: Value,
     idempotency: IdempotencyKey,
@@ -2731,6 +2770,10 @@ pub async fn execute_eis_verb_traced(
         .saturating_sub(st.exec_trace.outbox_duration_us)
         .saturating_sub(st.exec_trace.effect_adapter_duration_us);
 
+    if canonical_verb == "commit_agreement" && buyer::is_storefront(&scope) {
+        // What a caller has just bound is theirs to see.
+        scope.agreement = st.agreement_hint.clone();
+    }
     let post_space = build_action_space_report(
         store,
         registry,

@@ -244,8 +244,12 @@ pub fn agreement_key(order: &str) -> String {
 
 /// The order an agreement belongs to; for one the merchant bound directly, the id it was bound under.
 pub fn order_of(agreement: &veyndo_kernel::binding::Agreement) -> &str {
-    let key = agreement.idempotency_key.as_str();
-    key.strip_prefix(CHECKOUT_KEY).unwrap_or(key)
+    checkout_order_of(agreement).unwrap_or(&agreement.idempotency_key)
+}
+
+/// The order whose checkout opened an agreement; `None` for one the merchant bound directly.
+pub fn checkout_order_of(agreement: &veyndo_kernel::binding::Agreement) -> Option<&str> {
+    agreement.idempotency_key.strip_prefix(CHECKOUT_KEY)
 }
 
 /// The id of the row in `business_model_agreements` that mirrors an agreement for older readers.

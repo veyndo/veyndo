@@ -4,7 +4,6 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{PortFuture, Result};
 use veyndo_kernel::binding::{Agreement, AgreementProjection, ModelLock};
-use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::ReplayReport;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::ports::{
@@ -26,20 +25,10 @@ pub(crate) struct KernelOrderAdapter;
 
 /// Attestations, held windows and amendments of the shop need this principal.
 pub(crate) async fn ensure_merchant(conn: &mut PgConnection, tenant: &str) -> Result<()> {
-    PgKernelStore::upsert_principal_in_conn(
-        conn,
-        &Principal {
-            tenant: tenant.into(),
-            id: MERCHANT.into(),
-            party_ref: "merchant".into(),
-            display_kind: "merchant".into(),
-            active: true,
-            revision: 1,
-        },
-    )
-    .await
-    .map(drop)
-    .map_err(map_kernel_err)
+    PgKernelStore::party_principal_in_conn(conn, tenant, "merchant", "merchant")
+        .await
+        .map(drop)
+        .map_err(map_kernel_err)
 }
 
 /// The agreement of an order comes before one a merchant bound under the same id.

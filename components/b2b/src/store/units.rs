@@ -1,8 +1,10 @@
 //! What an employee sees of their purchasing units: active memberships with unit and company (checked columns), and the unit's orders with their issued receipts, which belong to orders and are read through the records port.
+use crate::domain::representation::Seat;
 use crate::ports::records;
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::Result;
+use veyndo_core::{Result, bad};
+use veyndo_shop::store::settings;
 
 /// An active unit the customer belongs to, with its company and membership.
 pub struct Membership {
@@ -23,6 +25,32 @@ pub async fn memberships(
         tenant, customer)
     .fetch_all(conn)
     .await?)
+}
+
+/// Where the customer may act for a company, by their active memberships; nowhere while the shop has switched company purchasing off.
+pub async fn seats(conn: &mut PgConnection, tenant: &str, customer: &str) -> Result<Vec<Seat>> {
+    if settings::shared(conn, tenant)
+        .await?
+        .b2b
+        .admit("select")
+        .is_err()
+    {
+        return Ok(Vec::new());
+    }
+    memberships(conn, tenant, customer)
+        .await?
+        .into_iter()
+        .map(|membership| {
+            Ok(Seat {
+                company: membership.company_id,
+                unit: membership.id,
+                policy: serde_json::from_value(membership.data)
+                    .map_err(|_| bad("Invalid unit policy"))?,
+                member: serde_json::from_value(membership.member)
+                    .map_err(|_| bad("Invalid employee policy"))?,
+            })
+        })
+        .collect()
 }
 
 /// An order of the unit with its procurement context.

@@ -1,17 +1,17 @@
 //! Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment.
-use super::{MERCHANT, ensure_merchant, facts, money};
+use super::{ensure_merchant, facts, money};
 use crate::modular_commerce::{load_builtin_profile, map_kernel_err};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::document::{self, lenient};
-use veyndo_core::{Result, bad};
+use veyndo_core::party::PartyRef;
+use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{Agreement, ModelLock, OfferVersion};
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::ledger::LedgerTransaction;
-use veyndo_kernel::principal::Principal;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::traits::{ProjectLock, ValuationPort, canonical_sha256};
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
@@ -233,6 +233,32 @@ pub(crate) fn buyer_of(terms: &Terms<'_>) -> String {
     }
 }
 
+/// The principal the buyer trades as. A purchase is refused while the shop has it deactivated; an order that
+/// exists already keeps its record and leaves the principal as it is.
+async fn buyer_principal(
+    conn: &mut PgConnection,
+    tenant: &str,
+    terms: &Terms<'_>,
+    buyer: &str,
+) -> Result<String> {
+    let kind = match buyer.split_once(':') {
+        Some((kind @ ("company" | "order"), _)) => kind,
+        Some(("cart", _)) => "guest",
+        _ => "customer",
+    };
+    let principal = PgKernelStore::party_principal_in_conn(conn, tenant, buyer, kind)
+        .await
+        .map_err(map_kernel_err)?;
+    if !principal.active && terms.origin == Origin::Checkout {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "This buyer cannot order at the moment because the shop has deactivated them; please contact the shop"
+                .into(),
+        ));
+    }
+    Ok(principal.id)
+}
+
 /// Commit the agreement of an order once; a second call returns the first agreement unchanged.
 pub(crate) async fn open(
     conn: &mut PgConnection,
@@ -255,23 +281,8 @@ pub(crate) async fn open(
         });
     }
     let buyer = buyer_of(terms);
-    let principal_id = format!("principal:{buyer}");
     ensure_merchant(&mut *conn, tenant).await?;
-    if principal_id != MERCHANT {
-        PgKernelStore::upsert_principal_in_conn(
-            &mut *conn,
-            &Principal {
-                tenant: tenant.into(),
-                id: principal_id.clone(),
-                party_ref: buyer.clone(),
-                display_kind: "customer".into(),
-                active: true,
-                revision: 1,
-            },
-        )
-        .await
-        .map_err(map_kernel_err)?;
-    }
+    let principal_id = buyer_principal(&mut *conn, tenant, terms, &buyer).await?;
     PgKernelStore::publish_model_lock_in_conn(&mut *conn, tenant, lock)
         .await
         .map_err(map_kernel_err)?;
@@ -356,16 +367,11 @@ struct MoneyView {
     minor: i64,
 }
 
+/// The company of a business order.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct PartyView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyView,
+struct CompanyView {
+    company_id: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -426,7 +432,7 @@ struct OrderView {
     #[serde(deserialize_with = "lenient")]
     money: Option<MoneyView>,
     #[serde(deserialize_with = "lenient")]
-    party_context: Option<PartyContextView>,
+    b2b: Option<CompanyView>,
     #[serde(deserialize_with = "lenient")]
     order_customer: Option<CustomerView>,
     #[serde(deserialize_with = "lenient")]
@@ -436,6 +442,29 @@ struct OrderView {
     #[serde(deserialize_with = "lenient")]
     historical_import: Option<Value>,
     obligations: Option<Value>,
+}
+
+impl OrderView {
+    /// The buyer the server recorded: the company, the customer account or the cart of the order. The party a
+    /// document describes in other words identifies nobody.
+    fn buyer(&self, tenant: &str) -> String {
+        let company = self.b2b.as_ref().map(|b2b| b2b.company_id.as_str());
+        let account = self
+            .order_customer
+            .as_ref()
+            .and_then(|customer| customer.customer_id.as_deref());
+        let cart = self.cart.as_ref().and_then(|cart| cart.id.as_deref());
+        let known = |id: &&str| !id.trim().is_empty();
+        company
+            .filter(known)
+            .map(|id| PartyRef::company(tenant, id))
+            .or(account
+                .filter(known)
+                .map(|id| PartyRef::account(tenant, id)))
+            .or(cart.filter(known).map(|id| PartyRef::cart(tenant, id)))
+            .map(|party| party.reference())
+            .unwrap_or_default()
+    }
 }
 
 /// Book what happened to a recorded order before it had an agreement: a cancellation, captures and refunds.
@@ -524,6 +553,7 @@ pub(super) async fn from_document(
             created: false,
         });
     }
+    let buyer = view.buyer(tenant);
     let lines: Vec<Obligation> = match view.obligations {
         Some(lines) if !lines.is_null() => serde_json::from_value(lines)
             .map_err(|e| bad(format!("The order has unreadable obligations: {e}")))?,
@@ -536,14 +566,6 @@ pub(super) async fn from_document(
         .money
         .ok_or_else(|| bad("The order has no price its agreement could open with"))?;
     let cart = view.cart.unwrap_or_default();
-    let buyer = view
-        .party_context
-        .map(|party| party.economic_party.id)
-        .filter(|id| !id.is_empty())
-        .or(view
-            .order_customer
-            .and_then(|customer| customer.customer_id))
-        .unwrap_or_default();
     let historical =
         view.state.as_deref() == Some("historical") || view.historical_import.is_some();
     let terms = Terms {
@@ -572,6 +594,29 @@ pub(super) async fn from_document(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recorded_order_names_its_company_account_or_cart_and_no_text() {
+        let buyer = |order: Value| document::view::<OrderView>(&order).buyer("shop");
+        let text = json!({"economicParty": {"id": "account-1"}});
+        assert_eq!(
+            buyer(json!({"id": "o", "partyContext": text, "cart": {"id": "c1"}})),
+            "cart:c1"
+        );
+        assert_eq!(
+            buyer(
+                json!({"id": "o", "partyContext": text, "cart": {"id": "c1"},
+                "orderCustomer": {"customerId": "account-2"}})
+            ),
+            "account-2"
+        );
+        assert_eq!(
+            buyer(json!({"id": "o", "b2b": {"companyId": "acme"},
+                "orderCustomer": {"customerId": "account-2"}})),
+            "company:acme"
+        );
+        assert_eq!(buyer(json!({"id": "o", "partyContext": text})), "");
+    }
 
     #[test]
     fn bundled_profiles_have_named_obligations_and_goods_keep_the_retail_lock() {

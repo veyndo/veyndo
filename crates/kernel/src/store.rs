@@ -5,6 +5,7 @@ use crate::effects::{EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
+use crate::references::{proof, reference};
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
 };
@@ -262,6 +263,9 @@ impl PgKernelStore {
                 "principal id and party_ref required",
             ));
         }
+        reference("principalId", &principal.id)?;
+        reference("partyRef", &principal.party_ref)?;
+        reference("displayKind", &principal.display_kind)?;
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
@@ -890,7 +894,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry.
+    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry, for a requested duration up to [`crate::validity::HOLD`].
     #[allow(clippy::too_many_arguments)]
     pub async fn reserve_allocation(
         &self,
@@ -902,6 +906,7 @@ impl PgKernelStore {
         slot: Option<TimeWindow>,
         idempotency_key: &str,
     ) -> Result<Allocation, KernelError> {
+        let ttl_seconds = crate::validity::HOLD.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let alloc_id = uuid::Uuid::new_v4().to_string();
         let alloc = Self::reserve_allocation_with_id_in_conn(
@@ -1510,7 +1515,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims).
+    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims), for a requested duration up to [`crate::validity::QUOTE`].
     #[allow(clippy::too_many_arguments)]
     pub async fn create_quote(
         &self,
@@ -1523,6 +1528,7 @@ impl PgKernelStore {
         input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        let ttl_seconds = crate::validity::QUOTE.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let quote = Self::create_quote_in_conn(
             &mut tx,
@@ -1764,6 +1770,7 @@ impl PgKernelStore {
         effects: Vec<NewOutboxEffect>,
     ) -> Result<(), KernelError> {
         for eff in effects {
+            proof("payload", &eff.payload)?;
             let enqueued = sqlx::query_scalar!(
                 r#"
                 INSERT INTO public.kernel_outbox_effects (
@@ -1842,6 +1849,9 @@ impl PgKernelStore {
         {
             return Ok(existing);
         }
+        parties
+            .iter()
+            .try_for_each(|party| reference("partyIds", party))?;
 
         let q_row = sqlx::query!(
             r#"

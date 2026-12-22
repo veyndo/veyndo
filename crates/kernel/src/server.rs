@@ -375,6 +375,7 @@ async fn eis_action_space_handler(
         tenant,
         principal_id,
         role: header_str(&headers, "x-principal-role").unwrap_or_else(|| "operator".into()),
+        agreement: None,
     };
     match build_action_space_report(
         &state.store,
@@ -401,6 +402,7 @@ async fn eis_execute_handler(
             tenant: header_str(&headers, "x-tenant").unwrap_or_default(),
             principal_id: header_str(&headers, "x-principal-id").unwrap_or_default(),
             role: header_str(&headers, "x-principal-role").unwrap_or_else(|| "operator".into()),
+            agreement: None,
         },
     };
     let idem = body
@@ -483,6 +485,7 @@ async fn kernel_mcp_handler(
         tenant,
         principal_id,
         role: "operator".into(),
+        agreement: None,
     };
     let lock = current_project_lock(&state);
     let result: Result<Value, KernelError> = match req.method.as_str() {

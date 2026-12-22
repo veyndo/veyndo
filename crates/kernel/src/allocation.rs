@@ -1,4 +1,5 @@
 //! Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant.
+use crate::references::impersonal;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +21,7 @@ impl ResourceRef {
                 "ResourceRef requires non-empty owner, kind, and id",
             ));
         }
-        Ok(())
+        impersonal("resource id", &self.id)
     }
 }
 

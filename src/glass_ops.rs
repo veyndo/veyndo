@@ -59,26 +59,9 @@ fn looks_like_pii_scalar(s: &str) -> bool {
     if trimmed.is_empty() || trimmed == "[REDACTED]" {
         return false;
     }
-    if trimmed.contains("Bearer ") || trimmed.contains("sk_live_") {
-        return true;
-    }
-    if !trimmed.starts_with("acct:") && !trimmed.starts_with("urn:") {
-        if let Some((_, domain)) = trimmed.split_once('@')
-            && domain.contains('.')
-            && !domain.contains(' ')
-        {
-            return true;
-        }
-        if trimmed.starts_with('+')
-            && trimmed.len() >= 8
-            && trimmed[1..]
-                .bytes()
-                .all(|b| b.is_ascii_digit() || b == b'-' || b == b' ')
-        {
-            return true;
-        }
-    }
-    false
+    trimmed.contains("Bearer ")
+        || trimmed.contains("sk_live_")
+        || veyndo_kernel::references::is_contact_data(trimmed)
 }
 
 pub(crate) fn scrub_pii_value(v: Value) -> Value {
@@ -770,6 +753,7 @@ async fn glass_create_run_http(
         tenant: t.clone(),
         principal_id: pid,
         role: action_role(&surface).into(),
+        agreement: None,
     };
     let action_space = build_action_space_report(
         &store,
@@ -899,6 +883,7 @@ async fn glass_resume_run_http(
             .clone()
             .unwrap_or_else(|| "merchant".to_string()),
         role: action_role(&claimed.surface).into(),
+        agreement: None,
     };
     let action_space =
         build_action_space_report(&store, registry, &project_lock, &action_scope, None)

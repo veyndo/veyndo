@@ -4,6 +4,7 @@ use super::{AmendmentDelta, PgKernelStore, parse_obligation_state};
 use crate::binding::{Agreement, Amendment};
 use crate::ledger::LedgerAccount;
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
+use crate::references::impersonal_document;
 use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
 use sqlx::PgConnection;
@@ -54,6 +55,8 @@ impl PgKernelStore {
             });
         }
 
+        impersonal_document("deltaDag", &amendment.delta_dag)?;
+        impersonal_document("deltaLedger", &amendment.delta_ledger)?;
         let max_seq: i32 = sqlx::query_scalar!(
             r#"
             SELECT COALESCE(MAX(amendment_seq), 0)::integer AS "max_seq!"
@@ -188,6 +191,7 @@ impl PgKernelStore {
             }
         }
         for add in &delta.added_obligations {
+            add.validate()?;
             all_nodes.push(add.clone());
         }
 
