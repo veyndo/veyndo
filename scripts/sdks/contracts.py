@@ -163,7 +163,7 @@ def problem_schema():
                   'Value': {'type': 'object', 'additionalProperties': True}}
     for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
-        inner = re.fullmatch(r'Option<(\w+)>', rust.strip())
+        inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>+', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
         if 'skip_serializing_if' not in attributes and not inner:
             required.append(key)
