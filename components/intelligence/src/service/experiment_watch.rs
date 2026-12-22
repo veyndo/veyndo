@@ -31,16 +31,14 @@ pub async fn once(a: &State) -> Result<bool> {
     {
         return Ok(false);
     }
-    let finished = store::complete_due(&a.db).await?;
-    let mut worked = !finished.is_empty();
-    for due in finished {
-        let event = ExperimentChanged {
-            id: &due.id,
-            operation: "knowledge.experiment.finish",
-            actor: ACTOR,
-        };
-        veyndo_core::events::emit(&a.db, &due.tenant, &event).await?;
-    }
+    // The limits are judged also in a round that could not end a run.
+    let mut worked = match finish(a).await {
+        Ok(finished) => finished,
+        Err(e) => {
+            tracing::warn!(status = e.0.as_u16(), "experiments not finished");
+            false
+        }
+    };
     // A limit is judged before a readout is decided: a run that broke one is never published.
     for work in [Work::Limits, Work::Decision, Work::Watch] {
         // Every round reaches every experiment, page by page: none waits behind others that stay due.
@@ -57,6 +55,22 @@ pub async fn once(a: &State) -> Result<bool> {
         }
     }
     Ok(worked)
+}
+
+/// Ends every automated run whose time is over, in one transaction with the events that tell so.
+async fn finish(a: &State) -> Result<bool> {
+    let mut tx = a.db.begin().await?;
+    let finished = store::complete_due(&mut *tx).await?;
+    for due in &finished {
+        let event = ExperimentChanged {
+            id: &due.id,
+            operation: "knowledge.experiment.finish",
+            actor: ACTOR,
+        };
+        veyndo_core::events::emit(&mut *tx, &due.tenant, &event).await?;
+    }
+    tx.commit().await?;
+    Ok(!finished.is_empty())
 }
 
 /// Runs one step in the scope of its shop; the failure of one experiment does not hold up the others.
