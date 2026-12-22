@@ -15,8 +15,8 @@ details, complete first-run setup (company, languages, shipping and payment
 activation, first product), product with variants and prices, nested categories in
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template edited, previewed, installed in a sandbox and released, a Wasm
-pricing app changed in its test bench and released to the storefront cart, sandbox change
-reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
+pricing app changed in its test bench and released to the storefront cart, a service app
+called in a sandbox and released, sandbox change reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication) and moving a category by drag
@@ -58,6 +58,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from testing.app_approval import consent
+from testing.app_sandbox_service import SandboxService
 from testing.database import psql
 from testing.runtime import ROOT, artifact_path, serve, stop
 
@@ -69,7 +70,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
             'tree', 'deployed')
 
 
@@ -318,8 +319,11 @@ port = free_port()
 base = f'http://127.0.0.1:{port}'
 provider = {'url': f'http://127.0.0.1:{fixture.server_address[1]}', 'token': PROVIDER_SECRET,
             'environment': 'contract-fixture', 'approvalOrigins': ['https://provider.example.test']}
+# A service app with one endpoint for private stages and another for the live shop.
+services = SandboxService(json.loads((ROOT / 'extensions/apps/assistant-examples/integration.json').read_text()))
 env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{port}', 'BASE_URL': base, 'DEMO_CATALOG': 'fashion',
        'PAYMENT_SERVICES': json.dumps({'example_payments': {'1.0.0': provider}}),
+       'APP_SERVICES': json.dumps(services.config()),
        'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}',
        'OLLAMA_URL': f'http://127.0.0.1:{model.server_address[1]}', 'INFERENCE_ALLOW_LOOPBACK': 'true'}
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_BASE_URL', 'ANTHROPIC_BASE_URL'):
@@ -333,6 +337,7 @@ try:
     # A subset prepares only what its own journeys use.
     def prepare(journey, seed):
         return seed() if not only or journey in only else None
+    shops['appservice']['manifest'] = services.versions['0.2.0']
     shops['refund']['order'] = prepare('refund', lambda: provider_order(shops['refund']))
     prepare('non-english-main-language', lambda: spanish_main_language(shops['language']))
     prepare('first-run-setup', lambda: inactive_express_and_invoice(shops['onboarding']))
@@ -344,16 +349,21 @@ try:
     run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
         assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
+    if not only or 'app-studio-service' in only:
+        reached = {side.name: [(call['environment'], call['body']['payload']) for call in side.seen]
+                   for side in (services.sandbox, services.live)}
+        assert reached == {'sandbox': [('sandbox', {'order': 7})], 'live': [(None, {'order': 8})]}, reached
     if not only or 'ai-sample-catalogue' in only:
         assert len(model_calls) == 1 and 'Leinenhemd' in model_calls[0], model_calls
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)
     fixture.shutdown()
     model.shutdown()
+    services.close()

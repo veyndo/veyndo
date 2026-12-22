@@ -762,11 +762,15 @@ A package approved only for the sandbox can be staged but not installed or
 released live. The release of a service package needs the live approval of exactly
 that digest and the right to manage the team.
 
+The Studio keeps an imported service package exactly as it was written, so the
+fingerprint of the publisher's file stays the one the operator approved. The first
+edit in the Studio makes a new version with its own fingerprint.
+
 Every Studio version of a service app reports `service`: the digest to pin and
 whether each side is configured and approved. **Versions & releases** calls an
 action of the installed version with JSON input; the gateway checks it against the
-declared schema before anything is sent. `scripts/app_assistants.py` proves the
-separation with two loopback services.
+declared schema before anything is sent. `scripts/app_assistants.py` and the
+`app-studio-service` browser journey prove the separation with two loopback services.
 
 ### Developer guide: ship a signed, versioned package
 

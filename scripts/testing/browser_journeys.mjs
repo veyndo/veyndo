@@ -999,6 +999,72 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
   assert.match(after.text, /Gesamtbetrag\s+172,31\s€/, "The shopper sees the total");
 });
 
+// 13c. A service app: the Studio shows what the operator approved, calls the sandbox
+//      service with sample input and releases the version to the live service.
+await journey("app-studio-service", "de-DE", async (page) => {
+  const shop = shops.appservice;
+  const app = shop.manifest.id;
+  await signIn(page, shop, "developers");
+  await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();
+  await page
+    .getByRole("textbox", { name: "Name der Sandbox" })
+    .fill("Journey Dienst");
+  await page.getByRole("button", { name: "Sandbox anlegen" }).click();
+  await page.getByRole("button", { name: "KI-Assistent" }).first().click();
+  await page.getByText("Schema & manueller Import").click();
+  await page
+    .getByRole("textbox", { name: "Paketvertrag" })
+    .fill(JSON.stringify(shop.manifest));
+  await page
+    .getByRole("button", { name: "Agent-JSON auf Arbeitsfläche übernehmen" })
+    .click();
+  // Both endpoints accept exactly this version; the call needs an installation in the sandbox.
+  const approved = page.getByText("Für diese Version freigegeben");
+  await approved.first().waitFor();
+  assert.equal(await approved.count(), 2);
+  await page
+    .getByRole("button", { name: "In der Sandbox installieren und ausprobieren" })
+    .click();
+  await page.getByLabel("Eingabe (JSON)").fill('{"payload": {"order": 7}}');
+  await page.getByRole("button", { name: "Sandbox-Dienst aufrufen" }).click();
+  const answer = page
+    .getByRole("status")
+    .filter({ hasText: "Antwort des Sandbox-Dienstes" });
+  await answer.waitFor();
+  assert.match(await answer.innerText(), /"answeredBy": "sandbox"/);
+  await capture(page, "app-service-call");
+  assert.equal(await installedApp(page, shop, app), undefined);
+  await page
+    .getByRole("button", { name: "Diesen Vorschlag übernehmen" })
+    .click();
+  await openStudioSection(page, "Versionen & Releases");
+  await capture(page, "app-service-versions");
+  await releaseApp(page);
+  assert.equal(
+    (await installedApp(page, shop, app)).version,
+    shop.manifest.version,
+  );
+  // The released app needs the merchant's own account before its live service is called.
+  const settings = `/api/apps/${app}/settings`;
+  const { digest } = await api(page, shop, settings);
+  await api(page, shop, settings, {
+    method: "PUT",
+    data: {
+      revision: 0,
+      digest,
+      approve: true,
+      values: { api_token: "journey-merchant-account" },
+    },
+  });
+  assert.deepEqual(
+    await api(page, shop, `/api/apps/${app}/actions/synchronize`, {
+      method: "POST",
+      data: { payload: { order: 8 } },
+    }),
+    { answeredBy: "live" },
+  );
+});
+
 // 14. A change in a private sandbox is reviewed as a diff and released to the live shop.
 await journey("sandbox-release", "de-DE", async (page) => {
   const shop = shops.sandbox;

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import AppProposalTest from "../../../components/apps/ui/admin/developer/AppProposalTest";
 import AppVersions from "../../../components/apps/ui/admin/developer/AppVersions";
+import { importedManifest } from "../../../components/apps/ui/admin/developer/app-import";
+import { compile } from "../../../components/apps/ui/admin/developer/app-model";
 import {
   parsedInput,
   sampleInput,
@@ -182,4 +184,42 @@ it("installs an open service proposal in its sandbox without taking it over", as
   ).toBeEnabled();
   expect(studio.proposal?.build.id).toBe("p1");
   expect(JSON.stringify(studio.manifest)).toBe(canvas);
+});
+
+it("sends an approved service package exactly as written, also as an update of the unedited app", async () => {
+  // The operator approved this content; completed action schemas would be another package.
+  expect(compile(manifest)).not.toEqual(manifest);
+  expect(importedManifest(structuredClone(manifest))).toEqual(manifest);
+  const stored = build({ state: "draft" }),
+    update = { ...manifest, version: "9.0.0" };
+  const request = vi.fn(async (path: string) => {
+    if (path === "/api/developer")
+      return { builds: [stored], archivedBuilds: [], providers: {} };
+    if (path === "/api/developer/drafts") return { drafts: [] };
+    if (path === "/api/developer/import")
+      return build({ id: "u1", state: "draft", manifest: update });
+    return {};
+  });
+  let studio!: AppStudio;
+  const Host = () => {
+    studio = useAppStudio(request as never, "stage-1", async () => {});
+    return null;
+  };
+  wrap(<Host />);
+  await waitFor(() => expect(request).toHaveBeenCalledWith("/api/developer"));
+  const sent = () =>
+    request.mock.calls
+      .filter(([path]) => path === "/api/developer/import")
+      .map((call) => (call as unknown[])[1] as Record<string, unknown>);
+  act(() => studio.adopt(stored));
+  await act(() => studio.run(() => studio.proposeImport(update)));
+  expect(sent()[0]).toMatchObject({ parent: "d1", manifest: update });
+  expect(sent()[0].current).toEqual(manifest);
+  // An edit of a person makes the canvas the definition to merge with.
+  act(() => {
+    studio.discardProposal();
+    studio.edit({ ...studio.manifest, category: "edited" } as Manifest);
+  });
+  await act(() => studio.run(() => studio.proposeImport(update)));
+  expect(sent()[1].current).toMatchObject({ category: "edited" });
 });

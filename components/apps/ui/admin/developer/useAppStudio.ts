@@ -129,7 +129,17 @@ export function useAppStudio(
   };
   const manifest = history.present,
     dirty = JSON.stringify(manifest) !== baseline;
-  const proposals = useAppProposal({ request, manifest, env, epoch, adopt });
+  const proposals = useAppProposal({
+    request,
+    manifest,
+    stored:
+      saved?.manifest.runtime === "service" && !dirty
+        ? saved.manifest
+        : undefined,
+    env,
+    epoch,
+    adopt,
+  });
   // A fresh pattern is nobody's work yet; the first proposal may still replace any of it.
   useEffect(() => {
     const { parent, start } = proposals.originOf(manifest.id);

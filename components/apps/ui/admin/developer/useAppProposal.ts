@@ -44,26 +44,30 @@ export type Design = {
 export function useAppProposal({
   request,
   manifest,
+  stored,
   env,
   epoch,
   adopt,
 }: {
   request: RequestFn;
   manifest: Manifest;
+  /** The package an unedited canvas stands for when it was not written by this editor. Completed actions are no edit of a person. */
+  stored?: Manifest;
   env: string;
   epoch: RefObject<number>;
   adopt: (build: Build) => void;
 }) {
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const live = useRef({ manifest, env });
-  live.current = { manifest, env };
+  const definition = stored ?? manifest;
+  const live = useRef({ manifest, definition, env });
+  live.current = { manifest, definition, env };
   const origins = useRef(new Map<string, Origin>());
   const originOf = (app: string): Origin => origins.current.get(app) ?? {};
   const merge = async (build: Build, accept: string[]) => {
     const now = live.current;
     const merged: Build = await request(
       `/api/developer/builds/${build.id}/merge`,
-      { environment: now.env, manifest: now.manifest, accept },
+      { environment: now.env, manifest: now.definition, accept },
     );
     return { build: merged, base: JSON.stringify(now.manifest), accept };
   };
@@ -154,7 +158,7 @@ export function useAppProposal({
       const build = await request("/api/developer/generate", {
         environment: env,
         prompt,
-        manifest,
+        manifest: definition,
         inference: { provider, model },
         mode,
         ...originOf(manifest.id),
@@ -171,7 +175,7 @@ export function useAppProposal({
         summary: m.name,
         manifest: m,
         ...(m.id === manifest.id
-          ? { ...originOf(m.id), current: manifest }
+          ? { ...originOf(m.id), current: definition }
           : {}),
       });
       if (current !== epoch.current) return;
