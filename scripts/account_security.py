@@ -56,4 +56,30 @@ req('/api/auth/session',headers=headers(signed),expected=401)
 assert 'token' in login()
 stored=sql("SELECT ciphertext,pending_ciphertext,recovery_digests FROM merchant_mfa WHERE user_id='"+a['user']['id']+"'")
 assert setup['secret'] not in stored and all(c not in stored for c in confirmed['recoveryCodes'])
-print('PASS enrollment/password/revision guards, session revocation, mandatory second factor, replay/concurrent denial, expiry/attempt limit, recovery atomicity, personal-token admission and disable')
+
+# A changed password ends everything begun with the old one: open sessions, sign-ins that wait for a second factor, and a sign-in whose password check is still under way.
+def recovery_token(user):
+ """The token of a mailed password link, signed the way the server signs it."""
+ revision=int(sql(f"SELECT credential_revision FROM merchant_users WHERE id='{user}'"));end=int(time.time())+1800
+ key=hmac.new(os.environ['PLATFORM_SECRET_KEY'].encode(),b'veyndo account recovery v1',hashlib.sha256).digest()
+ text=base64.urlsafe_b64encode(f'{end}.{revision}.{user}'.encode()).rstrip(b'=')
+ return (text+b'.'+base64.urlsafe_b64encode(hmac.new(key,text,hashlib.sha256).digest()).rstrip(b'=')).decode()
+def attempt(path,body):
+ try:return 200,req(path,body)
+ except AssertionError as error:return error.args[0][1],None
+c=register('recovered');account={'email':c['user']['email'],'password':password}
+setup=req('/api/auth/mfa/enroll',{'password':password},headers(c))
+factor=req('/api/auth/mfa/confirm',{'password':password,'code':code(setup['secret']),'revision':setup['revision']},headers(c))
+waiting=req('/api/auth/login',account);token=recovery_token(c['user']['id'])
+with concurrent.futures.ThreadPoolExecutor(4) as pool:
+ used=list(pool.map(lambda n:attempt('/api/auth/recovery/complete',{'token':token,'password':f'Recovered-security-{n}!'}),range(4)))
+assert sorted(status for status,_ in used)==[200,401,401,401],used
+req('/api/auth/session',headers=headers(factor['session']),expected=401)
+req('/api/auth/mfa/verify',{'challengeToken':waiting['challengeToken'],'code':factor['recoveryCodes'][0]},expected=401)
+d=register('overtaken')
+with concurrent.futures.ThreadPoolExecutor(2) as pool:
+ # The change holds the account while the sign-in, which has already checked the old password, waits for it.
+ change=pool.submit(sql,f"BEGIN;SELECT 1 FROM merchant_users WHERE id='{d['user']['id']}' FOR UPDATE;SELECT pg_sleep(4);UPDATE merchant_users SET password_hash=(SELECT password_hash FROM merchant_users WHERE id='{c['user']['id']}'),credential_revision=credential_revision+1 WHERE id='{d['user']['id']}';DELETE FROM user_sessions WHERE user_id='{d['user']['id']}';COMMIT")
+ time.sleep(1);status,_=attempt('/api/auth/login',{'email':d['user']['email'],'password':password});change.result()
+assert status==401 and sql(f"SELECT count(*) FROM user_sessions WHERE user_id='{d['user']['id']}'")=='0',status
+print('PASS enrollment/password/revision guards, session revocation, mandatory second factor, replay/concurrent denial, expiry/attempt limit, recovery atomicity, personal-token admission, disable, and a changed password ending every earlier sign-in')

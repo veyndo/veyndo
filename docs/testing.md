@@ -28,6 +28,25 @@ database at the same time for one request round (each reads what the other wrote
 price an order equally): the expand/contract proof. Databases of the pre-baseline
 incremental release have no upgrade test; setup refuses them.
 
+## An installation without our servers
+
+The registered `testing/vendor_free_install` suite (`scripts/testing/vendor_free_install.py` and
+`.mjs`) starts a fresh installation from the built binaries: commerce with its workers, the
+connector service and the page verifier. The operating system blocks every connection beyond this
+machine for all of them and for Chromium (`scripts/testing/offline.py`), and no AI key is set. The
+suite first shows that the block works. Over HTTP and again in Chromium it then creates a shop,
+publishes a rental offer, orders on invoice, stores an app secret, resets a password by mail
+through a local SMTP server and publishes a generated page. It also checks what a missing setting,
+a missing mail shop and a stopped verifier answer.
+
+`scripts/testing/packaged_install.py BASE PROJECT` repeats the parts that depend on packaging
+against the containers that `scripts/try.sh` started. The image workflow runs it with the finished
+images. Mail is not part of it, because the packaged connector service accepts only public mail
+servers.
+
+Open: the acceptance case with a purchased business package. It needs the package format of
+milestone BIZ2.
+
 ## External order batching regression
 
 The registered `marketplaces` suite calls the installed app's real native order
@@ -189,8 +208,8 @@ Qdrant, files and ports on separate runners. `core` runs the ordinary registry;
 repetitions; `pooler`, the shortest of the three, runs `signed_pooler` and
 `transaction_pooler`, including their real one-backend PgBouncer checks, and after
 them the acceptance suites of the business kernel and the Glass surface:
-`eis_contract_suite`, `model_algebra`, `kernel_invariants`, `recovery_and_release` and
-`glass_browser_suite`. The single suite registry remains authoritative.
+`eis_contract_suite`, `model_algebra`, `kernel_invariants`, `recovery_and_release`,
+`glass_browser_suite` and `vendor_free_install`. The single suite registry remains authoritative.
 Partition validation rejects duplicates and missing special suites. A newly
 registered suite automatically enters `core`; it cannot disappear between jobs.
 

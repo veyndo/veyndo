@@ -1,23 +1,31 @@
 /** What the Glass quality runner checks on one opened page: layout, accessibility and a walk with the keyboard alone. */
 
 /** Page on the shop's own origin that hosts the experience the way the storefront does and answers its actions with sample receipts. */
-export const harness = (frameUrl) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Glass quality harness</title>
-<style>html,body{margin:0;background:#fff}iframe{border:0;display:block;width:100vw;height:100vh}</style></head><body>
-<iframe id="experience" title="experience" sandbox="allow-scripts" src="${frameUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></iframe>
-<button id="after" type="button" style="position:absolute;top:0;opacity:0;pointer-events:none">end</button>
-<script>
-window.executed = [];
-window.addEventListener("message", (event) => {
-  const frame = document.getElementById("experience").contentWindow;
-  if (event.source !== frame || event.data?.type !== "veyndo.headless.exec") return;
-  const { requestId, verb, actionId } = event.data;
-  window.executed.push({ verb, actionId });
-  const id = "sample-" + window.executed.length;
-  const quote = verb === "request_quote" ? { quote: { id, totalMinor: 123456, currency: "EUR" } } : {};
-  frame.postMessage({ type: "veyndo.headless.result", requestId,
-    receipt: { operation: verb, idempotencyKey: id, status: "succeeded", result: quote } }, "*");
-});
-</script></body></html>`;
+export function embed(frameUrl) {
+  document.title = "Glass quality harness";
+  document.body.replaceChildren();
+  document.documentElement.style.cssText = document.body.style.cssText = "margin:0;background:#fff";
+  const frame = Object.assign(document.createElement("iframe"), { id: "experience", title: "experience" });
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.style.cssText = "border:0;display:block;width:100vw;height:100vh";
+  const after = Object.assign(document.createElement("button"), { id: "after", type: "button", textContent: "end" });
+  after.style.cssText = "position:absolute;top:0;opacity:0;pointer-events:none";
+  window.executed = [];
+  window.addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow || event.data?.type !== "veyndo.headless.exec") return;
+    const { requestId, verb, actionId } = event.data;
+    window.executed.push({ verb, actionId });
+    const id = `sample-${window.executed.length}`;
+    const quote = verb === "request_quote" ? { quote: { id, totalMinor: 123456, currency: "EUR" } } : {};
+    frame.contentWindow.postMessage({ type: "veyndo.headless.result", requestId,
+      receipt: { operation: verb, idempotencyKey: id, status: "succeeded", result: quote } }, "*");
+  });
+  document.body.append(frame, after);
+  return new Promise((loaded) => {
+    frame.addEventListener("load", () => loaded(), { once: true });
+    frame.src = frameUrl;
+  });
+}
 
 /** Runs in the frame: page overflow, clipped or overlapping controls. */
 export function measureLayout() {

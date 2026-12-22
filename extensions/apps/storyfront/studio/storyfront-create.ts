@@ -1,17 +1,13 @@
 /** Only public workspace/channel identifiers cross to the configured Experience entry; never tokens or customer data. */
+import { installation } from "../../../../frontend/src/shared/api/installation";
 export function storyfrontCreateURL(
   workspace: string,
   channel: string,
   locale: string,
-  hostname = location.hostname,
 ) {
-  const configured = import.meta.env.VITE_EXPERIENCE_ORIGIN as
-    string | undefined;
   const origin =
-    configured ??
-    (hostname === "veyndo.ai" || hostname.endsWith(".veyndo.ai")
-      ? "https://experience.veyndo.ai"
-      : undefined);
+    (import.meta.env.VITE_EXPERIENCE_ORIGIN as string | undefined) ??
+    installation().experienceOrigin;
   if (!origin) return undefined;
   try {
     const root = new URL(origin);

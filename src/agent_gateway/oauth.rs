@@ -36,11 +36,26 @@ pub(crate) fn server_metadata(issuer: &str) -> Value {
         "client_id_metadata_document_supported":false})
 }
 
+/// The fields of RFC 9728 this server states; documentation only when the installation names a handbook.
+#[derive(serde::Serialize)]
+struct ResourceMetadata<'a> {
+    resource: String,
+    authorization_servers: [&'a str; 1],
+    scopes_supported: &'a [&'a str],
+    bearer_methods_supported: [&'a str; 1],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resource_documentation: Option<String>,
+}
+
 /// RFC 9728 metadata of the MCP endpoint.
-pub(crate) fn resource_metadata(issuer: &str) -> Value {
-    json!({"resource":format!("{issuer}/mcp"),"authorization_servers":[issuer],
-        "scopes_supported":LINK_SCOPES,"bearer_methods_supported":["header"],
-        "resource_documentation":"https://www.veyndo.ai/docs/chatgpt-plugin.html"})
+pub(crate) fn resource_metadata(issuer: &str, documentation: Option<String>) -> Value {
+    json!(ResourceMetadata {
+        resource: format!("{issuer}/mcp"),
+        authorization_servers: [issuer],
+        scopes_supported: LINK_SCOPES,
+        bearer_methods_supported: ["header"],
+        resource_documentation: documentation,
+    })
 }
 
 /// The `WWW-Authenticate` challenge of an MCP request without a valid link token.
@@ -103,7 +118,10 @@ pub(crate) async fn protected_resource(h: RequestContext) -> Response {
     }
     (
         [(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")],
-        Json(resource_metadata(&issuer(&h))),
+        Json(resource_metadata(
+            &issuer(&h),
+            crate::page_shell::documentation("chatgpt-plugin"),
+        )),
     )
         .into_response()
 }
@@ -194,7 +212,11 @@ mod tests {
             m["scopes_supported"],
             json!(["catalog", "cart", "purchase", "orders", "profile"])
         );
-        let r = resource_metadata("https://nord.veyndo.ai");
+        let handbook = "https://docs.example.test/chatgpt-plugin.html";
+        let r = resource_metadata("https://nord.veyndo.ai", Some(handbook.into()));
+        assert_eq!(r["resource_documentation"], handbook);
+        let r = resource_metadata("https://nord.veyndo.ai", None);
+        assert!(r.get("resource_documentation").is_none());
         assert_eq!(r["resource"], "https://nord.veyndo.ai/mcp");
         assert_eq!(
             r["authorization_servers"],

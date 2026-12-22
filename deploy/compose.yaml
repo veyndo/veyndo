@@ -1,4 +1,5 @@
-# Run from repository root: docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build
+# Run from repository root: docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
+# Starts the complete system. scripts/prepare_host.py generates the private file with every key it needs.
 services:
   postgres:
     image: postgres:17-bookworm
@@ -55,6 +56,7 @@ services:
     image: veyndo:${COMMERCE_IMAGE_TAG:-local}
     build: *commerce-build
     environment:
+      INSTALLATION: complete
       DATABASE_URL: ${DATABASE_RUNTIME_URL:?non-owner runtime URL required}
       DATABASE_RUNTIME_URL: ${DATABASE_RUNTIME_URL:?non-owner runtime URL required}
       DB_RLS_REQUIRED: "true"
@@ -80,7 +82,17 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       APP_SERVICES: ${APP_SERVICES:-{}}
-
+      PLATFORM_SECRET_KEY: ${PLATFORM_SECRET_KEY:?run scripts/prepare_host.py --add-missing-keys}
+      GLASS_QA_SIGNING_KEY: ${GLASS_QA_SIGNING_KEY:?run scripts/prepare_host.py --add-missing-keys}
+      CONNECTOR_SERVICE_URL: http://connectors:8797
+      CONNECTOR_GATEWAY_TOKEN: ${CONNECTOR_GATEWAY_TOKEN:?run scripts/prepare_host.py --add-missing-keys}
+      APP_SERVICE_PRIVATE_ORIGINS: http://connectors:8797,${APP_SERVICE_PRIVATE_ORIGINS:-}
+      ACCOUNT_MAIL_SHOP: ${ACCOUNT_MAIL_SHOP:-}
+      SHOP_DOMAIN_SUFFIX: ${SHOP_DOMAIN_SUFFIX:-}
+      STUDIO_FRAME_ORIGINS: ${STUDIO_FRAME_ORIGINS:-}
+      EXPERIENCE_ORIGIN: ${EXPERIENCE_ORIGIN:-}
+      DOCUMENTATION_URL: ${DOCUMENTATION_URL:-}
+    networks: [default, pages]
     depends_on:
       provision: {condition: service_completed_successfully}
     restart: unless-stopped
@@ -102,15 +114,15 @@ services:
       postgres: {condition: service_healthy}
     restart: "no"
   connectors:
-    profiles: [connected-apps]
+    image: veyndo-connectors:${COMMERCE_IMAGE_TAG:-local}
     build:
       context: ..
       dockerfile: extensions/services/connectors/Dockerfile
     environment:
       CONNECTOR_DATABASE_URL: ${CONNECTOR_DATABASE_URL:?dedicated non-owner connector URL required}
       DB_RLS_REQUIRED: "true"
-      CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:-}
-      CONNECTOR_GATEWAY_TOKEN: ${CONNECTOR_GATEWAY_TOKEN:-}
+      CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:?run scripts/prepare_host.py --add-missing-keys}
+      CONNECTOR_GATEWAY_TOKEN: ${CONNECTOR_GATEWAY_TOKEN}
       CONNECTOR_PUBLIC_URL: https://${COMMERCE_DOMAIN}/connected-apps
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -120,6 +132,48 @@ services:
     depends_on:
       provision: {condition: service_completed_successfully}
     restart: unless-stopped
+  # Compiles generated pages. It has no network, no key and no writable disk; the verifier reaches it through a socket file.
+  page-builder:
+    image: &pages-image veyndo-page-verifier:${COMMERCE_IMAGE_TAG:-local}
+    build: &pages-build
+      context: ..
+      dockerfile: deploy/Dockerfile.verifier
+    command: ["node", "/app/scripts/glass/verifier.mjs", "--build"]
+    network_mode: none
+    environment: &pages
+      GLASS_BUILD_SOCKET: /run/glass/build.sock
+      GLASS_BUILD_IMAGE: *pages-image
+    volumes: ["pages-socket:/run/glass"]
+    tmpfs: ["/tmp:mode=1777,size=64m", "/w:mode=1777,size=64m"]
+    healthcheck: &pages-health
+      test: ["CMD", "node", "/app/scripts/glass/verifier.mjs", "--health"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    <<: &confined
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      pids_limit: 512
+      mem_limit: 2g
+      restart: unless-stopped
+  # Opens each built page in Chromium. It reaches the shop server and nothing else.
+  page-verifier:
+    image: *pages-image
+    build: *pages-build
+    environment:
+      <<: *pages
+      GLASS_QA_BASE: http://commerce:8787
+      GLASS_QA_SIGNING_KEY: ${GLASS_QA_SIGNING_KEY}
+    networks: [pages]
+    volumes: ["pages-socket:/run/glass"]
+    tmpfs: ["/tmp:mode=1777,size=512m"]
+    healthcheck: *pages-health
+    depends_on:
+      commerce: {condition: service_healthy}
+      page-builder: {condition: service_healthy}
+    <<: *confined
   gateway:
     image: caddy:2
     environment:
@@ -131,7 +185,11 @@ services:
       - caddy-config:/config
     depends_on: [commerce]
     restart: unless-stopped
+networks:
+  pages:
+    internal: true
 volumes:
+  pages-socket:
   qdrant-data:
   commerce-data:
   caddy-data:

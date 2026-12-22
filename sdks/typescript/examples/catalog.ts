@@ -4,8 +4,8 @@ import { VeyndoClient, VeyndoError, paginate } from "../src/index.ts";
 declare const process: { env: Record<string, string | undefined> };
 
 const client = new VeyndoClient({
-  baseUrl: process.env.VEYNDO_URL ?? "https://api.veyndo.ai",
-  tenant: process.env.VEYNDO_SHOP ?? "lumen-story-lab-15-o-98aa4751fa",
+  baseUrl: process.env.VEYNDO_URL ?? "http://127.0.0.1:8787",
+  tenant: process.env.VEYNDO_SHOP ?? "nord-atelier",
 });
 
 try {

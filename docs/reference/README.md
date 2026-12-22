@@ -18,7 +18,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
-| [Identity](identity.md) | 40 | 4 | 0 |
+| [Identity](identity.md) | 42 | 4 | 0 |
 | [Shop](shop.md) | 48 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |

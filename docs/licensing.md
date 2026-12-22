@@ -46,8 +46,12 @@ Third-party code, dependencies, model weights and geography datasets retain thei
 own terms. In particular, original Shopware MIT notices remain intact. See
 [upstream attribution](../THIRD_PARTY.md) and bundled `fixtures/licenses/` notices.
 The project does not claim exclusive rights in those components.
-The self-hosted container includes `LICENSE`, `THIRD_PARTY.md` and bundled
-geography notices under `/app/licenses/`; dependency terms still apply separately.
+
+Every image of a self-hosted installation carries `LICENSE` and `THIRD_PARTY.md` in
+`/app`, and in `/app/licenses/` the bundled notices and `THIRD_PARTY_NOTICES.txt`: the
+licence texts and copyright lines of every shipped Rust crate and npm package. The build
+decides each of these licences against [a short reviewed list](../deploy/licenses/policy.json)
+and stops at an unknown one. [What is measured and what is open](distribution-review.md#what-the-images-ship).
 
 ## Commercial permission
 

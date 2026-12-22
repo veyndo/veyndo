@@ -19,7 +19,7 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
 ```
 
 The deploy creates a private sandbox, imports `manifest.json` as a build and

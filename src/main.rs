@@ -62,6 +62,7 @@ mod operations;
 mod order_checkout;
 mod order_routes;
 mod outbox;
+mod page_shell;
 mod payments;
 mod performance;
 mod planner;

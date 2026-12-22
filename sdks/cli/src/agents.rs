@@ -389,7 +389,7 @@ mod tests {
     fn a_blocked_plan_is_a_finding() {
         let run = Run {
             context: crate::profile::Context {
-                server: "https://api.veyndo.ai".into(),
+                server: "https://api.example.test".into(),
                 shop: Some("s".into()),
                 credential: None,
                 from_environment: false,
@@ -416,7 +416,7 @@ mod tests {
     fn mcp_snippets_reference_the_key_without_containing_it() {
         let run = Run {
             context: crate::profile::Context {
-                server: "https://api.veyndo.ai".into(),
+                server: "https://api.example.test".into(),
                 shop: Some("s".into()),
                 credential: Some(crate::profile::Credential {
                     kind: Kind::IntegrationKey,
@@ -427,7 +427,7 @@ mod tests {
             },
             format: output::Format::Table,
         };
-        for (_, text) in snippets(&run, "https://api.veyndo.ai/mcp", "s") {
+        for (_, text) in snippets(&run, "https://api.example.test/mcp", "s") {
             assert!(!text.contains("very-secret-key"));
         }
     }

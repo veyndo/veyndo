@@ -1762,6 +1762,7 @@
         "src/outbox",
         "src/outbox.rs",
         "src/payments",
+        "src/page_shell.rs",
         "src/performance",
         "src/performance/delivery.rs",
         "src/planner.rs",

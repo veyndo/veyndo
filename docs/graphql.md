@@ -18,7 +18,7 @@ which is generated from the committed schemas in `contracts/graphql/`.
 ## For developers: first query
 
 ```bash
-curl -s https://api.veyndo.ai/graphql \
+curl -s https://shop.example.com/graphql \
   -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
   -d '{"query":"{ products(input: {search: \"lamp\", facets: true}) { total elements { id name price currency } facets { properties { name values { value count } } } } }"}'
 ```

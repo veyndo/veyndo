@@ -1,9 +1,9 @@
-/** Quality runner for Glass experiences: takes queued runs, builds them without network, opens the exact digest in Chromium and sends a signed measurement. Started by scripts/glass_qa_runner.py. */
+/** Quality runner for Glass experiences: takes queued runs, builds them without network, opens the exact digest in Chromium and sends a signed measurement. Started by scripts/glass_qa_runner.py or, inside its image, by verifier.mjs. */
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { buildInContainer, ROOT, sha256 } from "./container.mjs";
-import { harness, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
+import { builderAnswers, buildIsolated, ROOT, sha256 } from "./container.mjs";
+import { embed, measureLayout, walkWithKeyboard } from "./qa_page.mjs";
 
 const RUNNER = "glass-qa-runner/1";
 const AXE = path.join(ROOT, "frontend/node_modules/axe-core/axe.min.js");
@@ -16,6 +16,9 @@ const key = process.env.GLASS_QA_SIGNING_KEY;
 const onlyTenant = process.env.GLASS_QA_TENANT || undefined;
 const watchSeconds = Number(process.env.GLASS_QA_WATCH_SECONDS || 0);
 const runnerId = process.env.GLASS_QA_RUNNER_ID || "glass-qa-runner";
+/** The container health check reads the age of this file: it is written after every claim the server accepted. */
+const heartbeat = process.env.GLASS_QA_HEARTBEAT || undefined;
+const browserPath = process.env.GLASS_QA_BROWSER || undefined;
 const { chromium } = await import(process.env.BROWSER_MODULE);
 
 const say = (event) => console.log(JSON.stringify(event));
@@ -35,7 +38,7 @@ async function send(route, shop, body) {
     body: raw,
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(`${route} answered ${response.status}: ${text.slice(0, 400)}`);
+  if (!response.ok) throw Object.assign(new Error(`${route} answered ${response.status}: ${text.slice(0, 400)}`), { status: response.status });
   return JSON.parse(text);
 }
 
@@ -75,10 +78,19 @@ async function measureViewport(browser, work, operations, { name, width }) {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error.message ?? error)));
-    const host = `${base}/__glass-quality-harness`;
-    await page.route(host, (route) => route.fulfill({ contentType: "text/html", body: harness(work.frameUrl) }));
+    let refused;
+    page.on("requestfailed", (request) => {
+      if (request.url().includes(work.artifact.digest)) refused = request.failure()?.errorText;
+    });
+    // The host page comes from the server itself. Chromium lets no page of unknown origin open a frame on a private address.
+    const open = async () => {
+      await page.goto(`${base}/health`);
+      await page.evaluate(embed, work.frameUrl);
+    };
     const served = page.waitForResponse((response) => response.url().includes(work.artifact.digest), { timeout: 30_000 });
-    await page.goto(host, { waitUntil: "load" });
+    served.catch(() => {}); // Reported below, with the browser's own reason when there is one.
+    await open();
+    if (refused) throw new Error(`the browser did not open the experience: ${refused}`);
     const response = await served;
     if (!response.ok()) throw new Error(`the experience answered ${response.status()}`);
     const servedSha256 = sha256(await response.body());
@@ -100,7 +112,7 @@ async function measureViewport(browser, work, operations, { name, width }) {
     const merchantLayout = await frame.evaluate(measureLayout);
 
     // The picture shows the buyer's page from top to bottom.
-    await page.goto(host, { waitUntil: "load" });
+    await open();
     await page.evaluate((height) => {
       document.getElementById("experience").style.height = `${height}px`;
     }, Math.min(Math.max(layout.height, HEIGHTS[name]), MAX_HEIGHT));
@@ -184,7 +196,7 @@ function report(work, measured, browserVersion) {
 
 async function measure(work) {
   const operations = JSON.parse(work.artifact.sourceFiles["src/operations.json"]).map(({ operation }) => operation);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: browserPath });
   try {
     const measured = [];
     for (const viewport of work.viewports) measured.push(await measureViewport(browser, work, operations, viewport));
@@ -199,7 +211,7 @@ async function handle(work) {
   let current = work;
   checkIdentity(current);
   if (current.step === "awaiting_build") {
-    const { script: _script, htmlSha256: _hash, kind: _kind, ...build } = buildInContainer(current.artifact.sourceFiles);
+    const { script: _script, htmlSha256: _hash, kind: _kind, ...build } = await buildIsolated(current.artifact.sourceFiles);
     const answer = await send(`/api/glass/quality/runs/${current.runId}/build`, current.tenant, { lease: current.lease, build });
     say({ event: "built", tenant: current.tenant, runId: current.runId, digest: answer.work?.artifact.digest ?? null, reason: answer.reason ?? null, durationMs: build.durationMs });
     if (!answer.work) return;
@@ -210,9 +222,28 @@ async function handle(work) {
   say({ event: "measured", tenant: current.tenant, runId: current.runId, digest: answer.artifactDigest, passed: answer.passed, auditId: answer.auditId, findings: answer.findings });
 }
 
+/** Asks for work when a build could start. A server that is restarting is asked again; a server that refuses the key is not. */
+async function claim() {
+  // Taken work nobody can build would look measured-in-progress for a whole lease and hide the stopped builder.
+  if (!(await builderAnswers())) {
+    say({ event: "waiting", error: "the page builder does not answer" });
+    return {};
+  }
+  try {
+    const answer = await send("/api/glass/quality/claim", "", { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) });
+    if (heartbeat) fs.writeFileSync(heartbeat, new Date().toISOString());
+    return answer;
+  } catch (error) {
+    if ([401, 403].includes(error.status)) throw new Error(`the server refuses GLASS_QA_SIGNING_KEY; both sides need the same key (${error.message})`);
+    if (!watchSeconds) throw error;
+    say({ event: "waiting", error: String(error.cause?.code ?? error.message) });
+    return {};
+  }
+}
+
 let failures = 0;
 for (;;) {
-  const { work } = await send("/api/glass/quality/claim", "", { runnerId, ...(onlyTenant ? { tenant: onlyTenant } : {}) });
+  const { work } = await claim();
   if (work) {
     try {
       await handle(work);

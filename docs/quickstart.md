@@ -39,6 +39,11 @@ The default Nord Atelier storefront has 12 parent products, 34 purchasable SKUs
 and bundled generated photographs. [Fashion tour](fashion-demo.md). Payments in
 the default tour are simulated or manual.
 
+This path starts the shop server only. App deliveries such as Email need the
+[connector service](connected-apps.md), and a generated page goes live only after the
+[quality runner](glass-experiences.md#run-the-quality-runner-from-source) measured it.
+The [first tour](first-tour.md) starts all of them.
+
 ## 3. Stop and restart
 
 Stop the app with Ctrl+C and start it again with `./scripts/dev.sh`. Database

@@ -209,6 +209,21 @@ impl IdentityApi<'_> {
             .request(Method::POST, "/api/auth/mfa/verify", &[], options)
             .await
     }
+    /// `POST /api/auth/recovery` · permission `public`
+    pub async fn post_auth_recovery(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/auth/recovery", &[], options)
+            .await
+    }
+    /// `POST /api/auth/recovery/complete` · permission `public`
+    pub async fn post_auth_recovery_complete(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/auth/recovery/complete", &[], options)
+            .await
+    }
     /// `POST /api/auth/redeem` · permission `public`
     pub async fn post_auth_redeem(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

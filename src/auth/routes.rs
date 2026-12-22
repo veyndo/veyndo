@@ -22,8 +22,13 @@ pub(crate) fn entry_router() -> Router<App> {
         )
         .secure_route(
             "/api/auth/recovery",
-            &[("GET", "public")],
-            get(auth::recovery_entry::entry),
+            &[("GET", "public"), ("POST", "public")],
+            get(auth::recovery_entry::entry).post(auth::recovery_entry::request),
+        )
+        .secure_route(
+            "/api/auth/recovery/complete",
+            &[("POST", "public")],
+            post(veyndo_identity::http::recovery::complete),
         )
         .secure_route(
             "/api/identity/recovery",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory release inputs from a Git tree and locked package metadata without making licensing decisions."""
+"""Inventory release inputs from a Git tree, and check licences and notices of what the images ship."""
 import argparse
 import base64
 from collections import Counter
@@ -9,8 +9,12 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import sys
 import tarfile
 import tomllib
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from distribution import addresses, image, names, notices, policy, registry, shipped  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = set('png webp jpg jpeg svg gif mp4 mp3 ogg webm wav glb gltf woff woff2 ttf otf vtt srt'.split())
@@ -220,12 +224,148 @@ def inventory(cache=None, npm_cache=None):
             'components': imported, 'packages': rows, 'images': images, 'files': list(files.values())}
 
 
+def file_digest(path):
+    return sha((ROOT / path).read_bytes())
+
+
+def judge(packages, rules):
+    """Attach the decision of the licence policy to every shipped package, or refuse with all names at once."""
+    refused = []
+    for package in packages:
+        try:
+            package['used'], row = policy.decide(package, rules)
+        except policy.Refused as error:
+            refused.append(str(error))
+            continue
+        if row:
+            package['exception'] = row['reason']
+    if refused:
+        raise policy.Refused('\n'.join(refused))
+    stale = policy.unused_exceptions(packages, rules)
+    if stale:
+        raise ValueError('Remove licence exceptions that no shipped package needs: ' + ', '.join(stale))
+    return packages
+
+
+def shipped_packages(rules, components, bundles=shipped.BUNDLES):
+    """Everything the images ship, with its licence decision, plus the crates that are not linked."""
+    crates, tools = shipped.crates()
+    checksums = shipped.cargo_checksums()
+    external = [dict(row, checksum=checksums[f'{row["name"]} {row["version"]}']) for row in crates if not row['local']]
+    packages = judge(external + shipped.npm_packages(bundles), rules)
+    for row in packages:
+        row.pop('local', None)
+    return packages, shipped.own_crates(crates, components, rules), tools
+
+
+def release_notices(rules, bundles=shipped.BUNDLES):
+    """The two generated files: the notices text and the record that later checks compare."""
+    components = json.loads((ROOT / 'components.lock.json').read_text())['components']
+    packages, own, tools = shipped_packages(rules, components, bundles)
+    vendored = [dict(row) for row in shipped.vendored(rules, components)]
+    facts = notices.collect(packages)
+    text = notices.render(packages, facts, vendored, components)
+    record = {
+        'format': 'veyndo.shipped-packages/1',
+        'images': shipped.IMAGES, 'targets': list(shipped.TARGETS),
+        'noticesSha256': sha(text.encode()),
+        'locks': shipped.lock_digests(),
+        'summary': {
+            'crates': {image: sum(image in row['images'] for row in packages if row['ecosystem'] == 'cargo') for image in shipped.IMAGES},
+            'npm': {image: sum(image in row['images'] for row in packages if row['ecosystem'] == 'npm') for image in ('commerce', 'verifier')},
+            'cratesNotLinked': len(tools),
+            'textFromOwnProject': sum(row['textSource'] == 'project' for row in packages),
+            'standardText': sum(row['textSource'] == 'standard' for row in packages),
+        },
+        'packages': packages,
+        'vendored': vendored,
+        'ownCrates': own,
+        'notLinked': [{'name': row['name'], 'version': row['version'], 'licence': row['licence']} for row in tools],
+    }
+    return text, json.dumps(record, indent=1, sort_keys=True, ensure_ascii=False) + '\n'
+
+
+def check_record(rules):
+    """Checks without any package cache: the record fits the locks, the policy and the notices file."""
+    record = json.loads(notices.RECORD.read_text())
+    if record['noticesSha256'] != file_digest(notices.NOTICES):
+        raise ValueError('THIRD_PARTY_NOTICES.txt differs from its record; run --write-notices')
+    for path, digest in shipped.lock_digests().items():
+        if record['locks'].get(path) != digest:
+            raise ValueError(f'{path} pins other packages than deploy/notices describes; run --write-notices')
+    cargo = shipped.cargo_checksums()
+    npm = [json.loads((ROOT / 'frontend/package-lock.json').read_text())]
+    if shipped.VERIFIER.is_file():
+        npm.append(json.loads(shipped.VERIFIER.read_text()))
+    pinned = {(row['name'], row['version'], row['checksum']) for lock in npm for row in shipped.locked_npm(lock).values()}
+    text = notices.NOTICES.read_text()
+    for row in record['packages']:
+        name = f'{row["name"]} {row["version"]}'
+        found = cargo.get(name) == row['checksum'] if row['ecosystem'] == 'cargo' else (row['name'], row['version'], row['checksum']) in pinned
+        if not found:
+            raise ValueError(f'The notices describe {name}, which the locks do not pin any more; run --write-notices')
+        if f'\n{name}\n' not in text or not row['texts']:
+            raise ValueError(f'The notices of the shipped package {name} are missing; run --write-notices')
+    judge([dict(row) for row in record['packages']], rules)
+    shipped.vendored(rules, json.loads((ROOT / 'components.lock.json').read_text())['components'])
+    return record
+
+
+def report(record):
+    counts = record['summary']
+    return (f'PASS licences and notices of {len(record["packages"])} shipped packages: '
+            f'{counts["crates"]["commerce"]} crates in commerce, {counts["crates"]["connectors"]} in connectors, '
+            f'{counts["crates"]["migration"]} in the migration service, '
+            f'{counts["npm"]["commerce"]} npm packages in commerce, {counts["npm"]["verifier"]} in the page verifier; '
+            f'{counts["cratesNotLinked"]} other workspace crates (build, macros, tests, tools) listed but not shipped')
+
+
+def shipped_command(args):
+    rules = policy.load()
+    if args.check_record:
+        print(report(check_record(rules)) + ' (record compared with the locks)')
+        return
+    text, record = release_notices(rules)
+    if args.write_notices:
+        notices.FOLDER.mkdir(parents=True, exist_ok=True)
+        notices.NOTICES.write_text(text)
+        notices.RECORD.write_text(record)
+    elif not notices.RECORD.is_file() or notices.RECORD.read_text() != record or notices.NOTICES.read_text() != text:
+        raise ValueError('deploy/notices is stale; run python3 scripts/distribution_inventory.py --write-notices')
+    print(report(check_record(rules)) + ' (measured from the build graph, the bundle and verified archives)')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cargo-cache', action='store_true', help='Read checksum verified local archives without downloading')
     parser.add_argument('--npm-cache', action='store_true', help='Check local npm archive integrity and license declarations')
     parser.add_argument('--output', type=Path, help='Write a full report to a new file, otherwise show counts only')
+    parser.add_argument('--shipped', action='store_true',
+                        help='Measure what the images ship, decide every licence and compare the committed notices')
+    parser.add_argument('--write-notices', action='store_true', help='Write deploy/notices from verified local archives')
+    parser.add_argument('--check-record', action='store_true', help='Compare the committed notices with the locks and the policy only')
+    parser.add_argument('--image', nargs=2, metavar=('REFERENCE', 'KIND'),
+                        help=f'Check a finished local image; KIND is one of {", ".join(image.LAYOUT)}')
+    parser.add_argument('--names', action='store_true', help='Check that every image name agrees with deploy/images.conf')
+    parser.add_argument('--addresses', action='store_true', help='Check that shipped sources contain no unreviewed address of our own services')
+    parser.add_argument('--anonymous', nargs='*', metavar='REFERENCE',
+                        help='Ask the registry for the published images without signing in (default: the names try.sh loads)')
     args = parser.parse_args()
+    if args.shipped or args.write_notices or args.check_record or args.image or args.names or args.addresses or args.anonymous is not None:
+        try:
+            if args.names:
+                print(names.check())
+            if args.addresses:
+                print(addresses.check())
+            if args.shipped or args.write_notices or args.check_record:
+                shipped_command(args)
+            if args.image:
+                print(image.check(*args.image))
+            if args.anonymous is not None:
+                registry.check(args.anonymous or names.loaded_by_try())
+        except ValueError as error:
+            raise SystemExit(f'FAIL {error}') from error
+        raise SystemExit(0)
     cache = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo')) / 'registry/cache'
     npm_cache = Path(os.environ.get('npm_config_cache', Path.home() / '.npm')) / '_cacache/content-v2'
     report = inventory(cache if args.cargo_cache else None, npm_cache if args.npm_cache else None)

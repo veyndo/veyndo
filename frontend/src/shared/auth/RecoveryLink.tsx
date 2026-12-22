@@ -1,20 +1,25 @@
-/** Recovery uses the trusted server-selected identity entry, preserving the current editor in its original tab. */
+/** Recovery uses the entry the server names: the operator's identity service, or this installation's own mailed link. The current editor stays in its tab. */
 import { useEffect, useState } from "react";
 import { shopApi } from "../api/shop-api";
 import { useSecurityText } from "../i18n/security-i18n";
+type Entry = { available: boolean; url: string | null; mail?: boolean };
+/** The address to open, or none: an identity service must be a plain HTTPS address. */
+function target({ available, url, mail }: Entry): string {
+  if (!available) return "";
+  if (!url) return mail ? "/#recover" : "";
+  const next = new URL(url);
+  return next.protocol === "https:" && !next.username && !next.password
+    ? next.href
+    : "";
+}
 export default function RecoveryLink() {
   const t = useSecurityText(),
     [url, setUrl] = useState("");
   useEffect(() => {
     let active = true;
-    void shopApi<{ available: boolean; url: string | null }>(
-      "/api/auth/recovery",
-    )
-      .then((v) => {
-        if (!active || !v.available || !v.url) return;
-        const next = new URL(v.url);
-        if (next.protocol === "https:" && !next.username && !next.password)
-          setUrl(next.href);
+    void shopApi<Entry>("/api/auth/recovery")
+      .then((entry) => {
+        if (active) setUrl(target(entry));
       })
       .catch(() => {});
     return () => {

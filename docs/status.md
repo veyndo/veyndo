@@ -152,8 +152,9 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
 - **External UI build sandbox:** Glass experiences are built in a local container
   without network and measured in Chromium before release
   ([guide](glass-experiences.md)). Execution in a remote E2B sandbox requires
-  external credentials and is not implemented. The hosted shop needs a runner with
-  `GLASS_QA_SIGNING_KEY` before new versions can go live there.
+  external credentials and is not implemented. A complete installation starts its own
+  page verifier; the hosted shop needs that container and `GLASS_QA_SIGNING_KEY`
+  before new versions can go live there.
 - **Cloud M-L-XL load soak:** Several source addresses are covered on one machine
   ([limits per client](capacity.md#limits-per-client-measured-from-eight-addresses)):
   stock, orders and per-client limits hold, the hot-SKU run misses its error rate at the

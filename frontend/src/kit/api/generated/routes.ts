@@ -95,6 +95,8 @@ export const routeSources = {
   "POST /api/auth/mfa/enroll": "src/auth/mfa.rs",
   "POST /api/auth/mfa/verify": "src/auth/mfa.rs",
   "GET /api/auth/recovery": "src/auth/routes.rs",
+  "POST /api/auth/recovery": "src/auth/routes.rs",
+  "POST /api/auth/recovery/complete": "src/auth/routes.rs",
   "POST /api/auth/redeem": "src/auth/routes.rs",
   "POST /api/auth/register": "src/routes.rs",
   "GET /api/auth/session": "src/routes.rs",

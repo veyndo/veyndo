@@ -17,8 +17,8 @@ in the index name the bundled apps that subscribe to it, such as `app:email` and
 The Core profile sets up the connector tables (`extensions/services/connectors/migrations/0001-baseline.sql`) and keeps the existing app gateway contract.
 Build the binary from the private [Connector repository](https://github.com/veyndo/connectors)
 with `cargo build --locked --bin connectors`, or build its root Dockerfile.
-For a build from this repository, use the existing Compose connected-apps
-profile. Keep the existing provider configuration and encryption key when
+For a build from this repository, use `deploy/compose.yaml`, which starts the
+service with the installation. Keep the existing provider configuration and encryption key when
 switching images. See [Rust services](rust-services.md#deployment)
 for database roles, configuration and recovery.
 

@@ -1,0 +1,65 @@
+{
+  "format": "veyndo.reviewed-addresses/1",
+  "addresses": [
+    {
+      "address": "app.veyndo.ai",
+      "kind": "identifier",
+      "paths": ["src/ucp/b2b-negotiation.json", "src/ucp/profile.rs"],
+      "reason": "The $id of the published B2B negotiation schema. UCP requires the schema of an ai.veyndo capability to name that domain; every installation serves the same file at its own /ucp path."
+    },
+    {
+      "address": "www.veyndo.ai",
+      "kind": "identifier",
+      "paths": ["src/capabilities/surfaces.rs", "src/ucp/ap2.rs"],
+      "reason": "The specification address of an ai.veyndo capability in the UCP profile. UCP binds it to the domain of the capability name; the server never opens it."
+    },
+    {
+      "address": "veyndo.ai",
+      "kind": "identifier",
+      "paths": ["src/mcp/poppy.rs"],
+      "reason": "The publisher part of a Poppy extension name. Agents compare the name; nobody resolves it."
+    },
+    {
+      "address": "veyndo.ai",
+      "kind": "refusal",
+      "paths": ["crates/load/src/safety.rs"],
+      "reason": "The load generator refuses this host unless the operator names it a second time. It never connects to it by default."
+    },
+    {
+      "address": "github.com/veyndo/veyndo",
+      "kind": "link",
+      "paths": ["frontend/src/shared/api/installation.ts"],
+      "reason": "Link to the source code and, without a configured handbook, to its documents. A person may open it; no page loads it."
+    },
+    {
+      "address": "github.com/veyndo/sdk",
+      "kind": "package",
+      "paths": ["frontend/package.json", "frontend/package-lock.json", "extensions/apps/marketplaces/package.json"],
+      "reason": "Release archive of the first-party SDK, pinned by its checksum in the lock file. Only a build from source reads it; a running installation does not."
+    },
+    {
+      "address": "github.com/veyndo/veyndo",
+      "kind": "provenance",
+      "paths": ["crates/automation/PROVENANCE.json", "extensions/apps/marketplaces/PROVENANCE.json", "extensions/services/app-storage/PROVENANCE.json"],
+      "reason": "Record of the repository an imported component was taken from."
+    },
+    {
+      "address": "github.com/veyndo/sdk",
+      "kind": "provenance",
+      "paths": ["extensions/services/app-storage/PROVENANCE.json", "extensions/apps/marketplaces/package-lock.json"],
+      "reason": "Record of the SDK release this component was tested with; its image does not contain it."
+    },
+    {
+      "address": "github.com/veyndo/veyndo",
+      "kind": "setting",
+      "paths": ["deploy/composition.lock.json", "deploy/northflank/staging.template.json"],
+      "reason": "Record and template of our own hosted staging environment. A self-hosted installation uses compose.try.yaml or deploy/compose.yaml instead."
+    },
+    {"address": "github.com/veyndo/automation", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."},
+    {"address": "github.com/veyndo/checkout", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."},
+    {"address": "github.com/veyndo/connectors", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."},
+    {"address": "github.com/veyndo/experience", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."},
+    {"address": "github.com/veyndo/knowledge", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."},
+    {"address": "github.com/veyndo/shopware-payments", "kind": "setting", "paths": ["deploy/composition.lock.json"], "reason": "Record of our own hosted composition; no self-hosted installation reads it."}
+  ]
+}

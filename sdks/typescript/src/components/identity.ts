@@ -100,6 +100,14 @@ export class IdentityApi {
   postAuthMfaVerify(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/auth/mfa/verify", {}, options);
   }
+  /** `POST /api/auth/recovery` · permission `public` */
+  postAuthRecovery(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/auth/recovery", {}, options);
+  }
+  /** `POST /api/auth/recovery/complete` · permission `public` */
+  postAuthRecoveryComplete(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/auth/recovery/complete", {}, options);
+  }
   /** `POST /api/auth/redeem` · permission `public` */
   postAuthRedeem(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/auth/redeem", {}, options);

@@ -113,6 +113,7 @@ responsibility.
 | `src/ports/` | The server's implementations of component ports, one file per declaring component |
 | `src/workers.rs`, `src/workers/` | Independently deployable worker roles with leases and durable receipts |
 | `src/migrations.rs`, `src/migrations/schema.rs` | Fresh-installation setup with the ordered component baselines |
+| `src/runtime_config.rs`, `src/page_shell.rs` | What this process was told: a complete installation refuses to start without its settings; the public addresses that the browser code reads from the page |
 | `src/store/` | The server's own SQL: shop provisioning across components, the operator control plane, process checks |
 | `src/auth/`, `src/accounts/` | Middleware, registration, provisioning and broker flows not yet moved to identity; storefront account routes |
 | `src/apps/`, `src/developer/` | Host ports of the app platform: callback dispatch, gateway transport, job import, site builder rules; prompt-generated declarative apps |
@@ -168,6 +169,11 @@ Details: [Rust services](rust-services.md), [connectors](connector-component.md)
 | `components/core/migrations/0000-foundation.sql` | Extensions, `veyndo_authority`, shared trigger, history and scope functions |
 | `components/<name>/migrations/0001-baseline.sql` | One baseline per component; creates only its own tables |
 | `fixtures/demo/` | Demo data, applied after the schema |
+| `scripts/try.sh`, `compose.try.yaml` | Start a complete local installation from published images and keep its keys in `.run/try.env` ([first tour](first-tour.md)) |
+| `scripts/prepare_host.py`, `deploy/compose.yaml` | Private configuration and services of a public host ([deployment](deployment.md)) |
+| `deploy/Dockerfile.verifier`, `deploy/verifier/`, `scripts/glass/` | Page builder and page verifier: compile and measure generated pages ([Glass experiences](glass-experiences.md)) |
+| `scripts/distribution_inventory.py`, `scripts/distribution/`, `deploy/licenses/`, `deploy/notices/` | Licences, notices, image names and addresses of what ships ([distribution review](distribution-review.md)) |
+| `scripts/testing/image_context.py` | Every file the compiler embeds is copied into the build stage of each image |
 | `tools/dataset/`, `deploy/Dockerfile.dataset` | `veyndo-dataset`: R1 benchmark shops (M, L, XL) through the operator API and tenant-scoped bulk inserts; separate image, never in the server ([benchmark datasets](benchmark-datasets.md)) |
 | `fixtures/load/datasets/` | Load-harness manifests of the benchmark datasets, written by `veyndo-dataset manifest` |
 | `crates/load/`, `deploy/Dockerfile.load` | `veyndo-load`: open-model load generator, merge of several clients and SLO comparison; separate image, never in the server ([benchmarks](benchmarks.md#r1-load-harness-open-model-runs-against-slos)) |

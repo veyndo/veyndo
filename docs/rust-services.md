@@ -87,8 +87,10 @@ An accepted external mail cannot be recalled. The service drains active work on 
    start until the ledger records `connectors/0001-baseline`.
 2. Set `CONNECTOR_DATABASE_URL` (or `DATABASE_URL`), `CONNECTOR_SECRET_KEY` (32-byte URL-safe
    Base64), `CONNECTOR_GATEWAY_TOKEN` and `CONNECTOR_PUBLIC_URL`.
-3. Keep the existing `APP_SERVICES` mappings and OAuth callback URLs. The Compose
-   `connected-apps` profile now builds a Rust-only image with PostgreSQL persistence.
+3. Set `CONNECTOR_SERVICE_URL` and the same `CONNECTOR_GATEWAY_TOKEN` for commerce. Every app
+   of the service is then offered from there; an `APP_SERVICES` entry for the same app wins, so
+   existing mappings and OAuth callback URLs keep working. `deploy/compose.yaml` builds and starts
+   the Rust-only image with PostgreSQL persistence.
 4. Back up the database **and** encryption key. `/health` checks database reachability
    without exposing tokens, configuration or customer content.
 
