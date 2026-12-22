@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
@@ -4916,6 +4916,96 @@
           }
         },
         "x-veyndo-source": "src/auth/routes.rs",
+        "x-veyndo-permission": "public",
+        "security": []
+      },
+      "post": {
+        "operationId": "postAuthRecovery",
+        "tags": [
+          "identity"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/auth/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
+    "/api/auth/recovery/complete": {
+      "post": {
+        "operationId": "postAuthRecoveryComplete",
+        "tags": [
+          "identity"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/auth/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
         "x-veyndo-permission": "public",
         "security": []
       }

@@ -129,7 +129,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/auth/mod.rs](../src/auth/mod.rs) | Personal merchant accounts, tenant memberships, scoped sessions and role enforcement. |
 | [src/auth/permissions.rs](../src/auth/permissions.rs) | Fine-grained workspace overrides. Owners retain control; delegates cannot grant rights they lack. |
 | [src/auth/provision.rs](../src/auth/provision.rs) | Reusable synthetic shop provisioning for initial signup and additional shops owned by the same merchant. |
-| [src/auth/recovery_entry.rs](../src/auth/recovery_entry.rs) | Publish only the operator-configured verified identity recovery entry; browsers cannot choose a broker. |
+| [src/auth/recovery_entry.rs](../src/auth/recovery_entry.rs) | Password recovery entry: the operator's own identity service, or a mailed link through the Email app of the shop the operator names. Browsers choose neither. |
 | [src/auth/registration.rs](../src/auth/registration.rs) | Create an isolated merchant workspace from synthetic template data. |
 | [src/auth/roles.rs](../src/auth/roles.rs) | Tenant-owned roles: current grants, revisioned edits, dependency-checked removal and shared history. |
 | [src/auth/routes.rs](../src/auth/routes.rs) | Identity, recovery and personal-security routes share canonical authentication admission. |
@@ -356,6 +356,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/order_routes.rs](../src/order_routes.rs) | Merchant order read route; the orders component reads and projects the orders. |
 | [src/outbox/retention.rs](../src/outbox/retention.rs) | Once a minute: expired sign-in buckets, behaviour evidence and delivered outbox payloads are retired. |
 | [src/outbox.rs](../src/outbox.rs) | Durable outbox and audit projection worker. |
+| [src/page_shell.rs](../src/page_shell.rs) | The HTML document of the native interface, with the public addresses of this installation. The browser code has no built-in host names; without configured addresses it stays on the origin that served it. |
 | [src/payments/accounts.rs](../src/payments/accounts.rs) | Routes of the provider onboarding and listing; the payments component owns the account binding rules. |
 | [src/payments/app_commands.rs](../src/payments/app_commands.rs) | App/Flow/MCP payment actions enqueue core jobs; provider-bound attempts prevent cross-app command authority. |
 | [src/payments/capture_configuration.rs](../src/payments/capture_configuration.rs) | Capture timing lives in the payments component; the server keeps this path for its callers. |
@@ -1510,6 +1511,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/identity/src/domain/credentials.rs](../components/identity/src/domain/credentials.rs) | Argon2 password operations run off the asynchronous request executor. |
 | [components/identity/src/domain/jwk.rs](../components/identity/src/domain/jwk.rs) | Public-key signature checks for the JWK key types agent protocols use: Ed25519 (OKP), ECDSA P-256 (EC) and RSA-PSS (RSA); no key is ever trusted for being embedded in a message. |
 | [components/identity/src/domain/permissions.rs](../components/identity/src/domain/permissions.rs) | The permission vocabulary and the decision whether a request holds one. Owners retain control; delegates cannot grant rights they lack. |
+| [components/identity/src/domain/recovery_mail.rs](../components/identity/src/domain/recovery_mail.rs) | The message with a password link, in the interface languages; the account's address and the link are the only values it carries. |
+| [components/identity/src/domain/recovery_token.rs](../components/identity/src/domain/recovery_token.rs) | Signed links that let the owner of an account's mailbox set a new password: bound to the account, its credential revision and an end time, so a link works once and never after another credential change. |
 | [components/identity/src/domain/totp.rs](../components/identity/src/domain/totp.rs) | RFC 6238 authenticator codes, bounded clock drift and constant-time comparison. |
 | [components/identity/src/domain.rs](../components/identity/src/domain.rs) | Pure identity rules: no database, no transport. |
 | [components/identity/src/http/abuse.rs](../components/identity/src/http/abuse.rs) | Database-backed account and trusted peer-prefix throttles shared by replicas; reserve before password hashing. |
@@ -1522,6 +1525,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/identity/src/http/members.rs](../components/identity/src/http/members.rs) | Workspace member visibility and immediately effective role/revocation changes. |
 | [components/identity/src/http/mfa.rs](../components/identity/src/http/mfa.rs) | Personal MFA enrollment and one-use sign-in challenges share the native session and encryption owners. |
 | [components/identity/src/http/oauth_clients.rs](../components/identity/src/http/oauth_clients.rs) | OAuth 2.0 client credentials: personal administrators create, rotate and revoke machine clients bounded by their own permissions; the token endpoint exchanges a client secret for a short-lived bearer token that the credential snapshot intersects with the creator's current membership. Every change and issuance is audited through the outbox. |
+| [components/identity/src/http/recovery.rs](../components/identity/src/http/recovery.rs) | The public end of password recovery by mail: the link's token and a new password. |
 | [components/identity/src/http/sessions.rs](../components/identity/src/http/sessions.rs) | Login, logout and personal workspace discovery. |
 | [components/identity/src/http.rs](../components/identity/src/http.rs) | HTTP handlers of the identity component. |
 | [components/identity/src/lib.rs](../components/identity/src/lib.rs) | Identity component: the checks every other component uses to ask who a request acts for and what it may do. |
@@ -1529,6 +1533,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/identity/src/route_policy.rs](../components/identity/src/route_policy.rs) | Rights are registered beside each API method. Missing registrations always deny access. |
 | [components/identity/src/service/agent_identity.rs](../components/identity/src/service/agent_identity.rs) | Agent identity verification: which identity scheme a signed request uses (Visa TAP, Web Bot Auth), the key it names (shop-registered, operator-wide, then the Web Bot Auth key directory the signature covers), the RFC 9421 check and one-time nonce admission. The verdict is a typed `AgentIdentity`; it never grants a merchant or customer right. |
 | [components/identity/src/service/bootstrap.rs](../components/identity/src/service/bootstrap.rs) | The process-owned identity state: the legacy instance bootstrap credential, empty when personal-only hosting disables it. |
+| [components/identity/src/service/recovery.rs](../components/identity/src/service/recovery.rs) | Password recovery by mail without an identity service: a signed, one-time link to the account's own address and the password change it admits. |
 | [components/identity/src/service/roles.rs](../components/identity/src/service/roles.rs) | Tenant-owned roles: current grants, revisioned edits, dependency-checked removal and shared history. |
 | [components/identity/src/service.rs](../components/identity/src/service.rs) | service of this component. |
 | [components/identity/src/store/agent_authority.rs](../components/identity/src/store/agent_authority.rs) | Saved agent runs retain an upper authority bound; every continuation rechecks credential, membership and private stage admission. |
@@ -2535,6 +2540,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/admin/channels/channel-i18n.ts](../frontend/src/admin/channels/channel-i18n.ts) | Path kept for the hash-locked Marketplace Studio app, which imports it; the channel vocabulary lives with the marketing component. |
 | [frontend/src/admin/shell/AgentRunCard.tsx](../frontend/src/admin/shell/AgentRunCard.tsx) | Saved native run progress and explicit continuation share the conversation's permission-scoped request owner. |
 | [frontend/src/admin/shell/Merchant.tsx](../frontend/src/admin/shell/Merchant.tsx) | Studio composition root: layout, scoped controller and modular workspace views. |
+| [frontend/src/admin/shell/PasswordRecovery.tsx](../frontend/src/admin/shell/PasswordRecovery.tsx) | Password recovery by mail: asks for the account's address, or sets the password a mailed link admits. It never signs anyone in. |
 | [frontend/src/admin/shell/ProposalCard.tsx](../frontend/src/admin/shell/ProposalCard.tsx) | ProposalCard keeps merchant interaction separate from workspace orchestration; approval waits for a usable shop twin simulation. |
 | [frontend/src/admin/shell/StudioCommerceRoute.tsx](../frontend/src/admin/shell/StudioCommerceRoute.tsx) | Installed app surfaces (including the marketplace workspace) stay within the active Studio workspace. |
 | [frontend/src/admin/shell/StudioComposer.tsx](../frontend/src/admin/shell/StudioComposer.tsx) | StudioComposer: focused Studio view; state and commands come from the session-scoped controller. |
@@ -2716,6 +2722,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/api/configuration-types.ts](../frontend/src/shared/api/configuration-types.ts) | Accepted configuration snapshots carry frozen public labels, selected values and their original source currency. |
 | [frontend/src/shared/api/customer-session.ts](../frontend/src/shared/api/customer-session.ts) | Customer transport shares the native ledger; each tenant and browser tab has its own session fence. |
 | [frontend/src/shared/api/download.ts](../frontend/src/shared/api/download.ts) | Authenticated binary download, never placing session credentials in a URL. |
+| [frontend/src/shared/api/installation.ts](../frontend/src/shared/api/installation.ts) | The public addresses of this installation, named by the server in the page. The code has no host names of its own: a page without them stays on its own origin. |
 | [frontend/src/shared/api/merchant-session.ts](../frontend/src/shared/api/merchant-session.ts) | Private merchant-session rejection signals shared by all JSON transports. |
 | [frontend/src/shared/api/request-json.ts](../frontend/src/shared/api/request-json.ts) | Coalesce simultaneous identical core reads with complete identity; no persisted response cache. |
 | [frontend/src/shared/api/shop-api.ts](../frontend/src/shared/api/shop-api.ts) | shop api: Typed commerce contracts, merchant/store transports and binary download helper. |
@@ -2757,7 +2764,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/apps/useSurfaceGateway.ts](../frontend/src/shared/apps/useSurfaceGateway.ts) | Bind native and isolated UI actions to the same short-lived server grant; credentials stay in the host. |
 | [frontend/src/shared/auth/AccountSecurity.tsx](../frontend/src/shared/auth/AccountSecurity.tsx) | Personal MFA settings use native revision checks and never become staged shop content. |
 | [frontend/src/shared/auth/AuthenticationChallenge.tsx](../frontend/src/shared/auth/AuthenticationChallenge.tsx) | A pending second factor never enters merchant or operator session storage. |
-| [frontend/src/shared/auth/RecoveryLink.tsx](../frontend/src/shared/auth/RecoveryLink.tsx) | Recovery uses the trusted server-selected identity entry, preserving the current editor in its original tab. |
+| [frontend/src/shared/auth/RecoveryLink.tsx](../frontend/src/shared/auth/RecoveryLink.tsx) | Recovery uses the entry the server names: the operator's identity service, or this installation's own mailed link. The current editor stays in its tab. |
 | [frontend/src/shared/b2b/b2b.css](../frontend/src/shared/b2b/b2b.css) | Shared responsive B2B workspaces: quiet surfaces, separated labels, connected entity cards. |
 | [frontend/src/shared/b2b/quote-types.ts](../frontend/src/shared/b2b/quote-types.ts) | Canonical procurement quote wire contract shared by buyer and merchant clients. |
 | [frontend/src/shared/b2b/types.ts](../frontend/src/shared/b2b/types.ts) | Native B2B wire types shared by the company editor and customer purchasing portal. |
@@ -3714,7 +3721,16 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/demo/signed_offer.py](../scripts/demo/signed_offer.py) | Buying-agent view of a signed offer: fetch it for a cart, verify the Ed25519 signature offline, then ask the shop whether checkout would confirm it. |
 | [scripts/dev_account.py](../scripts/dev_account.py) | Create or verify a local development shop and its owner account for signing in to Studio. |
 | [scripts/developer_documents.py](../scripts/developer_documents.py) | Local model wire fixtures verify app generation, provenance and document privacy, without paid providers. |
-| [scripts/distribution_inventory.py](../scripts/distribution_inventory.py) | Inventory release inputs from a Git tree and locked package metadata without making licensing decisions. |
+| [scripts/distribution/__init__.py](../scripts/distribution/__init__.py) | Release evidence: what the production images ship, under which licences, and which addresses are compiled in. |
+| [scripts/distribution/addresses.py](../scripts/distribution/addresses.py) | Find addresses of the project's own services in shipped sources. Each needs a reviewed entry in deploy/addresses.json that says why an installation does not depend on it. |
+| [scripts/distribution/build_inputs.py](../scripts/distribution/build_inputs.py) | Check without building that each production Dockerfile copies every file its Rust crates compile in, so a new embedded file cannot break an image unnoticed. |
+| [scripts/distribution/image.py](../scripts/distribution/image.py) | Check a finished image file by file: notices, linked crates, bundled packages and the notices of its base system. |
+| [scripts/distribution/names.py](../scripts/distribution/names.py) | Keep one source for the published image names: every other mention must agree with deploy/images.conf. |
+| [scripts/distribution/notices.py](../scripts/distribution/notices.py) | Write the notices of all shipped packages from locked archives whose checksum was verified first. |
+| [scripts/distribution/policy.py](../scripts/distribution/policy.py) | Decide a declared licence against the reviewed policy: an expression passes only through licences the policy allows. |
+| [scripts/distribution/registry.py](../scripts/distribution/registry.py) | Prove that everybody can load a published image: ask the registry for it without any stored credential. |
+| [scripts/distribution/shipped.py](../scripts/distribution/shipped.py) | List what the production images really ship: linked crates, bundled npm packages, guest runtimes and vendored files. |
+| [scripts/distribution_inventory.py](../scripts/distribution_inventory.py) | Inventory release inputs from a Git tree, and check licences and notices of what the images ship. |
 | [scripts/durable_agents.py](../scripts/durable_agents.py) | Actual HTTP/PostgreSQL task continuation, killed Rust workers, current rights and no unapproved mutations; synthetic model only. |
 | [scripts/edi.py](../scripts/edi.py) | Registered EDI entry delegates app behavior and fixtures to the plugin owner. |
 | [scripts/email_tests.py](../scripts/email_tests.py) | Registered mail suite: archived differential contracts and the real Rust order/mail journey. |
@@ -3887,6 +3903,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/database.py](../scripts/testing/database.py) | PostgreSQL client commands and scratch databases for the suites, through the selected container or explicitly native tools. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/distribution_inventory_test.py](../scripts/testing/distribution_inventory_test.py) | Check that release evidence stays attached to the exact package bytes and reports gaps explicitly. |
+| [scripts/testing/distribution_release_test.py](../scripts/testing/distribution_release_test.py) | Negative controls for a release: an unallowed licence, a removed notice, an image behind a sign-in and a fixed address of ours each stop it. |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/eis_access_checks.py](../scripts/testing/eis_access_checks.py) | Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged. |
 | [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
@@ -3919,6 +3936,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/native_lifecycle_race.py](../scripts/testing/native_lifecycle_race.py) | Force native workflow editing against app installation at the real database boundary. |
 | [scripts/testing/native_tools.py](../scripts/testing/native_tools.py) | Synthetic provider-native wire responses shared by real HTTP integration fixtures; not a model implementation. |
 | [scripts/testing/nightly_alarm.py](../scripts/testing/nightly_alarm.py) | Open, update or close the `nightly-red` (or production smoke) GitHub issue from a scheduled run. |
+| [scripts/testing/offline.py](../scripts/testing/offline.py) | Runs a suite so that it and every process it starts reach this machine only; the kernel refuses any other address. |
 | [scripts/testing/operation_contracts.py](../scripts/testing/operation_contracts.py) | Generate typed operation contracts from the compiled canonical registry. |
 | [scripts/testing/outbox_cases.py](../scripts/testing/outbox_cases.py) | Disposable real-transaction counterexamples for subscriber schedules and commit-order gaps. |
 | [scripts/testing/parallel_check.py](../scripts/testing/parallel_check.py) | Owned background verification process group; failures stay fatal and logs survive cleanup. |
@@ -3931,6 +3949,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/payment_snapshot.py](../scripts/testing/payment_snapshot.py) | Force a committed provider receipt between POS cart admission and its status read. |
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
+| [scripts/testing/prepare_host_test.py](../scripts/testing/prepare_host_test.py) | The host configuration carries every key of a complete installation, stays private, is never overwritten and resolves in deploy/compose.yaml. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
 | [scripts/testing/project_build.py](../scripts/testing/project_build.py) | Verify every local provider subset against the standard compiler, including missing-code controls. |
 | [scripts/testing/project_footprint.py](../scripts/testing/project_footprint.py) | Measure isolated project installations. The optional commerce run requires a migrated test DB. |
@@ -3948,6 +3967,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/scenario_source.py](../scripts/testing/scenario_source.py) | Native task ownership and applied-proposal admission for customer-test references. |
 | [scripts/testing/schema_contracts.py](../scripts/testing/schema_contracts.py) | Generate one valid and one invalid request per HTTP route and per MCP tool from the route catalogue and the operation contracts. |
 | [scripts/testing/sdk_contracts_test.py](../scripts/testing/sdk_contracts_test.py) | Tooling suite: negative controls for the contract and SDK generators, then the drift check on the real tree. |
+| [scripts/testing/self_hosted_steps.py](../scripts/testing/self_hosted_steps.py) | What the owner of a self-hosted installation does first, over HTTP: a shop, a rental offer, an order on invoice, an app secret and a generated page. Used against built binaries and against the packaged images. |
 | [scripts/testing/shop_setup_checks.py](../scripts/testing/shop_setup_checks.py) | Personal setup progression exercises the native HTTP/MCP workspace CAS and tenant boundaries. |
 | [scripts/testing/site_release.py](../scripts/testing/site_release.py) | Actual selective publication resolves page dependencies atomically; no provider calls. |
 | [scripts/testing/sitecustomize.py](../scripts/testing/sitecustomize.py) | Opt-in subprocess instrumentation for synthetic verification; never loaded by production. |
@@ -3960,7 +3980,9 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/test_parallel_check.py](../scripts/testing/test_parallel_check.py) | Exercise actual parallel child overlap, failure propagation, owned cleanup and fixture isolation. |
 | [scripts/testing/test_partition_coverage.py](../scripts/testing/test_partition_coverage.py) | Reject incomplete, stale or modified partition profiles before combining coverage. |
 | [scripts/testing/tooling_tests.py](../scripts/testing/tooling_tests.py) | Verification helpers reject coverage gaps and emit literal CI environment values. |
+| [scripts/testing/try_script_test.py](../scripts/testing/try_script_test.py) | The start script generates owner-only keys once, completes an older key file and refuses a missing key; Docker is replaced by a recorder. |
 | [scripts/testing/typed_inputs.py](../scripts/testing/typed_inputs.py) | Typed inputs gate: component and server functions read their JSON parameters through typed views. |
+| [scripts/testing/vendor_free_install.py](../scripts/testing/vendor_free_install.py) | A complete installation does a merchant's first work while the kernel of this machine blocks every other address and no AI key exists. |
 | [scripts/testing/workspace_boundaries.py](../scripts/testing/workspace_boundaries.py) | Enforce reviewed Cargo owners and dependency capabilities, including aliases and unnamed helper crates. |
 | [scripts/testing/workspace_boundary_tests.py](../scripts/testing/workspace_boundary_tests.py) | Mutation controls against real Cargo metadata: aliases, hidden helpers, build scripts and source-owner escapes. |
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |

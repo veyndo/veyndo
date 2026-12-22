@@ -40,7 +40,7 @@ An anonymous storefront query whose root fields are only `products`, `product`, 
 ## Example
 
 ```bash
-curl -s https://api.veyndo.ai/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
+curl -s https://your-server.example/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
   -d '{"query":"{ products(input: {search: \"lamp\", facets: true}) { total elements { id name price currency } } }"}'
 ```
 

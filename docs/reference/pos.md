@@ -11,7 +11,7 @@ Point-of-sale register adapters. Contract version 1.0.0, generated from [`contra
 Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; keep it on your server.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://your-server.example
 export VEYNDO_SHOP=<your-shop-id>
 export VEYNDO_TOKEN=<personal-session-or-integration-key>
 ```

@@ -67,7 +67,7 @@ export class McpProtocolError extends Error {
 }
 
 export interface ClientOptions {
-  /** Origin of the Veyndo server, for example `https://api.veyndo.ai`. */
+  /** Origin of the Veyndo server, for example `https://shop.example.com`. */
   baseUrl: string;
   auth?: Auth;
   /** Shop ID sent as `x-tenant`. */

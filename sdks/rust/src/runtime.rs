@@ -145,7 +145,7 @@ fn problems(body: &Value) -> Vec<Problem> {
 /// Shop, channel, context and credential for every call of one client.
 #[derive(Clone, Debug, Default)]
 pub struct ClientOptions {
-    /// Origin of the Veyndo server, for example `https://api.veyndo.ai`.
+    /// Origin of the Veyndo server, for example `https://shop.example.com`.
     pub base_url: String,
     /// Credential sent as a bearer token.
     pub auth: Option<Auth>,

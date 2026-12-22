@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {

@@ -2552,8 +2552,8 @@
     },
     "components/checkout/src/store/hosted_parent.rs": {
       "status": "unproved",
-      "sha256": "821de524541cca8c2cc7644925a1e256ffa45d16ba260a083edea4159fc33340",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ef63718ac873d619fdf2bdb8a8ee29fac98990fa2b9e88e1eef4e618b829344b",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/checkout/src/store/legal_snapshot.rs": {
       "status": "reviewed-binding",
@@ -2712,8 +2712,8 @@
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
-      "sha256": "539428220ce7af26b4ea646f62bf92e6a6a826f266b3f8539d4b27dd3024ae93",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "e5854db60a0a24a2a34d2087600c0e963d4a2453f2657cf79a0a9b77a1f52e0e",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/core/src/http_limits.rs": {
       "status": "unproved",
@@ -2772,8 +2772,8 @@
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
-      "sha256": "02c772870b42edf3c070f86118abfdfebf41b8ee491576e953aab3907ad97daa",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "4ecd1ef4216ac82649b6c33d74aac6c3a0f8ab1f9d6c6a15a5290ed14d85210b",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/core/src/public_reads.rs": {
       "status": "unproved",
@@ -3210,6 +3210,16 @@
       "sha256": "06f6decafb7242eef5faf7f57ef521e392881223ecdbeaaaee2456297c6b2501",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/identity/src/domain/recovery_mail.rs": {
+      "status": "unproved",
+      "sha256": "8e4e1a9dbc15e37f7e21ef54632d3a56c1580864d092021eb9ed06748487d72f",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+    },
+    "components/identity/src/domain/recovery_token.rs": {
+      "status": "unproved",
+      "sha256": "0a4b7315b9ef704c94374e534c1101cb4f0289486a5db5c62dbd11cce051f0c2",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+    },
     "components/identity/src/domain/totp.rs": {
       "status": "unproved",
       "sha256": "c14bfa43a0c5df49e1388e0c53a53618c4c5d7a395e10bc2f01bfe080a656242",
@@ -3217,13 +3227,13 @@
     },
     "components/identity/src/domain.rs": {
       "status": "unproved",
-      "sha256": "fb900e9f0de79d75bb176958d23076f433983c362230dac994c45d463bda55ed",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "e1f1bad34926941b7c422e322aaa535f170beaacd336e00c5338c7ad639f76a0",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/http/abuse.rs": {
       "status": "unproved",
-      "sha256": "3fde8524b1fa5cbba8e741a2ea69a0e7cb87b872269a5a5f0ae0f16a6c68e805",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "d6356c9fddcdb6196a20be5cf191049496d9e14251b522d7b66f64ba512154f7",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/http/access.rs": {
       "status": "unproved",
@@ -3232,13 +3242,13 @@
     },
     "components/identity/src/http/broker.rs": {
       "status": "unproved",
-      "sha256": "93bbc621e99057547c0611bf0bc5e98999d70c82d967d38c0823e78d39716986",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b519df86cfc71a23dedb03eaa24141bbe31339d490bfd67c33f745d675d8eac4",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/http/browser.rs": {
       "status": "unproved",
-      "sha256": "102063febe3230e47c098ddd80a454a487a047ee7d47e58383452a838e09c17e",
-      "review": "Release provisioning: veyndo --provision and post-migration grants run generated GRANT/REVOKE statements and the existing authority configure/activate functions on the migration-owner connection, verified by privilege coverage and the managed_install suite; browser origin refusal names the configured Studio origin in a header without admitting the host. No proved policy changes."
+      "sha256": "8bb9936d54a9fd2261dc1a01e90b6bc362e8d4369c9582d5c7ff35e53ba6fe88",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/http/handoff.rs": {
       "status": "unproved",
@@ -3270,6 +3280,11 @@
       "sha256": "45c8c96b1e70c4c32ff385b1a2d5eb81e2d3a03f49c29b11d5ba6f7bd8ec7fb2",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/identity/src/http/recovery.rs": {
+      "status": "unproved",
+      "sha256": "c41142ebe5a64c3771acb7964dcd0776cbcd5b18c847f2504b89e19e4f3a889b",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+    },
     "components/identity/src/http/sessions.rs": {
       "status": "unproved",
       "sha256": "677b76bea279c8c5bcfe4ea8316ac2e777c822c2e794b9146b7949edb5754f2b",
@@ -3277,8 +3292,8 @@
     },
     "components/identity/src/http.rs": {
       "status": "unproved",
-      "sha256": "56a73869e3de0b1ce8fdab5d576a2608f76f7d45441546feba9342d966c0ad72",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "b96baceb6dd056731e745eae5e9a5f2bc34f44314f854be882d3d2c8b22af380",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/lib.rs": {
       "status": "reviewed-binding",
@@ -3305,6 +3320,11 @@
       "sha256": "61a39b1e46c5a1f39d5d86058e8955f81ae8b8a650e63b993f8cb096ec3860f8",
       "review": "F18: server state composed of component-owned state"
     },
+    "components/identity/src/service/recovery.rs": {
+      "status": "unproved",
+      "sha256": "21e00b82ee86ebfb220a4fce27a0595f4e99587b7c63af4a3a0285eeb828d1d7",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+    },
     "components/identity/src/service/roles.rs": {
       "status": "unproved",
       "sha256": "f9ac6cdf3367a88f60bbb8318b8246f59fee32977943437f5f80f2bcad017944",
@@ -3312,8 +3332,8 @@
     },
     "components/identity/src/service.rs": {
       "status": "unproved",
-      "sha256": "d24d1c8593d1cb1f5ceeed39c7defcba015df2407be218e65c8e838683e19e1e",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "333a92e0e2ae9520ea3321fb610d583fabe1bbff939e429a9dadbf891559b2d0",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
@@ -3347,8 +3367,8 @@
     },
     "components/identity/src/store/broker.rs": {
       "status": "unproved",
-      "sha256": "b9e4c6429a890b0b5dd6c812d07b40c321574b762f3e3b2cbf0b704dbc1579f7",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "0d7ca518a66d65b30f47de1daa2a762cb22cb619377bb7d17a633e0bdcf510e5",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
@@ -3517,8 +3537,8 @@
     },
     "components/intelligence/src/domain/trusted_geography.rs": {
       "status": "unproved",
-      "sha256": "30c057a091d2ff714f1aee4ef4a6453218a8d7e934e8b937bfeafc262e709af0",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "5a29e58e23d0d200a19cc6e7687da46a170620c0be130f4a9cf9296b90684fd3",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
@@ -6327,8 +6347,8 @@
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
-      "sha256": "e727a4b588779fef603ee8f5130892048939de0ca1895d6c823e8cc3d69e7ec4",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "12ce92b4613a204ddc1aace5567e5de0e1e99eeaca33391f9f2090cd18cd5f25",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -8892,8 +8912,8 @@
     },
     "extensions/services/connectors/src/lib.rs": {
       "status": "unproved",
-      "sha256": "e30f31c0be9aac2bbed017e6956c33dea06b95535d4ac70ac8528b3bb6cd8534",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "bbc080499ee77be2625a2c01f84af2fd45f483a67947d48528a5743bf3386c48",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "extensions/services/connectors/src/providers.rs": {
       "status": "unproved",
@@ -8902,8 +8922,8 @@
     },
     "extensions/services/connectors/src/server.rs": {
       "status": "unproved",
-      "sha256": "c2e60173a1fc2b875f597a14c07ee6ff0dc14979fbc7e31689fd44c9a2d32c30",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "4ea0648aa29733ccb372cd91037d104f35e9c0a81a33e69344047e2f9e38f87d",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "extensions/services/connectors/src/tests.rs": {
       "status": "unproved",
@@ -8982,8 +9002,8 @@
     },
     "src/agent_gateway/oauth.rs": {
       "status": "unproved",
-      "sha256": "224c12a84895e34560f3972a433e97239162e41413f2dbd138025e27d7f6a7f4",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d67cacb09c06771e69df00ad7d2c06b867260fee85262e9c42485826e6f37b3e",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/agent_gateway/tools.rs": {
       "status": "unproved",
@@ -9237,8 +9257,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "f4f6e0e7cf3fd4382193f430bfb635b057584e22bdc9ddb2d5da663211e4810d",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "d8a00fbd91b1d20c199dc1c0da274505a7dd3a1806392ce9c3da11581b82de25",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9522,8 +9542,8 @@
     },
     "src/auth/recovery_entry.rs": {
       "status": "unproved",
-      "sha256": "c6425989fecd0343230ceb684abf13f31d23fe816a1030a5b97ae13f8a40cbf8",
-      "review": "F14: prelude and unused compatibility re-exports removed"
+      "sha256": "07f14eccebefaef8ba6b1b46bc5a7e8a03cc8d738b94927f506c43b0c1c4d4d9",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/auth/registration.rs": {
       "status": "unproved",
@@ -9537,8 +9557,8 @@
     },
     "src/auth/routes.rs": {
       "status": "unproved",
-      "sha256": "546e6196c275f500bde5d9d51243f7bcded8e087f8c1e47b33838ba4b3a17ff5",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "237beda58ac6b1f77825331da9cb9b7695a7ff4e123108ca66f89a5fb7e73f81",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/auth/sessions.rs": {
       "status": "unproved",
@@ -9587,8 +9607,8 @@
     },
     "src/bin/connectors.rs": {
       "status": "unproved",
-      "sha256": "d94c888f9270c4a9bc6f91bfd5cdd004ab2b5bae9b74a5aec0b3e053dd5bd85e",
-      "review": "F16: path attributes removed from the kernel driver, the capability catalogue, the connector service and component tests"
+      "sha256": "749e414722b2d6f9d2d6e72b9a401f0b2e45859b9571a294e16e97d6505f6b55",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/bin/verified_kernel/dispatch/access.rs": {
       "status": "conformance-driver",
@@ -9802,8 +9822,8 @@
     },
     "src/checkout_page.rs": {
       "status": "unproved",
-      "sha256": "0e1316a6ff5c6f2e135e23b1718cae5b62a303e3ed9912b2c2325b7cd9b28715",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "0550d08139420dce5b26d47f06c24c458f8b15d8e62281dba5768cecd0955fa7",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/cognition/behavior/mod.rs": {
       "status": "unproved",
@@ -10202,8 +10222,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "a7f896782ff5e2d129228e06fca3287404d5d9bd1a5ca20e545316335f6cc8e1",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "cd808433d51749f7e765c4db0d19e553be35a066a82afca7a2f85b354d983808",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
@@ -10227,8 +10247,8 @@
     },
     "src/glass_ops_quality.rs": {
       "status": "unproved",
-      "sha256": "8eba63245ed76f46247d5978566498c0fe5246b0b9afd6613d63b448f870e6f6",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "83a9f9d704d0dfbb315904660746e5a78f7c99700fb1c9c0727816cdc231b479",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10317,8 +10337,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "d2788ecc98e5eca9d9b4b6d6b899e579aa163c7485b42822d09489ffccd50101",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "22b46a3dac1a9b6252ad163442a46a31903c3d8d9572083d0f36417a26f396a0",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10654,6 +10674,11 @@
       "status": "unproved",
       "sha256": "601e920e7d114b53f9c37847a2a1bfce8c24a8fa64fbec41b96e642734ce69a0",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
+    "src/page_shell.rs": {
+      "status": "unproved",
+      "sha256": "6c310a542f6d98dee17995c1096a2ed9d02537b3a43431c6797dfd4346ddc6dd",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -11122,18 +11147,18 @@
     },
     "src/routes/http_profile.rs": {
       "status": "unproved",
-      "sha256": "869d2f873e79fd3e93329eaa94234c6ba7ce8809edae85cbb97ff3575a425547",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "c3c441d51549cccb6a1bfe208937a8c48ad5468766c41a621a43b6282bb72188",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "4efda3489333824b5cca284e2494233b7be933b31a7e2a584aead73c9699b0ab",
-      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
+      "sha256": "6f4bfde8d060f6da76401c30a4554a3e1fd55e040ec92dff79db190aa5375c66",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/runtime_config.rs": {
       "status": "unproved",
-      "sha256": "6b33c59a2b22051b6cc7344116b7f4ef4ca62e360a162c44c8966cb5b7eb9e04",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "10af476bd2594d696bb9c11d87d92eb9804d49905aedea0e64444dd76e17aa27",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/sandbox_cache.rs": {
       "status": "unproved",
@@ -11222,8 +11247,8 @@
     },
     "src/storefront_pages.rs": {
       "status": "unproved",
-      "sha256": "b5458d5ca8fdea2d61ad72d6b97b9395ff2f16b5947d17d45eb70cd75bbb5647",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "f4e4940c9df8cb79c49214750692973cbc6b5767173c6c6f0eada863544b5823",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/studio/facts.rs": {
       "status": "unproved",
@@ -11627,8 +11652,8 @@
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components.json": {
-      "sha256": "10d7945de08335b95f3f9adb39f31df3ebe9111e0aa6db25778585f4af6d6c24",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "ae21840bbd21f6f9e1e0ab90c8f5b4298895ccaa8766de5388be86ae45b2f186",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11795,8 +11820,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "cb38a01b076dabda23dbf203ac4079a4269bb191037bed3ca376d058e3685658",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "d170a9f8a41062d0fcc7694ce172dcc9f9b3d22e9afa93cb343ad8724e7c2402",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -12011,8 +12036,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
+      "sha256": "d90b377a3dca611f73758997c397229e3b0dd280cdc2a4a9c9b38d99973de42c",
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
