@@ -2877,8 +2877,8 @@
     },
     "components/core/src/store/pool.rs": {
       "status": "unproved",
-      "sha256": "0770c6828486e0fbc4351f67453b3bae51e29dd38b58713d416c9685729ef08b",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "e3312572b301daa07b0170499f2c5354ccd3de1dee463abba103fb1c3a92ebf5",
+      "review": "Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "components/core/src/store/previews.rs": {
       "status": "unproved",
@@ -6992,8 +6992,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "3c36fdd0644224767566123c4f5bf11c435be88cdb4904c20d6efe21f640125a",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b3bf2b4823f43a0538f9a4eb2728c27bd45ba694569093de6d3ffb38d038d31a",
+      "review": "Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -11729,8 +11729,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0b2c69aaf6f1430c4105e9eb89f442a2d71d857e09a3f70e7b24f87af9b1255d",
-      "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
+      "sha256": "790c8df197cf6f8df808edf5faa72243533f5a0a32880018e4b76a6cbfe39db3",
+      "review": "Scoped transactions now finish and roll back a BEGIN whose caller was cancelled; the tenant scope, ticket and policies they bind are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
