@@ -399,6 +399,8 @@ export function useStudioController({
     savedRun: chat.savedRun,
     progressUnavailable: chat.progressUnavailable,
     controlRun: chat.controlRun,
+    developNeed: chat.developNeed,
+    takeBack: chat.takeBack,
     setBusy,
     error,
     setError,

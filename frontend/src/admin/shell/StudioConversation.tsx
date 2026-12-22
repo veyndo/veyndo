@@ -19,6 +19,9 @@ import { useLocale } from "../../shared/i18n/i18n";
 import AssistantMarkdown from "../../shared/content/AssistantMarkdown";
 import { openReviewedView } from "../../shared/grid/pinned-view";
 import ProposalCard from "./ProposalCard";
+import type { Tab } from "./navigation";
+import type { NeedSteps } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import { rememberTarget } from "../../../../components/intelligence/ui/admin/assistant/need-verdict-model";
 import "../styles/operations.css";
 import "../styles/studio.css";
 import "../styles/assistant-layout.css";
@@ -67,6 +70,9 @@ export default function StudioConversation({
     savedRun,
     progressUnavailable,
     controlRun,
+    developNeed,
+    takeBack,
+    environments,
     request,
     draft,
     setDraft,
@@ -75,6 +81,23 @@ export default function StudioConversation({
     access,
   } = useStudio();
   const openCustomerTests = useScenarioNavigation();
+  const openApps = (app?: string) => {
+    if (app) rememberTarget("app", app);
+    selectTab("apps");
+  };
+  const needSteps = (taskId?: string): NeedSteps => ({
+    open: (step) => {
+      if (step.kind === "open") selectTab(step.view as Tab);
+      if (step.kind === "workspace") selectTab("environments");
+      if (step.kind === "install" || step.kind === "activate")
+        openApps(step.app);
+    },
+    workspaces: environment ? undefined : environments,
+    develop:
+      taskId && access.includes("developer.manage")
+        ? (workspace) => run(() => developNeed(taskId, workspace))
+        : undefined,
+  });
   const [workingView, setWorkingView] = useState<{
     view: WorkspaceView;
     document?: unknown;
@@ -254,6 +277,11 @@ export default function StudioConversation({
                     />
                     <ProposalCard
                       request={request}
+                      needSteps={needSteps(m.data.taskId)}
+                      developmentStarted={
+                        savedRun?.taskId === m.data.taskId &&
+                        !!savedRun?.development
+                      }
                       onTest={
                         environment && canTestCustomers(access) && m.data.taskId
                           ? () =>
@@ -354,6 +382,16 @@ export default function StudioConversation({
               selectTab("commerce");
             }}
             control={(action) => run(() => controlRun(action))}
+            development={{
+              openBuild: (id) => {
+                rememberTarget("build", id);
+                selectTab("developers");
+              },
+              openApps,
+              takeBack: access.includes("apps.manage")
+                ? () => takeBack(savedRun.taskId)
+                : undefined,
+            }}
           />
         )}
         {busy && !savedRun && (

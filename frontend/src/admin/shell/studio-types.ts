@@ -143,6 +143,14 @@ export type Preview = {
   explanation?:
     | import("../../../../components/studio/ui/admin/proposals/proposal-simulation-model").Explanation
     | null;
+  /** How the need ended; a question without work to do has none. */
+  verdict?:
+    | import("../../../../components/intelligence/ui/admin/assistant/need-verdict-model").Verdict
+    | null;
+  /** What this planning turn spent on models. */
+  cost?:
+    | import("../../../../components/intelligence/ui/admin/assistant/need-verdict-model").RunCost
+    | null;
 };
 export type Message = {
   id: number;
