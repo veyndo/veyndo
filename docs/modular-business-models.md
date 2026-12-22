@@ -135,7 +135,7 @@ When a merchant links a new sub-model or upgrades a provider, open obligations s
 | Storefront | Renders offers, time slots, entitlements and usage with reusable React parts. | The page still decides how to combine controls and which lines to submit. |
 | Studio | Selects a profile and channel, compiles a task plan and inspects actions. | A generated task plan is only one part of an operator workspace. |
 | Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
-| Glass | Generates direction-differentiated standalone HTML/TSX (`editorial`, `utilitarian`, `expressive`), KPI summary cards, schema-driven forms, and a docked `veyndo.studio.propose` handoff (`TrustedHostShell`). New or upgraded bundles start as `unverified_static`. | Live headless Playwright/Axe + independent vision QA runs and full container sandbox authoring remain open runtime proofs. |
+| Glass | Builds a complete page per shop and surface in three directions (`editorial`, `utilitarian`, `expressive`). A version goes live only with a measured build and a signed browser audit of its digest, see [Glass experiences](glass-experiences.md). | The checks cover layout, axe rules and keyboard use. Whether a design suits the brand remains a human decision. |
 
 The [task compiler](../crates/host/src/action_space.rs) maps known capabilities to patterns. For an unknown capability its default task asks to inspect the available actions. A dynamically discovered operation can therefore work for an agent before a customer-facing form exists.
 

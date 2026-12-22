@@ -2,12 +2,15 @@
 //! imports all derive mandatory operations, language and protected regions here and queue the result for measurement.
 use crate::foundation::{App, merchant};
 use crate::glass_ops::glass_signing_secret;
+use crate::glass_ops_checks::{
+    AuditRecord, AuditedBuild, QueuedRun, RegionOverride, RunChecks, Step, UpgradeNote, Verdict,
+};
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::{Error, RequestContext, Result, bad, conflict};
@@ -50,7 +53,7 @@ pub(crate) struct RegionWishes {
 /// What a person asked for. Stored with the run, so a resumed run builds the same thing.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-struct RunRequest {
+pub(crate) struct RunRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     brand_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -279,12 +282,12 @@ pub(crate) async fn save_bundle(
 }
 
 /// What is known about a run. Nothing counts as passed before somebody measured it.
-pub(crate) fn unmeasured_checks(kept: Value, input: &ExperienceGenerationInput) -> Value {
-    let mut checks = kept;
-    checks["sourceGuard"] = json!("passed");
-    checks["mandatoryOperations"] = json!(input.required_operations);
-    checks["build"] = json!("not_run");
-    checks["browserAudit"] = json!("not_run");
+fn unmeasured_checks(mut checks: RunChecks, input: &ExperienceGenerationInput) -> RunChecks {
+    checks.source_guard = Some(Verdict::Passed);
+    checks
+        .mandatory_operations
+        .clone_from(&input.required_operations);
+    checks.reopen();
     checks
 }
 
@@ -294,28 +297,34 @@ pub(crate) async fn store_and_queue(
     tenant: &str,
     run_id: &str,
     bundle: &GeneratedExperienceBundle,
-    mut checks: Value,
-) -> Result<Value> {
-    checks["protectedRegions"] = json!(protected_region_names(bundle));
+    mut checks: RunChecks,
+) -> Result<QueuedRun> {
+    checks.protected_regions = protected_region_names(bundle);
     let artifact = save_bundle(conn, tenant, run_id, bundle).await?;
     let latest = latest_audit(conn, tenant, &artifact.digest).await?;
     let promotion = promotion_of(&artifact, latest.as_ref().map(|audit| audit.passed));
     let run = if let Some(audit) = latest.filter(|_| promotion.allowed) {
-        checks["build"] = audit.report["build"].clone();
-        checks["browserAudit"] = json!({ "id": audit.id, "passed": true, "reused": true });
+        let audited: AuditedBuild =
+            serde_json::from_value(audit.report).map_err(|e| bad(e.to_string()))?;
+        checks.build = audited.build;
+        checks.browser_audit = Step::Measured(AuditRecord {
+            id: audit.id,
+            passed: true,
+            reused: true,
+        });
         complete_build_run(
             conn,
             tenant,
             run_id,
             "browser_verified",
-            &checks,
+            &checks.json()?,
             &artifact.digest,
         )
         .await?
     } else {
-        queue_build_run(conn, tenant, run_id, &checks, &artifact.digest).await?
+        queue_build_run(conn, tenant, run_id, &checks.json()?, &artifact.digest).await?
     };
-    Ok(json!({ "run": run, "artifact": artifact, "promotion": promotion }))
+    Ok(QueuedRun::new(run, Some(artifact), Some(promotion)))
 }
 
 /// Opens a run for a request that still has to produce its sources.
@@ -324,7 +333,7 @@ pub(crate) struct NewRun<'a> {
     pub context: &'a BuildContext,
     pub direction_id: &'a str,
     pub surface: &'a str,
-    pub checks: &'a Value,
+    pub checks: &'a RunChecks,
     pub lease_ttl_secs: i64,
 }
 
@@ -353,23 +362,24 @@ pub(crate) async fn open_run(conn: &mut PgConnection, new: NewRun<'_>) -> Result
             direction_id: new.direction_id,
             surface: new.surface,
             sandbox_driver: "none",
-            checks: new.checks,
+            checks: &new.checks.json()?,
         },
     )
     .await
 }
 
 /// Ends a run whose sources were refused and answers the request with the reason.
-pub(crate) async fn refuse_sources(
+async fn refuse_sources(
     a: &App,
     tenant: &str,
     run_id: &str,
-    mut checks: Value,
+    mut checks: RunChecks,
     reason: String,
 ) -> Error {
-    checks["sourceGuard"] = json!("refused");
-    checks["reason"] = json!(reason);
+    checks.source_guard = Some(Verdict::Refused);
+    checks.reason = Some(reason.clone());
     let recorded = async {
+        let checks = checks.json()?;
         let mut tx = a.core.db.begin().await?;
         fail_build_run(&mut tx, tenant, run_id, "sources_refused", &checks, &reason).await?;
         tx.commit().await?;
@@ -391,7 +401,7 @@ pub(crate) async fn kept_regions(
     tenant: &str,
     surface: &str,
     request: &RegionWishes,
-) -> Result<(BTreeMap<String, LockedRegionEntry>, Value)> {
+) -> Result<(BTreeMap<String, LockedRegionEntry>, Option<RegionOverride>)> {
     let mut kept = match get_active_deployment(conn, tenant, surface).await? {
         Some((_, artifact)) => carried_regions(
             &serde_json::from_value(artifact.locked_regions).map_err(|e| bad(e.to_string()))?,
@@ -419,11 +429,10 @@ pub(crate) async fn kept_regions(
         kept.retain(|old_key, _| region_id(old_key) != id);
     }
     kept.extend(wanted);
-    let note = if overridden.is_empty() {
-        Value::Null
-    } else {
-        json!({ "by": actor(h, "operator"), "regions": overridden })
-    };
+    let note = (!overridden.is_empty()).then(|| RegionOverride {
+        by: actor(h, "operator"),
+        regions: overridden,
+    });
     Ok((kept, note))
 }
 
@@ -434,10 +443,10 @@ async fn build_run(
     run: &GlassBuildRun,
     context: &BuildContext,
     request: RunRequest,
-) -> Result<Value> {
+) -> Result<QueuedRun> {
     let secret = glass_signing_secret(a)?;
     let mut tx = a.core.db.begin().await?;
-    let (regions, override_note) =
+    let (regions, region_override) =
         kept_regions(&mut tx, h, &run.tenant, &run.surface, &request.regions).await?;
     let mut input = context.input(
         &run.tenant,
@@ -453,10 +462,11 @@ async fn build_run(
         custom_files: None,
         ..request
     };
-    let mut checks = json!({ "request": remembered });
-    if !override_note.is_null() {
-        checks["regionOverride"] = override_note;
-    }
+    let checks = RunChecks {
+        request: Some(remembered),
+        region_override,
+        ..RunChecks::default()
+    };
     let bundle = match synthesize_experience_bundle(&input, &secret) {
         Ok(bundle) => bundle,
         Err(reason) => {
@@ -492,7 +502,7 @@ async fn glass_create_run_http(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<CreateGlassRunReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
     let role =
         GlassExecutionRole::from_label(req.role.as_deref().unwrap_or("builder")).map_err(bad)?;
@@ -527,7 +537,10 @@ async fn glass_create_run_http(
             context: &context,
             direction_id: req.direction_id.as_deref().unwrap_or("editorial"),
             surface,
-            checks: &json!({ "request": req.request }),
+            checks: &RunChecks {
+                request: Some(req.request.clone()),
+                ..RunChecks::default()
+            },
             lease_ttl_secs: req.lease_ttl_secs.unwrap_or(120).clamp(1, 300),
         },
     )
@@ -540,23 +553,22 @@ async fn glass_create_run_http(
 async fn settled_or_requeued(
     conn: &mut PgConnection,
     run: GlassBuildRun,
-) -> Result<std::result::Result<Value, GlassBuildRun>> {
+) -> Result<std::result::Result<QueuedRun, GlassBuildRun>> {
     let Some(digest) = run.candidate_digest.clone() else {
         return Ok(Err(run));
     };
     let resumed = run.state == "failed";
     let run = if resumed {
-        let mut checks = run.checks.clone();
-        checks["build"] = json!("not_run");
-        checks["browserAudit"] = json!("not_run");
-        queue_build_run(conn, &run.tenant, &run.id, &checks, &digest).await?
+        let mut checks = RunChecks::of(&run)?;
+        checks.reopen();
+        queue_build_run(conn, &run.tenant, &run.id, &checks.json()?, &digest).await?
     } else {
         run
     };
     let artifact = get_artifact(conn, &run.tenant, &digest).await?;
-    Ok(Ok(
-        json!({ "run": run, "resumed": resumed, "artifact": artifact }),
-    ))
+    let mut out = QueuedRun::new(run, artifact, None);
+    out.resumed = Some(resumed);
+    Ok(Ok(out))
 }
 
 async fn glass_resume_run_http(
@@ -564,7 +576,7 @@ async fn glass_resume_run_http(
     h: RequestContext,
     Path(id): Path<String>,
     Json(req): Json<ResumeGlassRunReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
     let owner = req
         .lease_owner
@@ -581,8 +593,7 @@ async fn glass_resume_run_http(
         Err(run) => run,
     };
     // What the request names wins over what the interrupted request had asked for.
-    let mut request: RunRequest =
-        serde_json::from_value(existing.checks["request"].clone()).unwrap_or_default();
+    let mut request = RunChecks::of(&existing)?.request.unwrap_or_default();
     let now = req.request;
     request.brand_name = now.brand_name.or(request.brand_name);
     request.locale = now.locale.or(request.locale);
@@ -609,7 +620,7 @@ async fn glass_resume_run_http(
     )
     .await?;
     let mut out = build_run(&a, &h, &claimed, &context, request).await?;
-    out["resumed"] = json!(true);
+    out.resumed = Some(true);
     Ok(Json(out))
 }
 
@@ -646,7 +657,7 @@ pub(crate) async fn rebuild_input(
     )
     .await?;
     // Earlier releases kept the brand only in the checks of the run.
-    let brand = run.checks["brandName"].as_str().map(str::to_string);
+    let brand = RunChecks::of(&run)?.brand_name;
     let input = context.input_like(tenant, &current, brand);
     Ok((current, context, input))
 }
@@ -658,8 +669,8 @@ pub(crate) async fn queue_derived(
     context: &BuildContext,
     input: &ExperienceGenerationInput,
     bundle: &GeneratedExperienceBundle,
-    checks: Value,
-) -> Result<Value> {
+    checks: RunChecks,
+) -> Result<QueuedRun> {
     let checks = unmeasured_checks(checks, input);
     let mut tx = a.core.db.begin().await?;
     let run = open_run(
@@ -684,7 +695,7 @@ async fn glass_upgrade_sdk_http(
     h: RequestContext,
     Path(digest): Path<String>,
     Json(req): Json<UpgradeSdkReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
     if req.new_sdk_version.trim().is_empty() {
         return Err(bad("newSdkVersion required"));
@@ -693,10 +704,15 @@ async fn glass_upgrade_sdk_http(
     let (current, context, mut input) = rebuild_input(&a, &h, &t, &digest).await?;
     input.custom_files = req.new_base_sources.or(input.custom_files);
     let bundle = synthesize_experience_bundle(&input, &glass_signing_secret(&a)?).map_err(bad)?;
-    let note =
-        json!({ "upgradedFrom": { "digest": current.digest, "sdkVersion": current.sdk_version } });
-    let mut out = queue_derived(&a, &t, &context, &input, &bundle, note).await?;
-    out["previousDigest"] = json!(current.digest);
+    let checks = RunChecks {
+        upgraded_from: Some(UpgradeNote {
+            digest: current.digest.clone(),
+            sdk_version: current.sdk_version,
+        }),
+        ..RunChecks::default()
+    };
+    let mut out = queue_derived(&a, &t, &context, &input, &bundle, checks).await?;
+    out.previous_digest = Some(current.digest);
     Ok(Json(out))
 }
 

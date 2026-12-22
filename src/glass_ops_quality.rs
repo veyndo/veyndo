@@ -4,6 +4,9 @@
 use crate::foundation::{App, merchant};
 use crate::glass_ops::{glass_signing_secret, require_secret_env, sign_timed, verify_timed};
 use crate::glass_ops_build::{bundle_from_row, save_bundle};
+use crate::glass_ops_checks::{
+    AuditRecord, BuildRecord, BuildTools, NetworkProbe, RunChecks, Step, Verdict,
+};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{StatusCode, header};
@@ -19,7 +22,7 @@ use veyndo_core::shop_scope::{header as req_header, tenant};
 use veyndo_core::{Error, RequestContext, Result, bad, conflict, validate_tenant};
 use veyndo_host::glass::{
     GeneratedExperienceBundle, SbomComponent, check_seal, complete_custom_bundle, page_of,
-    pinned_typescript, sha256_bytes,
+    pinned_typescript, protected_region_names, sha256_bytes,
 };
 use veyndo_host::glass_operations::declared_operations;
 use veyndo_host::glass_regions::DOCUMENT;
@@ -122,7 +125,7 @@ fn work_item(a: &App, run: &GlassBuildRun, artifact: &GlassArtifactRow) -> Resul
             "surface": artifact.surface,
             "directionId": artifact.direction_id,
             "sourceFiles": artifact.source_files,
-            "sbomSha256": artifact.sbom["sha256"],
+            "sbomSha256": bundle_from_row(artifact)?.sbom.sha256,
         },
         "frameUrl": frame,
         "viewports": REQUIRED_VIEWPORTS.map(|(name, width)| json!({ "name": name, "width": width })),
@@ -204,9 +207,9 @@ struct MeasuredBuild {
     #[serde(default)]
     log_sha256: Option<String>,
     #[serde(default)]
-    network: Value,
+    network: NetworkProbe,
     #[serde(default)]
-    tools: Value,
+    tools: BuildTools,
     #[serde(default)]
     html: String,
     #[serde(default)]
@@ -216,14 +219,14 @@ struct MeasuredBuild {
 impl MeasuredBuild {
     /// Why this build proves nothing, if it does not.
     fn failure(&self) -> Option<String> {
-        let typescript = self.tools["typescript"].as_str().unwrap_or("");
+        let typescript = self.tools.typescript.as_deref().unwrap_or("");
         if self.container_exit_code != 0 {
             return Some(format!(
                 "the build container ended with exit code {}",
                 self.container_exit_code
             ));
         }
-        if self.network["denied"] != true {
+        if !self.network.denied {
             return Some("the build container could reach a network".into());
         }
         if typescript != pinned_typescript() {
@@ -243,22 +246,22 @@ impl MeasuredBuild {
         None
     }
 
-    fn record(&self, status: &str, reason: Option<&str>) -> Value {
-        json!({
-            "status": status,
-            "reason": reason,
-            "driver": self.driver,
-            "image": self.image,
-            "imageId": self.image_id,
-            "containerExitCode": self.container_exit_code,
-            "typecheckExitCode": self.typecheck_exit_code,
-            "linked": self.linked,
-            "logSha256": self.log_sha256,
-            "log": self.log,
-            "network": self.network,
-            "tools": self.tools,
-            "documentSha256": sha256_bytes(self.html.as_bytes()),
-            "durationMs": self.duration_ms,
+    fn record(&self, status: Verdict, reason: Option<String>) -> Step<BuildRecord> {
+        Step::Measured(BuildRecord {
+            status,
+            reason,
+            driver: self.driver.clone(),
+            image: self.image.clone(),
+            image_id: self.image_id.clone(),
+            container_exit_code: self.container_exit_code,
+            typecheck_exit_code: self.typecheck_exit_code,
+            linked: self.linked,
+            log_sha256: self.log_sha256.clone(),
+            log: self.log.clone(),
+            network: self.network.clone(),
+            tools: self.tools.clone(),
+            document_sha256: sha256_bytes(self.html.as_bytes()),
+            duration_ms: self.duration_ms,
         })
     }
 }
@@ -308,24 +311,26 @@ async fn build_result_http(
     let run = held_quality_run(&mut tx, &t, &id, &lease, "awaiting_build").await?;
     let artifact = candidate(&mut tx, &run).await?;
     let sources = bundle_from_row(&artifact)?;
-    let mut checks = run.checks.clone();
+    let mut checks = RunChecks::of(&run)?;
     let built = match built_bundle(&a, &t, &sources, &build) {
         Ok(built) => built,
         Err(reason) => {
-            checks["build"] = build.record("failed", Some(&reason));
+            checks.build = build.record(Verdict::Failed, Some(reason.clone()));
+            let checks = checks.json()?;
             let run = fail_build_run(&mut tx, &t, &id, "build_failed", &checks, &reason).await?;
             tx.commit().await?;
             return Ok(Json(json!({ "work": null, "run": run, "reason": reason })));
         }
     };
-    checks["build"] = build.record("passed", None);
+    checks.build = build.record(Verdict::Passed, None);
     let artifact = match &built {
         Some(bundle) => {
-            checks["sourcesDigest"] = json!(sources.digest);
+            checks.sources_digest = Some(sources.digest);
             save_bundle(&mut tx, &t, &id, bundle).await?
         }
         None => artifact,
     };
+    let checks = checks.json()?;
     let run = record_build(&mut tx, &run, &build.driver, &checks, &artifact.digest).await?;
     let work = work_item(&a, &run, &artifact)?;
     tx.commit().await?;
@@ -423,13 +428,14 @@ fn checked_screenshots(req: &MeasurementReq) -> Result<Vec<CheckedScreenshot>> {
 
 /// Adds what the server knows itself to the findings of the runner.
 fn server_findings(
-    run: &GlassBuildRun,
+    checks: &RunChecks,
     bundle: &GeneratedExperienceBundle,
     req: &mut MeasurementReq,
 ) -> Result<()> {
-    let built = run.checks["build"]["status"] == "passed";
-    req.result.build_passed &= built;
-    req.result.typescript_passed &= built && run.checks["build"]["typecheckExitCode"] == 0;
+    let built = checks.build.measured();
+    req.result.build_passed &= built.is_some_and(|b| b.status == Verdict::Passed);
+    req.result.typescript_passed &=
+        built.is_some_and(|b| b.status == Verdict::Passed && b.typecheck_exit_code == Some(0));
     let document = bundle.source_files.get(DOCUMENT).ok_or_else(not_found)?;
     if req.evidence.served_sha256 != sha256_bytes(document.as_bytes()) {
         req.result
@@ -471,7 +477,8 @@ async fn measurement_http(
     if req.result.artifact_digest != bundle.digest {
         return Err(conflict("the measurement belongs to another artifact"));
     }
-    server_findings(&run, &bundle, &mut req)?;
+    let mut checks = RunChecks::of(&run)?;
+    server_findings(&checks, &bundle, &mut req)?;
     let outcome = verify_and_attach_visual_qa(&mut bundle, &req.result);
     let passed = outcome.is_ok() && bundle.audit_report.passed;
     let report = json!({
@@ -482,7 +489,7 @@ async fn measurement_http(
             .collect::<Vec<_>>(),
         "servedSha256": req.evidence.served_sha256,
         "details": req.evidence.details,
-        "build": run.checks["build"],
+        "build": checks.build,
     });
     let audit_id = format!("gaud-{}", uuid::Uuid::new_v4().simple());
     insert_audit(
@@ -513,8 +520,12 @@ async fn measurement_http(
     let audit_report =
         serde_json::to_value(&bundle.audit_report).map_err(|e| bad(e.to_string()))?;
     update_artifact_audit(&mut tx, &t, &bundle.digest, &audit_report).await?;
-    let mut checks = run.checks.clone();
-    checks["browserAudit"] = json!({ "id": audit_id, "passed": passed });
+    checks.browser_audit = Step::Measured(AuditRecord {
+        id: audit_id.clone(),
+        passed,
+        reused: false,
+    });
+    let checks = checks.json()?;
     if passed {
         complete_build_run(
             &mut tx,
@@ -566,12 +577,13 @@ async fn request_audit_http(
         .await?
         .ok_or_else(not_found)?;
     let id = format!("grun-{}", uuid::Uuid::new_v4().simple());
-    let checks = json!({
-        "remeasured": digest,
-        "mandatoryOperations": declared_operations(&bundle.source_files).map_err(bad)?,
-        "build": "not_run",
-        "browserAudit": "not_run",
-    });
+    let checks = RunChecks {
+        remeasured: Some(digest.clone()),
+        mandatory_operations: declared_operations(&bundle.source_files).map_err(bad)?,
+        protected_regions: protected_region_names(&bundle),
+        ..RunChecks::default()
+    }
+    .json()?;
     insert_build_run(
         &mut tx,
         NewBuildRun {

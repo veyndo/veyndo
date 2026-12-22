@@ -1126,6 +1126,7 @@
         "src/foundation.rs",
         "src/glass_ops.rs",
         "src/glass_ops_build.rs",
+        "src/glass_ops_checks.rs",
         "src/glass_ops_handover.rs",
         "src/glass_ops_psp.rs",
         "src/glass_ops_quality.rs",

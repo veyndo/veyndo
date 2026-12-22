@@ -60,7 +60,8 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
 - **7-atom microkernel & empty host.** `crates/kernel` owns 18 `kernel_*` tables
   (`core/0020-kernel-atoms.sql`) with zero model-name branches; `crates/host`
   compiles declarative models, `ActionSpace`, and signed Glass artifacts
-  (`studio/0021-glass-artifacts.sql`).
+  (`studio/0021-glass-artifacts.sql`). A Glass version goes live only with a
+  signed browser audit of its digest (`studio/0025-glass-browser-audits.sql`).
 - **One core, 22 components.** `components.json` declares 22 components with
   1,706 Rust sources and 241 tables, 127 declared dependencies, 0 mutual crate
   pairs, 32 documented read-only Category-B foreign table accesses, and 0 foreign
@@ -148,10 +149,11 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   credentials are present in this environment. `effect.psp` runs through the payment
   ledger: `payment_providers` proves capture and refund against a local provider
   fixture, `recovery_and_release.py` that nothing is confirmed without a provider.
-- **External UI build sandbox:** Browser iframe isolation (`origin="null"`,
-  `sandbox="allow-scripts allow-forms"`, `SecurityError` on cookies/parent
-  storage) is verified locally; remote E2B cloud build sandbox execution requires
-  external credentials.
+- **External UI build sandbox:** Glass experiences are built in a local container
+  without network and measured in Chromium before release
+  ([guide](glass-experiences.md)). Execution in a remote E2B sandbox requires
+  external credentials and is not implemented. The hosted shop needs a runner with
+  `GLASS_QA_SIGNING_KEY` before new versions can go live there.
 - **Multi-IP / cloud M-L-XL load soak:** Local release benchmark uses
   `builtin-demo` on single-host macOS; `import` scenario needs `ImportRequests`.
 - **Re-certify `release-ledger.json`:** Update once full CI and external evidence

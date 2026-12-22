@@ -5,11 +5,11 @@ use crate::glass_ops_build::{
     BuildScope, LOCK_RIGHT, RegionWishes, SOURCES_LIMIT, actor, build_context, kept_regions,
     queue_derived, rebuild_input,
 };
+use crate::glass_ops_checks::{QueuedRun, RegionOverride, RunChecks, StudioEditNote};
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::routing::post;
 use axum::{Json, Router};
 use serde::Deserialize;
-use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_host::glass_studio::{
@@ -43,7 +43,7 @@ async fn glass_custom_frontend_http(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<CustomFrontendReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
     let surface = "storefront";
     let context = build_context(
@@ -61,18 +61,19 @@ async fn glass_custom_frontend_http(
     let mut input = context.input(&t, surface, &req.direction_id, None, req.locale);
     input.custom_files = Some(req.custom_files);
     let mut tx = a.core.db.begin().await?;
-    let (regions, override_note) = kept_regions(&mut tx, &h, &t, surface, &req.regions).await?;
+    let (regions, region_override) = kept_regions(&mut tx, &h, &t, surface, &req.regions).await?;
     tx.commit().await?;
     input.regions = regions;
     let secret = glass_signing_secret(&a)?;
     let bundle =
         compile_custom_frontend(input.clone(), &req.app_spec, &req.brief, &secret).map_err(bad)?;
-    let mut note = json!({ "customFrontend": true });
-    if !override_note.is_null() {
-        note["regionOverride"] = override_note;
-    }
+    let checks = RunChecks {
+        custom_frontend: true,
+        region_override,
+        ..RunChecks::default()
+    };
     Ok(Json(
-        queue_derived(&a, &t, &context, &input, &bundle, note).await?,
+        queue_derived(&a, &t, &context, &input, &bundle, checks).await?,
     ))
 }
 
@@ -81,21 +82,29 @@ async fn glass_studio_edit_http(
     h: RequestContext,
     Path(digest): Path<String>,
     Json(cmd): Json<StudioEditCommand>,
-) -> Result<Json<Value>> {
+) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
     let (current, context, input) = rebuild_input(&a, &h, &t, &digest).await?;
     let secret = glass_signing_secret(&a)?;
     let edited = apply_studio_edit(&current, &cmd, input.clone(), &secret).map_err(bad)?;
-    let mut note = json!({
-        "studioEdit": { "from": digest, "region": cmd.selected_region, "instruction": cmd.instruction },
-    });
+    let mut checks = RunChecks {
+        studio_edit: Some(StudioEditNote {
+            from: digest,
+            region: cmd.selected_region,
+            instruction: cmd.instruction,
+        }),
+        ..RunChecks::default()
+    };
     if let Some(region) = &edited.overridden_region {
         permit(&h, LOCK_RIGHT)?;
-        note["regionOverride"] = json!({ "by": actor(&h, "operator"), "regions": [region] });
+        checks.region_override = Some(RegionOverride {
+            by: actor(&h, "operator"),
+            regions: vec![region.clone()],
+        });
     }
-    let mut out = queue_derived(&a, &t, &context, &input, &edited.bundle, note).await?;
-    out["preservedLockedRegions"] = json!(edited.preserved_locked_regions);
-    out["auditInvalidated"] = json!(edited.audit_invalidated);
+    let mut out = queue_derived(&a, &t, &context, &input, &edited.bundle, checks).await?;
+    out.preserved_locked_regions = Some(edited.preserved_locked_regions);
+    out.audit_invalidated = Some(edited.audit_invalidated);
     Ok(Json(out))
 }
 

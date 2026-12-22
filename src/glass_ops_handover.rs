@@ -5,9 +5,11 @@ use crate::glass_ops::{enforce_operator_role, glass_signing_secret};
 use crate::glass_ops_build::{
     BuildScope, SOURCES_LIMIT, build_context, bundle_from_row, queue_derived,
 };
+use crate::glass_ops_checks::{ImportNote, RunChecks};
 use axum::extract::{DefaultBodyLimit, State};
 use axum::routing::post;
 use axum::{Json, Router};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_core::{RequestContext, Result, bad};
@@ -213,6 +215,13 @@ async fn import_http(
     })))
 }
 
+/// Name and digest of a business model in a bundle.
+#[derive(Deserialize)]
+struct ModelName {
+    id: String,
+    digest: String,
+}
+
 /// What became of the experiences of a bundle.
 struct ImportedExperiences {
     /// New digest by the digest in the bundle. Digests name the shop, so they change with it.
@@ -235,11 +244,12 @@ async fn import_experiences(
         refused: Vec::new(),
     };
     let secret = glass_signing_secret(a)?;
-    let models: BTreeMap<&str, &str> = bundle
+    let models = bundle
         .model_locks
         .iter()
-        .filter_map(|m| Some((m["digest"].as_str()?, m["id"].as_str()?)))
-        .collect();
+        .map(|lock| ModelName::deserialize(lock).map(|m| (m.digest, m.id)))
+        .collect::<std::result::Result<BTreeMap<_, _>, _>>()
+        .map_err(|e| bad(e.to_string()))?;
     for value in &bundle.experience_artifacts {
         let row: GlassArtifactRow =
             serde_json::from_value(value.clone()).map_err(|e| bad(e.to_string()))?;
@@ -268,8 +278,14 @@ async fn import_experiences(
         let input = context.input_like(tenant, &source, None);
         match synthesize_experience_bundle(&input, &secret) {
             Ok(built) => {
-                let note = json!({ "importedFrom": { "bundle": bundle.bundle_digest, "digest": row.digest } });
-                queue_derived(a, tenant, &context, &input, &built, note).await?;
+                let checks = RunChecks {
+                    imported_from: Some(ImportNote {
+                        bundle: bundle.bundle_digest.clone(),
+                        digest: row.digest.clone(),
+                    }),
+                    ..RunChecks::default()
+                };
+                queue_derived(a, tenant, &context, &input, &built, checks).await?;
                 out.digests.insert(row.digest, built.digest);
             }
             Err(reason) => refuse(reason),

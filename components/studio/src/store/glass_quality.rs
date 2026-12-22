@@ -1,6 +1,6 @@
 //! Store of the Glass quality runner: leases on builds waiting for it, the audits it measured with their screenshots, and the rule that only a passed audit lets an artifact go live.
 use super::glass::{GlassArtifactRow, GlassBuildRun};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
@@ -75,12 +75,21 @@ impl PromotionBlock {
     }
 }
 
+/// What the audit report of an artifact claims about itself.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct AuditStatement {
+    passed: bool,
+    status: String,
+    artifact_digest: String,
+}
+
 /// The promotion rule: the latest signed audit of exactly this digest passed, and the artifact states the same.
 pub fn promotion_of(artifact: &GlassArtifactRow, latest_passed: Option<bool>) -> Promotion {
-    let report = &artifact.audit_report;
-    let states_it = report["passed"] == true
-        && report["status"] == "browser_verified"
-        && report["artifactDigest"] == artifact.digest.as_str();
+    let report = AuditStatement::deserialize(&artifact.audit_report).unwrap_or_default();
+    let states_it = report.passed
+        && report.status == "browser_verified"
+        && report.artifact_digest == artifact.digest;
     let reason = match latest_passed {
         Some(true) if states_it => None,
         Some(false) => Some(PromotionBlock::AuditFailed),

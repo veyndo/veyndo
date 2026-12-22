@@ -1,0 +1,67 @@
+# Glass experiences: build, measure, release
+
+A Glass experience is a complete page that Veyndo builds from a business model for one shop and one surface: `storefront`, `embed` or `admin`. This guide explains how a version goes live, what stops it and how to run the quality runner.
+
+## From sources to a live version
+
+1. **Build request.** `POST /api/merchant/commerce/glass/runs` writes the sources and the served page and puts the run in the queue. The answer has the state `queued` and the step `awaiting_build`. Nothing is marked as passed at this point.
+2. **Measured build.** The quality runner fetches the work and compiles the TypeScript sources in a local container without network. The exit code of the type check, its log, the image, the duration and the result of the network probe are stored with the run. For a custom frontend the runner also bundles the page that is served later.
+3. **Browser check.** The runner opens the page with exactly the digest of this version in Chromium at 1280, 768 and 375 pixels. It checks the layout, runs axe and completes every mandatory action with the keyboard alone. The signed result and three screenshots are stored under this digest.
+4. **Release.** `POST /api/merchant/commerce/glass/promote` accepts a version only with a passed browser audit for its digest. Rollback follows the same rule. Everything else is answered with `409`.
+
+A merchant can read a result with `GET /api/merchant/commerce/glass/artifacts/{digest}/audit` and queue a new check with an empty `POST` to the same address. A result in the request body is refused with `403`, because only the runner may submit measurements.
+
+## Run the quality runner
+
+The runner is a development and operations tool outside the production images. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
+
+```sh
+export GLASS_QA_SIGNING_KEY="<the same random value as on the server>"
+python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 10
+```
+
+| Variable | Where | Meaning |
+| --- | --- | --- |
+| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503` and no new version can go live. |
+| `GLASS_BUILD_IMAGE` | runner | Build image, `node:24-bookworm-slim` by default. It must be present locally because the runner never downloads it. |
+| `GLASS_QA_RUNNER_ID` | runner | Name of the runner in stored results. |
+
+`--tenant` limits the work to one shop. Without `--watch` the runner stops when the queue is empty.
+
+## Regions that survive a new build
+
+Two marker lines enclose a protected part of a source file: `@veyndo:<kind>:start:<id>` and `@veyndo:<kind>:end:<id>`.
+
+- **`locked`** parts are carried over byte for byte. A request with other content is refused with `409` until it sets `allowLockedOverride`. That requires the right `settings.write`, and the run records who changed which region.
+- **`manual`** parts hold edits by the merchant and are carried over as well. A newer edit replaces them.
+- **`releaseRegions`** names the regions that a new build may write again.
+
+New builds, SDK upgrades, Studio edits and custom frontends take over the protected regions of the live version. The checksum covers the served page as well as the sources.
+
+## Mandatory actions
+
+The server derives the mandatory actions from the business model and the surface. A request cannot remove one. A custom frontend lists its actions in `src/operations.json` and marks the control of each action with `data-operation`:
+
+```json
+[{ "operation": "request_quote" }, { "operation": "commit_agreement" }]
+```
+
+```html
+<button data-operation="commit_agreement">Buy now</button>
+```
+
+Sources without a mandatory action are refused with `400`. The keyboard check then looks for the marked controls. A hidden or unreachable control fails the audit.
+
+## Preview and Studio dock
+
+The dock for design wishes appears only in the merchant preview in Studio. It sends the region that the person selected, for example `brandHero`, together with the instruction. Buyers get neither the dock nor the admin surface. The preview address carries a pass that expires after 15 minutes.
+
+## Versions from earlier releases
+
+Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself.
+
+## Proof
+
+- `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action and an invisible focus.
+- `scripts/testing/recovery_and_release.py` covers crash recovery, SDK upgrades, competing releases, rollback and the handover to a second instance.
+- After a change in `crates/host/assets/glass` or `sdks/headless`, run `node scripts/glass/runtime.mjs --write`. The browser suite and the host tests reject a stale runtime.
