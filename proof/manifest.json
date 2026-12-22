@@ -4258,7 +4258,7 @@
     },
     "components/marketing/src/domain/agreement_fields.rs": {
       "status": "unproved",
-      "sha256": "f21f278a537d019df1e65b52339db692c18660beee3262230fd93b7c2f119696",
+      "sha256": "1577e5df65ee2993808cf3331625649db94e621b7c545fc6629e3145ec92d625",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/channel_admission.rs": {
@@ -4388,7 +4388,7 @@
     },
     "components/marketing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "47bb8b3d8e0456e25b52cebc250e02e8794a6ed04ed1202f7ba8fd2cb3be71a8",
+      "sha256": "657ce318b0f296c0c5a86ce8dda0c3a397aabe4cfc78662ae71f84b93ecf6213",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/service/channel_access.rs": {
@@ -4948,7 +4948,7 @@
     },
     "components/orders/src/store/owed_facts.rs": {
       "status": "unproved",
-      "sha256": "cd218c564753443eae58e16ee65addc7f45e6e3b41c8efd9e73033ce22e32701",
+      "sha256": "9f6215fe9b4061fcb9652a850c1999bc93fd72407be534580c761518466efeca",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/payment_ledger.rs": {
@@ -11293,7 +11293,7 @@
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
-      "sha256": "77823553c0cb22227c99d1afccec8f4884aa319236adcf64690311ff6d09ab2f",
+      "sha256": "844724c32d8071e991d495bfa8842fcbcdc130ac8f2ba0ae266338f5d8c89bb2",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/orders_kernel/capacity.rs": {
@@ -12396,7 +12396,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "ed552e5e3e4aeb9053a480ccca03d453fedcfe9ebc9f2c9c1d570d63a787af2c",
+      "sha256": "dc2a56246bbb220bbd8abddb5758a79c3d068d2694593d36e0d47d8e924542e1",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ucp/b2b-negotiation.json": {

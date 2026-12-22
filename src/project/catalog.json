@@ -1987,7 +1987,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "2ae70fa2cf42ef569234566e7738b2a67a38ceb8b4b7151be5eaaa2dfdde94ac",
+    "sourceHash": "ae34f73e3ecbe8ed4648283fc1998790e27aa318edb10ed3b753797d08acb92e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3227,7 +3227,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "b998f420af6c39f2191c084251c9c287efb774f6d70f868e2dfaf009d7aa7dcb",
+    "sourceHash": "ff5eda35e784d2c4b92a2a4402fee225468631a408f5b1efa2272340dbcb1839",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3610,7 +3610,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "d401936846f3a74e461b9657f5fdca7e5ae502869b4ee9a8ba20d88725af8b09",
+    "sourceHash": "27e868911311fa8d523ce9df98e771a601b0095343d07190347405366be17625",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"

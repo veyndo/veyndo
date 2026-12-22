@@ -4028,6 +4028,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/kernel_invariants.py](../scripts/testing/kernel_invariants.py) | Independently reproducible Gate G1 verification suite against empty-host build and real PostgreSQL 17.11. |
 | [scripts/testing/kernel_ledger.py](../scripts/testing/kernel_ledger.py) | Compares the kernel ledger of a shop's orders with their payment ledger, read in one statement at any moment. |
 | [scripts/testing/kernel_replay.py](../scripts/testing/kernel_replay.py) | Rebuilds the kernel rows of a shop from its history into empty tables and compares every row with the stored one. |
+| [scripts/testing/late_service.py](../scripts/testing/late_service.py) | Commits an agreement on a service with one obligation that is due at once, one that waits for it and one that is due a day later. |
 | [scripts/testing/legacy_customer_ownership.py](../scripts/testing/legacy_customer_ownership.py) | Historical guest snapshots never grant account ownership from an unverified email. |
 | [scripts/testing/mail_contracts/__init__.py](../scripts/testing/mail_contracts/__init__.py) | Mail protocol fixtures and archived/native contract scenarios; local test data only. |
 | [scripts/testing/mail_contracts/checkout.py](../scripts/testing/mail_contracts/checkout.py) | Start independent Checkout on its own database and prepare a real Core purchase. |
