@@ -455,7 +455,7 @@ def mandates(shop):
     assert row(shop, draft)['state'] == 'draft' and budgets_of(shop) == '0|0|0'
     passed('a person whose mandate does not name experiments starts none, with a goal or without')
 
-    grants(owner, 'experiments', allowedActions=['start_experiment', 'publish_experiment'], budgetCeilingMinor=15_000, budgetUnit='EUR', approvalThresholdMinor=5_000)
+    grants(owner, 'experiments', allowedActions=['*'], budgetCeilingMinor=15_000, budgetUnit='EUR', approvalThresholdMinor=5_000)
     grants(other, 'approver', allowedActions=['*'])
     first, second = (stated(shop, goal(title, 20_000, 10_000)) for title in ('First', 'Second'))
     experiment = created(shop, first)
@@ -464,7 +464,8 @@ def mandates(shop):
     assert (wanted['verb'], wanted['amountMinor'], wanted['unit'], wanted['subject']) == ('start_experiment', 10_000, 'EUR', f'experiment:{experiment}'), wanted
     named = {'mandateId': wanted['mandateId'], 'approvalDigest': wanted['approvalDigest']}
     approve = {'verb': 'approve_mandate_action', 'args': named}
-    shop.call(eis + '/execute', approve, {**shop.h, 'Idempotency-Key': key()}, expected=403)
+    alone = shop.call(eis + '/execute', approve, {**shop.h, 'Idempotency-Key': key()}, expected=403)['errors'][0]
+    assert 'another person has to approve' in alone['detail'], alone
     shop.call(eis + '/execute', approve, {**colleague, 'Idempotency-Key': key()})
     assert row(shop, experiment)['state'] == 'draft' and reserved(shop, first) == 0
     shop.intelligence('experiment.start', {**start, 'approvalDigest': wanted['approvalDigest']})
