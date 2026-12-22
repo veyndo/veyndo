@@ -2302,6 +2302,10 @@ export interface AutomationCatalogOutput {
 
 /** Input of `automation.list`. */
 export interface AutomationListInput {
+  /** Only this definition of the kind; read it before proposing a change */
+  "id"?: string;
+  /** Only the definitions of this kind */
+  "kind"?: "rules" | "flows" | "promotions" | "channels";
 }
 
 /** Output of `automation.list`. */

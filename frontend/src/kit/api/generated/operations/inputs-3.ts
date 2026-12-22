@@ -3,7 +3,10 @@
 import type { JsonValue } from "./value";
 export interface Inputs3 {
   "automation.catalog": JsonValue;
-  "automation.list": JsonValue;
+  "automation.list": {
+    id?: string;
+    kind?: "rules" | "flows" | "promotions" | "channels";
+  };
   "automation.save": {
     data: JsonValue;
     id: string;

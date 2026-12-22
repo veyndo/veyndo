@@ -6062,8 +6062,8 @@
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
-      "sha256": "2f90900108ef2b41db5b696762702cc274783dc5662b7a64ba1bfe4bbdf3785d",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "b28ee035e3c591c7ecff577c52073afd16424fc13efe711d9f8450606c811ca7",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "components/studio/src/domain/report_config.rs": {
       "status": "unproved",
@@ -9757,8 +9757,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "8b5cb68782d19e557de1ffeb92f69b80f1583cb6fbf5df964850799cad2e79b6",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "69a2d4b6ef785bf98cf5a7358bd0c3a016615164295cf8e3b7c72286f9eb7ca8",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -10457,8 +10457,8 @@
     },
     "src/marketing/gateway.rs": {
       "status": "unproved",
-      "sha256": "6959da2045501d3dfa1aa86eac6f05d8a4dfab122f5d5150cd5726319eb85f40",
-      "review": "F30 typed provider receipts and operation args: proof bindings unchanged"
+      "sha256": "e243dea299f063aacdac201bf4d96286e6c3327a5cd8c5692d721b98dd31e889",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/marketing/jobs.rs": {
       "status": "unproved",
@@ -12071,8 +12071,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a45d10ed20d3c1314fb47028f388d98281c036ce71f43acbc8f114a0e44db433",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "fe2acc9461f8f1cd21443b1c5e5be8dfde8a3f0309a9aa46195601bc2bd3612e",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

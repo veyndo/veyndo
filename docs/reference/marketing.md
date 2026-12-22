@@ -926,7 +926,10 @@ Read own rule, promotion and flow definitions and jobs.
 | Data | automation |
 | Requires | none |
 
-Input: no arguments.
+| Argument | Type | Required |
+| --- | --- | --- |
+| `id` | string | no |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

@@ -3197,7 +3197,22 @@
       },
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "id": {
+            "description": "Only this definition of the kind; read it before proposing a change",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Only the definitions of this kind",
+            "enum": [
+              "rules",
+              "flows",
+              "promotions",
+              "channels"
+            ],
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },

@@ -5146,7 +5146,14 @@ impl Tool for AutomationCatalogInput {
 
 /// Input of `automation.list`: Read own rule, promotion and flow definitions and jobs
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct AutomationListInput {}
+pub struct AutomationListInput {
+    /// Only this definition of the kind; read it before proposing a change
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Only the definitions of this kind
+    #[serde(rename = "kind", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
 
 /// Part of the `automation.list` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
