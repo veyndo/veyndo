@@ -3,6 +3,7 @@ import time
 import uuid
 
 from testing.business_records import Shop, connect_payout_provider
+from testing.usage_agreement import usage_agreement
 
 FIGURES = '/api/merchant/reports/business'
 DAY = 86400
@@ -35,8 +36,10 @@ def seed(shop, now):
     reading('meter-a', '2026-11', 'kWh', 2)
     reading('meter-b', '2026-11', 'kWh', 8)
     reading('meter-c', '2026-11', 'm3', 7)
-    reading('meter-a', '2026-10', 'kWh', 999)
-    shop.post('/metering/rate', {'subscriptionId': 'meter-a', 'periodKey': '2026-10', 'tariffVersion': 'v1', 'currency': 'EUR', 'meterUnit': 'kWh', 'tariff': {'baseMinor': 0, 'includedUnits': 0, 'minorPerUnit': 1}})
+    reading('meter-billed', '2026-10', 'kWh', 999)
+    # A billed period is not open any more; the agreement of the meter states its price.
+    usage_agreement(lambda path, body, headers: shop.req(path, body, headers=headers), shop.owner, 'meter-billed', {'unit': 'kWh', 'baseMinor': 0, 'includedUnits': 0, 'minorPerUnit': 1})
+    shop.post('/metering/rate', {'subscriptionId': 'meter-billed', 'periodKey': '2026-10'})
 
     def access(name, **more):
         shop.post('/entitlements', {'id': name, 'orderId': 'order-' + name, 'subjectId': 'portal', 'holderId': 'holder', 'paid': True, **more})
