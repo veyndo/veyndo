@@ -4647,8 +4647,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "71d340f36bda8fe98787581ee02c8b25de1634eb46051e39bd40717031438d12",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "bd5431459d8ef009c14be6ff43758c5d9e9aaf2adcb899d37a52ad4950692fe7",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6750,10 +6750,15 @@
       "sha256": "9840349a2724f8cfcde1ff67f301c3321e12970702609d112b65f2ac46eba0b2",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/src/eis/buyer.rs": {
+      "status": "unproved",
+      "sha256": "4ef8ff6a618a2a63062c15170bea885aad5661d445f88890b46161d2ef772ea6",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+    },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "751841cf52f863e21d6815679a5987965c133b34d7ba5dbcbb1458fef43defd5",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2b52988714665760dde4cca77cda82f500852a0a8e85213ee26d2b533539b8d9",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6780,10 +6785,15 @@
       "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/src/store/parties.rs": {
+      "status": "unproved",
+      "sha256": "f43f345eeeb681064f4ebf7f89ab5ab497ce47e09c0a52ded021ed64eeb22ff1",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+    },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "7a8af993ac8cb749b0393e6bda2b6e7cbed0b70b9002a497a08dd3a288879c7e",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "cf41a7334de20222d62a8f4badf6b44a9023afb67179c89ae79afc79855b88a5",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -9980,6 +9990,11 @@
       "sha256": "b6395b1cbd6fc294d006f85883029d81429705ede1fe643e1cc8cba9159c84b6",
       "review": "F41 typed server and extension inputs: proof bindings unchanged"
     },
+    "src/eis_access.rs": {
+      "status": "unproved",
+      "sha256": "e499ab13d90b737a4cc6a8a1af3f8599d18f44c8129fd7afc1bc7f8e8f1a9af1",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+    },
     "src/events.rs": {
       "status": "unproved",
       "sha256": "ab54b36f5b3e7f0ea52067a1f7139279a3b6214e424c9e4b5f9db7e31ed72835",
@@ -10017,8 +10032,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "91f7c332defe8eff1e98e16da8c40ca96ac75af014c39bac59da657d1c164cc7",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "b5a4929f2ab2e2f1eb161e459981eefddf7cdc9a351688d756ef33a85279018f",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10107,8 +10122,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "bfd8cffc50bf2905b3819fb02f2c52fa9dc98738755bc646362450c73652fd3c",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "be1c289c553d8f6e1dac6ea32016a3f082ce8db56dd4a647a5b76514fc5f6ed2",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10277,8 +10292,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "48cd849f997b108db656b0c920b431d0d0c2f8be6155fa784e915aafe7d45a72",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11352,8 +11367,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "a6585209baa6cc79460974c134e3aea191e2326f21ecf68aeb93bf61dc8f96ce",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11504,8 +11519,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "5467deb047b180caf7bb80960dd66674918dab6ed42b13a5bd2da3b4be0519de",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "05b31f8aed1d695025c14a246d7c55814af2e6a89096f1f42acbb8958de86aa0",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11739,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "502b764f91b09fc05dcad6870ed68a4ba6db9f560245982b44f8a1a3937e3966",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

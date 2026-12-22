@@ -248,6 +248,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/documents/questions.rs](../src/documents/questions.rs) | Product question route; the intelligence component owns the answer, its citations and the re-admission. |
 | [src/documents/retrieval.rs](../src/documents/retrieval.rs) | Route that queues a document for vector indexing; retrieval itself is owned by the intelligence component. |
 | [src/documents/tools.rs](../src/documents/tools.rs) | Knowledge workspace/source MCP tools delegate to the same authorized HTTP operations and schemas. |
+| [src/eis_access.rs](../src/eis_access.rs) | Who calls: resolves merchant credentials, customer sessions, linked agents and visitors to the kernel principal and role the EIS dispatcher enforces, and decides whose entitlements a storefront caller reads. |
 | [src/events.rs](../src/events.rs) | The outbox event schema registry: every component's typed payloads, their consumers and the contracts generated into `contracts/events/`. |
 | [src/experience.rs](../src/experience.rs) | The storefront experience lives in the intelligence component; this handler supplies the experiment assignment secret. |
 | [src/extensibility/custom_fields.rs](../src/extensibility/custom_fields.rs) | Custom types and custom field values over HTTP: composes the core type registry and validator with the owning component's `custom` column, its current rights and its typed change event in one transaction. |
@@ -547,12 +548,14 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/binding.rs](../crates/kernel/src/binding.rs) | Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots. |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/effects.rs](../crates/kernel/src/effects.rs) | Atom 7 (Effect & Attestation): Strict outbox boundary outside DB TX, Unknown reconciliation, and immutable proofs. |
+| [crates/kernel/src/eis/buyer.rs](../crates/kernel/src/eis/buyer.rs) | What a storefront caller may do with the EIS verbs, whichever transport carries the call: which verbs, on whose quotes, holds and agreements, and at which price. |
 | [crates/kernel/src/eis.rs](../crates/kernel/src/eis.rs) | Ring-0 Economic Instruction Set (EIS v1) dispatcher, typed contracts, and deterministic ActionSpace computation. |
 | [crates/kernel/src/ledger.rs](../crates/kernel/src/ledger.rs) | Atom 6 (Conserved Ledger): Append-only multi-asset double-entry accounting with conservation invariant. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
 | [crates/kernel/src/obligation_dag.rs](../crates/kernel/src/obligation_dag.rs) | Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness. |
 | [crates/kernel/src/principal.rs](../crates/kernel/src/principal.rs) | Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings. |
 | [crates/kernel/src/server.rs](../crates/kernel/src/server.rs) | Minimal Ring-0 Axum server exposing kernel diagnostics and generic verb dispatch without domain routes. |
+| [crates/kernel/src/store/parties.rs](../crates/kernel/src/store/parties.rs) | Which party a kernel principal stands for and what it holds: the reads that decide ownership. |
 | [crates/kernel/src/store.rs](../crates/kernel/src/store.rs) | Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation. |
 | [crates/kernel/src/traits.rs](../crates/kernel/src/traits.rs) | Core trait contracts, canonical lock resolution, and verb dispatch types for Ring-0 and Ring-1 ports. |
 | [crates/kernel/src/valuation.rs](../crates/kernel/src/valuation.rs) | Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator. |
@@ -3785,6 +3788,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
+| [scripts/testing/eis_access_checks.py](../scripts/testing/eis_access_checks.py) | Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged. |
 | [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/glass_browser_suite.py](../scripts/testing/glass_browser_suite.py) | Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist. |
