@@ -922,7 +922,7 @@
     },
     "components/apps/src/domain/generation_hook.rs": {
       "status": "unproved",
-      "sha256": "57afd8b6ce4f418642300443b6e6d1bb29f7e281c5f954a16d708d358e741982",
+      "sha256": "cc557a93298b6e05f9e9a5d976db35b5a6ee73fe122f2520badcdc7707bd5a9f",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/domain/generation_merge.rs": {
@@ -1357,7 +1357,7 @@
     },
     "components/apps/src/service/review_behaviour.rs": {
       "status": "unproved",
-      "sha256": "4f281468f9a66067db95e7b5e486af10f1fc4f244fe42298a7afe7c4bbb9201f",
+      "sha256": "2e089de99187684097f1fcdc602719ded6d2a37c0396629fa5eacd8febc0d1e0",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "components/apps/src/service/review_economics.rs": {
@@ -12195,7 +12195,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "22a87025f1532a555550b0621758df64777c3bfa3c1e68aa8cf7428ce152474c",
+      "sha256": "fde055f575f009fe2894612fb0da84cf034599acf08c214fdafc54be936c0a8a",
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "src/ucp/b2b-negotiation.json": {
