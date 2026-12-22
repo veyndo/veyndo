@@ -175,7 +175,7 @@
   justify-content: space-between;
   gap: 16px;
 }
-.app-upgrade-report code {
+.app-upgrade-report :not(small) > code {
   display: block;
 }
 .app-model-card pre {

@@ -60,6 +60,7 @@ mod service_policy;
 mod surface_grants;
 mod surface_registry;
 pub(crate) mod surfaces;
+mod swap_check;
 mod ui_bundles;
 mod ui_documents;
 pub(crate) use ui_documents::SandboxedAppDocument;

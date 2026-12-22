@@ -689,6 +689,32 @@ deactivation of a provider is refused when it would leave an active consumer
 without one. Ports are wired at call time from the active package contracts;
 there is no stored binding to drift.
 
+## Compatible versions
+
+A new version may add, but it must keep what callers already rely on. Installation,
+upgrade, rollback, activation and deactivation compare the package that answers today
+with the one that would answer afterwards, using the same swap check as the
+capability contracts of the kernel:
+
+| Compared | When | Breaking |
+| --- | --- | --- |
+| The app's own operations, workflows and lifecycles | A shop's version is replaced, up or back | An operation, state, step or surface is gone; a step leads elsewhere; an operation needs another permission, or needs or loses an approval |
+| Each port an active app consumes | Another version or another app would answer it | The same rules for the action behind the port |
+| Input and output schemas of both | Always | A type changes, a field disappears, an input gets required or accepts less, an output is no longer guaranteed or may exceed its former values |
+
+A breaking difference is refused with 409, unless the version announces it: a new major
+version, or a new minor version before 1.0. For the app itself the package version
+counts, for a port the port's own version. The consumer's range must still accept the
+new port version. The earlier version is always the measure, so a rollback does not
+fail because the later version had added something.
+
+`POST /api/apps/review` lists every difference in `upgrade.breaks` with the operation or
+port, the rule (`kind`), the field or step, both versions, the consuming app and whether
+it is `announced`. Unannounced ones set `ready` to `false`. App Studio and the app
+library show the same list in the merchant's language. A stage is measured against its
+live shop, so drafts of an app the shop does not have yet can change freely; a personal
+preview is not checked.
+
 ## Signed packages, versions and rollback
 
 The Manifest wire is the strict shared model, so everything above lives in a

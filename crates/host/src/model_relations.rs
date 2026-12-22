@@ -104,6 +104,18 @@ pub struct ReversalPlan {
     pub keep_active: BTreeSet<String>,
 }
 
+impl ReversalPlan {
+    /// Whether every instance has exactly one outcome and the cancelled one is reversed.
+    pub fn partitions(&self, instances: &BTreeSet<String>) -> bool {
+        let groups = [&self.cascade_reverse, &self.terminate, &self.keep_active];
+        self.cascade_reverse.contains(&self.root)
+            && groups.iter().map(|g| g.len()).sum::<usize>() == instances.len()
+            && instances
+                .iter()
+                .all(|i| groups.iter().filter(|g| g.contains(i)).count() == 1)
+    }
+}
+
 /// K1: Validated graph of formal lifecycle relations across composed sub-model instances.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -201,52 +213,50 @@ impl RelationGraph {
     }
 
     /// Compute transitive reversal effects when `root` is cancelled or returned.
+    ///
+    /// Every instance lands in exactly one group: what a cascade reaches is reversed, even if another
+    /// relation would only end it; what a reversed instance merely ends is terminated; the rest continues.
     pub fn reversal_plan(&self, root: &str) -> Check<ReversalPlan> {
         self.validate()?;
         if !self.instances.contains(root) {
             return Err(format!("unknown instance '{root}'"));
         }
-        let mut cascade = BTreeSet::from([root.to_string()]);
-        let mut terminate = BTreeSet::new();
-        let mut keep = BTreeSet::new();
-        let mut queue = vec![root.to_string()];
-        let mut visited = BTreeSet::from([root.to_string()]);
-        while let Some(current) = queue.pop() {
-            for rel in &self.relations {
-                if rel.kind != RelationKind::CompensatesWith || rel.from != current {
-                    continue;
-                }
-                let policy = rel.compensation_policy.unwrap_or(CompensationPolicy::Keep);
-                match policy {
-                    CompensationPolicy::Cascade => {
-                        cascade.insert(rel.to.clone());
-                        keep.remove(&rel.to);
-                        if visited.insert(rel.to.clone()) {
-                            queue.push(rel.to.clone());
-                        }
-                    }
-                    CompensationPolicy::Terminate => {
-                        terminate.insert(rel.to.clone());
-                        keep.remove(&rel.to);
-                    }
-                    CompensationPolicy::Keep => {
-                        if !cascade.contains(&rel.to) && !terminate.contains(&rel.to) {
-                            keep.insert(rel.to.clone());
-                        }
-                    }
+        let affected = |from: &str, policy: CompensationPolicy| {
+            self.relations
+                .iter()
+                .filter(move |r| {
+                    r.kind == RelationKind::CompensatesWith
+                        && r.from == from
+                        && r.compensation_policy == Some(policy)
+                })
+                .map(|r| r.to.clone())
+                .collect::<Vec<_>>()
+        };
+        let mut cascade_reverse = BTreeSet::from([root.to_string()]);
+        let mut open = vec![root.to_string()];
+        while let Some(current) = open.pop() {
+            for next in affected(&current, CompensationPolicy::Cascade) {
+                if cascade_reverse.insert(next.clone()) {
+                    open.push(next);
                 }
             }
         }
-        for inst in &self.instances {
-            if !cascade.contains(inst) && !terminate.contains(inst) {
-                keep.insert(inst.clone());
-            }
-        }
+        let terminate: BTreeSet<String> = cascade_reverse
+            .iter()
+            .flat_map(|reversed| affected(reversed, CompensationPolicy::Terminate))
+            .filter(|ended| !cascade_reverse.contains(ended))
+            .collect();
+        let keep_active = self
+            .instances
+            .iter()
+            .filter(|i| !cascade_reverse.contains(*i) && !terminate.contains(*i))
+            .cloned()
+            .collect();
         Ok(ReversalPlan {
             root: root.into(),
-            cascade_reverse: cascade,
+            cascade_reverse,
             terminate,
-            keep_active: keep,
+            keep_active,
         })
     }
 }
@@ -316,9 +326,23 @@ fn check_contradictions(relations: &[ModelRelation]) -> Check<()> {
     };
     let mut alternatives = BTreeSet::new();
     let mut ordered_or_parallel = BTreeSet::new();
+    let mut compensations: BTreeMap<(&str, &str), CompensationPolicy> = BTreeMap::new();
     for rel in relations {
         let p = pair(&rel.from, &rel.to);
         match rel.kind {
+            // Reversing one instance has one effect on another; each direction is its own statement.
+            RelationKind::CompensatesWith => {
+                if let Some(policy) = rel.compensation_policy
+                    && let Some(earlier) =
+                        compensations.insert((rel.from.as_str(), rel.to.as_str()), policy)
+                    && earlier != policy
+                {
+                    return Err(format!(
+                        "contradictory relations on ({}, {}): compensation {earlier:?} conflicts with {policy:?}",
+                        rel.from, rel.to
+                    ));
+                }
+            }
             RelationKind::Alternative => {
                 if ordered_or_parallel.contains(&p) {
                     return Err(format!(
@@ -420,7 +444,10 @@ pub struct LifecycleMatrixReport {
     pub total_pairs: usize,
     pub total_triples: usize,
     pub lifecycles_passed: usize,
+    /// Combinations whose reversal partitions the instances for every possible root.
     pub reversals_verified: usize,
+    /// Single reversals checked, one per instance of every combination.
+    pub reversal_roots_verified: usize,
     pub rejected_incompatible: usize,
     pub invariant_violations: usize,
 }
@@ -678,6 +705,7 @@ pub fn evaluate_pair_and_triple_lifecycles(
     let mut total_triples = 0usize;
     let mut passed = 0usize;
     let mut reversals_verified = 0usize;
+    let mut reversal_roots_verified = 0usize;
     let mut rejected = 0usize;
     let mut violations = 0usize;
     let mut run_subset = |subset: &[&BusinessModelProfile]| {
@@ -700,19 +728,15 @@ pub fn evaluate_pair_and_triple_lifecycles(
             violations += 1;
             return;
         }
-        let Ok(rev) = graph.reversal_plan(&ordered[0]) else {
-            violations += 1;
-            return;
-        };
-        let disjoint = rev.cascade_reverse.is_disjoint(&rev.terminate)
-            && rev.cascade_reverse.is_disjoint(&rev.keep_active)
-            && rev.terminate.is_disjoint(&rev.keep_active);
-        let covered = rev.cascade_reverse.len() + rev.terminate.len() + rev.keep_active.len()
-            == instances.len();
-        if !disjoint || !covered || !rev.cascade_reverse.contains(&ordered[0]) {
+        if !ordered.iter().all(|root| {
+            graph
+                .reversal_plan(root)
+                .is_ok_and(|plan| plan.partitions(&instances))
+        }) {
             violations += 1;
             return;
         }
+        reversal_roots_verified += ordered.len();
         reversals_verified += 1;
         let mut ledger = AgreementLedger::default();
         let providers: BTreeMap<String, String> = subset
@@ -771,6 +795,7 @@ pub fn evaluate_pair_and_triple_lifecycles(
         total_triples,
         lifecycles_passed: passed,
         reversals_verified,
+        reversal_roots_verified,
         rejected_incompatible: rejected,
         invariant_violations: violations,
     }
@@ -965,6 +990,8 @@ mod tests {
         assert_eq!(life.invariant_violations, 0);
         assert_eq!(life.lifecycles_passed, 286);
         assert_eq!(life.reversals_verified, 286);
+        // Every instance as root: 66 pairs with two and 220 triples with three instances.
+        assert_eq!(life.reversal_roots_verified, 66 * 2 + 220 * 3);
         assert_eq!(life.rejected_incompatible, 0);
 
         // Order invariance: independent compositions yield the exact same digest regardless of argument order.
@@ -1112,5 +1139,293 @@ mod tests {
         );
         assert_eq!(after.retirable_providers, vec!["equipment-offer@1.0.0"]);
         assert_eq!(after.blocked_providers.len(), 1);
+    }
+
+    fn compensates(from: &str, to: &str, policy: CompensationPolicy) -> ModelRelation {
+        ModelRelation {
+            compensation_policy: Some(policy),
+            ..rel(RelationKind::CompensatesWith, from, to)
+        }
+    }
+
+    fn names(plan: &BTreeSet<String>) -> Vec<&str> {
+        plan.iter().map(String::as_str).collect()
+    }
+
+    #[test]
+    fn k1_a_cascade_wins_over_an_end_and_contradictory_policies_are_rejected() {
+        use CompensationPolicy::{Cascade, Keep, Terminate};
+        // The purchase reverses both the device and the plan; the plan alone would only end the device.
+        let mut relations = vec![
+            compensates("purchase", "device", Cascade),
+            compensates("purchase", "plan", Cascade),
+            compensates("plan", "device", Terminate),
+            compensates("plan", "archive", Terminate),
+            compensates("device", "archive", Keep),
+        ];
+        let instances: BTreeSet<String> = ["archive", "device", "plan", "purchase"]
+            .map(String::from)
+            .into();
+        for _ in 0..relations.len() {
+            // The declaration order must not decide the outcome.
+            relations.rotate_left(1);
+            let graph = RelationGraph {
+                instances: instances.clone(),
+                relations: relations.clone(),
+            };
+            let plan = graph.reversal_plan("purchase").unwrap();
+            assert_eq!(names(&plan.cascade_reverse), ["device", "plan", "purchase"]);
+            assert_eq!(names(&plan.terminate), ["archive"]);
+            assert!(plan.keep_active.is_empty());
+            let plan = graph.reversal_plan("plan").unwrap();
+            assert_eq!(names(&plan.cascade_reverse), ["plan"]);
+            assert_eq!(names(&plan.terminate), ["archive", "device"]);
+            assert_eq!(names(&plan.keep_active), ["purchase"]);
+        }
+        let conflicting = |second: ModelRelation| {
+            RelationGraph {
+                instances: instances.clone(),
+                relations: vec![compensates("plan", "device", Cascade), second],
+            }
+            .validate()
+        };
+        let refused = conflicting(compensates("plan", "device", Terminate)).unwrap_err();
+        assert!(
+            refused.contains("Cascade conflicts with Terminate"),
+            "{refused}"
+        );
+        // Repeating a statement, or stating the opposite direction, is no contradiction.
+        assert!(conflicting(compensates("plan", "device", Cascade)).is_ok());
+        assert!(conflicting(compensates("device", "plan", Terminate)).is_ok());
+    }
+
+    /// The expected outcome by definition: transitive closure of the cascades, computed without the planner.
+    fn expected_outcome(
+        size: usize,
+        edges: &BTreeMap<(usize, usize), CompensationPolicy>,
+        root: usize,
+    ) -> [BTreeSet<String>; 3] {
+        let mut reaches = vec![vec![false; size]; size];
+        for (node, row) in reaches.iter_mut().enumerate() {
+            row[node] = true;
+        }
+        for (&(from, to), policy) in edges {
+            reaches[from][to] |= *policy == CompensationPolicy::Cascade;
+        }
+        for via in 0..size {
+            for from in 0..size {
+                for to in 0..size {
+                    reaches[from][to] |= reaches[from][via] && reaches[via][to];
+                }
+            }
+        }
+        let mut groups = [BTreeSet::new(), BTreeSet::new(), BTreeSet::new()];
+        for node in 0..size {
+            let ended = edges.iter().any(|(&(from, to), policy)| {
+                to == node && *policy == CompensationPolicy::Terminate && reaches[root][from]
+            });
+            let group = if reaches[root][node] {
+                0
+            } else if ended {
+                1
+            } else {
+                2
+            };
+            groups[group].insert(format!("n{node}"));
+        }
+        groups
+    }
+
+    #[test]
+    fn k1_reversal_partitions_every_generated_acyclic_graph_for_every_root() {
+        const POLICIES: [Option<CompensationPolicy>; 4] = [
+            None,
+            Some(CompensationPolicy::Cascade),
+            Some(CompensationPolicy::Terminate),
+            Some(CompensationPolicy::Keep),
+        ];
+        let check = |size: usize, edges: &BTreeMap<(usize, usize), CompensationPolicy>| {
+            let graph = RelationGraph {
+                instances: (0..size).map(|n| format!("n{n}")).collect(),
+                relations: edges
+                    .iter()
+                    .map(|(&(from, to), policy)| {
+                        compensates(&format!("n{from}"), &format!("n{to}"), *policy)
+                    })
+                    .collect(),
+            };
+            for root in 0..size {
+                let plan = graph.reversal_plan(&format!("n{root}")).unwrap();
+                assert!(plan.partitions(&graph.instances), "{edges:?} from {root}");
+                assert_eq!(
+                    [plan.cascade_reverse, plan.terminate, plan.keep_active],
+                    expected_outcome(size, edges, root),
+                    "{edges:?} from {root}"
+                );
+            }
+        };
+        // Exhaustive: every acyclic graph on four instances, each pair with any policy or none.
+        let pairs: Vec<(usize, usize)> = (0..4)
+            .flat_map(|from| (from + 1..4).map(move |to| (from, to)))
+            .collect();
+        let mut graphs = 0;
+        for code in 0..4usize.pow(u32::try_from(pairs.len()).unwrap()) {
+            let edges = pairs
+                .iter()
+                .enumerate()
+                .filter_map(|(i, pair)| {
+                    POLICIES[code / 4usize.pow(u32::try_from(i).unwrap()) % 4].map(|p| (*pair, p))
+                })
+                .collect();
+            check(4, &edges);
+            graphs += 1;
+        }
+        assert_eq!(graphs, 4096);
+        // Larger graphs from a fixed sequence, with instance names in no topological order.
+        let mut seed = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut draw = |limit: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            usize::try_from(seed % limit as u64).unwrap()
+        };
+        for _ in 0..500 {
+            let size = 5 + draw(6);
+            let mut order: Vec<usize> = (0..size).collect();
+            for i in (1..size).rev() {
+                order.swap(i, draw(i + 1));
+            }
+            let mut edges = BTreeMap::new();
+            for from in 0..size {
+                for to in from + 1..size {
+                    if let Some(policy) = POLICIES[draw(POLICIES.len())] {
+                        edges.insert((order[from], order[to]), policy);
+                    }
+                }
+            }
+            check(size, &edges);
+        }
+    }
+
+    /// Every value that differs from `value` in exactly one leaf or one list entry.
+    fn changed_once(value: &Value) -> Vec<Value> {
+        match value {
+            Value::Null => vec![Value::Bool(true)],
+            Value::Bool(b) => vec![Value::Bool(!b)],
+            Value::Number(n) => vec![serde_json::json!(n.as_f64().unwrap_or(0.0) + 1.0)],
+            Value::String(s) => vec![Value::String(format!("{s} changed"))],
+            Value::Array(items) => {
+                let mut all = vec![{
+                    let mut longer = items.clone();
+                    longer.push(Value::String("added".into()));
+                    Value::Array(longer)
+                }];
+                for (i, item) in items.iter().enumerate() {
+                    all.extend(changed_once(item).into_iter().map(|changed| {
+                        let mut next = items.clone();
+                        next[i] = changed;
+                        Value::Array(next)
+                    }));
+                }
+                all
+            }
+            Value::Object(fields) => fields
+                .iter()
+                .flat_map(|(key, field)| {
+                    changed_once(field).into_iter().map(|changed| {
+                        let mut next = fields.clone();
+                        next.insert(key.clone(), changed);
+                        Value::Object(next)
+                    })
+                })
+                .collect(),
+        }
+    }
+
+    /// The commitment with each of its fields changed once. A new field must be added here to compile.
+    fn changed_commitments(
+        line: &crate::profile::CommitmentSpec,
+    ) -> Vec<crate::profile::CommitmentSpec> {
+        let crate::profile::CommitmentSpec {
+            line_id,
+            commitment,
+            charge,
+            period,
+            timing,
+            resource_type,
+            resource_key,
+            requires_slot,
+        } = line.clone();
+        let other = |v: String| format!("{v} changed");
+        let toggled = |v: Option<String>| Some(v.map_or("set".to_string(), other));
+        let with = |edit: &dyn Fn(&mut crate::profile::CommitmentSpec)| {
+            let mut next = line.clone();
+            edit(&mut next);
+            next
+        };
+        vec![
+            with(&|l| l.line_id = other(line_id.clone())),
+            with(&|l| l.commitment = other(commitment.clone())),
+            with(&|l| l.charge = other(charge.clone())),
+            with(&|l| l.period = toggled(period.clone())),
+            with(&|l| l.timing = toggled(timing.clone())),
+            with(&|l| l.resource_type = other(resource_type.clone())),
+            with(&|l| l.resource_key = toggled(resource_key.clone())),
+            with(&|l| l.requires_slot = !requires_slot),
+        ]
+    }
+
+    #[test]
+    fn k2_every_runtime_parameter_and_commitment_field_reaches_the_compiled_model() {
+        let mut profiles = load_base_profiles().unwrap();
+        profiles.push(BusinessModelProfile::builtin("dtc-retail").unwrap());
+        assert_eq!(profiles.len(), 13);
+        // A partner without parameters of its own: the same change must also survive a composition.
+        let partner = BusinessModelProfile::builtin("subscription").unwrap();
+        assert!(partner.runtime_parameters().is_empty());
+        for profile in &profiles {
+            let instance = format!("m:{}", profile.id);
+            let mut variants: Vec<(String, Value, BusinessModelProfile)> = Vec::new();
+            for (key, value) in profile.runtime_parameters() {
+                for changed in changed_once(value) {
+                    let mut next = profile.clone();
+                    next.parameters.insert(key.into(), changed.clone());
+                    variants.push((key.into(), changed, next));
+                }
+            }
+            assert!(variants.len() >= profile.runtime_parameters().len());
+            assert!(!profile.commitments.is_empty(), "{}", profile.id);
+            for (i, line) in profile.commitments.iter().enumerate() {
+                for changed in changed_commitments(line) {
+                    let mut next = profile.clone();
+                    next.commitments[i] = changed;
+                    let expected = serde_json::to_value(&next.commitments).unwrap();
+                    variants.push(("commitments".into(), expected, next));
+                }
+            }
+            for composed in [false, true] {
+                if composed && profile.id == partner.id {
+                    continue;
+                }
+                let compile = |p: &BusinessModelProfile| {
+                    let subset: &[&BusinessModelProfile] =
+                        if composed { &[p, &partner] } else { &[p] };
+                    compile_subset(subset).unwrap()
+                };
+                let mut digests = BTreeSet::from([compile(profile).digest]);
+                for (key, expected, variant) in &variants {
+                    let compiled = compile(variant);
+                    assert_eq!(
+                        compiled.parameter_bindings[&instance].get(key),
+                        Some(expected),
+                        "{instance} {key}"
+                    );
+                    assert!(
+                        digests.insert(compiled.digest),
+                        "{instance} {key}={expected} leaves the digest unchanged"
+                    );
+                }
+            }
+        }
     }
 }

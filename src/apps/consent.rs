@@ -81,6 +81,7 @@ async fn review(
         &t,
         environment,
         &m,
+        contract.as_ref(),
     )
     .await?;
     let old = previous.as_ref().map(|v| &v.permissions);

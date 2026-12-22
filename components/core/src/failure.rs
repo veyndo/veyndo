@@ -109,6 +109,12 @@ impl Failure {
         error.2.pointer = Some(pointer.into());
         error
     }
+    /// A conflict with one declared part of the request, so that clients can explain it in the reader's language.
+    pub fn conflict_at(pointer: &str, detail: String) -> Self {
+        let mut error = Self::new(StatusCode::CONFLICT, detail);
+        error.2.pointer = Some(pointer.into());
+        error
+    }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
         error.2.kind = Kind::RevisionConflict;

@@ -1,9 +1,13 @@
-//! Stored package contracts: written with the package on the installation transaction, immutable per published version, trusted only when they name the row's version.
+//! Stored package contracts: written with the package on the installation transaction, immutable per published version, trusted only when they name the row's version, and compared with their successor before it takes over.
 use crate::domain::package_contract::{self, Contract};
+use crate::domain::package_swap::{self, Break, Change, Offer};
 use crate::domain::port_wiring::{self, Installed};
+use crate::ports::CommerceInstall;
+use crate::store::packages;
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Result, bad, conflict};
 
 /// A stored contract, if it still describes the stored version.
@@ -85,13 +89,8 @@ pub async fn install(
         package_contract::validate(m, c, publishers)?;
     }
     let others = active(&mut *tx, t).await?;
-    let installed: Vec<Installed<'_>> = others
-        .iter()
-        .filter(|(app, _)| app != &m.id)
-        .map(|(app, contract)| Installed { app, contract })
-        .collect();
     let empty = Contract::default();
-    port_wiring::admit(&m.id, contract.unwrap_or(&empty), &installed)?;
+    port_wiring::admit(&m.id, contract.unwrap_or(&empty), &installed(&others))?;
     let value = contract.map(|c| serde_json::to_value(c).expect("Serializable contract"));
     if versions {
         let stored = sqlx::query_scalar!(
@@ -128,26 +127,131 @@ pub async fn install(
     .await?;
     Ok(())
 }
-/// Refuses deactivating a package that another active app still consumes a port from.
-pub async fn admit_deactivation(tx: &mut PgConnection, t: &str, app: &str) -> Result<()> {
+/// Refuses deactivating a package that another active app still consumes a port from, unless a
+/// compatible provider takes over.
+pub async fn admit_deactivation(
+    tx: &mut PgConnection,
+    commerce: &dyn CommerceInstall,
+    t: &str,
+    app: &str,
+) -> Result<()> {
     let all = active(&mut *tx, t).await?;
-    let installed: Vec<Installed<'_>> = all
-        .iter()
-        .map(|(app, contract)| Installed { app, contract })
-        .collect();
-    port_wiring::admit_removal(app, &installed)
+    port_wiring::admit_removal(app, &installed(&all))?;
+    package_swap::admit(&swap_breaks(tx, commerce, t, app, None).await?)
 }
-/// Refuses activating a package whose consumed ports no active app provides.
-pub async fn admit_activation(tx: &mut PgConnection, t: &str, app: &str) -> Result<()> {
-    let Some(contract) = of_app(&mut *tx, t, app).await? else {
+/// Refuses activating a package whose consumed ports no active app provides, or that would take a
+/// port over with an incompatible interface.
+pub async fn admit_activation(
+    tx: &mut PgConnection,
+    commerce: &dyn CommerceInstall,
+    t: &str,
+    m: &Manifest,
+) -> Result<()> {
+    let Some(contract) = of_app(&mut *tx, t, &m.id).await? else {
         return Ok(());
     };
     let all = active(&mut *tx, t).await?;
-    let installed: Vec<Installed<'_>> = all
+    port_wiring::admit(&m.id, &contract, &installed(&all))?;
+    package_swap::admit(&swap_breaks(tx, commerce, t, &m.id, Some((m, Some(&contract)))).await?)
+}
+fn installed(contracts: &[(String, Contract)]) -> Vec<Installed<'_>> {
+    contracts
         .iter()
         .map(|(app, contract)| Installed { app, contract })
-        .collect();
-    port_wiring::admit(app, &contract, &installed)
+        .collect()
+}
+/// What callers lose when `next` becomes the active package of `app`, or when the app goes without
+/// one. Reads the state before that change; the caller holds the tenant installation lock.
+pub async fn swap_breaks(
+    tx: &mut PgConnection,
+    commerce: &dyn CommerceInstall,
+    t: &str,
+    app: &str,
+    next: Option<(&Manifest, Option<&Contract>)>,
+) -> Result<Vec<Break>> {
+    // What the later version adds is no loss, so the earlier one is always the measure.
+    let compare = |current: Offer<'_>, next: Offer<'_>, back: bool| -> Vec<Change> {
+        if back {
+            commerce.swap_changes(&next, &current)
+        } else {
+            commerce.swap_changes(&current, &next)
+        }
+    };
+    let mut breaks = Vec::new();
+    if let Some((manifest, contract)) = next {
+        // A stage is built for its live shop: that shop's callers count, not the drafts in between.
+        let live = live_parent(&mut *tx, t).await?;
+        let home = live.as_deref().unwrap_or(t);
+        if let Some(previous) = stored(tx, home, app).await?
+            && previous.version != manifest.version
+        {
+            let own = of_app(&mut *tx, home, app).await?;
+            breaks.extend(package_swap::between(
+                (&previous.version, &manifest.version),
+                None,
+                |back| {
+                    let current = Offer {
+                        manifest: &previous,
+                        contract: own.as_ref(),
+                        port: None,
+                    };
+                    let next = Offer {
+                        manifest,
+                        contract,
+                        port: None,
+                    };
+                    compare(current, next, back)
+                },
+            ));
+        }
+    }
+    let before = active(&mut *tx, t).await?;
+    let mut after: Vec<(String, Contract)> =
+        before.iter().filter(|(id, _)| id != app).cloned().collect();
+    if let Some((_, Some(contract))) = next {
+        after.push((app.into(), contract.clone()));
+    }
+    let (was, is) = (installed(&before), installed(&after));
+    for swap in port_wiring::rewired(app, &was, &is) {
+        let ((old_app, old_port), (new_app, new_port)) = (swap.before, swap.after);
+        let old = stored(tx, t, old_app).await?;
+        let new = match next {
+            Some((manifest, _)) if new_app == app => Some(manifest.clone()),
+            _ => stored(tx, t, new_app).await?,
+        };
+        let (Some(old), Some(new)) = (old, new) else {
+            return Err(conflict("A port provider is no longer installed"));
+        };
+        breaks.extend(package_swap::between(
+            (&old_port.version, &new_port.version),
+            Some(swap.consumer),
+            |back| {
+                let current = Offer {
+                    manifest: &old,
+                    contract: contract_of(&before, old_app),
+                    port: Some(old_port),
+                };
+                let next = Offer {
+                    manifest: &new,
+                    contract: contract_of(&after, new_app),
+                    port: Some(new_port),
+                };
+                compare(current, next, back)
+            },
+        ));
+    }
+    Ok(breaks)
+}
+fn contract_of<'a>(contracts: &'a [(String, Contract)], app: &str) -> Option<&'a Contract> {
+    contracts.iter().find(|(id, _)| id == app).map(|(_, c)| c)
+}
+/// The stored manifest of a package, active or not.
+async fn stored(tx: &mut PgConnection, t: &str, app: &str) -> Result<Option<Manifest>> {
+    packages::manifest_value(tx, t, app)
+        .await?
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|_| bad("Invalid installed manifest"))
 }
 /// The stored manifest and contract of one published version, for an explicit rollback.
 pub async fn version(

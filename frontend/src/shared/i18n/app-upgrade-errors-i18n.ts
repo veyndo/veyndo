@@ -58,3 +58,24 @@ export const appUpgradeErrors: Record<string, readonly string[]> = {
     "Eliminar este modelo existente requiere una migración independiente.",
   ],
 };
+/** Refused package changes by the part of the package that has to change; details name every difference. */
+export const appSwapErrors: Record<string, readonly string[]> = {
+  "/manifest/version": [
+    "This version changes something that flows, agents or other apps rely on. Keep it compatible, or give it a new major version such as 2.0.0.",
+    "Diese Version ändert etwas, worauf sich Flows, Agenten oder andere Apps verlassen. Halte sie kompatibel oder gib ihr eine neue Hauptversion, zum Beispiel 2.0.0.",
+    "Cette version modifie un élément dont dépendent des workflows, des agents ou d’autres apps. Gardez-la compatible ou donnez-lui une nouvelle version majeure, par exemple 2.0.0.",
+    "Esta versión cambia algo de lo que dependen flujos, agentes u otras apps. Mantenla compatible o asígnale una nueva versión principal, por ejemplo 2.0.0.",
+  ],
+  "/contract/provides": [
+    "Another active app depends on an interface that would be missing or work differently after this change. Keep a compatible provider active, or update or deactivate the other app first.",
+    "Eine andere aktive App braucht eine Schnittstelle, die danach fehlen oder anders funktionieren würde. Lass einen kompatiblen Anbieter aktiv oder aktualisiere oder deaktiviere zuerst die andere App.",
+    "Une autre app active dépend d’une interface qui manquerait ou fonctionnerait autrement après cette modification. Gardez un fournisseur compatible actif, ou mettez d’abord à jour ou désactivez l’autre app.",
+    "Otra app activa depende de una interfaz que faltaría o funcionaría de otra forma tras este cambio. Mantén activo un proveedor compatible, o actualiza o desactiva antes la otra app.",
+  ],
+  "/contract/consumes": [
+    "This app needs an interface that no active app provides in a suitable version. Install or activate the app that provides it first.",
+    "Diese App braucht eine Schnittstelle, die keine aktive App in einer passenden Version bereitstellt. Installiere oder aktiviere zuerst die App, die sie bereitstellt.",
+    "Cette app a besoin d’une interface qu’aucune app active ne fournit dans une version adaptée. Installez ou activez d’abord l’app qui la fournit.",
+    "Esta app necesita una interfaz que ninguna app activa ofrece en una versión adecuada. Instala o activa antes la app que la ofrece.",
+  ],
+};

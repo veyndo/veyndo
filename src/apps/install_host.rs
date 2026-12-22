@@ -1,5 +1,6 @@
-//! The commerce side of an app installation: the configuration lock, flows that survive a replacement and payment methods.
-use super::Manifest;
+//! The commerce side of an app installation: the configuration lock, flows that survive a replacement, payment methods and what a replacement takes away from callers.
+use super::{Manifest, swap_check};
+use veyndo_app_platform::domain::package_swap::{Change, Offer};
 use veyndo_app_platform::ports::{CommerceInstall, RuleFuture};
 /// Installation reaches marketing and payments only through this host.
 pub(crate) struct CommerceHost;
@@ -22,5 +23,8 @@ impl CommerceInstall for CommerceHost {
             crate::marketing::validate_app_replacement(tx, t, m).await?;
             crate::payments::install_methods(tx, t, m).await
         })
+    }
+    fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change> {
+        swap_check::changes(old, new)
     }
 }

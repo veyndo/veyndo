@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Signed app packages as agent tools: effects on MCP tools, refused unauthorized calls, typed port wiring and version refusal, contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swap without restart."""
+"""Signed app packages as agent tools: effects on MCP tools, refused unauthorized calls, typed port wiring and version refusal, contract tamper refusal, upgrade/rollback with a data migration, incompatible providers and versions refused with their reasons, and Wasm hot swap without restart."""
 import base64,copy,json,os,socket,subprocess,tempfile,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT,serve,stop
 from testing.app_approval import consent
@@ -141,5 +141,98 @@ try:
     assert fee()==600
     assert process.poll() is None
     print('PASS an upgrade swaps the Wasm module for the next call on the running server')
+
+    # 7. The swap guard: whoever answers a port, or an app's own operations, must keep what callers rely on.
+    keep=owner();unique=uuid.uuid4().hex[:6];number,text={'type':'integer'},{'type':'string'}
+    def rates(app,version,port_version,total,actions=(),**extra):
+        """A provider of `fixture.rates`; its answer declares the type of one amount."""
+        action={**LIST,'name':'rates','outputSchema':{'type':'object','properties':{'feeMinor':total}}}
+        m=model(f'{app}_{unique}',version,fields,[action,*actions],signed_by=False)
+        serves={'name':'fixture.rates','version':port_version,'action':'rates','inputSchema':action['inputSchema'],'outputSchema':action['outputSchema']}
+        return m,contract(m['id'],version,provides=[serves],**extra)
+    def shop_front(name,range_):
+        m=model(f'{name}_{unique}','1.0.0',fields,[LIST],signed_by=False)
+        return m,contract(m['id'],'1.0.0',consumes=[{'name':'fixture.rates','version':range_}])
+    def installed(m,h):return next((a['version'] for a in call('/api/apps',h=h)['packages'] if a['id']==m['id']),None)
+    def answers(front,h):
+        reply=call(f"/api/apps/{front['id']}/ports/fixture.rates",{},h);return reply['provider'],reply['version']
+    def broken(report):return [(b['capability'],b['consumer'],b['kind'],b['subject'],b['announced']) for b in report['breaks']]
+    def refused(m,c,h,pointer,*reasons):
+        """The review explains the refusal, the installer enforces it, and the shop stays as it was."""
+        before=installed(m,h);report=call('/api/apps/review',{'manifest':m,'contract':c},h)['upgrade']
+        assert report['ready'] is False and report['issue']['kind']=='conflict' and report['issue']['pointer']==pointer,report
+        problem=install(m,c,h,409)['errors'][0]
+        assert problem['pointer']==pointer and all(r in problem['detail'] for r in reasons),problem
+        assert installed(m,h)==before
+        return report
+    provider,ui=rates('rates','1.2.0','1.2.0',number),shop_front('rates_ui','^1.2')
+    install(*provider,keep);install(*ui,keep);rates_id,ui_id=provider[0]['id'],ui[0]['id']
+    assert answers(ui[0],keep)==(rates_id,'1.2.0')
+    report=refused(*rates('rates','1.3.0','1.3.0',text),keep,'/manifest/version',"'output.feeMinor' type changed: integer -> string",f'fixture.rates used by {ui_id} 1.2.0 -> 1.3.0')
+    assert broken(report)==[(f'app.{rates_id}.rates',None,'type_changed','output.feeMinor',False),('fixture.rates',ui_id,'type_changed','output.feeMinor',False)],report
+    assert (report['breaks'][1]['from'],report['breaks'][1]['to'],report['breaks'][1]['fromVersion'],report['breaks'][1]['toVersion'])==('integer','string','1.2.0','1.3.0')
+    assert answers(ui[0],keep)==(rates_id,'1.2.0')
+    # A new major version of the package cannot hide that its port breaks within the same major version.
+    refused(*rates('rates','2.0.0','1.3.0',text),keep,'/contract/provides',f'fixture.rates used by {ui_id}')
+    # What only adds is no break, and a consumer that accepts the next major version may get it.
+    extra={**SAVE,'name':'import_rate'};grown=rates('rates','1.3.0','1.3.0',number,[extra])
+    fine=call('/api/apps/review',{'manifest':grown[0],'contract':grown[1]},keep)['upgrade'];assert fine['ready'] and fine['breaks']==[],fine
+    install(*grown,keep);assert answers(ui[0],keep)==(rates_id,'1.3.0')
+    call(f'/api/apps/{ui_id}',{'active':False,'revision':1},keep,method='PUT')
+    install(*shop_front('open_ui','>=1.2, <3'),keep);front=shop_front('open_ui','')[0]
+    major=rates('rates','2.0.0','2.0.0',text,rollbacks=[{'toVersion':'1.3.0','steps':[]}])
+    announced=call('/api/apps/review',{'manifest':major[0],'contract':major[1]},keep)['upgrade']
+    assert announced['ready'] and announced['issue'] is None and broken(announced)==[
+        (f'app.{rates_id}.import_rate',None,'capability_removed',f'app.{rates_id}.import_rate',True),
+        (f'app.{rates_id}.rates',None,'type_changed','output.feeMinor',True),
+        ('fixture.rates',front['id'],'type_changed','output.feeMinor',True)],announced
+    install(*major,keep);assert answers(front,keep)==(rates_id,'2.0.0')
+    call(f'/api/apps/{rates_id}/rollback',{'version':'1.3.0','approve':True},keep);assert answers(front,keep)==(rates_id,'1.3.0')
+    print('PASS an incompatible provider version is refused with its reasons in review and installation; additions pass and a new major version announces a break')
+
+    # 8. Another app taking the port over, by installation, activation, deactivation or a rollback.
+    swap=owner();first=rates('rates','1.0.0','1.0.0',number);second=rates('later','1.0.0','1.2.0',text);same=rates('same','1.0.0','1.5.0',number)
+    front=shop_front('rates_ui','^1.0');install(*first,swap);install(*second,swap)
+    call(f"/api/apps/{second[0]['id']}",{'active':False,'revision':1},swap,method='PUT')
+    install(*front,swap);assert answers(front[0],swap)==(rates_id,'1.0.0')
+    taken=call(f"/api/apps/{second[0]['id']}",{'active':True,'revision':2},swap,409,'PUT')['errors'][0]
+    assert taken['pointer']=='/contract/provides' and 'integer -> string' in taken['detail'],taken
+    refused(*rates('third','1.0.0','1.1.0',text),swap,'/contract/provides',f"fixture.rates used by {front[0]['id']} 1.0.0 -> 1.1.0")
+    install(*same,swap);assert answers(front[0],swap)==(same[0]['id'],'1.5.0')
+    call(f"/api/apps/{same[0]['id']}",{'active':False,'revision':1},swap,method='PUT');assert answers(front[0],swap)==(rates_id,'1.0.0')
+    # The provider in use steps back below an incompatible one: a rollback or removal would hand the port over.
+    call(f"/api/apps/{front[0]['id']}",{'active':False,'revision':1},swap,method='PUT')
+    install(*rates('rates','1.1.0','1.4.0',number,rollbacks=[{'toVersion':'1.0.0','steps':[]}]),swap)
+    call(f"/api/apps/{second[0]['id']}",{'active':True,'revision':2},swap,method='PUT')
+    call(f"/api/apps/{front[0]['id']}",{'active':True,'revision':2},swap,method='PUT');assert answers(front[0],swap)==(rates_id,'1.4.0')
+    back=call(f'/api/apps/{rates_id}/rollback',{'version':'1.0.0','approve':True},swap,409)['errors'][0]
+    assert back['pointer']=='/contract/provides' and f"{front[0]['id']} 1.2.0 -> 1.4.0" in back['detail'],back
+    revision=next(a['revision'] for a in call('/api/apps',h=swap)['packages'] if a['id']==rates_id)
+    call(f'/api/apps/{rates_id}',{'active':False,'revision':revision},swap,409,'PUT')
+    assert installed(first[0],swap)=='1.1.0' and answers(front[0],swap)==(rates_id,'1.4.0')
+    call(f"/api/apps/{second[0]['id']}",{'active':False,'revision':3},swap,method='PUT')
+    call(f'/api/apps/{rates_id}/rollback',{'version':'1.0.0','approve':True},swap);assert answers(front[0],swap)==(rates_id,'1.0.0')
+    print('PASS another app cannot take a port over with an incompatible interface, neither by installation or activation nor after a rollback or deactivation')
+
+    # 9. An app's own operations: a dropped approval, a missing translation and a stage draft.
+    own=owner();only={'en-GB':'Notes'};labelled=[{**f,'label':only} for f in fields]
+    plain=model(f'notes_{unique}','1.0.0',labelled,[LIST,SAVE],signed_by=False);plain['name']=only;plain['entities'][0]['label']=only
+    install(plain,None,own);step={**plain,'version':'1.1.0'}
+    easy=contract(plain['id'],'1.1.0',tools={'save_entry':{'reversibility':{'kind':'reversible'},'risk':'low'}})
+    report=refused(step,easy,own,'/manifest/version','no longer requires approval');assert broken(report)==[(f"app.{plain['id']}.save_entry",None,'approval_removed','save_entry',False)],report
+    dropped={**step,'actions':[LIST]};refused(dropped,None,own,'/manifest/version',f"capability 'app.{plain['id']}.save_entry' is removed")
+    assert tools(own)[f"app.{plain['id']}.save_entry"]['requiresApproval'] is True
+    stage=call('/api/environments',{'name':'Swap guard stage'},own)['id']
+    def draft(m,status=200):
+        build=call('/api/developer/import',{'environment':stage,'prompt':'Swap guard','summary':m['name'],'manifest':m},own)
+        return call(f"/api/developer/builds/{build['id']}/stage",{'approve':True,'digest':build['digest']},own,status)
+    seen=call('/api/apps/review',{'manifest':dropped,'environment':stage},own)['upgrade'];assert not seen['ready'] and broken(seen)[0][2]=='capability_removed',seen
+    draft(dropped,409)
+    # Drafts are measured against the live shop: an app it does not have yet may change with every build.
+    fresh={**plain,'id':f'draft_{unique}','version':'0.1.0'};draft(fresh);draft({**fresh,'version':'0.1.1','actions':[LIST]})
+    draft({**dropped,'version':'2.0.0'});change=next(c for c in call(f'/api/environments/{stage}/diff',h=own)['changes'] if c['key']==f"app:{plain['id']}")
+    call(f'/api/environments/{stage}/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},own)
+    assert installed(plain,own)=='2.0.0' and f"app.{plain['id']}.save_entry" not in tools(own)
+    print('PASS a dropped approval or operation needs a new major version, also in a stage and for an app without all translations; unpublished drafts change freely')
 finally:
     if process is not None:stop(process)

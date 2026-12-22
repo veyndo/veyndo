@@ -43,6 +43,7 @@ pub mod native_views;
 pub mod ontology;
 pub mod onx_partner;
 pub mod package_contract;
+pub mod package_swap;
 pub mod persistence;
 pub mod planning;
 pub mod port_wiring;

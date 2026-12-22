@@ -5,7 +5,7 @@ import {
 } from "./catalog-intake-errors";
 import { getLocale } from "./i18n";
 import { configurationErrors } from "./configuration-errors-i18n";
-import { appUpgradeErrors } from "./app-upgrade-errors-i18n";
+import { appSwapErrors, appUpgradeErrors } from "./app-upgrade-errors-i18n";
 import { appCapabilityWords } from "./app-capability-i18n";
 import { lifecycleValidationErrors } from "./native-lifecycle-i18n";
 import {
@@ -359,7 +359,10 @@ export function responseError(
         : problem?.kind === "quota_exceeded" &&
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
-          : (messages[detail] ?? fallback[String(status)] ?? fallback[500])[i];
+          : ((messages[detail] ??
+              (problem?.kind === "conflict" &&
+                appSwapErrors[problem.pointer ?? ""])) ||
+              (fallback[String(status)] ?? fallback[500]))[i];
   const error = new Error(message);
   Object.assign(error, {
     diagnostic: detail,

@@ -4907,4 +4907,108 @@ mod strangler_tests {
             }
         }
     }
+    /// Merchants compose through this path: every source parameter and every commitment field must
+    /// survive the stored definition and change the digest that agreements are pinned to.
+    #[test]
+    fn composed_profiles_keep_every_parameter_and_commitment_field() {
+        use super::*;
+        use veyndo_host::profile::CommitmentSpec;
+
+        /// The profile as storefront, Studio and agents read it back from the stored definition.
+        fn stored(profiles: Vec<BusinessModelProfile>) -> BusinessModelProfile {
+            let def = compose_definition("portfolio", "1.0.0", profiles).unwrap();
+            let row = order_store::StoredModelDefinition {
+                model_id: "portfolio".into(),
+                version: "1.0.0".into(),
+                compiled_digest: String::new(),
+                definition: json!(def),
+            };
+            build_custom_profile_from_stored(&[row], "portfolio")
+                .unwrap()
+                .unwrap()
+        }
+        fn changed(value: &Value) -> Value {
+            match value {
+                Value::Bool(b) => json!(!b),
+                Value::String(s) => json!(format!("{s} changed")),
+                Value::Array(items) => {
+                    let mut next = items.clone();
+                    next.push(json!("added"));
+                    json!(next)
+                }
+                other => panic!("add a changed value for {other}"),
+            }
+        }
+        /// Each commitment field changed once, to another valid value.
+        fn changed_lines(line: &CommitmentSpec) -> Vec<CommitmentSpec> {
+            // A new field must be handled here to compile.
+            let CommitmentSpec {
+                line_id,
+                commitment,
+                charge,
+                period,
+                timing,
+                resource_type,
+                resource_key,
+                requires_slot,
+            } = line.clone();
+            let other = |value: &str, a: &str, b: &str| if value == a { b } else { a }.to_string();
+            let set = |v: Option<String>| Some(v.map_or("set".into(), |v| format!("{v} changed")));
+            let with = |edit: &dyn Fn(&mut CommitmentSpec)| {
+                let mut next = line.clone();
+                edit(&mut next);
+                next
+            };
+            vec![
+                with(&|l| l.line_id = format!("{line_id}-changed")),
+                with(&|l| l.commitment = other(&commitment, "deliver", "provide_service")),
+                with(&|l| l.charge = other(&charge, "once", "milestone")),
+                with(&|l| l.period = set(period.clone())),
+                with(&|l| l.timing = set(timing.clone())),
+                with(&|l| l.resource_type = other(&resource_type, "meter", "entitlement")),
+                with(&|l| l.resource_key = set(resource_key.clone())),
+                with(&|l| l.requires_slot = !requires_slot),
+            ]
+        }
+
+        let models = builtin_catalog().unwrap();
+        assert_eq!(models.len(), 13);
+        for model in models {
+            let partner = models.iter().find(|m| m.id != model.id).unwrap();
+            let compose = |m: &BusinessModelProfile| stored(vec![m.clone(), partner.clone()]);
+            let digest = |p: &BusinessModelProfile| p.parameters["compiledDigest"].to_string();
+            let mut digests = BTreeSet::from([digest(&compose(model))]);
+            for (key, value) in &model.parameters {
+                let mut next = model.clone();
+                next.parameters.insert(key.clone(), changed(value));
+                let read = compose(&next);
+                assert_eq!(
+                    read.parameters["composedOf"][&model.id]["parameters"],
+                    json!(next.parameters),
+                    "{} {key}",
+                    model.id
+                );
+                assert!(digests.insert(digest(&read)), "{} {key}", model.id);
+            }
+            assert!(!model.commitments.is_empty(), "{}", model.id);
+            for (i, line) in model.commitments.iter().enumerate() {
+                for mut expected in changed_lines(line) {
+                    let mut next = model.clone();
+                    next.commitments[i] = expected.clone();
+                    let read = compose(&next);
+                    // The composition only prefixes the line and names the capacity it books.
+                    expected.line_id = format!("{}:{}", model.id, expected.line_id);
+                    if expected.resource_type == "capacity_window" {
+                        expected.resource_key.get_or_insert(model.id.clone());
+                    }
+                    assert!(
+                        read.commitments.contains(&expected),
+                        "{} lost {expected:?}",
+                        model.id
+                    );
+                    assert!(digests.insert(digest(&read)), "{expected:?}");
+                }
+            }
+        }
+    }
 }

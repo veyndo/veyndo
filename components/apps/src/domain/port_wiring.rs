@@ -1,6 +1,10 @@
-//! Typed app-to-app ports: a consumer names an interface and version range, the platform picks the installed provider; incompatible versions are refused before installation, upgrade, rollback or deactivation.
+//! Typed app-to-app ports: a consumer names an interface and version range, the platform picks the installed provider; incompatible versions are refused before installation, upgrade, rollback or deactivation, and a changed provider is named so its interface can be compared.
 use crate::domain::package_contract::{ConsumedPort, Contract, ProvidedPort};
-use veyndo_core::{Result, conflict};
+use crate::domain::package_swap::PORT_POINTER;
+use veyndo_core::{Error, Result};
+
+/// Where an app names the interfaces it needs from others.
+const NEED_POINTER: &str = "/contract/consumes";
 
 /// The active contract of one installed app.
 #[derive(Clone, Copy)]
@@ -33,10 +37,13 @@ pub fn admit(app: &str, contract: &Contract, others: &[Installed<'_>]) -> Result
     let others: Vec<Installed<'_>> = others.iter().copied().filter(|i| i.app != app).collect();
     for port in &contract.consumes {
         if resolve(app, port, &others).is_none() {
-            return Err(conflict(&format!(
-                "No installed app provides port {} in a version matching {}",
-                port.name, port.version
-            )));
+            return Err(Error::conflict_at(
+                NEED_POINTER,
+                format!(
+                    "No installed app provides port {} in a version matching {}",
+                    port.name, port.version
+                ),
+            ));
         }
     }
     let mut after = others.clone();
@@ -44,10 +51,13 @@ pub fn admit(app: &str, contract: &Contract, others: &[Installed<'_>]) -> Result
     for consumer in &others {
         for port in &consumer.contract.consumes {
             if resolve(consumer.app, port, &after).is_none() {
-                return Err(conflict(&format!(
-                    "This version would leave {} without a compatible provider for port {}",
-                    consumer.app, port.name
-                )));
+                return Err(Error::conflict_at(
+                    PORT_POINTER,
+                    format!(
+                        "This version would leave {} without a compatible provider for port {}",
+                        consumer.app, port.name
+                    ),
+                ));
             }
         }
     }
@@ -59,14 +69,51 @@ pub fn admit_removal(app: &str, installed: &[Installed<'_>]) -> Result<()> {
     for consumer in &rest {
         for port in &consumer.contract.consumes {
             if resolve(consumer.app, port, &rest).is_none() {
-                return Err(conflict(&format!(
-                    "{} still consumes port {} from this app",
-                    consumer.app, port.name
-                )));
+                return Err(Error::conflict_at(
+                    PORT_POINTER,
+                    format!(
+                        "{} still consumes port {} from this app",
+                        consumer.app, port.name
+                    ),
+                ));
             }
         }
     }
     Ok(())
+}
+/// A consumed port that another package answers after a change of `app`.
+pub struct Rewired<'a> {
+    pub consumer: &'a str,
+    pub before: (&'a str, &'a ProvidedPort),
+    pub after: (&'a str, &'a ProvidedPort),
+}
+/// The ports of the other apps whose answers change with `app`: it takes over, hands over or keeps
+/// answering in a new version. A port that loses every provider is refused by [`admit`] instead.
+pub fn rewired<'a>(
+    app: &str,
+    before: &'a [Installed<'a>],
+    after: &'a [Installed<'a>],
+) -> Vec<Rewired<'a>> {
+    before
+        .iter()
+        .filter(|consumer| consumer.app != app)
+        .flat_map(|consumer| {
+            consumer
+                .contract
+                .consumes
+                .iter()
+                .map(move |p| (consumer, p))
+        })
+        .filter_map(|(consumer, port)| {
+            let old = resolve(consumer.app, port, before)?;
+            let new = resolve(consumer.app, port, after)?;
+            (old.0 != new.0 || new.0 == app).then_some(Rewired {
+                consumer: consumer.app,
+                before: old,
+                after: new,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -152,5 +199,41 @@ mod tests {
         ];
         admit("acme_a", &provider("acme_a", "2.0.0"), &both).unwrap();
         admit_removal("acme_a", &both).unwrap();
+    }
+    #[test]
+    fn a_change_names_every_port_another_package_answers_afterwards() {
+        let (a, newer) = (provider("acme_a", "1.2.0"), provider("acme_a", "1.3.0"));
+        let (b, c) = (provider("acme_b", "1.4.0"), consumer("^1.1"));
+        let on = |app, contract| Installed { app, contract };
+        let shop = [on("acme_a", &a), on("shop_ui", &c)];
+        let changes = |app: &str, before: &[Installed<'_>], after: &[Installed<'_>]| {
+            rewired(app, before, after)
+                .iter()
+                .map(|r| {
+                    let side =
+                        |(app, port): (&str, &ProvidedPort)| format!("{app} {}", port.version);
+                    format!("{}: {} -> {}", r.consumer, side(r.before), side(r.after))
+                })
+                .collect::<Vec<_>>()
+        };
+        // An upgrade keeps the provider, a second provider takes over, its removal hands back.
+        let upgraded = [on("acme_a", &newer), on("shop_ui", &c)];
+        assert_eq!(
+            changes("acme_a", &shop, &upgraded),
+            ["shop_ui: acme_a 1.2.0 -> acme_a 1.3.0"]
+        );
+        let both = [on("acme_a", &a), on("acme_b", &b), on("shop_ui", &c)];
+        assert_eq!(
+            changes("acme_b", &shop, &both),
+            ["shop_ui: acme_a 1.2.0 -> acme_b 1.4.0"]
+        );
+        assert_eq!(
+            changes("acme_b", &both, &shop),
+            ["shop_ui: acme_b 1.4.0 -> acme_a 1.2.0"]
+        );
+        // A bystander, a lost provider and the consumer's own upgrade are no swap.
+        assert!(changes("acme_a", &both, &[on("acme_b", &b), on("shop_ui", &c)]).is_empty());
+        assert!(changes("acme_a", &shop, &[on("shop_ui", &c)]).is_empty());
+        assert!(changes("shop_ui", &shop, &upgraded).is_empty());
     }
 }
