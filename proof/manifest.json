@@ -4682,8 +4682,8 @@
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
-      "sha256": "99b58d8853b93fa59862fe60d555f0c70ef55cb9c83fbb4e9e25e020bb79027b",
-      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+      "sha256": "1b76ae2a2129c4cab7db8d80a2fd7e683427d15c6b4c07e49d4cbab9f0e55468",
+      "review": "Agent review: a withdrawal waits for an open payment only where a provider holds it"
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
