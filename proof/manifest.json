@@ -970,6 +970,11 @@
       "sha256": "66ffc4a631bced8d98ec51f21b55c7632e530fb1a38c899643bd8eb73522b5c7",
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
+    "components/apps/src/domain/package_swap.rs": {
+      "status": "unproved",
+      "sha256": "9d9e86107e14f4ad1dbb2c109e6d66ed49cf95ff45d4a775a75bf465772e2c4b",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+    },
     "components/apps/src/domain/persistence.rs": {
       "status": "unproved",
       "sha256": "976e401c9727b2494ea86f8ba7bfbb29fb238b7eca5b264844e458aecf7ce541",
@@ -982,8 +987,8 @@
     },
     "components/apps/src/domain/port_wiring.rs": {
       "status": "unproved",
-      "sha256": "8a564559c97ee068b4c57e0702a9d6460debdf66ba8ee320c0c70a7f9089a11a",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "b545c1f2833b10fa63466d531e304e9ec81c7bfc0f0cc00c70b7a41b2d198cb3",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/domain/presentation.rs": {
       "status": "unproved",
@@ -1062,8 +1067,8 @@
     },
     "components/apps/src/domain.rs": {
       "status": "unproved",
-      "sha256": "6119e0e5d0d3ffb33113e28168885055bc4847d8c2d3fdd385a8779d7c829200",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "fbf452868edf0bed88e9b32192972109f0cc3a91407e659480f83e5ced6278ca",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1162,8 +1167,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "1d21b7e98687acd0e395da0d1cc992ba721411e3cc13bbeadd5db9e1fe0adae3",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "49796c8182ed5c865b6f2bbe0a704d588ba9dac7e9e220758bd2c7391a6b99c0",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1172,8 +1177,8 @@
     },
     "components/apps/src/service/app_builds.rs": {
       "status": "unproved",
-      "sha256": "e924bcb07b707bca429537d0cc605d0a86e730a1f5e4037b1b07611ed4cb7c1d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "917073b1535cbab7941c0eb9b466fe3ae983ea5f51ef8ddf8740551c2d95e8fc",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/service/app_ports.rs": {
       "status": "unproved",
@@ -1312,8 +1317,8 @@
     },
     "components/apps/src/service/upgrade_review.rs": {
       "status": "unproved",
-      "sha256": "3870c6d8b902f0314fc5cbaeb287dfe818f8684b37835923ddce1ec1af8220ae",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "08ed14aea9493f2b9dea3d30a1a12c3806cc104daf812cc4452f2c27d573b518",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/service/webhook_dispatch.rs": {
       "status": "unproved",
@@ -1332,8 +1337,8 @@
     },
     "components/apps/src/store/activation.rs": {
       "status": "unproved",
-      "sha256": "5916c9b6bbd2ee4b349f81e685262a3d051c0a437c902c4ff5b12cf86ed806e2",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "e1f718b12200ca3286ad9dcc80b0b0095305d32d53c8cefb9bcfd9fb886cff67",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/store/active_packages.rs": {
       "status": "unproved",
@@ -1447,8 +1452,8 @@
     },
     "components/apps/src/store/hosted_apps.rs": {
       "status": "unproved",
-      "sha256": "80e02b197a5c2f9e7325c050ca11fc4630c5553a0064381432057c14b30d8fc2",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b7c6f4c297b5a4bb939982db422e8a80d6abcb8a24f3f4ab0aa9f2cb2e10015c",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/store/job_control.rs": {
       "status": "unproved",
@@ -1507,8 +1512,8 @@
     },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
-      "sha256": "179a68785ec858d1b33313816ba69e204d8a26e13d9fffc6e8058d824fa9a3cf",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "50125f0d3273f1063a066431beecd732a157d91c319830951f84d303c20eb185",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/store/package_fence.rs": {
       "status": "unproved",
@@ -1517,8 +1522,8 @@
     },
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
-      "sha256": "1b1a06a8124aa245583b15f9c96c2a61b0d3dfd9ae6daf3b8e622a738f5dfa8d",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "4bd93c4c3ed293d9ff628806070b893abd47b559aee66b4de9a845db3c94e2c7",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -1642,8 +1647,8 @@
     },
     "components/apps/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "18c77bfcbf6709e10929b63bfd359fb463f9b4b2b14ed06894ecb15e61e556b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1c7b981daa97a6dab62bcd3489c3503510f024948736ff9d2a178e9315828927",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/b2b/src/domain/contract.rs": {
       "status": "unproved",
@@ -2682,8 +2687,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "4b6590050dc2065dab3faad43d54a61151dc2ddf55bb39829dd47a3164b5ce2c",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "de96fa4ba580409df9781aacdb61fd1859b428a9f1788fdab94a3360b6e5aea2",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -6607,8 +6612,8 @@
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "b5ea2a703c326165a5e2eef852f409a8861fba7c26d84a0c06a435909c1583f6",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "1debb156b28a0392d262f7def90875359f592fa6dc15f622fa7694c6b0c0391f",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6672,8 +6677,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "b9adca8fd7c184f22f4678ba6c0e7732f32c9449c4c1a1ee62ff6b053104447d",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "25c22dff51f9e1b298ff85af0e07849b8f1472a9ad493afc77d51fbc7ab544c4",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -8972,8 +8977,8 @@
     },
     "src/apps/consent.rs": {
       "status": "unproved",
-      "sha256": "ee69a136fda050421bcffd48dbb27578ef0e1f7baf34f9b0491ef712e12810fb",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "fb38101b123dbab37fc7759f5fa27504423b08139c7438500a041df142667f3d",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/apps/core_callbacks.rs": {
       "status": "unproved",
@@ -9052,8 +9057,8 @@
     },
     "src/apps/install_host.rs": {
       "status": "unproved",
-      "sha256": "3e90b639d91ad460fe664a1c762461398e368cab78e3f503797062e250c30a6c",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "86be13ab65a69136843f7b3fa95347dc020b867667f4573de01f329916a77c49",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/apps/job_import.rs": {
       "status": "unproved",
@@ -9082,8 +9087,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "d63542f349ebed5ffb821e8e6c3decd7592c61a69a1cbc002c04a7c7f4dd0496",
-      "review": "INV1/INV2/INV3 manifest-to-capability contract bridge and live contract surface planning"
+      "sha256": "7d701ed713924ad11e5434145028bc510b3badccd8fa225f72102e29eacb2d28",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9122,8 +9127,8 @@
     },
     "src/apps/registry.rs": {
       "status": "unproved",
-      "sha256": "291199937eee671b289bdabf58eee0940b21be9527f13124b8ddea825f65be16",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "64471c11288deec32e27a56f912bf1a6a229321fd564965b9f99868d606eabea",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/apps/routes.rs": {
       "status": "unproved",
@@ -9179,6 +9184,11 @@
       "status": "unproved",
       "sha256": "5ce4fc1816f491a3dfcc57e5d100c5d5f94342bdb29f657b55820a9cfa8c0e54",
       "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+    },
+    "src/apps/swap_check.rs": {
+      "status": "unproved",
+      "sha256": "8511a3cc06b11e837e05b8e0c0d2127f489112fa7639227c9920810ab76c9f01",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/apps/tool_contract.rs": {
       "status": "unproved",
@@ -10277,13 +10287,13 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "79814ecc632dc4baedd3230956269f4e455c415c6dc185e6d1466853ceb39248",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "942d3ae953fe80160749941a7b9713b81b31ca71e8b3866d0bfcdd0502ca1e7d",
-      "review": "model semantics, swap checks, synthetic benchmark metadata, and Glass pattern wiring"
+      "sha256": "edfda239791b43f421101271b09e17cfdef193c40b134eeb2c643ac7181e098c",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11724,8 +11734,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "fa4552e383b523985e2773ce2441b674059649dfdbcd986f0ec600dc50de3b8d",
+      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
