@@ -31,6 +31,21 @@ pub async fn active<'e>(
     .filter_map(|r| current(r.contract, &r.version).map(|c| (r.id, c)))
     .collect())
 }
+/// The current contracts of every installed package of a shop, active or not, by app ID.
+pub async fn installed<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    t: &str,
+) -> Result<Vec<(String, Contract)>> {
+    Ok(sqlx::query!(
+        "SELECT id,version,contract FROM app_packages WHERE tenant=$1 AND contract IS NOT NULL ORDER BY id",
+        t
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .filter_map(|r| current(r.contract, &r.version).map(|c| (r.id, c)))
+    .collect())
+}
 /// The current contract of one installed package.
 pub async fn of_app<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
@@ -90,7 +105,7 @@ pub async fn install(
     }
     let others = active(&mut *tx, t).await?;
     let empty = Contract::default();
-    port_wiring::admit(&m.id, contract.unwrap_or(&empty), &installed(&others))?;
+    port_wiring::admit(&m.id, contract.unwrap_or(&empty), &wired(&others))?;
     let value = contract.map(|c| serde_json::to_value(c).expect("Serializable contract"));
     if versions {
         let stored = sqlx::query_scalar!(
@@ -136,7 +151,7 @@ pub async fn admit_deactivation(
     app: &str,
 ) -> Result<()> {
     let all = active(&mut *tx, t).await?;
-    port_wiring::admit_removal(app, &installed(&all))?;
+    port_wiring::admit_removal(app, &wired(&all))?;
     package_swap::admit(&swap_breaks(tx, commerce, t, app, None).await?)
 }
 /// Refuses activating a package whose consumed ports no active app provides, or that would take a
@@ -151,10 +166,10 @@ pub async fn admit_activation(
         return Ok(());
     };
     let all = active(&mut *tx, t).await?;
-    port_wiring::admit(&m.id, &contract, &installed(&all))?;
+    port_wiring::admit(&m.id, &contract, &wired(&all))?;
     package_swap::admit(&swap_breaks(tx, commerce, t, &m.id, Some((m, Some(&contract)))).await?)
 }
-fn installed(contracts: &[(String, Contract)]) -> Vec<Installed<'_>> {
+fn wired(contracts: &[(String, Contract)]) -> Vec<Installed<'_>> {
     contracts
         .iter()
         .map(|(app, contract)| Installed { app, contract })
@@ -211,7 +226,7 @@ pub async fn swap_breaks(
     if let Some((_, Some(contract))) = next {
         after.push((app.into(), contract.clone()));
     }
-    let (was, is) = (installed(&before), installed(&after));
+    let (was, is) = (wired(&before), wired(&after));
     for swap in port_wiring::rewired(app, &was, &is) {
         let ((old_app, old_port), (new_app, new_port)) = (swap.before, swap.after);
         let old = stored(tx, t, old_app).await?;

@@ -109,21 +109,25 @@ pub fn legacy_built_in(id: &str) -> Option<&'static str> {
 pub fn canonical_digest(m: &Manifest) -> String {
     veyndo_app_model::manifest::canonical_digest(m)
 }
-/// The JSON fields `approved` reads, typed as it reads them.
+/// The JSON fields `pinned` reads, typed as it reads them.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct ApprovedInput {
     approved_digests: Value,
 }
 
-/// Whether exactly this package content is pinned by the operator or bundled with the server.
-pub fn approved(m: &Manifest, service: &Value) -> bool {
+/// Whether the operator pinned exactly this package digest for the service.
+pub fn pinned(digest: &str, service: &Value) -> bool {
     let input: ApprovedInput = view(service);
-    let digest = canonical_digest(m);
-    let pinned = input
+    input
         .approved_digests
         .as_array()
-        .is_some_and(|pins| pins.iter().any(|p| p.as_str() == Some(digest.as_str())));
+        .is_some_and(|pins| pins.iter().any(|p| p.as_str() == Some(digest)))
+}
+/// Whether exactly this package content is pinned by the operator or bundled with the server.
+pub fn approved(m: &Manifest, service: &Value) -> bool {
+    let digest = canonical_digest(m);
+    let pinned = pinned(&digest, service);
     let previous = (m.id == "email").then_some(include_str!(
         "../../../../extensions/apps/email/manifest-1.2.0.json"
     ));

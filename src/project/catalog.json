@@ -15,7 +15,39 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "0080d8d49df4400a2d792a30435c7666f6a2ba2a94b96d13d01ee818a052cba1",
+    "capability": {
+      "initialState": "designed",
+      "pattern": "process",
+      "primaryOperation": "developer.import",
+      "states": [
+        "designed",
+        "imported",
+        "staged"
+      ],
+      "title": {
+        "de": "Shop mit Apps erweitern",
+        "en": "Extend the shop with apps",
+        "es": "Ampliar la tienda con aplicaciones",
+        "fr": "\u00c9tendre la boutique avec des applications"
+      },
+      "transitions": [
+        {
+          "from": [
+            "designed"
+          ],
+          "operation": "developer.import",
+          "to": "imported"
+        },
+        {
+          "from": [
+            "imported"
+          ],
+          "operation": "developer.stage",
+          "to": "staged"
+        }
+      ]
+    },
+    "contractHash": "f64d18870705953b6e4efa581dacfc2b47681911c1895da9d940205f52d17ee1",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -145,6 +177,7 @@
       "GET /api/apps",
       "POST /api/apps",
       "POST /api/apps/capability-contracts/merge-action",
+      "POST /api/apps/capability-contracts/to-manifest",
       "POST /api/apps/capability-contracts/to-manifest-action",
       "GET /api/apps/capability-inventory",
       "POST /api/apps/review",
@@ -227,7 +260,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "74e14a04b21f677544e3ef4512839cad17b2b6b9a3642d33625ace57fd94fb49",
+    "sourceHash": "4e05326b2064ea162ddb272791b0dac1c2c3ee0f2ad5b8bf48f8743fc9921559",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -297,7 +330,47 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "955b76bfc02a45d45d2180a1a1a5a3b3ff52fff2a252c1b63b62f8f4ec0ed4d3",
+    "capability": {
+      "initialState": "quoted",
+      "pattern": "approval",
+      "primaryOperation": "b2b.approval.decide",
+      "states": [
+        "quoted",
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "title": {
+        "de": "Firmeneink\u00e4ufe freigeben",
+        "en": "Approve company purchases",
+        "es": "Aprobar compras de empresa",
+        "fr": "Approuver les achats d\u2019entreprise"
+      },
+      "transitions": [
+        {
+          "from": [
+            "quoted"
+          ],
+          "operation": "b2b.approval.request",
+          "to": "pending"
+        },
+        {
+          "from": [
+            "pending"
+          ],
+          "operation": "b2b.approval.decide",
+          "to": "approved"
+        },
+        {
+          "from": [
+            "pending"
+          ],
+          "operation": "b2b.approval.decide",
+          "to": "rejected"
+        }
+      ]
+    },
+    "contractHash": "2dacac9a26508aa08d3cd90809698b00b99e2685a88f99384a42ece07dd10bd5",
     "events": [
       "b2b.approval_decided.v1.json",
       "b2b.approval_requested.v1.json",
@@ -635,7 +708,40 @@
       "identity": "required",
       "pricing": "optional"
     },
-    "contractHash": "4ed1c583b0c703995d0195496cabae4f90855f2c4023ce4243e1f3a59ddcf436",
+    "capability": {
+      "initialState": "open",
+      "pattern": "discovery",
+      "primaryOperation": "catalog.search",
+      "states": [
+        "open",
+        "listed",
+        "selected"
+      ],
+      "title": {
+        "de": "Produkte finden",
+        "en": "Find products",
+        "es": "Encontrar productos",
+        "fr": "Trouver des produits"
+      },
+      "transitions": [
+        {
+          "from": [
+            "open",
+            "listed"
+          ],
+          "operation": "catalog.search",
+          "to": "listed"
+        },
+        {
+          "from": [
+            "listed"
+          ],
+          "operation": "catalog.detail",
+          "to": "selected"
+        }
+      ]
+    },
+    "contractHash": "b5cf81ead86d815b40baffd283eaa9fc4ab0e30e7033719c55714eff72e7cc92",
     "events": [
       "category.custom_fields_changed.v1.json",
       "migration.record.imported.v1.json",
@@ -1033,7 +1139,47 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "55e14b2df59dea62976909e58a3906c135b6341d8ac56f4abd93f807dccbd9cb",
+    "capability": {
+      "initialState": "empty",
+      "pattern": "settlement",
+      "primaryOperation": "checkout.complete",
+      "states": [
+        "empty",
+        "open",
+        "reviewed",
+        "completed"
+      ],
+      "title": {
+        "de": "Kauf abschlie\u00dfen",
+        "en": "Complete the purchase",
+        "es": "Finalizar la compra",
+        "fr": "Finaliser l\u2019achat"
+      },
+      "transitions": [
+        {
+          "from": [
+            "empty"
+          ],
+          "operation": "cart.create",
+          "to": "open"
+        },
+        {
+          "from": [
+            "open"
+          ],
+          "operation": "checkout.select",
+          "to": "reviewed"
+        },
+        {
+          "from": [
+            "reviewed"
+          ],
+          "operation": "checkout.complete",
+          "to": "completed"
+        }
+      ]
+    },
+    "contractHash": "1bfb65debf0f2384932e79795ec656bda369497e41348b46d922ce7ccb857990",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1290,7 +1436,38 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "07346b1effa01301ab187861f89146bca2989597b4a772b3066cffef47569940",
+    "capability": {
+      "initialState": "unknown",
+      "pattern": "identity",
+      "primaryOperation": "merchant.customer.save",
+      "states": [
+        "unknown",
+        "registered"
+      ],
+      "title": {
+        "de": "Kundenkonten verwalten",
+        "en": "Manage customer accounts",
+        "es": "Gestionar cuentas de clientes",
+        "fr": "G\u00e9rer les comptes clients"
+      },
+      "transitions": [
+        {
+          "from": [
+            "unknown"
+          ],
+          "operation": "merchant.customer.create",
+          "to": "registered"
+        },
+        {
+          "from": [
+            "registered"
+          ],
+          "operation": "merchant.customer.save",
+          "to": "registered"
+        }
+      ]
+    },
+    "contractHash": "89a4c410bc26a0c84c38016c0abcdc3cccc6bb9f11f4f04d6185712b9c328e7d",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1508,7 +1685,39 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "ff6e09d5210109f6dd9200bc941137a3d22917b11931d15624812191d7a424a9",
+    "capability": {
+      "initialState": "open",
+      "pattern": "valuation",
+      "primaryOperation": "commerce.eis.commit_agreement",
+      "states": [
+        "open",
+        "quoted",
+        "agreed"
+      ],
+      "title": {
+        "de": "Angebot vereinbaren",
+        "en": "Agree on an offer",
+        "es": "Acordar una oferta",
+        "fr": "Convenir d\u2019une offre"
+      },
+      "transitions": [
+        {
+          "from": [
+            "open"
+          ],
+          "operation": "commerce.eis.request_quote",
+          "to": "quoted"
+        },
+        {
+          "from": [
+            "quoted"
+          ],
+          "operation": "commerce.eis.commit_agreement",
+          "to": "agreed"
+        }
+      ]
+    },
+    "contractHash": "046a53bbffdcb1926d3b89b2ecaeb1ebe2fffde11dadbcabc1c42d456594aa36",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1764,7 +1973,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a69a48bffc21d0d23cbe8e048164794c7fa5db2e24609515a9118f1baacc9adc",
+    "sourceHash": "99d957e155eca499d4008c4c677d22c037e33e5aa99b92d6fdfd80a6a4c9ca3d",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1780,7 +1989,39 @@
       "core": "required",
       "inference": "optional"
     },
-    "contractHash": "f296454763e4734c066e0579f1e2543f83ba6415cb4c8a2d84ec4357fd9acd23",
+    "capability": {
+      "initialState": "undefined",
+      "pattern": "identity",
+      "primaryOperation": "team.role.save",
+      "states": [
+        "undefined",
+        "granted"
+      ],
+      "title": {
+        "de": "Teamrollen verwalten",
+        "en": "Manage team roles",
+        "es": "Gestionar los roles del equipo",
+        "fr": "G\u00e9rer les r\u00f4les de l\u2019\u00e9quipe"
+      },
+      "transitions": [
+        {
+          "from": [
+            "undefined",
+            "granted"
+          ],
+          "operation": "team.role.save",
+          "to": "granted"
+        },
+        {
+          "from": [
+            "granted"
+          ],
+          "operation": "team.role.delete",
+          "to": "undefined"
+        }
+      ]
+    },
+    "contractHash": "ed4f1a2dff431fcdc1ce064d0e98dc74fc8efd981fcdf6f14836c68240b8fea9",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -1951,7 +2192,39 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "594a38a26d11e3aa78fe05516fa595e704759a5b6bad40cae1b61a99a037d603",
+    "capability": {
+      "initialState": "requested",
+      "pattern": "approval",
+      "primaryOperation": "merchant.apply",
+      "states": [
+        "requested",
+        "proposed",
+        "applied"
+      ],
+      "title": {
+        "de": "\u00c4nderungsvorschl\u00e4ge pr\u00fcfen",
+        "en": "Review proposed changes",
+        "es": "Revisar cambios propuestos",
+        "fr": "V\u00e9rifier les changements propos\u00e9s"
+      },
+      "transitions": [
+        {
+          "from": [
+            "requested"
+          ],
+          "operation": "merchant.plan",
+          "to": "proposed"
+        },
+        {
+          "from": [
+            "proposed"
+          ],
+          "operation": "merchant.apply",
+          "to": "applied"
+        }
+      ]
+    },
+    "contractHash": "21f045c70443ae6de3fe0c77c29931c4cc7fc75514e08b64073365d834d13687",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2610,7 +2883,40 @@
       "core": "required",
       "pricing": "optional"
     },
-    "contractHash": "47097d907547824a351b4642f24cf1149fbb43cd60bdded678cc6b4f7c7ee592",
+    "capability": {
+      "initialState": "available",
+      "pattern": "allocation",
+      "primaryOperation": "commerce.capacity.reserve",
+      "states": [
+        "available",
+        "committed",
+        "released"
+      ],
+      "title": {
+        "de": "Kapazit\u00e4t reservieren",
+        "en": "Reserve capacity",
+        "es": "Reservar capacidad",
+        "fr": "R\u00e9server une capacit\u00e9"
+      },
+      "transitions": [
+        {
+          "from": [
+            "available",
+            "released"
+          ],
+          "operation": "commerce.capacity.reserve",
+          "to": "committed"
+        },
+        {
+          "from": [
+            "committed"
+          ],
+          "operation": "commerce.capacity.release",
+          "to": "released"
+        }
+      ]
+    },
+    "contractHash": "f1f9b269d39ce639e6140af86f375728a65cc4e9300be80bffbb259c87531bb2",
     "events": [
       "product.updated.v1.json"
     ],
@@ -2685,7 +2991,39 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "98da81bdce556d3a3423370da5009331299fb53962cd2836067612719b71e301",
+    "capability": {
+      "initialState": "absent",
+      "pattern": "process",
+      "primaryOperation": "automation.save",
+      "states": [
+        "absent",
+        "saved"
+      ],
+      "title": {
+        "de": "Regeln und Aktionen automatisieren",
+        "en": "Automate rules and promotions",
+        "es": "Automatizar reglas y promociones",
+        "fr": "Automatiser les r\u00e8gles et promotions"
+      },
+      "transitions": [
+        {
+          "from": [
+            "absent",
+            "saved"
+          ],
+          "operation": "automation.save",
+          "to": "saved"
+        },
+        {
+          "from": [
+            "saved"
+          ],
+          "operation": "automation.delete",
+          "to": "absent"
+        }
+      ]
+    },
+    "contractHash": "08920be3b1173aad0d917125fa3d0f7407ffee8f7c76e225e31c531b13c4a2d7",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
@@ -2840,7 +3178,48 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "ef3e32fd5d06d94ccbcae45e72df89e45e49e8ae418b329b124413c1a44208db",
+    "capability": {
+      "initialState": "placed",
+      "pattern": "fulfillment",
+      "primaryOperation": "merchant.order.transition",
+      "states": [
+        "placed",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "title": {
+        "de": "Bestellungen ausf\u00fchren",
+        "en": "Fulfil orders",
+        "es": "Gestionar pedidos",
+        "fr": "Traiter les commandes"
+      },
+      "transitions": [
+        {
+          "from": [
+            "placed"
+          ],
+          "operation": "merchant.order.transition",
+          "to": "in_progress"
+        },
+        {
+          "from": [
+            "in_progress"
+          ],
+          "operation": "merchant.order.transition",
+          "to": "completed"
+        },
+        {
+          "from": [
+            "placed",
+            "in_progress"
+          ],
+          "operation": "merchant.order.transition",
+          "to": "cancelled"
+        }
+      ]
+    },
+    "contractHash": "c4743b07d7d12e74656409a141e0febc8c9c3587d1b4f42b52fc90ee11baaf48",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -3169,7 +3548,57 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "0a366b4a07b0b297446eb2afb1bc5df2036fc0ece1f99b34b962d4363bde8246",
+    "capability": {
+      "initialState": "approved",
+      "pattern": "settlement",
+      "primaryOperation": "merchant.payment",
+      "states": [
+        "approved",
+        "authorized",
+        "captured",
+        "refunded",
+        "cancelled"
+      ],
+      "title": {
+        "de": "Zahlungen abwickeln",
+        "en": "Settle payments",
+        "es": "Liquidar pagos",
+        "fr": "R\u00e9gler les paiements"
+      },
+      "transitions": [
+        {
+          "from": [
+            "approved"
+          ],
+          "operation": "merchant.payment",
+          "to": "authorized"
+        },
+        {
+          "from": [
+            "approved",
+            "authorized"
+          ],
+          "operation": "merchant.payment",
+          "to": "captured"
+        },
+        {
+          "from": [
+            "captured"
+          ],
+          "operation": "merchant.payment",
+          "to": "refunded"
+        },
+        {
+          "from": [
+            "approved",
+            "authorized"
+          ],
+          "operation": "merchant.payment",
+          "to": "cancelled"
+        }
+      ]
+    },
+    "contractHash": "90006c92031f6aea4a732712e20f1a992f64c7b91285180744c18fbb235d79b1",
     "events": [
       "payment.captured.v1.json",
       "payment.dispute.created.v1.json",
@@ -3406,7 +3835,47 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "157ecceb7aabe0175065df486cf23ec099fc2a025f0efa23ead06e9f52b6e688",
+    "capability": {
+      "initialState": "idle",
+      "pattern": "settlement",
+      "primaryOperation": "pos.complete",
+      "states": [
+        "idle",
+        "open",
+        "reviewed",
+        "completed"
+      ],
+      "title": {
+        "de": "An der Kasse verkaufen",
+        "en": "Sell at the register",
+        "es": "Vender en la caja",
+        "fr": "Vendre \u00e0 la caisse"
+      },
+      "transitions": [
+        {
+          "from": [
+            "idle"
+          ],
+          "operation": "pos.create",
+          "to": "open"
+        },
+        {
+          "from": [
+            "open"
+          ],
+          "operation": "pos.select",
+          "to": "reviewed"
+        },
+        {
+          "from": [
+            "reviewed"
+          ],
+          "operation": "pos.complete",
+          "to": "completed"
+        }
+      ]
+    },
+    "contractHash": "abc17f5086b56f4987f97131118bf278057beb22c7389dc758079a996138b9ee",
     "events": [
       "payment.state_changed.v1.json",
       "pos.customer_selected.v1.json",
@@ -3643,7 +4112,40 @@
       "core": "required",
       "identity": "optional"
     },
-    "contractHash": "435ef6f317c85e26136ab303f07eaae741c1c43a559b8f9808b62737a4f8d913",
+    "capability": {
+      "initialState": "open",
+      "pattern": "metering",
+      "primaryOperation": "commerce.metering.rate",
+      "states": [
+        "open",
+        "recorded",
+        "rated"
+      ],
+      "title": {
+        "de": "Verbrauch nach Preisregeln berechnen",
+        "en": "Rate usage with price rules",
+        "es": "Tarificar el consumo con reglas de precio",
+        "fr": "Tarifer l\u2019usage selon les r\u00e8gles de prix"
+      },
+      "transitions": [
+        {
+          "from": [
+            "open",
+            "recorded"
+          ],
+          "operation": "commerce.metering.record",
+          "to": "recorded"
+        },
+        {
+          "from": [
+            "recorded"
+          ],
+          "operation": "commerce.metering.rate",
+          "to": "rated"
+        }
+      ]
+    },
+    "contractHash": "48c97b98b48e1eaff8ab02c9bb5ce75e293505bde72df454fe1f81509d79a6a1",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
@@ -3778,7 +4280,40 @@
       "pricing": "host",
       "shop": "host"
     },
-    "contractHash": "5bf15ce0e386c7e7f52c70354feac71ad6385337733da6a48be92f306586bea1",
+    "capability": {
+      "initialState": "open",
+      "pattern": "discovery",
+      "primaryOperation": "merchant.operations.list",
+      "states": [
+        "open",
+        "listed",
+        "checked"
+      ],
+      "title": {
+        "de": "Vorg\u00e4nge finden und pr\u00fcfen",
+        "en": "Discover and check operations",
+        "es": "Descubrir y comprobar operaciones",
+        "fr": "D\u00e9couvrir et v\u00e9rifier les op\u00e9rations"
+      },
+      "transitions": [
+        {
+          "from": [
+            "open",
+            "listed"
+          ],
+          "operation": "merchant.operations.list",
+          "to": "listed"
+        },
+        {
+          "from": [
+            "listed"
+          ],
+          "operation": "merchant.operations.check",
+          "to": "checked"
+        }
+      ]
+    },
+    "contractHash": "5065ad57f015216419e31f1044671c79dc8b05974b692e87a6458747c6f79694",
     "events": [],
     "id": "protocols.dispatch",
     "migrations": [],
@@ -3791,6 +4326,15 @@
         ],
         "requiresApproval": false,
         "schemaHash": "57b3ee658aeb7d92af94c9578992729843378ed8f3f9d6b3ae87b44bde38f80f"
+      },
+      "merchant.operations.index": {
+        "hasOutput": true,
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "e73a9921df6739aec8d2fa23fdf9f76cc7e74c2f9a61d649f4d481580be40e39"
       },
       "merchant.operations.list": {
         "hasOutput": true,
@@ -3827,7 +4371,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "54c8e87921f8a5d008e523373e0dea9c77366d5034cdba8f0b38725ad4cfec2c",
+    "sourceHash": "6bd553e6ff42e76c775b3a60f2c42fbdf943d204cd86306b32f97a9a9605b149",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3843,7 +4387,32 @@
       "pricing": "required",
       "shop": "projection"
     },
-    "contractHash": "7993661a13e8d53a9b055d4a4d5a4b00c27377f93c6efd7e679c2cd637b10b66",
+    "capability": {
+      "initialState": "open",
+      "pattern": "fulfillment",
+      "primaryOperation": "merchant.delivery.split",
+      "states": [
+        "open",
+        "split"
+      ],
+      "title": {
+        "de": "Lieferung aufteilen",
+        "en": "Split a delivery",
+        "es": "Dividir un env\u00edo",
+        "fr": "Fractionner une livraison"
+      },
+      "transitions": [
+        {
+          "from": [
+            "open",
+            "split"
+          ],
+          "operation": "merchant.delivery.split",
+          "to": "split"
+        }
+      ]
+    },
+    "contractHash": "aae82012b3de830d4f56edb2210460612430c34d40ac0330efbfbe137bc94e3c",
     "events": [],
     "id": "shipping.delivery",
     "migrations": [],
@@ -3885,7 +4454,39 @@
       "pricing": "optional",
       "shipping": "optional"
     },
-    "contractHash": "b15db2104b2fd2e65db47a7f061a42dd0cc089bd6b20ec42676d185d9a2d3697",
+    "capability": {
+      "initialState": "opened",
+      "pattern": "process",
+      "primaryOperation": "merchant.commerce.save",
+      "states": [
+        "opened",
+        "saved"
+      ],
+      "title": {
+        "de": "Shop einrichten",
+        "en": "Configure the shop",
+        "es": "Configurar la tienda",
+        "fr": "Configurer la boutique"
+      },
+      "transitions": [
+        {
+          "from": [
+            "opened",
+            "saved"
+          ],
+          "operation": "merchant.commerce.read",
+          "to": "opened"
+        },
+        {
+          "from": [
+            "opened"
+          ],
+          "operation": "merchant.commerce.save",
+          "to": "saved"
+        }
+      ]
+    },
+    "contractHash": "f85c2a1bd505dd24d2a59bba967b7754956848d3c95a10abb641657a80aeb4a1",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -4071,7 +4672,39 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "04ef0ae6c02c43a4eb5606468dfb4a422c9dc57e155a89cf3a873a7c6cd91b97",
+    "capability": {
+      "initialState": "requested",
+      "pattern": "process",
+      "primaryOperation": "merchant.site.apply",
+      "states": [
+        "requested",
+        "proposed",
+        "applied"
+      ],
+      "title": {
+        "de": "Shop in privater Vorschau gestalten",
+        "en": "Design the shop in a private preview",
+        "es": "Dise\u00f1ar la tienda en una vista previa privada",
+        "fr": "Concevoir la boutique dans un aper\u00e7u priv\u00e9"
+      },
+      "transitions": [
+        {
+          "from": [
+            "requested"
+          ],
+          "operation": "merchant.site.plan",
+          "to": "proposed"
+        },
+        {
+          "from": [
+            "proposed"
+          ],
+          "operation": "merchant.site.apply",
+          "to": "applied"
+        }
+      ]
+    },
+    "contractHash": "6bab7fc03252625a1340cda365aa1cc807d59bcb8dfa8a284c56a5e61ec26521",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",

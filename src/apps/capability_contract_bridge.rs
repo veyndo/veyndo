@@ -1,1054 +1,1134 @@
-//! Bidirectional bridge mapping real native App Manifests (`veyndo_app_model::manifest::Manifest`) to host `CapabilityContract`s (V5 INV1/INV2) without inventing fake transitions or hiding gaps.
-use crate::auth::SecureRoutes;
-use crate::foundation::{App, merchant};
-use axum::extract::{Path, State};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+//! Maps one installed app package to the `CapabilityContract`s it really implements: rights, approval, effects and channels come from the package owner's facts, every fact no contract can carry stays in the binding, and whatever is missing is named as a gap.
+use super::capability_binding::{
+    Element, EntityBinding, HooksBinding, Implementation, LifecycleEdge, PackageBinding,
+    PackageFacts, PaymentBinding, Provider, Resolution,
+};
+use crate::capabilities::operation;
+use crate::project::Package;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
-use veyndo_app_model::Action;
-use veyndo_app_model::manifest::Manifest;
-use veyndo_core::{Error, RequestContext, Result, bad};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use veyndo_app_model::lifecycle::Workflow;
+use veyndo_app_model::manifest::{Manifest, canonical_digest, value_digest};
+use veyndo_app_model::payment_provider::ProviderMethod;
+use veyndo_app_model::{Action, Entity, business_capability, native_lifecycle as native};
+use veyndo_app_platform::domain::package_contract::{self, Contract as SignedContract};
+use veyndo_app_platform::domain::port_wiring::{self, Installed};
+use veyndo_core::Result;
 use veyndo_host::capability_contract::{
-    CapabilityContract, CapabilityTestSuite, CompensationContract, ContractExample, CostModel,
-    RuntimeKind, StateTransition, UiRequirements,
+    CapabilityContract, CapabilityDependency, CapabilityTestSuite, CompensationContract,
+    ContractExample, CostModel, ImplementationRef, REQUIRED_LOCALES, RuntimeKind, StateTransition,
+    UiRequirements,
 };
 use veyndo_host::module::CompositionRing;
 use veyndo_host::tasks::SurfaceChannel;
 
-/// Honest conversion report for one real app manifest, separating validated contracts from declared gaps.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// The native operation that advances an order through an app lifecycle.
+const ORDER_TRANSITION: &str = "merchant.order.transition";
+/// The native operation that advances a quote through an app lifecycle.
+const QUOTE_TRANSITION: &str = "b2b.quote.transition";
+/// Commerce hooks run while the cart is priced.
+const HOOK_CALL: &str = "cart.quote";
+/// Provider payment operations of a merchant.
+const PAYMENT_CALL: &str = "merchant.payment";
+
+/// Manifest fields only the package binding carries; each present one is reported as a gap. The report or its contracts state every other field.
+pub(crate) const BINDING_ONLY: &[&str] = &[
+    "category",
+    "distribution",
+    "presentation",
+    "configuration",
+    "settings",
+    "entities",
+    "slots",
+    "eventFilters",
+    "eventDelivery",
+    "apiRoutes",
+    "intelligence",
+    "views",
+    "schedules",
+    "schemaMigrations",
+    "webhooks",
+];
+
+/// Honest conversion report for one capability owner: its contracts, what they cannot say, and for apps the binding that restores the package.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ManifestContractReport {
     pub app_id: String,
     pub version: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub core_api: String,
     pub runtime: String,
     pub substrate: String,
     pub ring: String,
     #[serde(default)]
     pub active: bool,
     pub permissions: Vec<String>,
+    /// Events the owner subscribes to; a contract lists the events it publishes.
     pub events: Vec<String>,
     pub surfaces: Vec<String>,
     pub contracts: Vec<CapabilityContract>,
     pub unmapped_gaps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding: Option<PackageBinding>,
 }
 
-/// Cross-app capability inventory for a tenant (V5 INV2), surfacing duplicate capability providers and substrate breakdown.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CapabilityInventoryReport {
-    pub apps: Vec<ManifestContractReport>,
-    pub duplicate_capabilities: BTreeMap<String, Vec<String>>,
-    pub substrate_counts: BTreeMap<String, usize>,
-    pub total_contracts: usize,
-    pub total_gaps: usize,
-}
-
-/// Machine-readable overview uniting tenant app contracts and native Rust operations (V5 INV2).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SystemOperationsIndex {
-    pub inventory: CapabilityInventoryReport,
-    pub native_operations_count: usize,
-    pub native_operations: Vec<Value>,
-}
-
-/// Classify a manifest into one of the four V5 extension substrates (`declarative`, `wasm`, `service`, `native`).
+/// Classify a package by what executes it: a service, a sandboxed component or the platform itself.
 pub fn classify_substrate(manifest: &Manifest) -> &'static str {
+    let component = |source: &str| !source.trim().is_empty();
     if manifest.runtime == "service" {
         "service"
-    } else if manifest.runtime == "wasm"
+    } else if manifest
+        .configuration
+        .as_ref()
+        .is_some_and(|c| component(&c.wasm_source))
         || manifest
-            .configuration
+            .commerce_hooks
             .as_ref()
-            .is_some_and(|c| !c.wasm_source.trim().is_empty())
+            .is_some_and(|c| component(&c.source))
     {
         "wasm"
     } else {
         "declarative"
     }
 }
-
-fn normalized_locales(
-    name: &std::collections::HashMap<String, String>,
-    intent: Option<&std::collections::HashMap<String, String>>,
-) -> BTreeMap<String, BTreeMap<String, String>> {
-    let mut out: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
-    for (raw_key, title) in name {
-        if title.trim().is_empty() {
-            continue;
-        }
-        let base = raw_key
-            .split('-')
-            .next()
-            .unwrap_or(raw_key)
-            .to_ascii_lowercase();
-        let entry = out.entry(base.clone()).or_default();
-        entry.entry("title".into()).or_insert_with(|| title.clone());
-        if let Some(intent_map) = intent
-            && let Some(desc) = intent_map
-                .get(raw_key)
-                .or_else(|| intent_map.get(&base))
-                .filter(|s| !s.trim().is_empty())
-        {
-            entry
-                .entry("description".into())
-                .or_insert_with(|| desc.clone());
-        }
-    }
-    out
-}
-
-fn map_runtime(runtime: &str, gaps: &mut Vec<String>) -> RuntimeKind {
-    match runtime {
+fn runtime_of(substrate: &str) -> RuntimeKind {
+    match substrate {
         "service" => RuntimeKind::ExternalAdapter,
-        "declarative" | "wasm" => RuntimeKind::WasmComponent,
-        other => {
-            gaps.push(format!("unsupported_runtime:{other}"));
-            RuntimeKind::ExternalAdapter
-        }
+        "wasm" => RuntimeKind::WasmComponent,
+        _ => RuntimeKind::Declarative,
     }
 }
 
-fn derive_channels(manifest: &Manifest, gaps: &mut Vec<String>) -> Vec<SurfaceChannel> {
-    let mut set = BTreeSet::new();
-    for surface in &manifest.surfaces {
-        let loc = surface.location.as_str();
-        if loc == "admin.assistant" || loc == "storefront.assistant" {
-            set.insert(SurfaceChannel::Agent);
-        } else if loc.starts_with("admin.") {
-            set.insert(SurfaceChannel::Admin);
-        } else if loc.starts_with("storefront.") || loc.starts_with("product.") {
-            set.insert(SurfaceChannel::Storefront);
-        } else {
-            set.insert(SurfaceChannel::Embed);
+type Locales = BTreeMap<String, BTreeMap<String, String>>;
+/// One text per interface language: the exact base language wins over its regions, regions in order.
+fn by_language(text: &HashMap<String, String>) -> BTreeMap<String, String> {
+    let mut keys: Vec<_> = text.iter().filter(|(_, v)| !v.trim().is_empty()).collect();
+    keys.sort_by_key(|(key, _)| (key.contains('-'), key.to_ascii_lowercase()));
+    let mut out = BTreeMap::new();
+    for (key, value) in keys {
+        let base = key.split('-').next().unwrap_or(key).to_ascii_lowercase();
+        out.entry(base).or_insert_with(|| value.clone());
+    }
+    out
+}
+/// Adds a localized text under `key` for the languages that have a title; a missing language stays missing.
+fn describe(locales: &mut Locales, key: &str, text: &HashMap<String, String>) {
+    for (language, value) in by_language(text) {
+        if let Some(entry) = locales.get_mut(&language) {
+            entry.insert(key.into(), value);
         }
     }
-    for slot in &manifest.slots {
-        if slot.location.starts_with("admin.") {
-            set.insert(SurfaceChannel::Admin);
-        } else {
-            set.insert(SurfaceChannel::Storefront);
+}
+/// The transition label key if every required language has it, else the capability title.
+fn label_key(locales: &Locales, key: String) -> String {
+    let complete = REQUIRED_LOCALES.iter().all(|language| {
+        locales
+            .get(*language)
+            .is_some_and(|texts| texts.contains_key(&key))
+    });
+    if complete { key } else { "title".into() }
+}
+
+/// What the owner of an operation states about one call, in the wire shape native and app facts share.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CallFacts {
+    audience: String,
+    pub(crate) permissions: Vec<String>,
+    writes: bool,
+    reversibility: Undo,
+    pub(crate) effects: Vec<String>,
+    requires: Vec<String>,
+    conditions: Vec<String>,
+    #[serde(skip)]
+    cost: String,
+    #[serde(skip)]
+    pub(crate) requires_approval: bool,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Undo {
+    Reversible,
+    Compensatable {
+        by: String,
+    },
+    #[default]
+    Irreversible,
+}
+fn wire(value: impl Serialize) -> String {
+    json!(value).as_str().unwrap_or_default().to_owned()
+}
+impl CallFacts {
+    fn read(facts: impl Serialize, cost: impl Serialize, requires_approval: bool) -> Self {
+        Self {
+            cost: wire(cost),
+            requires_approval,
+            ..serde_json::from_value(json!(facts)).expect("operation facts share one wire shape")
         }
     }
-    if set.is_empty() {
-        gaps.push("no_declared_surface".into());
-        set.insert(SurfaceChannel::Admin);
+    pub(crate) fn native(name: &str) -> Option<Self> {
+        let facts = operation(name)?.facts();
+        Some(Self::read(facts, facts.cost(), facts.requires_approval()))
     }
-    set.into_iter().collect()
-}
-
-fn primary_function(manifest: &Manifest) -> String {
-    manifest
-        .capability
-        .as_ref()
-        .and_then(|c| c.intent.get("en").or_else(|| c.intent.values().next()))
-        .cloned()
-        .or_else(|| {
-            manifest
-                .name
-                .get("en")
-                .or_else(|| manifest.name.values().next())
-                .cloned()
-        })
-        .unwrap_or_else(|| manifest.id.clone())
-}
-
-fn collect_tests(manifest: &Manifest, gaps: &mut Vec<String>) -> CapabilityTestSuite {
-    let mut invariants = Vec::new();
-    let mut examples = Vec::new();
-    if let Some(cap) = &manifest.capability {
-        for assumption in &cap.assumptions {
-            if let Some(text) = assumption.get("en").or_else(|| assumption.values().next())
-                && !text.trim().is_empty()
-            {
-                invariants.push(text.clone());
+    fn app(m: &Manifest, action: &Action, c: Option<&SignedContract>) -> (Self, bool) {
+        let (facts, declared) = package_contract::facts(m, action, c);
+        (
+            Self::read(&facts, facts.cost(), facts.requires_approval()),
+            declared,
+        )
+    }
+    pub(crate) fn shopper(&self) -> bool {
+        self.audience == "shopper"
+    }
+    /// Facts a reviewer can check against the owner's declaration; never empty.
+    pub(crate) fn invariants(&self) -> Vec<String> {
+        let mut out = vec![if self.writes {
+            match &self.reversibility {
+                Undo::Reversible => "saving the previous values restores the prior state".into(),
+                Undo::Compensatable { by } => format!("undone by {by}"),
+                Undo::Irreversible => "cannot be undone".to_owned(),
             }
-        }
-        for ex in &cap.examples {
-            examples.push(ContractExample {
-                name: ex.id.clone(),
-                input: ex.context.clone(),
-                expected_output: json!({
-                    "accepted": ex.expected.accepted,
-                    "reasonCode": ex.expected.reason_code,
-                    "adjustmentMinor": ex.expected.adjustment.minor,
-                    "currency": ex.expected.adjustment.currency,
-                }),
-            });
-        }
-    }
-    if !manifest.permissions.is_empty() {
-        invariants.push(format!(
-            "requires declared permissions: {}",
-            manifest.permissions.join(", ")
-        ));
-    }
-    if examples.is_empty() {
-        gaps.push("missing_executable_examples".into());
-    }
-    if invariants.is_empty() {
-        gaps.push("missing_invariants".into());
-    }
-    CapabilityTestSuite {
-        invariants,
-        examples,
-    }
-}
-
-fn record_missing_locales(
-    locales: &BTreeMap<String, BTreeMap<String, String>>,
-    gaps: &mut Vec<String>,
-) {
-    for req in ["en", "de", "es"] {
-        if !locales.contains_key(req) {
-            gaps.push(format!("missing_locale:{req}"));
-        }
-    }
-}
-
-fn build_lifecycle_contracts(
-    manifest: &Manifest,
-    runtime: RuntimeKind,
-    channels: &[SurfaceChannel],
-    base_locales: &BTreeMap<String, BTreeMap<String, String>>,
-    tests: &CapabilityTestSuite,
-    gaps: &mut Vec<String>,
-) -> Vec<CapabilityContract> {
-    let mut out = Vec::new();
-    for lc in &manifest.lifecycles {
-        let mut states_set: BTreeSet<String> = lc.states.iter().map(|s| s.id.clone()).collect();
-        for tr in &lc.transitions {
-            states_set.insert(tr.from.clone());
-            states_set.insert(tr.to.clone());
-        }
-        let initial_state = lc
-            .transitions
-            .first()
-            .map(|t| t.from.clone())
-            .or_else(|| states_set.iter().next().cloned())
-            .unwrap_or_default();
-        let transitions: Vec<StateTransition> = lc
-            .transitions
-            .iter()
-            .map(|tr| StateTransition {
-                action: tr.id.clone(),
-                operation: format!("app.{}.{}.{}", manifest.id, lc.object, tr.id),
-                label_key: "title".into(),
-                from_states: vec![tr.from.clone()],
-                to_state: tr.to.clone(),
-                requires_approval: !tr.required_permissions.is_empty(),
-            })
-            .collect();
-        let cap_id = format!("app.{}.lifecycle.{}", manifest.id, lc.object);
-        let contract = CapabilityContract {
-            id: cap_id.clone(),
-            version: manifest.version.clone(),
-            provider_id: manifest.id.clone(),
-            runtime,
-            ring: CompositionRing::Verticals.label().into(),
-            function: format!("Extend {} lifecycle ({})", lc.object, manifest.id),
-            eis_verb: None,
-            inputs: json!({"type": "object", "properties": {"id": {"type": "string"}}}),
-            outputs: json!({"type": "object", "properties": {"state": {"type": "string"}}}),
-            preconditions: manifest
-                .permissions
-                .iter()
-                .map(|p| format!("permission:{p}"))
-                .collect(),
-            states: states_set.into_iter().collect(),
-            initial_state,
-            transitions,
-            permissions: manifest.permissions.clone(),
-            dependencies: vec![],
-            ui_requirements: UiRequirements {
-                channels: channels.to_vec(),
-                pattern: "lifecycle_timeline".into(),
-                required_controls: vec![],
-                locales: base_locales.clone(),
-            },
-            events: manifest.events.clone(),
-            compensation: CompensationContract {
-                supported: false,
-                action: None,
-                from_states: vec![],
-                to_state: None,
-                side_effects: vec![],
-            },
-            cost_model: CostModel {
-                compute_class: "low".into(),
-                estimated_latency_ms: 25,
-                external_fee_mode: "none".into(),
-            },
-            tests: tests.clone(),
-        };
-        match contract.validate() {
-            Ok(()) => out.push(contract),
-            Err(err) => gaps.push(format!("validation_failed:{cap_id}:{err}")),
-        }
-    }
-    out
-}
-
-fn build_action_contracts(
-    manifest: &Manifest,
-    runtime: RuntimeKind,
-    channels: &[SurfaceChannel],
-    base_locales: &BTreeMap<String, BTreeMap<String, String>>,
-    tests: &CapabilityTestSuite,
-    gaps: &mut Vec<String>,
-) -> Vec<CapabilityContract> {
-    let mut out = Vec::with_capacity(manifest.actions.len());
-    for act in &manifest.actions {
-        let mut perms: BTreeSet<String> = manifest.permissions.iter().cloned().collect();
-        for p in &act.required_permissions {
-            perms.insert(p.clone());
-        }
-        if let Some(p) = &act.permission {
-            perms.insert(p.clone());
-        }
-        let cap_id = format!("app.{}.{}", manifest.id, act.name);
-        let function = if act.description.trim().is_empty() {
-            primary_function(manifest)
         } else {
-            act.description.clone()
-        };
-        let outputs = act
-            .output_schema
-            .clone()
-            .unwrap_or_else(|| json!({"type": "object"}));
-        let contract = CapabilityContract {
-            id: cap_id.clone(),
-            version: manifest.version.clone(),
-            provider_id: manifest.id.clone(),
-            runtime,
-            ring: CompositionRing::Verticals.label().into(),
-            function,
-            eis_verb: None,
-            inputs: act.input_schema.clone(),
-            outputs,
-            preconditions: perms.iter().map(|p| format!("permission:{p}")).collect(),
-            states: vec!["ready".into(), "executed".into()],
-            initial_state: "ready".into(),
-            transitions: vec![StateTransition {
-                action: act.name.clone(),
-                operation: cap_id.clone(),
-                label_key: "title".into(),
-                from_states: vec!["ready".into()],
-                to_state: "executed".into(),
-                requires_approval: !act.read_only && !act.public,
-            }],
-            permissions: perms.into_iter().collect(),
-            dependencies: vec![],
-            ui_requirements: UiRequirements {
-                channels: channels.to_vec(),
-                pattern: manifest
-                    .category
-                    .clone()
-                    .unwrap_or_else(|| "process".into()),
-                required_controls: vec![],
-                locales: base_locales.clone(),
-            },
-            events: manifest.events.clone(),
-            compensation: CompensationContract {
-                supported: false,
-                action: None,
-                from_states: vec![],
-                to_state: None,
-                side_effects: vec![],
-            },
-            cost_model: CostModel {
-                compute_class: if runtime == RuntimeKind::ExternalAdapter {
-                    "external".into()
-                } else {
-                    "low".into()
-                },
-                estimated_latency_ms: if runtime == RuntimeKind::ExternalAdapter {
-                    120
-                } else {
-                    25
-                },
-                external_fee_mode: if manifest.payment_provider.is_some() {
-                    "provider".into()
-                } else {
-                    "none".into()
-                },
-            },
-            tests: tests.clone(),
-        };
-        match contract.validate() {
-            Ok(()) => out.push(contract),
-            Err(err) => gaps.push(format!("validation_failed:{cap_id}:{err}")),
+            "changes no record".into()
+        }];
+        if self.requires_approval {
+            out.push("needs a person's approval".into());
         }
-    }
-    out
-}
-
-fn build_entity_workflow_contracts(
-    manifest: &Manifest,
-    runtime: RuntimeKind,
-    channels: &[SurfaceChannel],
-    base_locales: &BTreeMap<String, BTreeMap<String, String>>,
-    tests: &CapabilityTestSuite,
-    gaps: &mut Vec<String>,
-) -> Vec<CapabilityContract> {
-    let mut out = Vec::new();
-    for entity in &manifest.entities {
-        let Some(wf) = &entity.workflow else {
-            continue;
-        };
-        let mut states_set = BTreeSet::new();
-        states_set.insert(wf.initial.clone());
-        let mut transitions = Vec::with_capacity(wf.transitions.len());
-        for tr in &wf.transitions {
-            states_set.insert(tr.from.clone());
-            states_set.insert(tr.to.clone());
-            let action = format!("{}_to_{}", tr.from, tr.to);
-            transitions.push(StateTransition {
-                operation: format!("app.{}.workflow.{}.{}", manifest.id, entity.name, action),
-                action,
-                label_key: "title".into(),
-                from_states: vec![tr.from.clone()],
-                to_state: tr.to.clone(),
-                requires_approval: false,
-            });
-        }
-        let mut wf_tests = tests.clone();
-        if !wf.immutable_fields.is_empty() {
-            wf_tests.invariants.push(format!(
-                "immutable fields on {}: {}",
-                entity.name,
-                wf.immutable_fields.join(", ")
+        if !self.permissions.is_empty() {
+            out.push(format!(
+                "requires permissions: {}",
+                self.permissions.join(", ")
             ));
         }
-        let cap_id = format!("app.{}.workflow.{}", manifest.id, entity.name);
-        let contract = CapabilityContract {
-            id: cap_id.clone(),
-            version: manifest.version.clone(),
-            provider_id: manifest.id.clone(),
-            runtime,
-            ring: CompositionRing::Verticals.label().into(),
-            function: format!("Entity {} workflow ({})", entity.name, manifest.id),
-            eis_verb: None,
-            inputs: json!({
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "statusField": {"type": "string", "const": wf.field}
-                }
-            }),
-            outputs: json!({
-                "type": "object",
-                "properties": {
-                    "state": {"type": "string"}
-                }
-            }),
-            preconditions: manifest
-                .permissions
-                .iter()
-                .map(|p| format!("permission:{p}"))
-                .collect(),
-            states: states_set.into_iter().collect(),
-            initial_state: wf.initial.clone(),
-            transitions,
-            permissions: manifest.permissions.clone(),
-            dependencies: vec![],
-            ui_requirements: UiRequirements {
-                channels: channels.to_vec(),
-                pattern: "lifecycle_timeline".into(),
-                required_controls: vec![],
-                locales: base_locales.clone(),
-            },
-            events: manifest.events.clone(),
-            compensation: CompensationContract {
-                supported: false,
-                action: None,
-                from_states: vec![],
-                to_state: None,
-                side_effects: vec![],
-            },
-            cost_model: CostModel {
-                compute_class: "low".into(),
-                estimated_latency_ms: 25,
-                external_fee_mode: "none".into(),
-            },
-            tests: wf_tests,
+        if !self.effects.is_empty() {
+            out.push(format!("has effects: {}", self.effects.join(", ")));
+        }
+        out
+    }
+    pub(crate) fn preconditions(&self) -> Vec<String> {
+        let named = |kind: &str, values: &[String]| -> Vec<String> {
+            values.iter().map(|v| format!("{kind}:{v}")).collect()
         };
-        match contract.validate() {
-            Ok(()) => out.push(contract),
-            Err(err) => gaps.push(format!("validation_failed:{cap_id}:{err}")),
+        [
+            named("permission", &self.permissions),
+            named("condition", &self.conditions),
+            named("requires", &self.requires),
+        ]
+        .concat()
+    }
+    pub(crate) fn cost_model(&self) -> CostModel {
+        CostModel {
+            compute_class: self.cost.clone(),
+            // No measurement exists for a single call; zero means unmeasured.
+            estimated_latency_ms: 0,
+            external_fee_mode: if ["provider", "model"].contains(&self.cost.as_str()) {
+                "provider".into()
+            } else {
+                "none".into()
+            },
         }
     }
-    out
 }
 
-/// Map one real native App `Manifest` and its activation state into atomic validated `CapabilityContract`s while reporting every gap explicitly.
-pub fn manifest_to_capability_report_with_state(
-    manifest: &Manifest,
-    active: bool,
-) -> ManifestContractReport {
-    let mut gaps = Vec::new();
-    let runtime = map_runtime(&manifest.runtime, &mut gaps);
-    let locales = normalized_locales(
-        &manifest.name,
-        manifest.capability.as_ref().map(|c| &c.intent),
-    );
-    record_missing_locales(&locales, &mut gaps);
-    let channels = derive_channels(manifest, &mut gaps);
-    let tests = collect_tests(manifest, &mut gaps);
-    let mut contracts =
-        build_lifecycle_contracts(manifest, runtime, &channels, &locales, &tests, &mut gaps);
-    contracts.extend(build_entity_workflow_contracts(
-        manifest, runtime, &channels, &locales, &tests, &mut gaps,
-    ));
-    contracts.extend(build_action_contracts(
-        manifest, runtime, &channels, &locales, &tests, &mut gaps,
-    ));
-    let has_workflow = manifest.entities.iter().any(|e| e.workflow.is_some());
-    if manifest.lifecycles.is_empty() && manifest.actions.is_empty() && !has_workflow {
-        gaps.push("no_actions_or_lifecycles_declared".into());
+/// The capability of the native module that owns an operation in this build.
+fn native_owner(name: &str) -> Option<Provider> {
+    crate::project::module_of(name).map(|(_, module)| Provider {
+        capability_id: module.id.clone(),
+        version_req: format!("^{}", module.version),
+    })
+}
+/// Resolves consumed ports and required operations against the packages of the same shop, with the installation's own port rule.
+pub(crate) fn resolution(package: &Package, packages: &[Package]) -> Resolution {
+    let Some(contract) = &package.contract else {
+        return Resolution::default();
+    };
+    let mut resolved = Resolution::default();
+    let installed: Vec<_> = packages
+        .iter()
+        .filter(|p| p.active)
+        .filter_map(|p| {
+            p.contract.as_ref().map(|contract| Installed {
+                app: &p.manifest.id,
+                contract,
+            })
+        })
+        .collect();
+    let of = |p: &Package, action: &str| {
+        p.manifest
+            .actions
+            .iter()
+            .find(|a| a.name == action)
+            .map(|a| Provider {
+                capability_id: package_contract::tool_name(&p.manifest, a),
+                version_req: format!("={}", p.manifest.version),
+            })
+    };
+    for port in &contract.consumes {
+        let provider = port_wiring::resolve(&package.manifest.id, port, &installed).and_then(
+            |(app, provided)| {
+                let owner = packages.iter().find(|p| p.manifest.id == app)?;
+                of(owner, &provided.action)
+            },
+        );
+        if let Some(provider) = provider {
+            resolved.ports.insert(port.name.clone(), provider);
+        }
     }
+    for name in contract.tools.values().flat_map(|tool| &tool.requires) {
+        let app = name
+            .strip_prefix("app.")
+            .and_then(|rest| rest.split_once('.'))
+            .and_then(|(app, action)| {
+                std::iter::once(package)
+                    .chain(packages.iter().filter(|p| p.active))
+                    .find(|p| p.manifest.id == app)
+                    .and_then(|p| of(p, action))
+            });
+        if let Some(provider) = app.or_else(|| native_owner(name)) {
+            resolved.operations.insert(name.clone(), provider);
+        }
+    }
+    resolved
+}
+
+/// Issues the contracts of one package and collects what cannot be issued.
+struct Issuer<'a> {
+    manifest: &'a Manifest,
+    signed: Option<&'a SignedContract>,
+    resolution: &'a Resolution,
+    runtime: RuntimeKind,
+    locales: Locales,
+    contracts: Vec<CapabilityContract>,
+    implementations: BTreeMap<String, Implementation>,
+    gaps: Vec<String>,
+}
+impl<'a> Issuer<'a> {
+    fn new(
+        manifest: &'a Manifest,
+        signed: Option<&'a SignedContract>,
+        resolution: &'a Resolution,
+    ) -> Self {
+        let mut locales: Locales = by_language(&manifest.name)
+            .into_iter()
+            .map(|(language, title)| (language, BTreeMap::from([("title".into(), title)])))
+            .collect();
+        let description = manifest
+            .capability
+            .as_ref()
+            .map(|c| &c.intent)
+            .or(manifest.presentation.as_ref().map(|p| &p.description));
+        if let Some(text) = description {
+            describe(&mut locales, "description", text);
+        }
+        let gaps = REQUIRED_LOCALES
+            .iter()
+            .filter(|language| !locales.contains_key(**language))
+            .map(|language| format!("missing_locale:{language}"))
+            .collect();
+        Self {
+            manifest,
+            signed,
+            resolution,
+            runtime: runtime_of(classify_substrate(manifest)),
+            locales,
+            contracts: Vec::new(),
+            implementations: BTreeMap::new(),
+            gaps,
+        }
+    }
+    fn gap(&mut self, gap: String) {
+        if !self.gaps.contains(&gap) {
+            self.gaps.push(gap);
+        }
+    }
+    fn id(&self, suffix: &str) -> String {
+        format!("app.{}.{suffix}", self.manifest.id)
+    }
+    /// What the whole package is for, in its English or first text.
+    fn purpose(&self) -> String {
+        let texts = self
+            .locales
+            .get("en")
+            .or_else(|| self.locales.values().next());
+        texts
+            .and_then(|t| t.get("description").or_else(|| t.get("title")))
+            .cloned()
+            .unwrap_or_else(|| self.manifest.id.clone())
+    }
+    /// Ports belong to the package, required operations to the call; both name the capability that serves them.
+    fn dependencies(&mut self, requires: &[String]) -> Vec<CapabilityDependency> {
+        let mut found = BTreeMap::new();
+        let mut open = Vec::new();
+        for port in self.signed.map(|c| c.consumes.as_slice()).unwrap_or(&[]) {
+            let provider = self.resolution.ports.get(&port.name).cloned();
+            let provider = provider.unwrap_or_else(|| {
+                open.push(format!("unresolved_port:{}", port.name));
+                Provider {
+                    capability_id: format!("port.{}", port.name),
+                    version_req: port.version.clone(),
+                }
+            });
+            found.insert(provider.capability_id, provider.version_req);
+        }
+        for name in requires {
+            let provider = self.resolution.operations.get(name).cloned();
+            let provider = provider.unwrap_or_else(|| {
+                open.push(format!("unresolved_requirement:{name}"));
+                Provider {
+                    capability_id: name.clone(),
+                    version_req: "*".into(),
+                }
+            });
+            found.insert(provider.capability_id, provider.version_req);
+        }
+        for gap in open {
+            self.gap(gap);
+        }
+        found
+            .into_iter()
+            .map(|(capability_id, version_req)| CapabilityDependency {
+                capability_id,
+                version_req,
+                optional: false,
+            })
+            .collect()
+    }
+    /// The effects of the operation that undoes a call, when this package or the server owns it.
+    fn effects_of(&self, name: &str) -> Vec<String> {
+        let own = self
+            .manifest
+            .actions
+            .iter()
+            .find(|a| package_contract::tool_name(self.manifest, a) == name)
+            .map(|a| CallFacts::app(self.manifest, a, self.signed).0);
+        own.or_else(|| CallFacts::native(name))
+            .map(|facts| facts.effects)
+            .unwrap_or_default()
+    }
+    /// A one-step contract of a call; richer contracts replace its states and texts.
+    fn call(
+        &mut self,
+        id: String,
+        operation: &str,
+        facts: &CallFacts,
+        schemas: (Value, Value),
+    ) -> CapabilityContract {
+        let (before, after) = ("ready".to_owned(), "executed".to_owned());
+        let dependencies = self.dependencies(&facts.requires);
+        let compensation = match &facts.reversibility {
+            Undo::Compensatable { by } => CompensationContract {
+                supported: true,
+                action: Some(by.clone()),
+                from_states: vec![after.clone()],
+                to_state: Some(before.clone()),
+                side_effects: self.effects_of(by),
+            },
+            _ => without_compensation(),
+        };
+        CapabilityContract {
+            version: self.manifest.version.clone(),
+            provider_id: self.manifest.id.clone(),
+            runtime: self.runtime,
+            ring: CompositionRing::Verticals.label().into(),
+            function: self.purpose(),
+            eis_verb: None,
+            inputs: schemas.0,
+            outputs: schemas.1,
+            preconditions: facts.preconditions(),
+            states: vec![before.clone(), after.clone()],
+            initial_state: before.clone(),
+            transitions: vec![StateTransition {
+                action: id.rsplit('.').next().unwrap_or_default().into(),
+                operation: operation.into(),
+                label_key: "title".into(),
+                from_states: vec![before],
+                to_state: after,
+                requires_approval: facts.requires_approval,
+            }],
+            permissions: facts.permissions.clone(),
+            dependencies,
+            ui_requirements: UiRequirements {
+                channels: vec![SurfaceChannel::Admin, SurfaceChannel::Agent],
+                pattern: if facts.writes {
+                    "process".into()
+                } else {
+                    "data_table".into()
+                },
+                required_controls: vec![],
+                locales: self.locales.clone(),
+            },
+            events: vec![],
+            compensation,
+            cost_model: facts.cost_model(),
+            tests: CapabilityTestSuite {
+                invariants: facts.invariants(),
+                examples: vec![],
+            },
+            implementation: None,
+            id,
+        }
+    }
+    /// Admits a contract with its implementation; an invalid one stays in the binding as the source it came from.
+    fn issue<T>(
+        &mut self,
+        mut contract: CapabilityContract,
+        implementation: Implementation,
+        source: T,
+    ) -> Element<T> {
+        contract.implementation = Some(ImplementationRef {
+            binding: contract.id.clone(),
+            digest: implementation.digest(),
+        });
+        let refusal = if self.implementations.contains_key(&contract.id) {
+            Some("repeated capability id".to_owned())
+        } else {
+            contract.validate_structure().err()
+        };
+        if let Some(reason) = refusal {
+            self.gap(format!("validation_failed:{}:{reason}", contract.id));
+            return Element::Source(Box::new(source));
+        }
+        let id = contract.id.clone();
+        self.implementations.insert(id.clone(), implementation);
+        self.contracts.push(contract);
+        Element::Contract(id)
+    }
+
+    /// Where a person or agent can reach an action: a public one or one named by a surface there, and agents unless the package opted out.
+    fn channels(&mut self, action: &Action) -> Vec<SurfaceChannel> {
+        let named = |admin: bool| {
+            self.manifest.surfaces.iter().any(|s| {
+                s.location.starts_with("admin.") == admin && s.actions.contains(&action.name)
+            })
+        };
+        let mut channels = Vec::new();
+        if action.public || named(false) {
+            channels.push(SurfaceChannel::Storefront);
+        }
+        if !action.public || named(true) {
+            channels.push(SurfaceChannel::Admin);
+        }
+        if action.mcp != Some(false) {
+            channels.push(SurfaceChannel::Agent);
+        }
+        channels
+    }
+    fn action(&mut self, action: Action) -> Element<Action> {
+        let (facts, declared) = CallFacts::app(self.manifest, &action, self.signed);
+        if facts.writes && !declared {
+            self.gap(format!("undeclared_tool_facts:{}", action.name));
+        }
+        let id = package_contract::tool_name(self.manifest, &action);
+        let outputs = action
+            .output_schema
+            .clone()
+            .unwrap_or_else(|| json!({"type":"object"}));
+        let schemas = (action.input_schema.clone(), outputs);
+        let mut contract = self.call(id.clone(), &id, &facts, schemas);
+        let described = !action.description.is_empty();
+        if described {
+            contract.function = action.description.clone();
+        }
+        contract.ui_requirements.channels = self.channels(&action);
+        contract.events = published(self.manifest, &action);
+        let Action {
+            name: _,
+            description: _,
+            handler,
+            entity,
+            input_schema: _,
+            output_schema,
+            public,
+            read_only,
+            flow_allowed,
+            permission,
+            required_permissions,
+            mcp,
+        } = action.clone();
+        let implementation = Implementation::Action {
+            handler,
+            entity,
+            public,
+            read_only,
+            flow_allowed,
+            permission,
+            required_permissions,
+            mcp,
+            described,
+            output_declared: output_schema.is_some(),
+        };
+        self.issue(contract, implementation, action)
+    }
+    /// A record workflow advances through the package's own save action, with that action's rights.
+    fn workflow(&mut self, entity: &Entity, workflow: Workflow) -> Element<Workflow> {
+        let manifest = self.manifest;
+        let save = manifest
+            .actions
+            .iter()
+            .find(|a| a.handler == "save" && a.entity.as_deref() == Some(&entity.name));
+        let Some(save) = save else {
+            self.gap(format!("workflow_without_save_action:{}", entity.name));
+            return Element::Source(Box::new(workflow));
+        };
+        let (facts, _) = CallFacts::app(manifest, save, self.signed);
+        let outputs = save
+            .output_schema
+            .clone()
+            .unwrap_or_else(|| json!({"type":"object"}));
+        let operation = package_contract::tool_name(manifest, save);
+        let id = self.id(&format!("workflow.{}", entity.name));
+        let mut contract = self.call(id, &operation, &facts, (save.input_schema.clone(), outputs));
+        contract.function = format!("Advance {} through its record workflow", entity.name);
+        contract.ui_requirements.channels = self.channels(save);
+        contract.ui_requirements.pattern = "lifecycle_timeline".into();
+        contract.compensation = without_compensation();
+        contract.events = published(manifest, save);
+        let mut states = BTreeSet::from([workflow.initial.clone()]);
+        for edge in &workflow.transitions {
+            states.extend([edge.from.clone(), edge.to.clone()]);
+        }
+        let locales = &mut contract.ui_requirements.locales;
+        for choice in entity
+            .fields
+            .iter()
+            .filter(|f| f.name == workflow.field)
+            .flat_map(|f| &f.choices)
+        {
+            describe(locales, &format!("state.{}", choice.value), &choice.label);
+        }
+        contract.initial_state = workflow.initial.clone();
+        contract.states = states.into_iter().collect();
+        contract.transitions = workflow
+            .transitions
+            .iter()
+            .map(|edge| StateTransition {
+                action: format!("{}_to_{}", edge.from, edge.to),
+                operation: operation.clone(),
+                label_key: label_key(locales, format!("state.{}", edge.to)),
+                from_states: vec![edge.from.clone()],
+                to_state: edge.to.clone(),
+                requires_approval: facts.requires_approval,
+            })
+            .collect();
+        if !workflow.immutable_fields.is_empty() {
+            contract.tests.invariants.push(format!(
+                "immutable fields on {}: {}",
+                entity.name,
+                workflow.immutable_fields.join(", ")
+            ));
+        }
+        let Workflow {
+            field,
+            initial: _,
+            transitions: _,
+            immutable_fields,
+        } = workflow.clone();
+        let implementation = Implementation::Workflow {
+            entity: entity.name.clone(),
+            field,
+            immutable_fields,
+        };
+        self.issue(contract, implementation, workflow)
+    }
+    /// An app lifecycle narrows the native order or quote machine; the native transition operation executes it.
+    fn lifecycle(&mut self, lifecycle: native::Contract) -> Element<native::Contract> {
+        let name = if lifecycle.object == "quote" {
+            QUOTE_TRANSITION
+        } else {
+            ORDER_TRANSITION
+        };
+        let Some((mut contract, facts)) =
+            self.native_call(&format!("lifecycle.{}", lifecycle.object), name)
+        else {
+            return Element::Source(Box::new(lifecycle));
+        };
+        contract.function = format!("Extend the native {} lifecycle", lifecycle.object);
+        contract.ui_requirements.pattern = "lifecycle_timeline".into();
+        let own: BTreeSet<_> = lifecycle.states.iter().map(|s| s.id.as_str()).collect();
+        let entry = lifecycle
+            .transitions
+            .iter()
+            .find(|t| !own.contains(t.from.as_str()))
+            .or(lifecycle.transitions.first());
+        contract.initial_state = entry.map(|t| t.from.clone()).unwrap_or_default();
+        let mut states: BTreeSet<_> = own.iter().map(|s| (*s).to_owned()).collect();
+        for edge in &lifecycle.transitions {
+            states.extend([edge.from.clone(), edge.to.clone()]);
+        }
+        contract.states = states.into_iter().collect();
+        let locales = &mut contract.ui_requirements.locales;
+        for state in &lifecycle.states {
+            describe(locales, &format!("state.{}", state.id), &state.label);
+        }
+        contract.transitions.clear();
+        for edge in &lifecycle.transitions {
+            let key = format!("transition.{}", edge.id);
+            describe(locales, &key, &edge.label);
+            contract.transitions.push(StateTransition {
+                action: edge.id.clone(),
+                operation: name.into(),
+                label_key: label_key(locales, key),
+                from_states: vec![edge.from.clone()],
+                to_state: edge.to.clone(),
+                requires_approval: facts.requires_approval,
+            });
+            let own_rules = |kind: &str, values: &[String]| -> Vec<String> {
+                values
+                    .iter()
+                    .map(|v| format!("transition.{}:{kind}:{v}", edge.id))
+                    .collect()
+            };
+            contract
+                .preconditions
+                .extend(own_rules("permission", &edge.required_permissions));
+            contract
+                .preconditions
+                .extend(own_rules("guard", &edge.guards));
+        }
+        let native::Contract {
+            version,
+            object,
+            states,
+            transitions,
+        } = lifecycle.clone();
+        let implementation = Implementation::Lifecycle {
+            version,
+            object,
+            states,
+            transitions: transitions
+                .into_iter()
+                .map(|edge| {
+                    let native::Transition {
+                        id: _,
+                        from: _,
+                        to: _,
+                        label,
+                        replaces,
+                        required_permissions,
+                        guards,
+                    } = edge;
+                    LifecycleEdge {
+                        label,
+                        replaces,
+                        required_permissions,
+                        guards,
+                    }
+                })
+                .collect(),
+        };
+        self.issue(contract, implementation, lifecycle)
+    }
+    /// A contract a package fulfils through a native operation: its rights, effects and schemas are the operation's.
+    fn native_call(&mut self, suffix: &str, name: &str) -> Option<(CapabilityContract, CallFacts)> {
+        let (Some(facts), Some(served)) = (CallFacts::native(name), operation(name)) else {
+            self.gap(format!("unavailable_operation:{name}"));
+            return None;
+        };
+        let outputs = served
+            .output_schema()
+            .cloned()
+            .unwrap_or_else(|| json!({"type":"object"}));
+        let id = self.id(suffix);
+        let mut contract = self.call(id, name, &facts, (served.input_schema(), outputs));
+        // The operation's own prerequisites belong to its module; the package depends on the module.
+        contract.dependencies = self.dependencies(&[]);
+        contract
+            .dependencies
+            .extend(native_owner(name).map(|owner| CapabilityDependency {
+                capability_id: owner.capability_id,
+                version_req: owner.version_req,
+                optional: false,
+            }));
+        contract.compensation = without_compensation();
+        contract.ui_requirements.channels = if facts.shopper() {
+            vec![SurfaceChannel::Storefront, SurfaceChannel::Agent]
+        } else {
+            vec![SurfaceChannel::Admin, SurfaceChannel::Agent]
+        };
+        Some((contract, facts))
+    }
+    /// A hook adjusts or refuses the priced cart inside the sandbox, whatever else the package runs on.
+    fn hook(&mut self, hook: String, component: &str) -> Element<String> {
+        let Some((mut contract, facts)) = self.native_call(&format!("hook.{hook}"), HOOK_CALL)
+        else {
+            return Element::Source(Box::new(hook));
+        };
+        contract.runtime = RuntimeKind::WasmComponent;
+        contract.function = format!("{} ({hook} hook of the priced cart)", self.purpose());
+        contract.outputs = json!({"type":"object","required":["accepted","reasonCode","adjustment"],"properties":{
+            "accepted":{"type":"boolean"},"reasonCode":{"type":"string"},
+            "adjustment":{"type":"object","required":["minor","currency","scale"],"properties":{
+                "minor":{"type":"integer"},"currency":{"type":"string"},"scale":{"type":"integer"}}}}});
+        contract.ui_requirements.pattern = "valuation".into();
+        contract.states = vec!["pending".into(), "accepted".into(), "rejected".into()];
+        contract.initial_state = "pending".into();
+        contract.transitions = [("accept", "accepted"), ("reject", "rejected")]
+            .into_iter()
+            .map(|(action, to)| StateTransition {
+                action: action.into(),
+                operation: HOOK_CALL.into(),
+                label_key: "title".into(),
+                from_states: vec!["pending".into()],
+                to_state: to.into(),
+                requires_approval: facts.requires_approval,
+            })
+            .collect();
+        if let Some(capability) = &self.manifest.capability {
+            contract.tests = hook_tests(capability, &hook, contract.tests);
+        }
+        let implementation = Implementation::CommerceHook {
+            hook: hook.clone(),
+            component_digest: component.into(),
+        };
+        self.issue(contract, implementation, hook)
+    }
+    /// The merchant side of a provider payment method; checkout starts the attempt, these operations settle it.
+    fn payment_method(&mut self, method: ProviderMethod) -> Element<ProviderMethod> {
+        let Some((mut contract, facts)) =
+            self.native_call(&format!("payment.{}", method.id), PAYMENT_CALL)
+        else {
+            return Element::Source(Box::new(method));
+        };
+        contract.function = format!(
+            "Settle {} payments",
+            by_language(&method.name).get("en").unwrap_or(&method.id)
+        );
+        describe(&mut contract.ui_requirements.locales, "title", &method.name);
+        contract.ui_requirements.pattern = "settlement".into();
+        contract.initial_state = "pending".into();
+        contract.transitions = payment_edges(&method)
+            .into_iter()
+            .map(|(action, from, to)| StateTransition {
+                action: action.into(),
+                operation: PAYMENT_CALL.into(),
+                label_key: "title".into(),
+                from_states: from.into_iter().map(str::to_owned).collect(),
+                to_state: to.into(),
+                requires_approval: facts.requires_approval,
+            })
+            .collect();
+        contract.states = contract
+            .transitions
+            .iter()
+            .flat_map(|t| t.from_states.iter().chain([&t.to_state]))
+            .chain([&contract.initial_state])
+            .cloned()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let ProviderMethod {
+            id: _,
+            name,
+            currencies,
+            countries,
+            capabilities,
+            checkout,
+            intent,
+            delegated_credentials,
+        } = method.clone();
+        contract
+            .preconditions
+            .push(format!("currency:{}", currencies.join("|")));
+        if !countries.is_empty() {
+            contract
+                .preconditions
+                .push(format!("country:{}", countries.join("|")));
+        }
+        let implementation = Implementation::PaymentMethod {
+            name,
+            currencies,
+            countries,
+            capabilities,
+            checkout,
+            intent,
+            delegated_credentials,
+        };
+        self.issue(contract, implementation, method)
+    }
+}
+/// The merchant's stated assumptions and executable examples of one hook.
+fn hook_tests(
+    capability: &business_capability::Contract,
+    hook: &str,
+    mut tests: CapabilityTestSuite,
+) -> CapabilityTestSuite {
+    let text = |t: &HashMap<String, String>| {
+        let mut texts = by_language(t);
+        texts
+            .remove("en")
+            .or_else(|| texts.pop_first().map(|t| t.1))
+    };
+    tests
+        .invariants
+        .extend(capability.assumptions.iter().filter_map(text));
+    tests.examples = capability
+        .examples
+        .iter()
+        .filter(|example| example.hook == hook)
+        .map(|example| ContractExample {
+            name: example.id.clone(),
+            input: json!({"snapshot":example.snapshot,"context":example.context}),
+            expected_output: json!(example.expected),
+        })
+        .collect();
+    tests
+}
+type PaymentEdge = (&'static str, Vec<&'static str>, &'static str);
+/// The attempt transitions a method's declared capabilities allow, in the payment ledger's own states.
+fn payment_edges(method: &ProviderMethod) -> Vec<PaymentEdge> {
+    let can = |name: &str| method.capabilities.iter().any(|c| c == name);
+    let mut edges: Vec<PaymentEdge> =
+        vec![("cancel", vec!["pending", "ready", "approved"], "cancelled")];
+    let mut captured_from = vec!["approved"];
+    if can("authorize") {
+        edges.push(("authorize", vec!["approved"], "authorized"));
+        captured_from.push("authorized");
+    }
+    if can("multi_capture") {
+        edges.push(("capture_part", vec!["authorized"], "partially_captured"));
+        captured_from.push("partially_captured");
+    }
+    if can("capture") {
+        edges.push(("capture", captured_from, "captured"));
+    }
+    if can("void") {
+        edges.push(("void", vec!["authorized"], "cancelled"));
+    }
+    if can("refund") {
+        edges.push(("refund_part", vec!["captured"], "partially_refunded"));
+        edges.push(("refund", vec!["captured", "partially_refunded"], "refunded"));
+    }
+    edges
+}
+fn without_compensation() -> CompensationContract {
+    CompensationContract {
+        supported: false,
+        action: None,
+        from_states: vec![],
+        to_state: None,
+        side_effects: vec![],
+    }
+}
+/// The event an action publishes through its handler, as the gateway and the record store name it.
+fn published(m: &Manifest, action: &Action) -> Vec<String> {
+    match action.handler.as_str() {
+        "emit" => vec![format!("app.{}.{}", m.id, action.name)],
+        "job" => vec![format!("app.{}.job_{}", m.id, action.name)],
+        "save" => vec!["app.record.changed".into()],
+        _ => vec![],
+    }
+}
+
+/// Whether a serialized manifest field carries anything.
+fn present(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(items)) => !items.is_empty(),
+        Some(Value::Object(fields)) => !fields.is_empty(),
+        Some(_) => true,
+    }
+}
+
+/// Issues every contract of a package version against an already resolved environment. Deterministic: the same package and resolution always give the same report.
+pub(crate) fn derive(
+    manifest: &Manifest,
+    signed: Option<&SignedContract>,
+    active: bool,
+    resolution: &Resolution,
+) -> ManifestContractReport {
+    // Exhaustive on purpose: a new manifest field must get a contract, a binding entry or both.
+    let Manifest {
+        id,
+        version,
+        core_api,
+        runtime,
+        name,
+        category,
+        distribution,
+        presentation,
+        capability,
+        lifecycles,
+        permissions,
+        configuration,
+        settings,
+        commerce_hooks,
+        payment_provider,
+        entities,
+        slots,
+        actions,
+        events,
+        event_filters,
+        event_delivery,
+        surfaces,
+        api_routes,
+        intelligence,
+        views,
+        schedules,
+        schema_migrations,
+        webhooks,
+    } = manifest.clone();
+    let mut issuer = Issuer::new(manifest, signed, resolution);
+    let lifecycles = lifecycles
+        .into_iter()
+        .map(|l| issuer.lifecycle(l))
+        .collect();
+    let entities = entities
+        .into_iter()
+        .map(|mut entity| {
+            let workflow = entity.workflow.take();
+            let workflow = workflow.map(|w| issuer.workflow(&entity, w));
+            EntityBinding { entity, workflow }
+        })
+        .collect();
+    let actions = actions.into_iter().map(|a| issuer.action(a)).collect();
+    let commerce_hooks = commerce_hooks.map(|hooks| {
+        let component = value_digest(&json!({"source":hooks.source,"records":hooks.records}));
+        HooksBinding {
+            hooks: hooks
+                .hooks
+                .into_iter()
+                .map(|hook| issuer.hook(hook, &component))
+                .collect(),
+            source: hooks.source,
+            records: hooks.records,
+        }
+    });
+    let payment_provider = payment_provider.map(|provider| PaymentBinding {
+        api_version: provider.api_version,
+        methods: provider
+            .methods
+            .into_iter()
+            .map(|method| issuer.payment_method(method))
+            .collect(),
+    });
+    issuer.name_gaps();
+    let Issuer {
+        contracts,
+        implementations,
+        gaps,
+        ..
+    } = issuer;
     ManifestContractReport {
-        app_id: manifest.id.clone(),
-        version: manifest.version.clone(),
-        runtime: manifest.runtime.clone(),
+        app_id: id,
+        version,
+        core_api,
+        runtime,
         substrate: classify_substrate(manifest).into(),
         ring: CompositionRing::Verticals.label().into(),
         active,
-        permissions: manifest.permissions.clone(),
-        events: manifest.events.clone(),
-        surfaces: manifest
-            .surfaces
+        permissions,
+        events,
+        surfaces: surfaces
             .iter()
             .map(|s| format!("{}:{}", s.location, s.id))
             .collect(),
         contracts,
         unmapped_gaps: gaps,
-    }
-}
-
-/// Reverse direction: project a validated `CapabilityContract` into a Visual App Studio `Action` definition.
-pub fn contract_to_manifest_action(
-    contract: &CapabilityContract,
-) -> std::result::Result<Action, String> {
-    contract.validate()?;
-    let first = contract
-        .transitions
-        .first()
-        .ok_or_else(|| format!("contract '{}' has no transitions", contract.id))?;
-    Ok(Action {
-        name: first.action.clone(),
-        description: contract.function.clone(),
-        handler: if contract.runtime == RuntimeKind::ExternalAdapter {
-            "service".into()
-        } else {
-            "declarative".into()
-        },
-        entity: None,
-        input_schema: contract.inputs.clone(),
-        output_schema: Some(contract.outputs.clone()),
-        public: false,
-        read_only: false,
-        flow_allowed: true,
-        permission: contract.permissions.first().cloned(),
-        required_permissions: contract.permissions.clone(),
-        mcp: Some(true),
-    })
-}
-
-/// Preserve merchant-customized action fields when re-projecting a contract action into Visual App Studio (V5 APP3).
-pub fn merge_action_preserving_human_edits(
-    existing: &Action,
-    incoming: &Action,
-) -> (Action, Vec<String>) {
-    let mut merged = incoming.clone();
-    let mut preserved = Vec::new();
-    if !existing.description.trim().is_empty() && existing.description != incoming.description {
-        merged.description = existing.description.clone();
-        preserved.push("description".into());
-    }
-    if existing.permission.is_some() && existing.permission != incoming.permission {
-        merged.permission = existing.permission.clone();
-        preserved.push("permission".into());
-    }
-    if !existing.required_permissions.is_empty()
-        && existing.required_permissions != incoming.required_permissions
-    {
-        merged.required_permissions = existing.required_permissions.clone();
-        preserved.push("requiredPermissions".into());
-    }
-    if existing.read_only != incoming.read_only {
-        merged.read_only = existing.read_only;
-        preserved.push("readOnly".into());
-    }
-    if existing.public != incoming.public {
-        merged.public = existing.public;
-        preserved.push("public".into());
-    }
-    if existing.flow_allowed != incoming.flow_allowed {
-        merged.flow_allowed = existing.flow_allowed;
-        preserved.push("flowAllowed".into());
-    }
-    if existing.mcp.is_some() && existing.mcp != incoming.mcp {
-        merged.mcp = existing.mcp;
-        preserved.push("mcp".into());
-    }
-    (merged, preserved)
-}
-
-/// Build a cross-app capability inventory preserving activation state, substrate counts and duplicate capability IDs.
-pub fn build_inventory_with_state(manifests: &[(Manifest, bool)]) -> CapabilityInventoryReport {
-    let mut apps = Vec::with_capacity(manifests.len());
-    let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut substrate_counts: BTreeMap<String, usize> = BTreeMap::new();
-    let mut total_contracts = 0usize;
-    let mut total_gaps = 0usize;
-    for (manifest, active) in manifests {
-        let report = manifest_to_capability_report_with_state(manifest, *active);
-        *substrate_counts
-            .entry(report.substrate.clone())
-            .or_insert(0) += 1;
-        total_contracts += report.contracts.len();
-        total_gaps += report.unmapped_gaps.len();
-        for c in &report.contracts {
-            owners
-                .entry(c.id.clone())
-                .or_default()
-                .push(report.app_id.clone());
-        }
-        apps.push(report);
-    }
-    let duplicate_capabilities = owners
-        .into_iter()
-        .filter(|(_, app_ids)| app_ids.len() > 1)
-        .collect();
-    CapabilityInventoryReport {
-        apps,
-        duplicate_capabilities,
-        substrate_counts,
-        total_contracts,
-        total_gaps,
-    }
-}
-
-/// Build the unified tenant system index from live installed app manifests and native Rust `OPERATIONS`.
-pub fn build_system_index(manifests: &[(Manifest, bool)]) -> SystemOperationsIndex {
-    let inventory = build_inventory_with_state(manifests);
-    let native_operations: Vec<Value> = crate::capabilities::OPERATIONS
-        .iter()
-        .map(|op| op.description())
-        .collect();
-    let native_operations_count = native_operations.len();
-    SystemOperationsIndex {
-        inventory,
-        native_operations_count,
-        native_operations,
-    }
-}
-
-/// Build a cross-app capability inventory assuming all provided manifests are active.
-pub fn build_inventory(manifests: &[Manifest]) -> CapabilityInventoryReport {
-    let entries: Vec<(Manifest, bool)> = manifests.iter().cloned().map(|m| (m, true)).collect();
-    build_inventory_with_state(&entries)
-}
-
-/// Exclude inactive apps so runtime planning only considers enabled tenant packages.
-pub fn filter_active_manifests(entries: Vec<(Manifest, bool)>) -> Vec<Manifest> {
-    entries
-        .into_iter()
-        .filter_map(|(manifest, active)| active.then_some(manifest))
-        .collect()
-}
-
-pub(crate) async fn load_all_tenant_manifests(a: &App, t: &str) -> Result<Vec<(Manifest, bool)>> {
-    let rows = veyndo_app_platform::store::app_host_reads::packages(a, t).await?;
-    let mut manifests = Vec::new();
-    for row in rows {
-        let active = row.get("active").and_then(Value::as_bool).unwrap_or(false);
-        if let Some(raw) = row.get("manifest") {
-            let m: Manifest = serde_json::from_value(raw.clone())
-                .map_err(|e| bad(format!("invalid installed app manifest: {e}")))?;
-            manifests.push((m, active));
-        }
-    }
-    Ok(manifests)
-}
-
-/// Match identifiers and descriptions locally. Only structured contract facts
-/// enter the prompt, never free-form instructions from an installed manifest.
-fn planner_matches(
-    index: &SystemOperationsIndex,
-    query: &str,
-    allowed: impl Fn(&str) -> bool,
-) -> Vec<Value> {
-    fn terms(text: &str) -> BTreeSet<String> {
-        text.split(|c: char| !c.is_alphanumeric())
-            .filter(|s| s.chars().count() > 2)
-            .map(str::to_lowercase)
-            .collect()
-    }
-    let wanted = terms(query);
-    let mut ranked = Vec::new();
-    let mut add = |id: &str, description: &str, facts: Value| {
-        let tokens = terms(&format!("{id} {description}"));
-        let score =
-            wanted.intersection(&tokens).count() + 3 * wanted.intersection(&terms(id)).count();
-        if score > 0 {
-            ranked.push((std::cmp::Reverse(score), id.to_owned(), facts));
-        }
-    };
-    for app in index.inventory.apps.iter().filter(|app| app.active) {
-        for c in &app.contracts {
-            if c.permissions.iter().all(|p| allowed(p)) {
-                add(
-                    &c.id,
-                    &c.function,
-                    json!({"capability":c.id,"provider":app.app_id,"version":c.version,"requires":c.dependencies,"permissions":c.permissions,"operations":c.transitions.iter().map(|t|&t.operation).collect::<BTreeSet<_>>()}),
-                );
-            }
-        }
-    }
-    for op in &index.native_operations {
-        if let (Some(name), Some(description)) = (
-            op.get("name").and_then(Value::as_str),
-            op.get("description").and_then(Value::as_str),
-        ) {
-            add(
+        binding: Some(PackageBinding {
+            manifest_digest: canonical_digest(manifest),
+            resolution: resolution.clone(),
+            contract: signed.cloned(),
+            implementations,
+            actions,
+            lifecycles,
+            entities,
+            commerce_hooks,
+            payment_provider,
+            package: PackageFacts {
                 name,
-                description,
-                json!({"operation":name,"provider":"native"}),
-            );
+                category,
+                distribution,
+                presentation,
+                capability,
+                configuration,
+                settings,
+                slots,
+                event_filters,
+                event_delivery,
+                surfaces,
+                api_routes,
+                intelligence,
+                views,
+                schedules,
+                schema_migrations,
+                webhooks,
+            },
+        }),
+    }
+}
+impl Issuer<'_> {
+    /// What a reader of the contracts alone would miss.
+    fn name_gaps(&mut self) {
+        if self.manifest.surfaces.is_empty() && self.manifest.slots.is_empty() {
+            self.gap("no_declared_surface".into());
+        }
+        if self.contracts.iter().all(|c| c.tests.examples.is_empty()) {
+            self.gap("missing_executable_examples".into());
+        }
+        if self.contracts.is_empty() {
+            self.gap("no_actions_or_lifecycles_declared".into());
+        }
+        let fields = json!(self.manifest);
+        for field in BINDING_ONLY {
+            if present(fields.get(*field)) {
+                self.gap(format!("binding_only:{field}"));
+            }
         }
     }
-    ranked.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
-    let mut remaining = 1650usize;
-    ranked
-        .into_iter()
-        .map(|(_, _, facts)| facts)
-        .filter(|facts| {
-            if let Some(left) = remaining.checked_sub(facts.to_string().len() + 1) {
-                remaining = left;
-                true
-            } else {
-                false
-            }
-        })
-        .take(8)
-        .collect()
 }
 
-/// Tenant-scoped, permission-filtered architecture facts for this planning turn.
-pub async fn system_index_summary_for_planner(
-    a: &App,
-    t: &str,
-    h: &RequestContext,
-    query: &str,
-) -> Result<Value> {
-    let manifests = load_active_tenant_manifests(a, t).await?;
-    let mut index = build_system_index(
-        &manifests
-            .iter()
-            .cloned()
-            .map(|m| (m, true))
-            .collect::<Vec<_>>(),
-    );
-    index.native_operations = crate::capabilities::OPERATIONS
-        .iter()
-        .filter(|op| op.admitted(a, h))
-        .map(|op| op.description())
-        .collect();
-    Ok(
-        json!({"nativeOperationsCount":index.native_operations.len(),"totalContracts":index.inventory.total_contracts,"totalGaps":index.inventory.total_gaps,"matches":planner_matches(&index,query,|p|crate::auth::allowed(h,p))}),
+/// The report of one installed package, resolved against the other packages of its shop.
+pub(crate) fn package_report(package: &Package, packages: &[Package]) -> ManifestContractReport {
+    derive(
+        &package.manifest,
+        package.contract.as_ref(),
+        package.active,
+        &resolution(package, packages),
     )
 }
 
-pub(crate) async fn load_active_tenant_manifests(a: &App, t: &str) -> Result<Vec<Manifest>> {
-    Ok(filter_active_manifests(
-        load_all_tenant_manifests(a, t).await?,
-    ))
+/// The contracts of the active apps as the surface planner registers them.
+pub(crate) struct PlanningInventory {
+    pub(crate) apps: Vec<ManifestContractReport>,
 }
-
-async fn capability_inventory_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let manifests = load_all_tenant_manifests(&a, &t).await?;
-    let report = build_inventory_with_state(&manifests);
-    Ok(Json(
-        serde_json::to_value(report).map_err(|e| bad(e.to_string()))?,
-    ))
-}
-
-async fn app_capability_contracts_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Path(id): Path<String>,
-) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let manifests = load_all_tenant_manifests(&a, &t).await?;
-    let (manifest, active) = manifests
-        .into_iter()
-        .find(|(m, _)| m.id == id)
-        .ok_or_else(|| {
-            Error(
-                axum::http::StatusCode::NOT_FOUND,
-                "App not installed".into(),
-            )
-        })?;
-    let report = manifest_to_capability_report_with_state(&manifest, active);
-    Ok(Json(
-        serde_json::to_value(report).map_err(|e| bad(e.to_string()))?,
-    ))
-}
-
-async fn contract_to_manifest_action_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(contract): Json<CapabilityContract>,
-) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let action = contract_to_manifest_action(&contract).map_err(bad)?;
-    Ok(Json(json!({
-        "action": action,
-        "capabilityId": contract.id,
-        "version": contract.version,
-    })))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct MergeContractActionReq {
-    contract: CapabilityContract,
-    existing_action: Action,
-}
-
-async fn system_index_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let t = merchant(&a, &h)?;
-    let manifests = load_all_tenant_manifests(&a, &t).await?;
-    let index = build_system_index(&manifests);
-    Ok(Json(
-        serde_json::to_value(index).map_err(|e| bad(e.to_string()))?,
-    ))
-}
-
-async fn merge_contract_action_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<MergeContractActionReq>,
-) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let incoming = contract_to_manifest_action(&req.contract).map_err(bad)?;
-    let (action, preserved_fields) =
-        merge_action_preserving_human_edits(&req.existing_action, &incoming);
-    Ok(Json(json!({
-        "action": action,
-        "preservedFields": preserved_fields,
-        "capabilityId": req.contract.id,
-        "version": req.contract.version,
-    })))
-}
-
-pub(crate) fn router() -> Router<App> {
-    Router::new()
-        .secure_route(
-            "/api/apps/capability-inventory",
-            &[("GET", "apps.read")],
-            get(capability_inventory_http),
-        )
-        .secure_route(
-            "/api/apps/system-index",
-            &[("GET", "apps.read")],
-            get(system_index_http),
-        )
-        .secure_route(
-            "/api/apps/capability-contracts/to-manifest-action",
-            &[("POST", "apps.manage")],
-            post(contract_to_manifest_action_http),
-        )
-        .secure_route(
-            "/api/apps/capability-contracts/merge-action",
-            &[("POST", "apps.manage")],
-            post(merge_contract_action_http),
-        )
-        .secure_route(
-            "/api/apps/{id}/capability-contracts",
-            &[("GET", "apps.read")],
-            get(app_capability_contracts_http),
-        )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::fs;
-    use std::path::Path;
-
-    #[test]
-    fn inv1_maps_all_40_real_app_manifests_and_flags_gaps_honestly() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("extensions/apps");
-        let mut manifests = Vec::new();
-        for entry in fs::read_dir(&dir).unwrap() {
-            let p = entry.unwrap().path().join("manifest.json");
-            if p.is_file() {
-                let raw = fs::read_to_string(&p).unwrap();
-                let m: Manifest = serde_json::from_str(&raw)
-                    .unwrap_or_else(|e| panic!("failed to parse {}: {e}", p.display()));
-                manifests.push(m);
+/// Contracts a planner may register: complete interface languages, and native modules as optional dependencies because its registry holds app contracts only.
+pub(crate) fn build_inventory(packages: &[Package]) -> PlanningInventory {
+    let native: BTreeSet<_> = crate::project::compiled_catalog()
+        .values()
+        .map(|module| module.id.as_str())
+        .collect();
+    let apps = packages
+        .iter()
+        .map(|package| {
+            let mut report = package_report(package, packages);
+            report.contracts.retain(|c| c.validate().is_ok());
+            for dependency in report
+                .contracts
+                .iter_mut()
+                .flat_map(|c| &mut c.dependencies)
+            {
+                dependency.optional |= native.contains(dependency.capability_id.as_str());
             }
-        }
-        assert!(manifests.len() >= 35, "got {}", manifests.len());
-        let inv = build_inventory(&manifests);
-        assert!(inv.total_contracts >= 100, "got {}", inv.total_contracts);
-
-        let erp = inv
-            .apps
-            .iter()
-            .find(|a| a.app_id == "erp_handoff")
-            .expect("erp_handoff present");
-        assert_eq!(erp.contracts.len(), 5);
-        assert!(
-            erp.contracts
-                .iter()
-                .all(|c| c.id.starts_with("app.erp_handoff."))
-        );
-
-        // Reverse direction works on a real converted manifest contract (furniture_configurator).
-        let furn = inv
-            .apps
-            .iter()
-            .find(|a| a.app_id == "furniture_configurator")
-            .expect("furniture_configurator present");
-        assert_eq!(furn.contracts.len(), 4);
-        let action = contract_to_manifest_action(&furn.contracts[0]).unwrap();
-        assert!(action.mcp == Some(true));
-        assert_eq!(action.input_schema["type"], "object");
-
-        // Negative control: empty app manifest (paypal has 0 actions/lifecycles) emits an honest gap, never a fake contract.
-        let paypal = inv.apps.iter().find(|a| a.app_id == "paypal").unwrap();
-        assert!(paypal.contracts.is_empty());
-        assert!(
-            paypal
-                .unmapped_gaps
-                .iter()
-                .any(|g| g == "no_actions_or_lifecycles_declared")
-        );
-
-        // Real BCP-47 locale normalization (production_review uses en-GB / de-DE / fr-FR / es-ES).
-        let prod_rev = inv
-            .apps
-            .iter()
-            .find(|a| a.app_id == "production_review")
-            .unwrap();
-        assert_eq!(prod_rev.contracts.len(), 2);
-        assert!(
-            !prod_rev
-                .unmapped_gaps
-                .iter()
-                .any(|g| g.starts_with("missing_locale:"))
-        );
-
-        // Real entity.workflow mapping (returns_workspace entries workflow + immutable order_id invariant).
-        let returns = inv
-            .apps
-            .iter()
-            .find(|a| a.app_id == "returns_workspace")
-            .expect("returns_workspace present");
-        let wf = returns
-            .contracts
-            .iter()
-            .find(|c| c.id == "app.returns_workspace.workflow.entries")
-            .expect("workflow contract emitted");
-        assert_eq!(wf.initial_state, "new");
-        assert_eq!(wf.transitions.len(), 4);
-        assert!(wf.tests.invariants.iter().any(|i| i.contains("order_id")));
-    }
-
-    #[test]
-    fn inv1_negative_controls_missing_locale_inactive_and_duplicate_detection() {
-        let mut missing_es: Manifest = serde_json::from_str(include_str!(
-            "../../extensions/apps/order-alerts/manifest.json"
-        ))
-        .unwrap();
-        missing_es.name.remove("es");
-        let report = manifest_to_capability_report_with_state(&missing_es, true);
-        assert!(report.contracts.is_empty());
-        assert!(
             report
-                .unmapped_gaps
-                .iter()
-                .any(|g| g == "missing_locale:es")
-        );
-
-        let a: Manifest = serde_json::from_str(include_str!(
-            "../../extensions/apps/order-alerts/manifest.json"
-        ))
-        .unwrap();
-        let inv = build_inventory(&[a.clone(), a.clone()]);
-        assert!(
-            inv.duplicate_capabilities
-                .contains_key("app.order_alerts.support_received")
-        );
-
-        let active_only = filter_active_manifests(vec![(a.clone(), true), (a, false)]);
-        assert_eq!(active_only.len(), 1);
-    }
-
-    #[test]
-    fn inv2_and_app3_system_index_substrates_and_human_edit_merge() {
-        let erp: Manifest = serde_json::from_str(include_str!(
-            "../../extensions/apps/erp-handoff/manifest.json"
-        ))
-        .unwrap();
-        let alerts: Manifest = serde_json::from_str(include_str!(
-            "../../extensions/apps/order-alerts/manifest.json"
-        ))
-        .unwrap();
-        let mut sample = build_system_index(&[(erp.clone(), true), (alerts.clone(), false)]);
-        sample.native_operations.clear();
-        let contract = &sample
-            .inventory
-            .apps
-            .iter()
-            .find(|app| app.active)
-            .unwrap()
-            .contracts[0];
-        let query = format!("{} order alerts", contract.id);
-        let matches = planner_matches(&sample, &query, |_| true);
-        assert!(matches.iter().any(|v| v["capability"] == contract.id));
-        assert!(matches.iter().all(|v| v["provider"] == erp.id));
-        assert!(
-            planner_matches(&sample, &query, |_| false)
-                .iter()
-                .all(|v| v["permissions"] == json!([]))
-        );
-        assert!(planner_matches(&sample, "", |_| true).is_empty());
-        assert_eq!(classify_substrate(&erp), "service");
-        assert_eq!(classify_substrate(&alerts), "declarative");
-
-        let index = build_system_index(&[(erp, true), (alerts.clone(), true)]);
-        assert!(
-            index.native_operations_count > 100,
-            "got {}",
-            index.native_operations_count
-        );
-        assert_eq!(index.inventory.substrate_counts.get("service"), Some(&1));
-        assert_eq!(
-            index.inventory.substrate_counts.get("declarative"),
-            Some(&1)
-        );
-
-        let report = manifest_to_capability_report_with_state(&alerts, true);
-        let incoming = contract_to_manifest_action(&report.contracts[0]).unwrap();
-        let mut human_edited = incoming.clone();
-        human_edited.description = "Merchant custom wording".into();
-        human_edited.permission = Some("orders.manage".into());
-        human_edited.read_only = true;
-        let (merged, preserved) = merge_action_preserving_human_edits(&human_edited, &incoming);
-        assert_eq!(merged.description, "Merchant custom wording");
-        assert_eq!(merged.permission.as_deref(), Some("orders.manage"));
-        assert!(merged.read_only);
-        assert!(preserved.contains(&"description".to_string()));
-        assert!(preserved.contains(&"permission".to_string()));
-        assert!(preserved.contains(&"readOnly".to_string()));
-    }
+        })
+        .collect();
+    PlanningInventory { apps }
+}
+/// The enabled packages of a shop; planning never sees an inactive one.
+pub(crate) async fn load_active_tenant_manifests(
+    a: &crate::foundation::App,
+    t: &str,
+) -> Result<Vec<Package>> {
+    let mut packages = crate::project::packages(a, t).await?;
+    packages.retain(|p| p.active);
+    Ok(packages)
+}
+/// A report of one manifest without a signed contract or neighbours, as the swap check compares two packages.
+pub(crate) fn manifest_to_capability_report_with_state(
+    manifest: &Manifest,
+    active: bool,
+) -> ManifestContractReport {
+    derive(manifest, None, active, &Resolution::default())
 }

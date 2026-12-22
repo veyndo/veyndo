@@ -288,6 +288,11 @@ class AppsApi:
         """`POST /api/apps/capability-contracts/merge-action`. Permission `apps.manage`."""
         return self._transport.request("POST", "/api/apps/capability-contracts/merge-action", {}, body=body, query=query, headers=headers)
 
+    def post_apps_capability_contracts_to_manifest(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/apps/capability-contracts/to-manifest`. Permission `apps.manage`."""
+        return self._transport.request("POST", "/api/apps/capability-contracts/to-manifest", {}, body=body, query=query, headers=headers)
+
     def post_apps_capability_contracts_to_manifest_action(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/apps/capability-contracts/to-manifest-action`. Permission `apps.manage`."""

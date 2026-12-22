@@ -1,0 +1,1425 @@
+{
+  "manifest": {
+    "id": "fixture_every_field",
+    "version": "1.1.0",
+    "coreApi": "1",
+    "runtime": "service",
+    "name": {
+      "en-GB": "Every field fixture",
+      "de-DE": "Beispiel mit allen Feldern",
+      "fr-FR": "Exemple complet",
+      "es-ES": "Ejemplo completo",
+      "nl-NL": "Voorbeeld met alle velden"
+    },
+    "category": "payment",
+    "distribution": {
+      "publisher": "fixture",
+      "keyId": "first",
+      "signature": "",
+      "channel": "beta",
+      "dependencies": [
+        {
+          "app": "fixture_ledger",
+          "publisher": "fixture",
+          "version": "^1.0"
+        }
+      ]
+    },
+    "presentation": {
+      "icon": "/assets/fixture-icon.png",
+      "cover": "https://example.com/cover.png",
+      "description": {
+        "en": "Uses every manifest field",
+        "de": "Nutzt jedes Manifestfeld",
+        "fr": "Utilise chaque champ",
+        "es": "Usa cada campo"
+      }
+    },
+    "capability": {
+      "version": 1,
+      "intent": {
+        "en": "Apply one percent of the current cart subtotal through a read-only commerce decision.",
+        "de": "Ein Prozent des aktuellen Warenkorb-Zwischenbetrags als schreibgeschützte Commerce-Entscheidung anwenden.",
+        "fr": "Appliquer un pour cent du sous-total courant du panier via une décision en lecture seule.",
+        "es": "Aplicar un uno por ciento del subtotal actual del carrito mediante una decisión de solo lectura."
+      },
+      "assumptions": [
+        {
+          "en": "Amounts use integer minor units and the cart currency scale. Native checkout keeps ownership of taxes, stock and payment.",
+          "de": "Beträge verwenden ganzzahlige Untereinheiten und die Währungsskala des Warenkorbs. Steuern, Bestand und Zahlung bleiben im nativen Checkout.",
+          "fr": "Les montants utilisent des unités mineures entières et l’échelle de la devise du panier. Taxes, stock et paiement restent gérés par le checkout natif.",
+          "es": "Los importes usan unidades menores enteras y la escala de la moneda del carrito. Los impuestos, el stock y el pago siguen en el checkout nativo."
+        }
+      ],
+      "examples": [
+        {
+          "id": "empty",
+          "label": {
+            "en": "Empty",
+            "de": "Leerer Warenkorb",
+            "fr": "Panier vide",
+            "es": "Carrito vacío"
+          },
+          "hook": "price",
+          "snapshot": {
+            "subtotal": {
+              "minor": 0,
+              "currency": "EUR",
+              "scale": 2
+            }
+          },
+          "context": {},
+          "expected": {
+            "adjustment": {
+              "minor": 0,
+              "currency": "EUR",
+              "scale": 2
+            },
+            "accepted": true,
+            "reasonCode": "snapshot_price"
+          }
+        },
+        {
+          "id": "one_percent",
+          "label": {
+            "en": "One percent",
+            "de": "Ein Prozent",
+            "fr": "Un pour cent",
+            "es": "Uno por ciento"
+          },
+          "hook": "price",
+          "snapshot": {
+            "subtotal": {
+              "minor": 10000,
+              "currency": "EUR",
+              "scale": 2
+            }
+          },
+          "context": {},
+          "expected": {
+            "adjustment": {
+              "minor": 100,
+              "currency": "EUR",
+              "scale": 2
+            },
+            "accepted": true,
+            "reasonCode": "snapshot_price"
+          }
+        },
+        {
+          "id": "larger_cart",
+          "label": {
+            "en": "Larger cart",
+            "de": "Größerer Warenkorb",
+            "fr": "Panier plus grand",
+            "es": "Carrito más grande"
+          },
+          "hook": "shipping",
+          "snapshot": {
+            "subtotal": {
+              "minor": 25000,
+              "currency": "EUR",
+              "scale": 2
+            }
+          },
+          "context": {},
+          "expected": {
+            "adjustment": {
+              "minor": 250,
+              "currency": "EUR",
+              "scale": 2
+            },
+            "accepted": true,
+            "reasonCode": "snapshot_price"
+          }
+        },
+        {
+          "id": "jpy_scale",
+          "label": {
+            "en": "Jpy scale",
+            "de": "Yen ohne Nachkommastellen",
+            "fr": "Yen sans décimales",
+            "es": "Yenes sin decimales"
+          },
+          "hook": "discount",
+          "snapshot": {
+            "subtotal": {
+              "minor": 20000,
+              "currency": "JPY",
+              "scale": 0
+            }
+          },
+          "context": {},
+          "expected": {
+            "adjustment": {
+              "minor": 200,
+              "currency": "JPY",
+              "scale": 0
+            },
+            "accepted": true,
+            "reasonCode": "snapshot_price"
+          }
+        },
+        {
+          "id": "validation",
+          "label": {
+            "en": "Validation",
+            "de": "Prüfung ohne Preisänderung",
+            "fr": "Validation sans changement de prix",
+            "es": "Validación sin cambio de precio"
+          },
+          "hook": "validation",
+          "snapshot": {
+            "subtotal": {
+              "minor": 10000,
+              "currency": "EUR",
+              "scale": 2
+            }
+          },
+          "context": {},
+          "expected": {
+            "adjustment": {
+              "minor": 0,
+              "currency": "EUR",
+              "scale": 2
+            },
+            "accepted": true,
+            "reasonCode": "snapshot_price"
+          }
+        }
+      ]
+    },
+    "lifecycles": [
+      {
+        "version": 1,
+        "object": "order",
+        "states": [
+          {
+            "id": "checked",
+            "label": {
+              "en": "Checked",
+              "de": "Geprüft",
+              "fr": "Contrôlée",
+              "es": "Comprobado"
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "check",
+            "from": "placed",
+            "to": "checked",
+            "replaces": "start",
+            "label": {
+              "en": "Check order",
+              "de": "Bestellung prüfen",
+              "fr": "Contrôler la commande",
+              "es": "Comprobar pedido"
+            }
+          },
+          {
+            "id": "begin",
+            "from": "checked",
+            "to": "in_progress",
+            "requiredPermissions": [
+              "documents.read"
+            ],
+            "guards": [
+              "payment.ready"
+            ],
+            "label": {
+              "en": "Start work",
+              "de": "Arbeit beginnen",
+              "fr": "Commencer",
+              "es": "Iniciar trabajo"
+            }
+          },
+          {
+            "id": "stop",
+            "from": "checked",
+            "to": "cancelled",
+            "label": {
+              "en": "Cancel order",
+              "de": "Bestellung stornieren",
+              "fr": "Annuler la commande",
+              "es": "Cancelar pedido"
+            }
+          }
+        ]
+      },
+      {
+        "version": 1,
+        "object": "quote",
+        "states": [
+          {
+            "id": "calculated",
+            "label": {
+              "en": "Calculated",
+              "de": "Kalkuliert",
+              "fr": "Calculé",
+              "es": "Calculado"
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "calculate",
+            "from": "requested",
+            "to": "calculated",
+            "guards": [
+              "quote.message"
+            ],
+            "label": {
+              "en": "Calculate",
+              "de": "Kalkulieren",
+              "fr": "Calculer",
+              "es": "Calcular"
+            }
+          },
+          {
+            "id": "return_request",
+            "from": "calculated",
+            "to": "requested",
+            "label": {
+              "en": "Return to request",
+              "de": "Zur Anfrage",
+              "fr": "Retour à la demande",
+              "es": "Volver a la solicitud"
+            }
+          }
+        ]
+      }
+    ],
+    "permissions": [
+      "admin.slot",
+      "commerce.hooks",
+      "commerce.lifecycle",
+      "data.read",
+      "data.write",
+      "events.publish",
+      "events.send",
+      "events:order.placed",
+      "events:self",
+      "orders.read",
+      "payments.provider",
+      "service.call",
+      "storefront.slot"
+    ],
+    "configuration": {
+      "entity": "materials",
+      "record": "oak",
+      "priceField": "fee_minor",
+      "inputField": "width_cm",
+      "wasmSource": ";; Furniture-owned dimensional validation and surcharge. Core retains money, tax, stock and purchasing approval.\n(module\n  (func $valid_fee (export \"validate_fee\") (param $fee i64) (result i32)\n    local.get $fee i64.const 0 i64.ge_s\n    local.get $fee i64.const 100000 i64.le_s i32.and)\n  (func (export \"configuration_fee\") (param $fee i64) (param $width i64) (param $depth i64) (result i64)\n    local.get $fee call $valid_fee\n    local.get $width i64.const 80 i64.ge_s i32.and\n    local.get $width i64.const 400 i64.le_s i32.and\n    local.get $depth i64.const 40 i64.ge_s i32.and\n    local.get $depth i64.const 200 i64.le_s i32.and\n    if (result i64)\n      local.get $fee\n      local.get $width i64.const 240 i64.gt_s\n      if (result i64) i64.const 4800 else i64.const 0 end\n      i64.add\n    else i64.const -1 end))\n",
+      "defaultFields": {
+        "name": {
+          "en": "Oak",
+          "de": "Eiche",
+          "fr": "Chêne",
+          "es": "Roble"
+        },
+        "fee_minor": 0
+      },
+      "label": {
+        "en": "Make it your own",
+        "de": "Gestalte dein Möbelstück",
+        "fr": "Personnalisez votre meuble",
+        "es": "Personaliza tu mueble"
+      },
+      "hint": {
+        "en": "Choose material and dimensions. The shop calculates the surcharge and purchasing approval.",
+        "de": "Wähle Material und Maße. Der Shop berechnet Zuschlag und Einkaufsfreigabe.",
+        "fr": "Choisissez matériau et dimensions. La boutique calcule le supplément et l’approbation.",
+        "es": "Elige material y medidas. La tienda calcula el recargo y la aprobación."
+      },
+      "inputs": {
+        "fields": [
+          {
+            "name": "material",
+            "kind": "string",
+            "required": true,
+            "references": "materials",
+            "label": {
+              "en": "Material",
+              "de": "Material",
+              "fr": "Matériau",
+              "es": "Material"
+            }
+          },
+          {
+            "name": "width_cm",
+            "kind": "integer",
+            "required": true,
+            "label": {
+              "en": "Width in cm",
+              "de": "Breite in cm",
+              "fr": "Largeur en cm",
+              "es": "Ancho en cm"
+            },
+            "validation": {
+              "minimum": 80,
+              "maximum": 400
+            }
+          },
+          {
+            "name": "depth_cm",
+            "kind": "integer",
+            "required": true,
+            "label": {
+              "en": "Depth in cm",
+              "de": "Tiefe in cm",
+              "fr": "Profondeur en cm",
+              "es": "Fondo en cm"
+            },
+            "validation": {
+              "minimum": 40,
+              "maximum": 200
+            }
+          }
+        ],
+        "arguments": [
+          "width_cm",
+          "depth_cm"
+        ],
+        "recordField": "material",
+        "examples": [
+          {
+            "id": "standard",
+            "label": {
+              "en": "Standard",
+              "de": "Standardmaß",
+              "fr": "Dimensions standard",
+              "es": "Medida estándar"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 240,
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 0,
+            "expectedFeeMinor": 0
+          },
+          {
+            "id": "boundary",
+            "label": {
+              "en": "Boundary",
+              "de": "Sondermaß ab 241 cm",
+              "fr": "Hors mesure dès 241 cm",
+              "es": "Medida especial desde 241 cm"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 241,
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 0,
+            "expectedFeeMinor": 4800
+          },
+          {
+            "id": "material",
+            "label": {
+              "en": "Material",
+              "de": "Materialzuschlag",
+              "fr": "Supplément matériau",
+              "es": "Recargo por material"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 240,
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 2000,
+            "expectedFeeMinor": 2000
+          },
+          {
+            "id": "combined",
+            "label": {
+              "en": "Combined",
+              "de": "Material und Sondermaß",
+              "fr": "Matériau et hors mesure",
+              "es": "Material y medida especial"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 260,
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 2000,
+            "expectedFeeMinor": 6800
+          },
+          {
+            "id": "too_wide",
+            "label": {
+              "en": "Too wide",
+              "de": "Zu breit wird abgelehnt",
+              "fr": "Largeur excessive refusée",
+              "es": "Ancho excesivo rechazado"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 401,
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 0,
+            "expectedFeeMinor": null
+          },
+          {
+            "id": "invalid_type",
+            "label": {
+              "en": "Invalid type",
+              "de": "Text statt Maß wird abgelehnt",
+              "fr": "Texte au lieu de mesure refusé",
+              "es": "Texto como medida rechazado"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": "260",
+              "depth_cm": 80
+            },
+            "materialFeeMinor": 0,
+            "expectedFeeMinor": null
+          },
+          {
+            "id": "injected_fee",
+            "label": {
+              "en": "Undeclared input",
+              "de": "Fremdes Preisfeld wird abgelehnt",
+              "fr": "Prix injecté refusé",
+              "es": "Precio inyectado rechazado"
+            },
+            "fields": {
+              "material": "oak",
+              "width_cm": 240,
+              "depth_cm": 80,
+              "fee_minor": 0
+            },
+            "materialFeeMinor": 0,
+            "expectedFeeMinor": null
+          }
+        ]
+      },
+      "currency": "EUR"
+    },
+    "settings": [
+      {
+        "key": "endpoint",
+        "kind": "string",
+        "required": true,
+        "label": {
+          "en": "Endpoint",
+          "de": "Adresse",
+          "fr": "Adresse",
+          "es": "Dirección"
+        }
+      },
+      {
+        "key": "token",
+        "kind": "secret",
+        "label": {
+          "en": "Access key",
+          "de": "Zugangsschlüssel",
+          "fr": "Clé",
+          "es": "Clave"
+        }
+      }
+    ],
+    "commerceHooks": {
+      "source": ";; Typed fixture: calls the real host cart snapshot and returns one percent of its subtotal.\n(component\n  (import \"veyndo:commerce/context@1.0.0\" (instance $context\n    (type $money-local (record (field \"minor\" s64) (field \"currency\" string) (field \"scale\" u8)))\n    (export \"money\" (type $money (eq $money-local)))\n    (type $item-local (record (field \"id\" string) (field \"quantity\" u32) (field \"price\" $money)))\n    (export \"cart-item\" (type $item (eq $item-local)))\n    (type $items (list $item))\n    (type $cart-local (record (field \"items\" $items) (field \"subtotal\" $money)))\n    (export \"cart-snapshot\" (type $cart (eq $cart-local)))\n    (type $product-local (record (field \"id\" string) (field \"stock\" u32) (field \"price\" $money)))\n    (export \"product-snapshot\" (type $product (eq $product-local)))\n    (type $maybe-product (option $product))\n    (type $record-local (record (field \"id\" string) (field \"revision\" u64) (field \"fields-json\" string)))\n    (export \"app-record\" (type $record (eq $record-local)))\n    (type $maybe-record (option $record))\n    (export \"cart\" (func (result $cart)))\n    (export \"product\" (func (param \"id\" string) (result $maybe-product)))\n    (export \"record\" (func (param \"entity\" string) (param \"id\" string) (result $maybe-record)))\n  ))\n  (alias export $context \"money\" (type $money))\n  (core module $memory\n    (memory (export \"memory\") 1 16)\n    (global $heap (mut i32) (i32.const 4096))\n    (func (export \"realloc\") (param i32 i32 i32 i32) (result i32)\n      (local $p i32)\n      global.get $heap local.set $p\n      global.get $heap local.get 3 i32.add i32.const 7 i32.add i32.const -8 i32.and global.set $heap\n      local.get $p)\n  )\n  (core instance $mem (instantiate $memory))\n  (alias core export $mem \"memory\" (core memory $mem))\n  (alias core export $mem \"realloc\" (core func $alloc))\n  (alias export $context \"cart\" (func $cart-func))\n  (core func $read-cart (canon lower (func $cart-func) (memory $mem) (realloc $alloc)))\n  (core instance $host (export \"cart\" (func $read-cart)) (export \"memory\" (memory $mem)))\n  (core module $guest\n    (import \"host\" \"cart\" (func $cart (param i32)))\n    (import \"host\" \"memory\" (memory 1 16))\n    (data (i32.const 64) \"snapshot_price\")\n    (func (export \"evaluate\") (param $kind i32) (param i32 i32) (result i32)\n      i32.const 256 call $cart\n      ;; Money begins after the eight-byte items-list descriptor.\n      i32.const 512 i32.const 264 i64.load i64.const 100 i64.div_s i64.store\n      ;; Validation is deliberately a zero-money outcome.\n      local.get $kind i32.const 3 i32.eq if i32.const 512 i64.const 0 i64.store end\n      i32.const 520 i32.const 272 i32.load i32.store\n      i32.const 524 i32.const 276 i32.load i32.store\n      i32.const 528 i32.const 280 i32.load8_u i32.store8\n      i32.const 536 i32.const 1 i32.store8\n      i32.const 540 i32.const 64 i32.store\n      i32.const 544 i32.const 14 i32.store\n      i32.const 512)\n  )\n  (core instance $code (instantiate $guest (with \"host\" (instance $host))))\n  (type $kind (enum \"price\" \"shipping\" \"discount\" \"validation\"))\n  (type $outcome (record (field \"adjustment\" $money) (field \"accepted\" bool) (field \"reason-code\" string)))\n  (func $evaluate (param \"hook\" $kind) (param \"input\" string) (result $outcome)\n    (canon lift (core func $code \"evaluate\") (memory $mem) (realloc $alloc)))\n  (instance $hooks\n    (export \"kind\" (type $kind))\n    (export \"outcome\" (type $outcome))\n    (export \"evaluate\" (func $evaluate)))\n  (export \"veyndo:commerce/hooks@1.0.0\" (instance $hooks))\n)\n",
+      "hooks": [
+        "price",
+        "discount",
+        "shipping",
+        "validation"
+      ],
+      "records": [
+        {
+          "entity": "materials",
+          "id": "oak"
+        }
+      ]
+    },
+    "paymentProvider": {
+      "apiVersion": "1",
+      "methods": [
+        {
+          "id": "checkout",
+          "name": {
+            "en": "Card, wallet or local payment",
+            "de": "Karte, Wallet oder lokale Zahlart",
+            "fr": "Carte, portefeuille ou paiement local",
+            "es": "Tarjeta, monedero o pago local"
+          },
+          "currencies": [
+            "EUR",
+            "CHF"
+          ],
+          "countries": [
+            "DE",
+            "CH"
+          ],
+          "capabilities": [
+            "authorize",
+            "capture",
+            "multi_capture",
+            "void",
+            "refund",
+            "delegated_credential"
+          ],
+          "checkout": "embedded",
+          "intent": "authorize",
+          "delegatedCredentials": [
+            "network_token"
+          ]
+        },
+        {
+          "id": "card",
+          "name": {
+            "en": "Credit or debit card, Apple Pay, Google Pay",
+            "de": "Kredit- oder Debitkarte, Apple Pay, Google Pay",
+            "fr": "Carte de crédit ou de débit, Apple Pay, Google Pay",
+            "es": "Tarjeta de crédito o débito, Apple Pay, Google Pay"
+          },
+          "currencies": [
+            "EUR",
+            "USD",
+            "GBP",
+            "CHF",
+            "SEK",
+            "NOK",
+            "DKK",
+            "PLN",
+            "CZK",
+            "HUF",
+            "RON",
+            "BGN",
+            "ISK",
+            "JPY",
+            "AUD",
+            "NZD",
+            "CAD",
+            "SGD",
+            "HKD",
+            "MXN",
+            "BRL",
+            "AED",
+            "MYR",
+            "THB",
+            "KWD",
+            "BHD",
+            "JOD",
+            "OMR"
+          ],
+          "countries": [],
+          "capabilities": [
+            "capture"
+          ],
+          "checkout": "embedded",
+          "intent": "capture"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "name": "entries",
+        "label": {
+          "en": "Extension example",
+          "de": "Erweiterungsbeispiel",
+          "fr": "Exemple d’extension",
+          "es": "Ejemplo de extensión"
+        },
+        "publicRead": true,
+        "fields": [
+          {
+            "name": "product_id",
+            "label": {
+              "en": "Core object",
+              "de": "Commerce-Objekt",
+              "fr": "Objet commerce",
+              "es": "Objeto de comercio"
+            },
+            "kind": "string",
+            "required": true,
+            "indexed": true,
+            "coreReference": "product"
+          },
+          {
+            "name": "title",
+            "label": {
+              "en": "Title",
+              "de": "Titel",
+              "fr": "Titre",
+              "es": "Título"
+            },
+            "kind": "string",
+            "translatable": true,
+            "required": true
+          },
+          {
+            "name": "body",
+            "label": {
+              "en": "Content",
+              "de": "Inhalt",
+              "fr": "Contenu",
+              "es": "Contenido"
+            },
+            "kind": "string",
+            "translatable": true
+          },
+          {
+            "name": "segment",
+            "label": {
+              "en": "Selection",
+              "de": "Auswahlliste",
+              "fr": "Liste de choix",
+              "es": "Lista de selección"
+            },
+            "kind": "string",
+            "choices": [
+              {
+                "value": "standard",
+                "label": {
+                  "en": "Standard",
+                  "de": "Standard",
+                  "fr": "Standard",
+                  "es": "Estándar"
+                }
+              },
+              {
+                "value": "priority",
+                "label": {
+                  "en": "Priority",
+                  "de": "Priorität",
+                  "fr": "Priorité",
+                  "es": "Prioridad"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "cases",
+        "label": {
+          "en": "Returns workspace",
+          "de": "Retouren-Arbeitsbereich",
+          "fr": "Gestion des retours",
+          "es": "Gestión de devoluciones"
+        },
+        "publicRead": false,
+        "fields": [
+          {
+            "name": "order_id",
+            "label": {
+              "en": "Order",
+              "de": "Bestellung",
+              "fr": "Commande",
+              "es": "Pedido"
+            },
+            "kind": "string",
+            "required": true,
+            "indexed": true,
+            "coreReference": "order"
+          },
+          {
+            "name": "title",
+            "label": {
+              "en": "Title",
+              "de": "Titel",
+              "fr": "Titre",
+              "es": "Título"
+            },
+            "kind": "string",
+            "translatable": true,
+            "required": true
+          },
+          {
+            "name": "body",
+            "label": {
+              "en": "Reason / advice",
+              "de": "Grund / Empfehlung",
+              "fr": "Motif / conseil",
+              "es": "Motivo / consejo"
+            },
+            "kind": "string",
+            "translatable": true
+          },
+          {
+            "name": "status",
+            "label": {
+              "en": "Status",
+              "de": "Status",
+              "fr": "Statut",
+              "es": "Estado"
+            },
+            "kind": "string",
+            "required": true,
+            "indexed": true,
+            "choices": [
+              {
+                "value": "new",
+                "label": {
+                  "en": "New",
+                  "de": "Neu",
+                  "fr": "Nouveau",
+                  "es": "Nuevo"
+                }
+              },
+              {
+                "value": "review",
+                "label": {
+                  "en": "Under review",
+                  "de": "In Prüfung",
+                  "fr": "En cours",
+                  "es": "En revisión"
+                }
+              },
+              {
+                "value": "received",
+                "label": {
+                  "en": "Goods received",
+                  "de": "Ware eingegangen",
+                  "fr": "Articles reçus",
+                  "es": "Artículos recibidos"
+                }
+              },
+              {
+                "value": "closed",
+                "label": {
+                  "en": "Closed",
+                  "de": "Abgeschlossen",
+                  "fr": "Terminé",
+                  "es": "Cerrado"
+                }
+              }
+            ]
+          },
+          {
+            "name": "notes",
+            "label": {
+              "en": "Internal notes",
+              "de": "Interne Notizen",
+              "fr": "Notes internes",
+              "es": "Notas internas"
+            },
+            "kind": "string",
+            "translatable": false
+          },
+          {
+            "name": "received_on",
+            "kind": "date",
+            "label": {
+              "en": "Received on",
+              "de": "Eingangsdatum",
+              "fr": "Date de réception",
+              "es": "Fecha de recepción"
+            }
+          }
+        ],
+        "workflow": {
+          "field": "status",
+          "initial": "new",
+          "immutableFields": [
+            "order_id"
+          ],
+          "transitions": [
+            {
+              "from": "new",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "received"
+            },
+            {
+              "from": "review",
+              "to": "closed"
+            },
+            {
+              "from": "received",
+              "to": "closed"
+            }
+          ]
+        }
+      },
+      {
+        "name": "materials",
+        "label": {
+          "en": "Material library",
+          "de": "Materialbibliothek",
+          "fr": "Bibliothèque de matériaux",
+          "es": "Biblioteca de materiales"
+        },
+        "publicRead": true,
+        "fields": [
+          {
+            "name": "name",
+            "kind": "string",
+            "required": true,
+            "translatable": true,
+            "label": {
+              "en": "Material",
+              "de": "Material",
+              "fr": "Matériau",
+              "es": "Material"
+            }
+          },
+          {
+            "name": "fee_minor",
+            "kind": "integer",
+            "required": true,
+            "label": {
+              "en": "Material surcharge in minor units",
+              "de": "Materialzuschlag in Untereinheiten",
+              "fr": "Supplément en unités mineures",
+              "es": "Recargo en unidades menores"
+            },
+            "validation": {
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "location": "admin.order",
+        "component": "entity-list",
+        "label": {
+          "en": "Cases",
+          "de": "Fälle",
+          "fr": "Dossiers",
+          "es": "Casos"
+        }
+      },
+      {
+        "location": "product.detail",
+        "component": "product-configuration",
+        "label": {
+          "en": "Configure",
+          "de": "Konfigurieren",
+          "fr": "Configurer",
+          "es": "Configurar"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "name": "list_entries",
+        "description": "List entries",
+        "handler": "list",
+        "entity": "entries",
+        "public": true,
+        "readOnly": true,
+        "mcp": false,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            },
+            "after": {
+              "type": "string"
+            },
+            "filter": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "save_entries",
+        "description": "Save entries",
+        "handler": "save",
+        "entity": "entries",
+        "public": false,
+        "flowAllowed": true,
+        "permission": "catalog.write",
+        "mcp": false,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "fields": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_materials",
+        "description": "Read the public material library",
+        "handler": "list",
+        "entity": "materials",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "after": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "public": true,
+        "readOnly": true,
+        "mcp": true
+      },
+      {
+        "name": "save_materials",
+        "description": "Create or revise a material through the shared managed store",
+        "handler": "save",
+        "entity": "materials",
+        "permission": "catalog.write",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "fields": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        "public": false,
+        "mcp": true
+      },
+      {
+        "name": "orders",
+        "description": "Inspect immutable purchased furniture configurations",
+        "handler": "configurations",
+        "entity": null,
+        "permission": "orders.read",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "after": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "public": false,
+        "readOnly": true,
+        "mcp": true
+      },
+      {
+        "name": "configure",
+        "description": "Configure the current cart using validated material and dimension inputs; price is calculated by the installed package",
+        "handler": "configure",
+        "public": true,
+        "readOnly": false,
+        "mcp": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fields": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "productId",
+            "revision",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_cases",
+        "description": "List entries",
+        "handler": "list",
+        "entity": "cases",
+        "public": false,
+        "readOnly": true,
+        "mcp": false,
+        "permission": "orders.read",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            },
+            "after": {
+              "type": "string"
+            },
+            "filter": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "name": "save_cases",
+        "description": "Save entries",
+        "handler": "save",
+        "entity": "cases",
+        "public": false,
+        "flowAllowed": true,
+        "permission": "orders.write",
+        "mcp": false,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "fields": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "received",
+        "description": "scheduled",
+        "handler": "emit",
+        "public": false,
+        "mcp": false,
+        "permission": "apps.manage",
+        "flowAllowed": false,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "synchronize",
+        "description": "synchronize",
+        "handler": "service",
+        "public": false,
+        "permission": "orders.write",
+        "mcp": true,
+        "flowAllowed": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "reference": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reference"
+          ],
+          "additionalProperties": false
+        },
+        "requiredPermissions": [
+          "documents.read"
+        ],
+        "readOnly": false
+      }
+    ],
+    "events": [
+      "order.placed"
+    ],
+    "eventFilters": [
+      {
+        "event": "order.placed",
+        "equals": {
+          "currency": "EUR"
+        }
+      }
+    ],
+    "eventDelivery": {
+      "url": "https://example.com/events",
+      "batchSize": 10
+    },
+    "surfaces": [
+      {
+        "id": "workspace",
+        "location": "admin.product.tab",
+        "label": {
+          "en": "Extension example",
+          "de": "Erweiterungsbeispiel",
+          "fr": "Exemple d’extension",
+          "es": "Ejemplo de extensión"
+        },
+        "uiPath": "native/workspace",
+        "actions": [
+          "list_entries",
+          "save_entries"
+        ],
+        "permission": "catalog.read"
+      },
+      {
+        "id": "shopper",
+        "location": "product.detail",
+        "label": {
+          "en": "Extension example",
+          "de": "Erweiterungsbeispiel",
+          "fr": "Exemple d’extension",
+          "es": "Ejemplo de extensión"
+        },
+        "uiPath": "native/shopper",
+        "actions": [
+          "list_entries"
+        ]
+      }
+    ],
+    "apiRoutes": [
+      {
+        "path": "list_entries",
+        "method": "GET",
+        "scope": "storefront",
+        "action": "list_entries"
+      }
+    ],
+    "intelligence": {
+      "description": {
+        "en": "Extension example",
+        "de": "Erweiterungsbeispiel",
+        "fr": "Exemple d’extension",
+        "es": "Ejemplo de extensión"
+      },
+      "tools": [],
+      "entities": []
+    },
+    "views": [
+      {
+        "id": "workspace",
+        "layout": "stack",
+        "blocks": [
+          {
+            "id": "editor",
+            "kind": "form",
+            "title": {
+              "en": "Shape your app",
+              "de": "Deine App gestalten",
+              "fr": "Configurez votre app",
+              "es": "Configura tu app"
+            },
+            "entity": "entries",
+            "readAction": "list_entries",
+            "writeAction": "save_entries",
+            "contextBinding": {
+              "field": "product_id",
+              "key": "productId"
+            }
+          }
+        ]
+      },
+      {
+        "id": "shopper",
+        "layout": "stack",
+        "blocks": [
+          {
+            "id": "content",
+            "kind": "cards",
+            "title": {
+              "en": "Content",
+              "de": "Inhalt",
+              "fr": "Contenu",
+              "es": "Contenido"
+            },
+            "entity": "entries",
+            "readAction": "list_entries",
+            "writeAction": null,
+            "contextBinding": {
+              "field": "product_id",
+              "key": "productId"
+            }
+          }
+        ]
+      }
+    ],
+    "schedules": [
+      {
+        "id": "recurring",
+        "cron": "0 */15 * * * *",
+        "action": "received",
+        "input": {
+          "payload": {}
+        },
+        "enabled": true
+      }
+    ],
+    "schemaMigrations": [
+      {
+        "fromVersion": "1.0.0",
+        "steps": [
+          {
+            "op": "fill",
+            "entity": "entries",
+            "field": "segment",
+            "value": "standard"
+          }
+        ]
+      }
+    ],
+    "webhooks": [
+      {
+        "id": "incoming",
+        "action": "received"
+      }
+    ]
+  },
+  "contract": {
+    "app": "fixture_every_field",
+    "version": "1.1.0",
+    "consumes": [
+      {
+        "name": "fixture.ledger",
+        "version": "^1.0"
+      }
+    ],
+    "tools": {
+      "list_cases": {
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "data": {
+          "entities": [
+            "order"
+          ]
+        }
+      },
+      "save_cases": {
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "data": {
+          "entities": [
+            "order"
+          ]
+        },
+        "requires": [
+          "app.fixture_every_field.list_cases"
+        ]
+      },
+      "synchronize": {
+        "reversibility": {
+          "kind": "compensatable",
+          "by": "app.fixture_every_field.save_cases"
+        },
+        "risk": "high",
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "pii": true
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "requires": [
+          "app.fixture_every_field.list_cases",
+          "merchant.order.transition"
+        ]
+      }
+    },
+    "provides": [
+      {
+        "name": "fixture.cases",
+        "version": "1.0.0",
+        "action": "list_cases",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            },
+            "after": {
+              "type": "string"
+            },
+            "filter": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        }
+      }
+    ],
+    "rollbacks": [
+      {
+        "toVersion": "1.0.0",
+        "steps": [
+          {
+            "op": "fill",
+            "entity": "entries",
+            "field": "segment",
+            "value": "priority"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -710,6 +710,20 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `POST /api/apps/capability-contracts/to-manifest` · permission `apps.manage`
+    pub async fn post_apps_capability_contracts_to_manifest(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/apps/capability-contracts/to-manifest",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage`
     pub async fn post_apps_capability_contracts_to_manifest_action(
         &self,

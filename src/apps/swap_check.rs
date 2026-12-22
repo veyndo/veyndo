@@ -2,12 +2,13 @@
 use super::Manifest;
 use super::capability_contract_bridge::manifest_to_capability_report_with_state;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_platform::domain::package_contract::{Contract, facts, permissions, tool_name};
 use veyndo_app_platform::domain::package_swap::{Change, Offer};
 use veyndo_host::capability_contract::{
     CapabilityContract, SwapBreak, SwapBreakKind, check_swap_compatibility,
 };
+use veyndo_host::tasks::SurfaceChannel;
 
 /// What callers of `old` lose when `new` answers instead.
 pub(super) fn changes(old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change> {
@@ -16,9 +17,6 @@ pub(super) fn changes(old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change> {
     let described = new.contract.is_some();
     let before = offered(old, old.contract.filter(|_| described));
     let after = offered(new, new.contract);
-    let app = format!("app.{}", old.manifest.id);
-    // The bridge names a channel even for an app without any place in the interface.
-    let placed = !old.manifest.surfaces.is_empty() || !old.manifest.slots.is_empty();
     let mut all: Vec<Change> = Vec::new();
     for (id, existing) in &before {
         let Some(candidate) = after.get(id) else {
@@ -27,18 +25,35 @@ pub(super) fn changes(old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change> {
             continue;
         };
         for found in check_swap_compatibility(existing, candidate).breaks {
-            if found.kind != SwapBreakKind::ChannelRemoved {
+            // The host calls a port; where else the operation can be reached is no part of that promise.
+            if found.kind != SwapBreakKind::ChannelRemoved || old.port.is_none() {
                 all.push(change(id, &found));
-            } else if placed && old.port.is_none() {
-                // A channel belongs to the package, not to each of its operations.
-                let lost = change(&app, &found);
-                if !all.contains(&lost) {
-                    all.push(lost);
-                }
             }
         }
     }
+    if old.port.is_none() {
+        let app = format!("app.{}", old.manifest.id);
+        let kept = places(new.manifest);
+        for place in places(old.manifest).difference(&kept) {
+            let lost = SwapBreak::of(SwapBreakKind::ChannelRemoved, *place);
+            all.push(change(&app, &lost));
+        }
+    }
     all
+}
+
+/// Where a package appears in the interface. This belongs to the package, not to each of its operations.
+fn places(m: &Manifest) -> BTreeSet<&'static str> {
+    let surfaces = m.surfaces.iter().map(|s| s.location.as_str());
+    let slots = m.slots.iter().map(|s| s.location.as_str());
+    surfaces
+        .chain(slots)
+        .map(|location| match location {
+            "admin.assistant" | "storefront.assistant" => "agent",
+            l if l.starts_with("admin.") => "admin",
+            _ => "storefront",
+        })
+        .collect()
 }
 
 fn change(capability: &str, found: &SwapBreak) -> Change {
@@ -75,6 +90,10 @@ fn offered(offer: &Offer<'_>, contract: Option<&Contract>) -> BTreeMap<String, C
             c.permissions.push("merchant".into());
         }
         c.preconditions.clear();
+        // Agents lose an operation the package closes to them; people reach it through its places.
+        c.ui_requirements
+            .channels
+            .retain(|channel| *channel == SurfaceChannel::Agent);
         let approval = facts(m, action, contract).0.requires_approval();
         for transition in &mut c.transitions {
             transition.requires_approval = approval;
@@ -106,6 +125,9 @@ fn skeleton(m: &Manifest) -> Manifest {
     m.capability = None;
     m.category = None;
     m.permissions = vec!["package".into()];
+    // The host runs whichever hooks and payment methods are active; no caller names this app for them.
+    m.commerce_hooks = None;
+    m.payment_provider = None;
     for action in &mut m.actions {
         action.input_schema = json!({"type": "object"});
         action.output_schema = None::<Value>;
@@ -211,7 +233,7 @@ mod tests {
     fn each_real_break_names_the_operation_and_the_rule() {
         let old = quotes();
         type Edit = fn(&mut Manifest);
-        let cases: [(Edit, &str, &str, &str); 9] = [
+        let cases: [(Edit, &str, &str, &str); 10] = [
             (
                 |m| {
                     m.actions[0].output_schema.as_mut().unwrap()["properties"]["total"] =
@@ -270,6 +292,12 @@ mod tests {
                 "initialState",
             ),
             (
+                |m| m.actions[1].mcp = Some(false),
+                "app.acme_quotes.save_quote",
+                "channel_removed",
+                "agent",
+            ),
+            (
                 |m| m.slots.clear(),
                 "app.acme_quotes",
                 "channel_removed",
@@ -285,8 +313,10 @@ mod tests {
                 (capability.into(), kind.into(), subject.into()),
                 "{all:?}"
             );
-            // Only a dropped workflow step also loses its transition; everything else is one break.
-            assert_eq!(all.len(), if kind == "state_removed" { 2 } else { 1 });
+            // A dropped workflow step also loses its transition, and what the saving action asks for or
+            // closes reaches the workflow it runs; everything else is one break.
+            let two = kind == "state_removed" || ["orders.refund", "agent"].contains(&subject);
+            assert_eq!(all.len(), if two { 2 } else { 1 }, "{all:?}");
         }
     }
 

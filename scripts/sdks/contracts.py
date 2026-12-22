@@ -17,7 +17,8 @@ Development tooling only. Inputs, all of them checked elsewhere against the comp
 HTTP handlers take and return `Json<Value>` (167 of 180 bodies), and the workspace has no
 `schemars`, so HTTP bodies are declared as open JSON. Typed request and response schemas come
 from the operation registry: every native tool a component owns appears under
-`components.schemas` and in `x-veyndo-tools`.
+`components.schemas` and in `x-veyndo-tools`. A route in `SERVES` returns exactly what a read
+operation returns, so it carries that operation's query parameters and result schema.
 
     python3 scripts/sdks/contracts.py            write contracts/http/*.openapi.json
     python3 scripts/sdks/contracts.py --check    fail on drift
@@ -41,6 +42,8 @@ ROUTE_CATALOGUE = ROOT / 'frontend/src/kit/api/generated/routes.ts'
 RELEASE = ROOT / 'components.release.json'
 METHODS = ('get', 'post', 'put', 'patch', 'delete', 'head', 'options')
 DEFAULT_VERSION = '0.1.0'
+# Read routes and the operation whose arguments and result they serve unchanged.
+SERVES = {('GET', '/api/apps/system-index'): 'merchant.operations.index'}
 
 
 def component_names():
@@ -148,6 +151,13 @@ def assign(rows, operations, names):
         operation['component'] = longest_prefix(table['operations'], operation['name'], '')
         if not operation['component']:
             problems.append(f"operation {operation['name']} has no owner in contracts/ownership.json")
+    by_name = {operation['name']: operation for operation in operations}
+    for (method, path), name in SERVES.items():
+        row = next((row for row in rows if (row['method'], row['path']) == (method, path)), None)
+        if not row or not by_name.get(name, {}).get('outputSchema') or not by_name[name]['readOnly']:
+            problems.append(f'{method} {path} cannot serve {name}: the route or a read operation with a result schema is missing')
+        else:
+            row['serves'] = by_name[name]
     if problems:
         sys.exit('\n'.join(problems))
 
@@ -217,13 +227,17 @@ def security_schemes():
 def path_operation(row):
     params = [{'name': name, 'in': 'path', 'required': True, 'schema': {'type': 'string'}}
               for name in re.findall(r'\{\*?(\w+)\}', row['path'])]
+    served = row.get('serves')
+    if served:
+        params += [{'name': name, 'in': 'query', 'required': False, 'schema': schema}
+                   for name, schema in served['inputSchema']['properties'].items()]
     params.append({'$ref': '#/components/parameters/Tenant'})
     operation = {
         'operationId': operation_id(row['method'], row['path']),
         'tags': [row['component']],
         'parameters': params,
         'responses': {
-            '200': {'description': 'Success', 'content': {'application/json': {'schema': {}}}},
+            '200': {'description': 'Success', 'content': {'application/json': {'schema': served['outputSchema'] if served else {}}}},
             'default': {'description': 'Failure envelope', 'content': {'application/json': {'schema': {'$ref': '#/components/schemas/ErrorEnvelope'}}}},
         },
         'x-veyndo-source': row['source'],

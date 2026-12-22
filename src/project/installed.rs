@@ -16,10 +16,12 @@ use veyndo_core::shop_scope::tenant;
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_host::{PackageRef, PortRef};
 
-struct Package {
-    manifest: Manifest,
-    digest: String,
-    contract: Option<Contract>,
+/// One installed package version with the signed contract stored for exactly that version.
+pub(crate) struct Package {
+    pub(crate) manifest: Manifest,
+    pub(crate) digest: String,
+    pub(crate) active: bool,
+    pub(crate) contract: Option<Contract>,
 }
 
 #[derive(Deserialize)]
@@ -33,26 +35,24 @@ struct Row {
 
 type Packages = BTreeMap<String, Package>;
 
+/// Every installed package of a shop with its current contract, inactive ones included.
+///
 /// Bracket the contract read with the complete version, digest, active flag and revision listing.
-/// A concurrent installation invalidates this preview. Nothing here is an installation lease.
-async fn load(a: &App, h: &RequestContext) -> Result<Packages> {
-    let shop = tenant(h)?;
-    let listing = app_host_reads::packages(a, &shop).await?;
-    let mut contracts: BTreeMap<_, _> = package_contracts::active(&a.db, &shop)
+/// A concurrent installation invalidates this reading. Nothing here is an installation lease.
+pub(crate) async fn packages(a: &App, shop: &str) -> Result<Vec<Package>> {
+    let listing = app_host_reads::packages(a, shop).await?;
+    let mut contracts: BTreeMap<_, _> = package_contracts::installed(&a.db, shop)
         .await?
         .into_iter()
         .collect();
-    if listing != app_host_reads::packages(a, &shop).await? {
+    if listing != app_host_reads::packages(a, shop).await? {
         return Err(conflict(
             "Installed apps changed while planning. Refresh the project.",
         ));
     }
-    let mut packages = Packages::new();
+    let mut packages = Vec::with_capacity(listing.len());
     for row in listing {
         let row: Row = serde_json::from_value(row).map_err(|_| bad("Invalid package listing"))?;
-        if !row.active {
-            continue;
-        }
         let manifest: Manifest =
             serde_json::from_value(row.manifest).map_err(|_| bad("Invalid installed package"))?;
         let contract = contracts.remove(&row.id);
@@ -65,30 +65,41 @@ async fn load(a: &App, h: &RequestContext) -> Result<Packages> {
         {
             return Err(conflict("Package and contract disagree"));
         }
-        packages.insert(
-            row.id,
-            Package {
-                manifest,
-                digest: row.digest,
-                contract,
-            },
-        );
+        packages.push(Package {
+            manifest,
+            digest: row.digest,
+            active: row.active,
+            contract,
+        });
     }
     if !contracts.is_empty() {
         return Err(conflict("Missing manifest for active contract"));
     }
     Ok(packages)
 }
+/// The active packages a project may resolve against, by app ID.
+async fn load(a: &App, h: &RequestContext) -> Result<Packages> {
+    Ok(packages(a, &tenant(h)?)
+        .await?
+        .into_iter()
+        .filter(|p| p.active)
+        .map(|p| (p.manifest.id.clone(), p))
+        .collect())
+}
 
-fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Check<Module> {
+type Links = (BTreeMap<String, Binding>, BTreeMap<String, PortRef>);
+/// The packages and ports a package version is wired to, or why one is missing.
+fn links<'a>(
+    p: &Package,
+    find: impl Fn(&str) -> Option<&'a Package>,
+    installed: &[Installed<'_>],
+) -> Check<Links> {
     let m = &p.manifest;
-    let c = p.contract.as_ref();
     let mut bindings = BTreeMap::from([("apps".to_owned(), Binding::Required)]);
     if let Some(distribution) = &m.distribution {
         for dep in &distribution.dependencies {
-            let other = packages
-                .get(&dep.app)
-                .ok_or_else(|| format!("{} requires app {}", m.id, dep.app))?;
+            let other =
+                find(&dep.app).ok_or_else(|| format!("{} requires app {}", m.id, dep.app))?;
             veyndo_app_model::distribution::require_version(
                 dep,
                 &other.manifest,
@@ -104,7 +115,7 @@ fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Chec
         }
     }
     let mut ports = BTreeMap::new();
-    if let Some(c) = c {
+    if let Some(c) = &p.contract {
         for port in &c.consumes {
             let (app, provided) =
                 port_wiring::resolve(&m.id, port, installed).ok_or_else(|| {
@@ -126,6 +137,12 @@ fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Chec
             );
         }
     }
+    Ok((bindings, ports))
+}
+/// The module contract of a package version with the given links.
+fn describe(p: &Package, (bindings, ports): Links) -> Module {
+    let m = &p.manifest;
+    let c = p.contract.as_ref();
     let package = PackageRef {
         digest: p.digest.clone(),
         contract_digest: c.map(package_contract::digest),
@@ -156,7 +173,7 @@ fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Chec
     }
     let contract_hash =
         value_digest(&json!({"package":package,"operations":operations,"bindings":bindings}));
-    Ok(Module {
+    Module {
         id: format!("app.{}", m.id),
         version: m.version.clone(),
         contract_hash,
@@ -200,10 +217,61 @@ fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Chec
             .map(|s| format!("{}->{}", s.from_version, m.version))
             .collect(),
         package: Some(package),
+        capability: None,
         tables: Vec::new(),
         studio: Vec::new(),
         tests: Vec::new(),
-    })
+    }
+}
+
+/// A module of a shop's catalog and whether this shop can use it now.
+pub(crate) struct Listed {
+    pub(crate) name: String,
+    pub(crate) module: Module,
+    pub(crate) active: bool,
+    /// Why an installed package cannot be resolved into a project.
+    pub(crate) unresolved: Option<String>,
+}
+/// Every module a shop has: the host catalog and each installed package, wired by the same rules a
+/// project resolution uses. A package that would not resolve stays listed with the reason.
+pub(crate) fn tenant_catalog(shop: &str, packages: &[Package]) -> Vec<Listed> {
+    let native = super::host_catalog().iter().map(|(name, module)| Listed {
+        name: name.clone(),
+        module: module.clone(),
+        // A local descriptor has no owner to omit; it is part of every process.
+        active: !COMPILED.contains_key(name) || super::module_for_shop(shop, name),
+        unresolved: None,
+    });
+    let enabled: Vec<&Package> = packages.iter().filter(|p| p.active).collect();
+    let installed: Vec<_> = enabled
+        .iter()
+        .filter_map(|p| {
+            p.contract.as_ref().map(|contract| Installed {
+                app: &p.manifest.id,
+                contract,
+            })
+        })
+        .collect();
+    let find = |id: &str| enabled.iter().copied().find(|p| p.manifest.id == id);
+    let apps = packages.iter().map(|p| {
+        let (links, unresolved) = match links(p, find, &installed) {
+            Ok(links) => (links, None),
+            Err(reason) => (
+                (
+                    BTreeMap::from([("apps".to_owned(), Binding::Required)]),
+                    BTreeMap::new(),
+                ),
+                Some(reason),
+            ),
+        };
+        Listed {
+            name: format!("app.{}", p.manifest.id),
+            module: describe(p, links),
+            active: p.active,
+            unresolved,
+        }
+    });
+    native.chain(apps).collect()
 }
 
 fn extend(catalog: &mut Catalog, packages: &Packages, mut pending: BTreeSet<String>) -> Check<()> {
@@ -226,7 +294,7 @@ fn extend(catalog: &mut Catalog, packages: &Packages, mut pending: BTreeSet<Stri
         let p = packages
             .get(id)
             .ok_or_else(|| format!("no active installation for {key}"))?;
-        let module = module(p, packages, &installed)?;
+        let module = describe(p, links(p, |id| packages.get(id), &installed)?);
         pending.extend(
             module
                 .bindings

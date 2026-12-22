@@ -1,0 +1,2505 @@
+{
+  "draft": {
+    "coreApi": "1",
+    "entities": [
+      {
+        "fields": [
+          {
+            "coreReference": "order",
+            "indexed": true,
+            "kind": "string",
+            "label": {
+              "de": "Bestellung",
+              "en": "Order",
+              "es": "Pedido",
+              "fr": "Commande"
+            },
+            "name": "order_id",
+            "references": null,
+            "required": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Titel",
+              "en": "Title",
+              "es": "Título",
+              "fr": "Titre"
+            },
+            "name": "title",
+            "references": null,
+            "required": true,
+            "translatable": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Grund / Empfehlung",
+              "en": "Reason / advice",
+              "es": "Motivo / consejo",
+              "fr": "Motif / conseil"
+            },
+            "name": "body",
+            "references": null,
+            "required": false,
+            "translatable": true
+          },
+          {
+            "choices": [
+              {
+                "label": {
+                  "de": "Neu",
+                  "en": "New",
+                  "es": "Nuevo",
+                  "fr": "Nouveau"
+                },
+                "value": "new"
+              },
+              {
+                "label": {
+                  "de": "In Prüfung",
+                  "en": "Under review",
+                  "es": "En revisión",
+                  "fr": "En cours"
+                },
+                "value": "review"
+              },
+              {
+                "label": {
+                  "de": "Ware eingegangen",
+                  "en": "Goods received",
+                  "es": "Artículos recibidos",
+                  "fr": "Articles reçus"
+                },
+                "value": "received"
+              },
+              {
+                "label": {
+                  "de": "Abgeschlossen",
+                  "en": "Closed",
+                  "es": "Cerrado",
+                  "fr": "Terminé"
+                },
+                "value": "closed"
+              }
+            ],
+            "indexed": true,
+            "kind": "string",
+            "label": {
+              "de": "Status",
+              "en": "Status",
+              "es": "Estado",
+              "fr": "Statut"
+            },
+            "name": "status",
+            "references": null,
+            "required": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Interne Notizen",
+              "en": "Internal notes",
+              "es": "Notas internas",
+              "fr": "Notes internes"
+            },
+            "name": "notes",
+            "references": null,
+            "required": false
+          },
+          {
+            "indexed": false,
+            "kind": "date",
+            "label": {
+              "de": "Eingangsdatum",
+              "en": "Received on",
+              "es": "Fecha de recepción",
+              "fr": "Date de réception"
+            },
+            "name": "received_on",
+            "references": null,
+            "required": false
+          }
+        ],
+        "label": {
+          "de": "Retouren-Arbeitsbereich",
+          "en": "Returns workspace",
+          "es": "Gestión de devoluciones",
+          "fr": "Gestion des retours"
+        },
+        "name": "entries",
+        "publicRead": false,
+        "workflow": {
+          "field": "status",
+          "immutableFields": [
+            "order_id"
+          ],
+          "initial": "new",
+          "transitions": [
+            {
+              "from": "new",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "received"
+            },
+            {
+              "from": "review",
+              "to": "closed"
+            },
+            {
+              "from": "received",
+              "to": "closed"
+            }
+          ]
+        }
+      }
+    ],
+    "id": "returns_draft",
+    "name": {
+      "de": "Retouren-Arbeitsbereich",
+      "en": "Returns workspace",
+      "es": "Gestión de devoluciones",
+      "fr": "Gestion des retours"
+    },
+    "permissions": [
+      "data.read",
+      "data.write",
+      "admin.slot"
+    ],
+    "runtime": "declarative",
+    "version": "1.0.0"
+  },
+  "edited": {
+    "actions": [
+      {
+        "description": "Save a checked return",
+        "entity": "entries",
+        "flowAllowed": true,
+        "handler": "save",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "fields": {
+              "type": "object"
+            },
+            "id": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "type": "object"
+        },
+        "mcp": false,
+        "name": "save_entries",
+        "permission": "settings.write",
+        "public": false
+      }
+    ],
+    "coreApi": "1",
+    "entities": [
+      {
+        "fields": [
+          {
+            "coreReference": "order",
+            "indexed": true,
+            "kind": "string",
+            "label": {
+              "de": "Bestellung",
+              "en": "Order",
+              "es": "Pedido",
+              "fr": "Commande"
+            },
+            "name": "order_id",
+            "references": null,
+            "required": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Titel",
+              "en": "Title",
+              "es": "Título",
+              "fr": "Titre"
+            },
+            "name": "title",
+            "references": null,
+            "required": true,
+            "translatable": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Grund / Empfehlung",
+              "en": "Reason / advice",
+              "es": "Motivo / consejo",
+              "fr": "Motif / conseil"
+            },
+            "name": "body",
+            "references": null,
+            "required": false,
+            "translatable": true
+          },
+          {
+            "choices": [
+              {
+                "label": {
+                  "de": "Neu",
+                  "en": "New",
+                  "es": "Nuevo",
+                  "fr": "Nouveau"
+                },
+                "value": "new"
+              },
+              {
+                "label": {
+                  "de": "In Prüfung",
+                  "en": "Under review",
+                  "es": "En revisión",
+                  "fr": "En cours"
+                },
+                "value": "review"
+              },
+              {
+                "label": {
+                  "de": "Ware eingegangen",
+                  "en": "Goods received",
+                  "es": "Artículos recibidos",
+                  "fr": "Articles reçus"
+                },
+                "value": "received"
+              },
+              {
+                "label": {
+                  "de": "Abgeschlossen",
+                  "en": "Closed",
+                  "es": "Cerrado",
+                  "fr": "Terminé"
+                },
+                "value": "closed"
+              }
+            ],
+            "indexed": true,
+            "kind": "string",
+            "label": {
+              "de": "Status",
+              "en": "Status",
+              "es": "Estado",
+              "fr": "Statut"
+            },
+            "name": "status",
+            "references": null,
+            "required": true
+          },
+          {
+            "indexed": false,
+            "kind": "string",
+            "label": {
+              "de": "Interne Notizen",
+              "en": "Internal notes",
+              "es": "Notas internas",
+              "fr": "Notes internes"
+            },
+            "name": "notes",
+            "references": null,
+            "required": false
+          },
+          {
+            "indexed": false,
+            "kind": "date",
+            "label": {
+              "de": "Eingangsdatum",
+              "en": "Received on",
+              "es": "Fecha de recepción",
+              "fr": "Date de réception"
+            },
+            "name": "received_on",
+            "references": null,
+            "required": false
+          }
+        ],
+        "label": {
+          "de": "Retouren-Arbeitsbereich",
+          "en": "Returns workspace",
+          "es": "Gestión de devoluciones",
+          "fr": "Gestion des retours"
+        },
+        "name": "entries",
+        "publicRead": false,
+        "workflow": {
+          "field": "status",
+          "immutableFields": [
+            "order_id"
+          ],
+          "initial": "new",
+          "transitions": [
+            {
+              "from": "new",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "received"
+            },
+            {
+              "from": "review",
+              "to": "closed"
+            },
+            {
+              "from": "received",
+              "to": "closed"
+            }
+          ]
+        }
+      }
+    ],
+    "events": [],
+    "id": "returns_draft",
+    "name": {
+      "de": "Retouren-Arbeitsbereich",
+      "en": "Returns workspace",
+      "es": "Gestión de devoluciones",
+      "fr": "Gestion des retours"
+    },
+    "permissions": [
+      "data.read",
+      "data.write",
+      "admin.slot"
+    ],
+    "runtime": "declarative",
+    "slots": [],
+    "version": "1.0.0"
+  },
+  "index": {
+    "admitted": [
+      "app.engraving.save_rules"
+    ],
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "duplicates": [
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.list_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.list_entries",
+            "module": "app.returns_copy"
+          },
+          {
+            "active": true,
+            "id": "app.erp_handoff.list_entries",
+            "module": "app.erp_handoff"
+          }
+        ],
+        "reason": "apiRoute",
+        "subject": "GET admin list_entries"
+      },
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.save_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.save_entries",
+            "module": "app.returns_copy"
+          }
+        ],
+        "reason": "callContract",
+        "subject": "154bb7c2c2bd0e8da476e386fe979682b7df3c329e858550547fa6480ccf3f16"
+      },
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.list_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.list_entries",
+            "module": "app.returns_copy"
+          }
+        ],
+        "reason": "callContract",
+        "subject": "6fd0967af42bc4d3b73e705badd15c7c8932802262c06ce04bde7826218ada5f"
+      }
+    ],
+    "modules": [
+      {
+        "active": true,
+        "bindings": {
+          "b2b": "optional",
+          "catalog": "optional",
+          "core": "required",
+          "customers": "optional",
+          "identity": "required",
+          "inventory": "optional",
+          "marketing": "optional",
+          "orders": "required",
+          "payments": "optional",
+          "pricing": "required",
+          "shipping": "optional",
+          "shop": "required"
+        },
+        "contractHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          "cart.custom_fields_changed.v1.json",
+          "order.placed.v1.json"
+        ],
+        "id": "checkout.purchase",
+        "kind": "native",
+        "name": "checkout",
+        "operations": [
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "cart.create",
+            "permissions": [],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "cart.offer",
+            "permissions": [],
+            "requires": [
+              "cart.create"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "cart.quote",
+            "permissions": [],
+            "requires": [
+              "cart.create"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "cart.replace",
+            "permissions": [],
+            "requires": [
+              "cart.create"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "checkout.complete",
+            "permissions": [],
+            "requires": [
+              "cart.create",
+              "checkout.select"
+            ],
+            "requiresApproval": true,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "checkout.continue",
+            "permissions": [],
+            "requires": [
+              "cart.create"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "checkout.options",
+            "permissions": [],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "checkout.select",
+            "permissions": [],
+            "requires": [
+              "cart.create"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": true,
+            "name": "offer.verify",
+            "permissions": [],
+            "requires": [
+              "cart.offer"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "ports": [
+          "veyndo_checkout::ports::AssistedCheckout",
+          "veyndo_checkout::ports::BuyerAccounts",
+          "veyndo_checkout::ports::BuyerSessions",
+          "veyndo_checkout::ports::CartEdits",
+          "veyndo_checkout::ports::CheckoutPolicy",
+          "veyndo_checkout::ports::CompanyPurchase",
+          "veyndo_checkout::ports::DeliveryCalendar",
+          "veyndo_checkout::ports::Downloads",
+          "veyndo_checkout::ports::Procurement",
+          "veyndo_checkout::ports::Promotions",
+          "veyndo_checkout::ports::Purchase",
+          "veyndo_checkout::ports::PurchasePayments",
+          "veyndo_checkout::ports::PurchaseRecords",
+          "veyndo_checkout::ports::Quotes",
+          "veyndo_checkout::ports::Stock"
+        ],
+        "routes": [
+          "GET /api/policy",
+          "GET /checkout",
+          "GET /store-api/checkout/cart",
+          "POST /store-api/checkout/cart",
+          "PUT /store-api/checkout/cart",
+          "POST /store-api/checkout/cart/line-item",
+          "GET /store-api/checkout/cart/offer",
+          "POST /store-api/checkout/cart/preview",
+          "PUT /store-api/checkout/context",
+          "PUT /store-api/checkout/coupons",
+          "PUT /store-api/checkout/currency",
+          "POST /store-api/checkout/handoff",
+          "POST /store-api/checkout/handoff/consume",
+          "POST /store-api/checkout/handoff/recover",
+          "POST /store-api/checkout/independent/confirm",
+          "POST /store-api/checkout/independent/create",
+          "POST /store-api/checkout/offer/verify",
+          "GET /store-api/checkout/options",
+          "POST /store-api/checkout/order",
+          "POST /store-api/checkout/session-access",
+          "POST /store-api/checkout/session-order",
+          "POST /store-api/checkout/session-quote",
+          "POST /store-api/checkout/session-receipt"
+        ],
+        "sourceHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "studio": [],
+        "surfaces": [
+          "storefront"
+        ],
+        "tables": [
+          "carts",
+          "checkout_handoffs",
+          "exposures"
+        ],
+        "version": "1.2.0"
+      },
+      {
+        "active": true,
+        "bindings": {
+          "apps": "required"
+        },
+        "contractHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "events": [],
+        "id": "app.engraving",
+        "kind": "app",
+        "name": "app.engraving",
+        "operations": [
+          {
+            "available": true,
+            "hasOutput": false,
+            "name": "app.engraving.orders",
+            "permissions": [],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": false,
+            "name": "app.engraving.rules",
+            "permissions": [],
+            "requires": [],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "available": true,
+            "hasOutput": false,
+            "name": "app.engraving.save_rules",
+            "permissions": [
+              "catalog"
+            ],
+            "requires": [
+              "app.engraving.rules"
+            ],
+            "requiresApproval": false,
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "ports": [],
+        "routes": [],
+        "sourceHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "studio": [],
+        "surfaces": [],
+        "tables": [],
+        "version": "1.1.0"
+      }
+    ],
+    "services": [
+      {
+        "digestPinned": false,
+        "health": "notProbed",
+        "id": "connectors.delivery",
+        "module": "connectors",
+        "state": "configured"
+      },
+      {
+        "digestPinned": false,
+        "health": "notProbed",
+        "id": "erp_handoff",
+        "module": "app.erp_handoff",
+        "state": "missing"
+      }
+    ],
+    "totalModules": 29,
+    "version": 1
+  },
+  "inventory": {
+    "apps": [
+      {
+        "active": true,
+        "appId": "returns_workspace",
+        "contracts": [
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "standard",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "none"
+            },
+            "dependencies": [],
+            "events": [
+              "app.record.changed"
+            ],
+            "function": "Advance entries through its record workflow",
+            "id": "app.returns_workspace.workflow.entries",
+            "implementation": {
+              "binding": "app.returns_workspace.workflow.entries",
+              "digest": "841c155b8b67708c377c6055bbf90fcec121798ecfda114b8adc12f187e7cf8b"
+            },
+            "initialState": "new",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "fields": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "fields"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.write"
+            ],
+            "preconditions": [
+              "permission:orders.write"
+            ],
+            "providerId": "returns_workspace",
+            "ring": "ring3-verticals",
+            "runtime": "declarative",
+            "states": [
+              "closed",
+              "new",
+              "received",
+              "review"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "requires permissions: orders.write",
+                "immutable fields on entries: order_id"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "new_to_review",
+                "fromStates": [
+                  "new"
+                ],
+                "labelKey": "state.review",
+                "operation": "app.returns_workspace.save_entries",
+                "requiresApproval": true,
+                "toState": "review"
+              },
+              {
+                "action": "review_to_received",
+                "fromStates": [
+                  "review"
+                ],
+                "labelKey": "state.received",
+                "operation": "app.returns_workspace.save_entries",
+                "requiresApproval": true,
+                "toState": "received"
+              },
+              {
+                "action": "review_to_closed",
+                "fromStates": [
+                  "review"
+                ],
+                "labelKey": "state.closed",
+                "operation": "app.returns_workspace.save_entries",
+                "requiresApproval": true,
+                "toState": "closed"
+              },
+              {
+                "action": "received_to_closed",
+                "fromStates": [
+                  "received"
+                ],
+                "labelKey": "state.closed",
+                "operation": "app.returns_workspace.save_entries",
+                "requiresApproval": true,
+                "toState": "closed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Bestellbezogene Fälle mit Grund, Status und internen Notizen. Erstattungen bleiben im Zahlungsdienst.",
+                  "state.closed": "Abgeschlossen",
+                  "state.new": "Neu",
+                  "state.received": "Ware eingegangen",
+                  "state.review": "In Prüfung",
+                  "title": "Retouren-Arbeitsbereich"
+                },
+                "en": {
+                  "description": "Order-bound cases with reason, status and internal notes. Refunds stay in Payments.",
+                  "state.closed": "Closed",
+                  "state.new": "New",
+                  "state.received": "Goods received",
+                  "state.review": "Under review",
+                  "title": "Returns workspace"
+                },
+                "es": {
+                  "description": "Casos por pedido con motivo, estado y notas. Los reembolsos siguen en Pagos.",
+                  "state.closed": "Cerrado",
+                  "state.new": "Nuevo",
+                  "state.received": "Artículos recibidos",
+                  "state.review": "En revisión",
+                  "title": "Gestión de devoluciones"
+                },
+                "fr": {
+                  "description": "Dossiers liés aux commandes : motif, statut et notes. Les remboursements restent dans le service de paiement.",
+                  "state.closed": "Terminé",
+                  "state.new": "Nouveau",
+                  "state.received": "Articles reçus",
+                  "state.review": "En cours",
+                  "title": "Gestion des retours"
+                }
+              },
+              "pattern": "lifecycle_timeline",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "free",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "none"
+            },
+            "dependencies": [],
+            "events": [],
+            "function": "List entries",
+            "id": "app.returns_workspace.list_entries",
+            "implementation": {
+              "binding": "app.returns_workspace.list_entries",
+              "digest": "970f2a2dc7dc83e8a0a0a37c2ed90a64df99a9be8909139aecfabcca0f975f74"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "after": {
+                  "type": "string"
+                },
+                "filter": {
+                  "type": "object"
+                },
+                "limit": {
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.read"
+            ],
+            "preconditions": [
+              "permission:orders.read"
+            ],
+            "providerId": "returns_workspace",
+            "ring": "ring3-verticals",
+            "runtime": "declarative",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "changes no record",
+                "requires permissions: orders.read"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "list_entries",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.returns_workspace.list_entries",
+                "requiresApproval": false,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Bestellbezogene Fälle mit Grund, Status und internen Notizen. Erstattungen bleiben im Zahlungsdienst.",
+                  "title": "Retouren-Arbeitsbereich"
+                },
+                "en": {
+                  "description": "Order-bound cases with reason, status and internal notes. Refunds stay in Payments.",
+                  "title": "Returns workspace"
+                },
+                "es": {
+                  "description": "Casos por pedido con motivo, estado y notas. Los reembolsos siguen en Pagos.",
+                  "title": "Gestión de devoluciones"
+                },
+                "fr": {
+                  "description": "Dossiers liés aux commandes : motif, statut et notes. Les remboursements restent dans le service de paiement.",
+                  "title": "Gestion des retours"
+                }
+              },
+              "pattern": "data_table",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "standard",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "none"
+            },
+            "dependencies": [],
+            "events": [
+              "app.record.changed"
+            ],
+            "function": "Save entries",
+            "id": "app.returns_workspace.save_entries",
+            "implementation": {
+              "binding": "app.returns_workspace.save_entries",
+              "digest": "6b32a0cd91554301a73a1095c59efaf4a16fffed961709a4cead6a807c8a8343"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "fields": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "fields"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.write"
+            ],
+            "preconditions": [
+              "permission:orders.write"
+            ],
+            "providerId": "returns_workspace",
+            "ring": "ring3-verticals",
+            "runtime": "declarative",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "requires permissions: orders.write"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "save_entries",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.returns_workspace.save_entries",
+                "requiresApproval": true,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Bestellbezogene Fälle mit Grund, Status und internen Notizen. Erstattungen bleiben im Zahlungsdienst.",
+                  "title": "Retouren-Arbeitsbereich"
+                },
+                "en": {
+                  "description": "Order-bound cases with reason, status and internal notes. Refunds stay in Payments.",
+                  "title": "Returns workspace"
+                },
+                "es": {
+                  "description": "Casos por pedido con motivo, estado y notas. Los reembolsos siguen en Pagos.",
+                  "title": "Gestión de devoluciones"
+                },
+                "fr": {
+                  "description": "Dossiers liés aux commandes : motif, statut et notes. Les remboursements restent dans le service de paiement.",
+                  "title": "Gestion des retours"
+                }
+              },
+              "pattern": "process",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          }
+        ],
+        "coreApi": "1",
+        "events": [],
+        "permissions": [
+          "data.read",
+          "data.write",
+          "admin.slot"
+        ],
+        "ring": "ring3-verticals",
+        "runtime": "declarative",
+        "substrate": "declarative",
+        "surfaces": [
+          "admin.order:workspace"
+        ],
+        "unmappedGaps": [
+          "undeclared_tool_facts:save_entries",
+          "missing_executable_examples",
+          "binding_only:category",
+          "binding_only:presentation",
+          "binding_only:entities",
+          "binding_only:apiRoutes",
+          "binding_only:intelligence",
+          "binding_only:views"
+        ],
+        "version": "0.2.0"
+      },
+      {
+        "active": true,
+        "appId": "erp_handoff",
+        "contracts": [
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "provider",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "provider"
+            },
+            "dependencies": [],
+            "events": [],
+            "function": "synchronize",
+            "id": "app.erp_handoff.synchronize",
+            "implementation": {
+              "binding": "app.erp_handoff.synchronize",
+              "digest": "d1ba2b23af726a7ce8e877be0c2e4cfc60c9e53215baac116fb43a0e9dd67ab3"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "payload": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "orderId": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "orderId"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "payload"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.write"
+            ],
+            "preconditions": [
+              "permission:orders.write"
+            ],
+            "providerId": "erp_handoff",
+            "ring": "ring3-verticals",
+            "runtime": "external_adapter",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "requires permissions: orders.write",
+                "has effects: externalCall"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "synchronize",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.erp_handoff.synchronize",
+                "requiresApproval": true,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Ereignisbasierter Anschlussvertrag. Der externe ERP-Dienst muss separat bereitgestellt werden.",
+                  "title": "ERP-Anbindung"
+                },
+                "en": {
+                  "description": "Event-driven connector contract. The external ERP service must be deployed separately.",
+                  "title": "ERP handoff"
+                },
+                "es": {
+                  "description": "Contrato basado en eventos. El servicio ERP externo requiere despliegue separado.",
+                  "title": "Conexión ERP"
+                },
+                "fr": {
+                  "description": "Contrat événementiel. Le service ERP externe doit être déployé séparément.",
+                  "title": "Connexion ERP"
+                }
+              },
+              "pattern": "process",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "free",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "none"
+            },
+            "dependencies": [],
+            "events": [],
+            "function": "List entries",
+            "id": "app.erp_handoff.list_entries",
+            "implementation": {
+              "binding": "app.erp_handoff.list_entries",
+              "digest": "970f2a2dc7dc83e8a0a0a37c2ed90a64df99a9be8909139aecfabcca0f975f74"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "after": {
+                  "type": "string"
+                },
+                "filter": {
+                  "type": "object"
+                },
+                "limit": {
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.read"
+            ],
+            "preconditions": [
+              "permission:orders.read"
+            ],
+            "providerId": "erp_handoff",
+            "ring": "ring3-verticals",
+            "runtime": "external_adapter",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "changes no record",
+                "requires permissions: orders.read"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "list_entries",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.erp_handoff.list_entries",
+                "requiresApproval": false,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Ereignisbasierter Anschlussvertrag. Der externe ERP-Dienst muss separat bereitgestellt werden.",
+                  "title": "ERP-Anbindung"
+                },
+                "en": {
+                  "description": "Event-driven connector contract. The external ERP service must be deployed separately.",
+                  "title": "ERP handoff"
+                },
+                "es": {
+                  "description": "Contrato basado en eventos. El servicio ERP externo requiere despliegue separado.",
+                  "title": "Conexión ERP"
+                },
+                "fr": {
+                  "description": "Contrat événementiel. Le service ERP externe doit être déployé séparément.",
+                  "title": "Connexion ERP"
+                }
+              },
+              "pattern": "data_table",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "standard",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "none"
+            },
+            "dependencies": [],
+            "events": [
+              "app.record.changed"
+            ],
+            "function": "Save entries",
+            "id": "app.erp_handoff.save_entries",
+            "implementation": {
+              "binding": "app.erp_handoff.save_entries",
+              "digest": "6b32a0cd91554301a73a1095c59efaf4a16fffed961709a4cead6a807c8a8343"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "fields": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "fields"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.write"
+            ],
+            "preconditions": [
+              "permission:orders.write"
+            ],
+            "providerId": "erp_handoff",
+            "ring": "ring3-verticals",
+            "runtime": "external_adapter",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "requires permissions: orders.write"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "save_entries",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.erp_handoff.save_entries",
+                "requiresApproval": true,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Ereignisbasierter Anschlussvertrag. Der externe ERP-Dienst muss separat bereitgestellt werden.",
+                  "title": "ERP-Anbindung"
+                },
+                "en": {
+                  "description": "Event-driven connector contract. The external ERP service must be deployed separately.",
+                  "title": "ERP handoff"
+                },
+                "es": {
+                  "description": "Contrato basado en eventos. El servicio ERP externo requiere despliegue separado.",
+                  "title": "Conexión ERP"
+                },
+                "fr": {
+                  "description": "Contrat événementiel. Le service ERP externe doit être déployé séparément.",
+                  "title": "Connexion ERP"
+                }
+              },
+              "pattern": "process",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "provider",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "provider"
+            },
+            "dependencies": [],
+            "events": [],
+            "function": "Read app-owned ERP receipts",
+            "id": "app.erp_handoff.receipts",
+            "implementation": {
+              "binding": "app.erp_handoff.receipts",
+              "digest": "bede3f24bbf53b557b904ff6e87227c7269033a30ae38df4f1cc4ed0ff6ba25f"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.read"
+            ],
+            "preconditions": [
+              "permission:orders.read"
+            ],
+            "providerId": "erp_handoff",
+            "ring": "ring3-verticals",
+            "runtime": "external_adapter",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "changes no record",
+                "requires permissions: orders.read",
+                "has effects: externalCall"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "receipts",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.erp_handoff.receipts",
+                "requiresApproval": false,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Ereignisbasierter Anschlussvertrag. Der externe ERP-Dienst muss separat bereitgestellt werden.",
+                  "title": "ERP-Anbindung"
+                },
+                "en": {
+                  "description": "Event-driven connector contract. The external ERP service must be deployed separately.",
+                  "title": "ERP handoff"
+                },
+                "es": {
+                  "description": "Contrato basado en eventos. El servicio ERP externo requiere despliegue separado.",
+                  "title": "Conexión ERP"
+                },
+                "fr": {
+                  "description": "Contrat événementiel. Le service ERP externe doit être déployé séparément.",
+                  "title": "Connexion ERP"
+                }
+              },
+              "pattern": "data_table",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          },
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "provider",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "provider"
+            },
+            "dependencies": [],
+            "events": [],
+            "function": "Confirm an uncertain ERP receipt without exporting again",
+            "id": "app.erp_handoff.reconcile",
+            "implementation": {
+              "binding": "app.erp_handoff.reconcile",
+              "digest": "56741aec00470c2600d0d0f904e864befecca45f13acb271be1c598b81d51ae8"
+            },
+            "initialState": "ready",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "payload": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "orderId": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "orderId"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "payload"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "permissions": [
+              "orders.write"
+            ],
+            "preconditions": [
+              "permission:orders.write"
+            ],
+            "providerId": "erp_handoff",
+            "ring": "ring3-verticals",
+            "runtime": "external_adapter",
+            "states": [
+              "ready",
+              "executed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "requires permissions: orders.write",
+                "has effects: externalCall"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "reconcile",
+                "fromStates": [
+                  "ready"
+                ],
+                "labelKey": "title",
+                "operation": "app.erp_handoff.reconcile",
+                "requiresApproval": true,
+                "toState": "executed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "admin"
+              ],
+              "locales": {
+                "de": {
+                  "description": "Ereignisbasierter Anschlussvertrag. Der externe ERP-Dienst muss separat bereitgestellt werden.",
+                  "title": "ERP-Anbindung"
+                },
+                "en": {
+                  "description": "Event-driven connector contract. The external ERP service must be deployed separately.",
+                  "title": "ERP handoff"
+                },
+                "es": {
+                  "description": "Contrato basado en eventos. El servicio ERP externo requiere despliegue separado.",
+                  "title": "Conexión ERP"
+                },
+                "fr": {
+                  "description": "Contrat événementiel. Le service ERP externe doit être déployé séparément.",
+                  "title": "Connexion ERP"
+                }
+              },
+              "pattern": "process",
+              "requiredControls": []
+            },
+            "version": "0.2.0"
+          }
+        ],
+        "coreApi": "1",
+        "events": [
+          "order.placed"
+        ],
+        "permissions": [
+          "data.read",
+          "data.write",
+          "admin.slot",
+          "service.call",
+          "orders.read",
+          "events:order.placed"
+        ],
+        "ring": "ring3-verticals",
+        "runtime": "service",
+        "substrate": "service",
+        "surfaces": [
+          "admin.navigation:workspace"
+        ],
+        "unmappedGaps": [
+          "undeclared_tool_facts:synchronize",
+          "undeclared_tool_facts:save_entries",
+          "undeclared_tool_facts:reconcile",
+          "missing_executable_examples",
+          "binding_only:category",
+          "binding_only:presentation",
+          "binding_only:entities",
+          "binding_only:eventDelivery",
+          "binding_only:apiRoutes",
+          "binding_only:intelligence",
+          "binding_only:views"
+        ],
+        "version": "0.2.0"
+      },
+      {
+        "active": true,
+        "appId": "checkout",
+        "contracts": [
+          {
+            "compensation": {
+              "fromStates": [],
+              "sideEffects": [],
+              "supported": false
+            },
+            "costModel": {
+              "computeClass": "provider",
+              "estimatedLatencyMs": 0,
+              "externalFeeMode": "provider"
+            },
+            "dependencies": [
+              {
+                "capabilityId": "procurement.approval",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "catalog.resources",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "runtime.transactions",
+                "optional": false,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "customers.accounts",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "identity.principal",
+                "optional": false,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "inventory.reservations",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "marketing.rules",
+                "optional": true,
+                "versionReq": "^1.1.0"
+              },
+              {
+                "capabilityId": "orders.fulfilment",
+                "optional": false,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "payments.settlement",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "pricing.quote",
+                "optional": false,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "shipping.delivery",
+                "optional": true,
+                "versionReq": "^1.0.0"
+              },
+              {
+                "capabilityId": "shop.configuration",
+                "optional": false,
+                "versionReq": "^1.0.0"
+              }
+            ],
+            "events": [
+              "cart.custom_fields_changed",
+              "order.placed"
+            ],
+            "function": "Place order with simulated/manual payment and Idempotency-Key",
+            "id": "checkout.purchase",
+            "implementation": {
+              "binding": "native:checkout",
+              "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "initialState": "empty",
+            "inputs": {
+              "additionalProperties": false,
+              "properties": {
+                "cartToken": {
+                  "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "idempotency_key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "idempotency_key"
+              ],
+              "type": "object"
+            },
+            "outputs": {
+              "properties": {
+                "approvalId": {
+                  "type": "string"
+                },
+                "approvalRequired": {
+                  "type": "boolean"
+                },
+                "cart": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "obligations": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "orderNumber": {
+                  "type": "string"
+                },
+                "payment": {
+                  "type": "object"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "permissions": [],
+            "preconditions": [
+              "requires:cart.create",
+              "requires:checkout.select"
+            ],
+            "providerId": "checkout",
+            "ring": "ring2-transactional",
+            "runtime": "native_rust",
+            "states": [
+              "empty",
+              "open",
+              "reviewed",
+              "completed"
+            ],
+            "tests": {
+              "examples": [],
+              "invariants": [
+                "cannot be undone",
+                "needs a person's approval",
+                "has effects: payment, email, event"
+              ]
+            },
+            "transitions": [
+              {
+                "action": "empty_to_open",
+                "fromStates": [
+                  "empty"
+                ],
+                "labelKey": "title",
+                "operation": "cart.create",
+                "requiresApproval": false,
+                "toState": "open"
+              },
+              {
+                "action": "open_to_reviewed",
+                "fromStates": [
+                  "open"
+                ],
+                "labelKey": "title",
+                "operation": "checkout.select",
+                "requiresApproval": false,
+                "toState": "reviewed"
+              },
+              {
+                "action": "reviewed_to_completed",
+                "fromStates": [
+                  "reviewed"
+                ],
+                "labelKey": "title",
+                "operation": "checkout.complete",
+                "requiresApproval": true,
+                "toState": "completed"
+              }
+            ],
+            "uiRequirements": {
+              "channels": [
+                "storefront",
+                "agent"
+              ],
+              "locales": {
+                "de": {
+                  "title": "Kauf abschließen"
+                },
+                "en": {
+                  "title": "Complete the purchase"
+                },
+                "es": {
+                  "title": "Finalizar la compra"
+                },
+                "fr": {
+                  "title": "Finaliser l’achat"
+                }
+              },
+              "pattern": "settlement",
+              "requiredControls": []
+            },
+            "version": "1.2.0"
+          }
+        ],
+        "events": [],
+        "permissions": [],
+        "ring": "ring2-transactional",
+        "runtime": "native",
+        "substrate": "native",
+        "surfaces": [
+          "storefront"
+        ],
+        "unmappedGaps": [
+          "missing_executable_examples",
+          "operation_without_transition:cart.offer",
+          "operation_without_transition:cart.quote",
+          "operation_without_transition:cart.replace",
+          "operation_without_transition:checkout.continue",
+          "operation_without_transition:checkout.options",
+          "operation_without_transition:offer.verify"
+        ],
+        "version": "1.2.0"
+      }
+    ],
+    "duplicates": [
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.list_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.list_entries",
+            "module": "app.returns_copy"
+          },
+          {
+            "active": true,
+            "id": "app.erp_handoff.list_entries",
+            "module": "app.erp_handoff"
+          }
+        ],
+        "reason": "apiRoute",
+        "subject": "GET admin list_entries"
+      },
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.save_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.save_entries",
+            "module": "app.returns_copy"
+          }
+        ],
+        "reason": "callContract",
+        "subject": "154bb7c2c2bd0e8da476e386fe979682b7df3c329e858550547fa6480ccf3f16"
+      },
+      {
+        "participants": [
+          {
+            "active": true,
+            "id": "app.returns_workspace.list_entries",
+            "module": "app.returns_workspace"
+          },
+          {
+            "active": true,
+            "id": "app.returns_copy.list_entries",
+            "module": "app.returns_copy"
+          }
+        ],
+        "reason": "callContract",
+        "subject": "6fd0967af42bc4d3b73e705badd15c7c8932802262c06ce04bde7826218ada5f"
+      }
+    ],
+    "substrateCounts": {
+      "declarative": 2,
+      "native": 22,
+      "service": 1,
+      "wasm": 1
+    },
+    "totalContracts": 32,
+    "totalGaps": 283
+  },
+  "merged": {
+    "action": {
+      "description": "Save a checked return",
+      "entity": "entries",
+      "flowAllowed": true,
+      "handler": "save",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "mcp": false,
+      "name": "save_entries",
+      "permission": "settings.write",
+      "public": false
+    },
+    "capabilityId": "app.returns_workspace.save_entries",
+    "conflicts": [
+      {
+        "contract": {
+          "additionalProperties": false,
+          "properties": {
+            "fields": {
+              "type": "object"
+            },
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "type": "object"
+        },
+        "draft": {
+          "additionalProperties": false,
+          "properties": {
+            "fields": {
+              "type": "object"
+            },
+            "id": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "fields"
+          ],
+          "type": "object"
+        },
+        "field": "inputSchema"
+      }
+    ],
+    "manifest": {
+      "actions": [
+        {
+          "description": "Save a checked return",
+          "entity": "entries",
+          "flowAllowed": true,
+          "handler": "save",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "fields": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "fields"
+            ],
+            "type": "object"
+          },
+          "mcp": false,
+          "name": "save_entries",
+          "permission": "settings.write",
+          "public": false
+        }
+      ],
+      "coreApi": "1",
+      "entities": [
+        {
+          "fields": [
+            {
+              "coreReference": "order",
+              "indexed": true,
+              "kind": "string",
+              "label": {
+                "de": "Bestellung",
+                "en": "Order",
+                "es": "Pedido",
+                "fr": "Commande"
+              },
+              "name": "order_id",
+              "references": null,
+              "required": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Titel",
+                "en": "Title",
+                "es": "Título",
+                "fr": "Titre"
+              },
+              "name": "title",
+              "references": null,
+              "required": true,
+              "translatable": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Grund / Empfehlung",
+                "en": "Reason / advice",
+                "es": "Motivo / consejo",
+                "fr": "Motif / conseil"
+              },
+              "name": "body",
+              "references": null,
+              "required": false,
+              "translatable": true
+            },
+            {
+              "choices": [
+                {
+                  "label": {
+                    "de": "Neu",
+                    "en": "New",
+                    "es": "Nuevo",
+                    "fr": "Nouveau"
+                  },
+                  "value": "new"
+                },
+                {
+                  "label": {
+                    "de": "In Prüfung",
+                    "en": "Under review",
+                    "es": "En revisión",
+                    "fr": "En cours"
+                  },
+                  "value": "review"
+                },
+                {
+                  "label": {
+                    "de": "Ware eingegangen",
+                    "en": "Goods received",
+                    "es": "Artículos recibidos",
+                    "fr": "Articles reçus"
+                  },
+                  "value": "received"
+                },
+                {
+                  "label": {
+                    "de": "Abgeschlossen",
+                    "en": "Closed",
+                    "es": "Cerrado",
+                    "fr": "Terminé"
+                  },
+                  "value": "closed"
+                }
+              ],
+              "indexed": true,
+              "kind": "string",
+              "label": {
+                "de": "Status",
+                "en": "Status",
+                "es": "Estado",
+                "fr": "Statut"
+              },
+              "name": "status",
+              "references": null,
+              "required": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Interne Notizen",
+                "en": "Internal notes",
+                "es": "Notas internas",
+                "fr": "Notes internes"
+              },
+              "name": "notes",
+              "references": null,
+              "required": false
+            },
+            {
+              "indexed": false,
+              "kind": "date",
+              "label": {
+                "de": "Eingangsdatum",
+                "en": "Received on",
+                "es": "Fecha de recepción",
+                "fr": "Date de réception"
+              },
+              "name": "received_on",
+              "references": null,
+              "required": false
+            }
+          ],
+          "label": {
+            "de": "Retouren-Arbeitsbereich",
+            "en": "Returns workspace",
+            "es": "Gestión de devoluciones",
+            "fr": "Gestion des retours"
+          },
+          "name": "entries",
+          "publicRead": false,
+          "workflow": {
+            "field": "status",
+            "immutableFields": [
+              "order_id"
+            ],
+            "initial": "new",
+            "transitions": [
+              {
+                "from": "new",
+                "to": "review"
+              },
+              {
+                "from": "review",
+                "to": "received"
+              },
+              {
+                "from": "review",
+                "to": "closed"
+              },
+              {
+                "from": "received",
+                "to": "closed"
+              }
+            ]
+          }
+        }
+      ],
+      "events": [],
+      "id": "returns_draft",
+      "name": {
+        "de": "Retouren-Arbeitsbereich",
+        "en": "Returns workspace",
+        "es": "Gestión de devoluciones",
+        "fr": "Gestion des retours"
+      },
+      "permissions": [
+        "data.read",
+        "data.write",
+        "admin.slot"
+      ],
+      "runtime": "declarative",
+      "slots": [],
+      "version": "1.0.0"
+    },
+    "preservedFields": [
+      "description",
+      "permission"
+    ],
+    "version": "0.2.0"
+  },
+  "projected": {
+    "action": {
+      "description": "Save entries",
+      "entity": "entries",
+      "flowAllowed": true,
+      "handler": "save",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "mcp": false,
+      "name": "save_entries",
+      "permission": "orders.write",
+      "public": false
+    },
+    "capabilityId": "app.returns_workspace.save_entries",
+    "manifest": {
+      "actions": [
+        {
+          "description": "Save entries",
+          "entity": "entries",
+          "flowAllowed": true,
+          "handler": "save",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "fields": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "fields"
+            ],
+            "type": "object"
+          },
+          "mcp": false,
+          "name": "save_entries",
+          "permission": "orders.write",
+          "public": false
+        }
+      ],
+      "coreApi": "1",
+      "entities": [
+        {
+          "fields": [
+            {
+              "coreReference": "order",
+              "indexed": true,
+              "kind": "string",
+              "label": {
+                "de": "Bestellung",
+                "en": "Order",
+                "es": "Pedido",
+                "fr": "Commande"
+              },
+              "name": "order_id",
+              "references": null,
+              "required": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Titel",
+                "en": "Title",
+                "es": "Título",
+                "fr": "Titre"
+              },
+              "name": "title",
+              "references": null,
+              "required": true,
+              "translatable": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Grund / Empfehlung",
+                "en": "Reason / advice",
+                "es": "Motivo / consejo",
+                "fr": "Motif / conseil"
+              },
+              "name": "body",
+              "references": null,
+              "required": false,
+              "translatable": true
+            },
+            {
+              "choices": [
+                {
+                  "label": {
+                    "de": "Neu",
+                    "en": "New",
+                    "es": "Nuevo",
+                    "fr": "Nouveau"
+                  },
+                  "value": "new"
+                },
+                {
+                  "label": {
+                    "de": "In Prüfung",
+                    "en": "Under review",
+                    "es": "En revisión",
+                    "fr": "En cours"
+                  },
+                  "value": "review"
+                },
+                {
+                  "label": {
+                    "de": "Ware eingegangen",
+                    "en": "Goods received",
+                    "es": "Artículos recibidos",
+                    "fr": "Articles reçus"
+                  },
+                  "value": "received"
+                },
+                {
+                  "label": {
+                    "de": "Abgeschlossen",
+                    "en": "Closed",
+                    "es": "Cerrado",
+                    "fr": "Terminé"
+                  },
+                  "value": "closed"
+                }
+              ],
+              "indexed": true,
+              "kind": "string",
+              "label": {
+                "de": "Status",
+                "en": "Status",
+                "es": "Estado",
+                "fr": "Statut"
+              },
+              "name": "status",
+              "references": null,
+              "required": true
+            },
+            {
+              "indexed": false,
+              "kind": "string",
+              "label": {
+                "de": "Interne Notizen",
+                "en": "Internal notes",
+                "es": "Notas internas",
+                "fr": "Notes internes"
+              },
+              "name": "notes",
+              "references": null,
+              "required": false
+            },
+            {
+              "indexed": false,
+              "kind": "date",
+              "label": {
+                "de": "Eingangsdatum",
+                "en": "Received on",
+                "es": "Fecha de recepción",
+                "fr": "Date de réception"
+              },
+              "name": "received_on",
+              "references": null,
+              "required": false
+            }
+          ],
+          "label": {
+            "de": "Retouren-Arbeitsbereich",
+            "en": "Returns workspace",
+            "es": "Gestión de devoluciones",
+            "fr": "Gestion des retours"
+          },
+          "name": "entries",
+          "publicRead": false,
+          "workflow": {
+            "field": "status",
+            "immutableFields": [
+              "order_id"
+            ],
+            "initial": "new",
+            "transitions": [
+              {
+                "from": "new",
+                "to": "review"
+              },
+              {
+                "from": "review",
+                "to": "received"
+              },
+              {
+                "from": "review",
+                "to": "closed"
+              },
+              {
+                "from": "received",
+                "to": "closed"
+              }
+            ]
+          }
+        }
+      ],
+      "events": [],
+      "id": "returns_draft",
+      "name": {
+        "de": "Retouren-Arbeitsbereich",
+        "en": "Returns workspace",
+        "es": "Gestión de devoluciones",
+        "fr": "Gestion des retours"
+      },
+      "permissions": [
+        "data.read",
+        "data.write",
+        "admin.slot"
+      ],
+      "runtime": "declarative",
+      "slots": [],
+      "version": "1.0.0"
+    },
+    "version": "0.2.0"
+  },
+  "refusals": {
+    "notInDraft": {
+      "detail": "capabilityActionNotInDraft",
+      "kind": "validation_error",
+      "pointer": "/manifest/actions",
+      "status": 400
+    },
+    "outdated": {
+      "detail": "capabilityImplementationChanged",
+      "kind": "conflict",
+      "pointer": null,
+      "status": 409
+    },
+    "withoutAction": {
+      "detail": "capabilityWithoutAction",
+      "kind": "validation_error",
+      "pointer": "/contract/implementation",
+      "status": 400
+    }
+  },
+  "vocabulary": {
+    "kinds": [
+      "native",
+      "local",
+      "app"
+    ],
+    "reasons": [
+      "providedPort",
+      "storefrontPlacement",
+      "commerceHook",
+      "paymentMethod",
+      "apiRoute",
+      "callContract",
+      "nativeOperation"
+    ],
+    "states": [
+      "configured",
+      "unapproved",
+      "missing"
+    ]
+  }
+}

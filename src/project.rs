@@ -10,7 +10,9 @@ pub(crate) use runtime::{
 };
 mod schema;
 
-pub(crate) use installed::inspect;
+pub(crate) use installed::{Listed, Package, inspect, packages, tenant_catalog};
+mod native_contracts;
+pub(crate) use native_contracts::{module_of, native_report};
 pub(crate) use schema::{input_schema, output_schema};
 pub(crate) const RESOLVE: &str = "merchant.project.resolve";
 
@@ -75,6 +77,18 @@ fn validate(modules: &Catalog) -> Check<()> {
     if let Some(operation) = native.keys().next() {
         return Err(format!("missing module owner for {operation}"));
     }
+    for (name, module) in modules {
+        if let Some(capability) = &module.capability
+            && !capability
+                .transitions
+                .iter()
+                .map(|step| &step.operation)
+                .chain([&capability.primary_operation])
+                .all(|operation| module.operations.contains_key(operation))
+        {
+            return Err(format!("{name}: capability uses a foreign operation"));
+        }
+    }
     veyndo_host::module::verify_ring_boundaries(modules)?;
     Ok(())
 }
@@ -96,6 +110,16 @@ static COMPILED: LazyLock<Catalog> = LazyLock::new(|| {
     validate(&catalog).expect("compiled module contracts disagree with the host");
     catalog
 });
+
+/// The native modules of this build, before local stateless descriptors join them.
+pub(crate) fn compiled_catalog() -> &'static Catalog {
+    &COMPILED
+}
+
+/// Whether a provider name belongs to a module compiled into this binary.
+pub(crate) fn is_native(name: &str) -> bool {
+    COMPILED.contains_key(name)
+}
 
 pub(crate) fn compiled() {
     LazyLock::force(&COMPILED);
@@ -181,6 +205,21 @@ mod tests {
             .operations
             .insert("cart.create".into(), cart);
         assert!(validate(&modules).unwrap_err().contains("multiply owned"));
+    }
+
+    #[test]
+    fn a_capability_presents_only_operations_of_its_own_module() {
+        let mut modules = COMPILED.clone();
+        let capability = modules
+            .get_mut("checkout")
+            .and_then(|m| m.capability.as_mut())
+            .unwrap();
+        capability.primary_operation = "catalog.search".into();
+        assert!(
+            validate(&modules)
+                .unwrap_err()
+                .contains("checkout: capability uses a foreign operation")
+        );
     }
 
     #[test]

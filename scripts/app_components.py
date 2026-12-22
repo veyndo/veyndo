@@ -41,6 +41,11 @@ call('/api/developer/examples',{'manifest':m},{'x-tenant':t},401)
 print('PASS the test bench runs a draft in its real component, returns expected and observed values for every example, names the failing source and stores nothing')
 call('/api/apps',{'manifest':m},h)
 expected_contract=next(p for p in call('/api/apps',h=h)['packages'] if p['id']==m['id'])['manifest']['capability']
+# The inventory names what really runs the hooks: the sandboxed component, although the package is declarative.
+hooks=next(a for a in call('/api/apps/capability-inventory',h=h)['apps'] if a['appId']==m['id'])
+assert (hooks['runtime'],hooks['substrate'])==('declarative','wasm'),hooks
+assert {c['id']:c['runtime'] for c in hooks['contracts']}=={'app.snapshot_pricing.hook.'+k:'wasm_component' for k in ['price','discount','shipping','validation']},hooks['contracts']
+assert sum(len(c['tests']['examples']) for c in hooks['contracts'])==len(m['capability']['examples'])
 print('PASS failed frozen decisions reject installation without creating a package; correct cases execute through the real WIT runtime')
 c=call('/store-api/checkout/cart',{'session':uuid.uuid4().hex},ch);ch['sw-context-token']=c['token']
 c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'mug','quantity':1}]},ch)

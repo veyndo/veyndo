@@ -356,6 +356,7 @@ mod tests {
                     expected_output: json!({}),
                 }],
             },
+            implementation: None,
         };
         generate_full_app("fleet-booking", "1.0.0", &[cap]).unwrap()
     }

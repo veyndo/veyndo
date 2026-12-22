@@ -12236,6 +12236,148 @@ impl Tool for MerchantOperationsCheckInput {
     type Output = MerchantOperationsCheckOutput;
 }
 
+/// Input of `merchant.operations.index`: Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexInput {
+    #[serde(rename = "kind", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(rename = "module", default, skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+    #[serde(rename = "offset", default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
+    #[serde(rename = "operation", default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<String>,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputDuplicatesItemParticipantsItem {
+    #[serde(rename = "active")]
+    pub active: bool,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "module")]
+    pub module: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputDuplicatesItem {
+    #[serde(rename = "participants")]
+    pub participants: Vec<MerchantOperationsIndexOutputDuplicatesItemParticipantsItem>,
+    #[serde(rename = "reason")]
+    pub reason: String,
+    #[serde(rename = "subject")]
+    pub subject: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputModulesItemOperationsItem {
+    #[serde(rename = "available")]
+    pub available: bool,
+    #[serde(rename = "hasOutput")]
+    pub has_output: bool,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "permissions")]
+    pub permissions: Vec<String>,
+    #[serde(rename = "requires")]
+    pub requires: Vec<String>,
+    #[serde(rename = "requiresApproval")]
+    pub requires_approval: bool,
+    #[serde(rename = "schemaHash")]
+    pub schema_hash: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputModulesItem {
+    #[serde(rename = "active")]
+    pub active: bool,
+    #[serde(rename = "bindings")]
+    pub bindings: BTreeMap<String, String>,
+    #[serde(rename = "contractHash")]
+    pub contract_hash: String,
+    #[serde(rename = "events")]
+    pub events: Vec<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "operations")]
+    pub operations: Vec<MerchantOperationsIndexOutputModulesItemOperationsItem>,
+    #[serde(rename = "ports")]
+    pub ports: Vec<String>,
+    #[serde(rename = "routes")]
+    pub routes: Vec<String>,
+    #[serde(rename = "sourceHash")]
+    pub source_hash: String,
+    #[serde(rename = "studio")]
+    pub studio: Vec<String>,
+    #[serde(rename = "surfaces")]
+    pub surfaces: Vec<String>,
+    #[serde(rename = "tables")]
+    pub tables: Vec<String>,
+    #[serde(
+        rename = "unresolved",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unresolved: Option<String>,
+    #[serde(rename = "version")]
+    pub version: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutputServicesItem {
+    #[serde(rename = "digestPinned")]
+    pub digest_pinned: bool,
+    #[serde(rename = "health")]
+    pub health: String,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "module")]
+    pub module: String,
+    #[serde(rename = "state")]
+    pub state: String,
+}
+
+/// Part of the `merchant.operations.index` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsIndexOutput {
+    #[serde(rename = "admitted")]
+    pub admitted: Vec<String>,
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "duplicates")]
+    pub duplicates: Vec<MerchantOperationsIndexOutputDuplicatesItem>,
+    #[serde(rename = "modules")]
+    pub modules: Vec<MerchantOperationsIndexOutputModulesItem>,
+    #[serde(
+        rename = "nextOffset",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_offset: Option<i64>,
+    #[serde(rename = "services")]
+    pub services: Vec<MerchantOperationsIndexOutputServicesItem>,
+    #[serde(rename = "totalModules")]
+    pub total_modules: i64,
+    #[serde(rename = "version")]
+    pub version: i64,
+}
+
+impl Tool for MerchantOperationsIndexInput {
+    const NAME: &'static str = "merchant.operations.index";
+    type Output = MerchantOperationsIndexOutput;
+}
+
 /// Input of `merchant.custom.types`: Read custom types and app object extensions with their limits
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCustomTypesInput {
@@ -13608,6 +13750,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),
     ("merchant.operations.check", "protocols", true),
+    ("merchant.operations.index", "protocols", true),
     ("merchant.custom.types", "host", false),
     ("merchant.custom.type.save", "host", false),
     ("merchant.custom.values", "host", false),

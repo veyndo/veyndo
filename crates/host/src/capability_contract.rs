@@ -13,8 +13,22 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeKind {
     NativeRust,
+    /// Typed data, views and native handlers of a package; the platform runs it, no package code does.
+    Declarative,
     WasmComponent,
     ExternalAdapter,
+}
+
+/// Opaque pointer to what implements a contract, kept by the owner of the implementation.
+///
+/// The key names one entry of that owner's binding and the digest pins its content, so a contract
+/// can be turned back into its source only while the implementation is unchanged. It never grants
+/// a right and takes no part in swap compatibility: another provider binds the same contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ImplementationRef {
+    pub binding: String,
+    pub digest: String,
 }
 
 /// SemVer-bounded dependency declared by a capability contract.
@@ -116,11 +130,31 @@ pub struct CapabilityContract {
     pub compensation: CompensationContract,
     pub cost_model: CostModel,
     pub tests: CapabilityTestSuite,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub implementation: Option<ImplementationRef>,
 }
+
+/// The interface languages every surface of a registered capability must carry.
+pub const REQUIRED_LOCALES: [&str; 3] = ["en", "de", "es"];
 
 impl CapabilityContract {
     /// Rejects incomplete contracts, invalid SemVer, unknown states, missing EN/DE/ES locales, or missing tests.
     pub fn validate(&self) -> Check<()> {
+        self.validate_structure()?;
+        for required_locale in REQUIRED_LOCALES {
+            if !self.ui_requirements.locales.contains_key(required_locale) {
+                return Err(format!(
+                    "capability '{}' missing required UI locale '{required_locale}'",
+                    self.id
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Every rule except the interface languages: a package that lacks one stays visible in an
+    /// inventory with that gap named, but it cannot be registered for a surface.
+    pub fn validate_structure(&self) -> Check<()> {
         if self.id.trim().is_empty()
             || self.provider_id.trim().is_empty()
             || self.function.trim().is_empty()
@@ -287,14 +321,6 @@ fn validate_ui_and_tests(c: &CapabilityContract) -> Check<()> {
             "capability '{}' requires UI channels and pattern",
             c.id
         ));
-    }
-    for required_locale in ["en", "de", "es"] {
-        if !c.ui_requirements.locales.contains_key(required_locale) {
-            return Err(format!(
-                "capability '{}' missing required UI locale '{required_locale}'",
-                c.id
-            ));
-        }
     }
     if c.tests.invariants.is_empty() && c.tests.examples.is_empty() {
         return Err(format!(
@@ -1342,6 +1368,7 @@ mod tests {
                     expected_output: json!({"confirmationId": "c1", "totalMinor": 1000}),
                 }],
             },
+            implementation: None,
         }
     }
 

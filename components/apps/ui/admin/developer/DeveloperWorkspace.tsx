@@ -1,4 +1,4 @@
-/** Dedicated app and API workspaces retain App Studio state while switching the developer console. */
+/** Dedicated app, API, component and system workspaces retain App Studio state while switching between them. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { lazy, Suspense, useState } from "react";
 import type { ComponentProps } from "react";
@@ -12,24 +12,28 @@ import AgentControls from "./api/AgentControls";
 import ApiExplorer from "./api/ApiExplorer";
 import { useApiText } from "./api/api-i18n";
 import { useCatalogueText } from "./catalogue/catalogue-i18n";
+import { useSystemIndexText } from "./system-index-i18n";
 const UICatalogue = lazy(() => import("./catalogue/UICatalogue"));
+const SystemIndex = lazy(() => import("./SystemIndex"));
+type Tab = "studio" | "console" | "components" | "system";
 import "./api-console.css";
 export default function DeveloperWorkspace(
   props: ComponentProps<typeof DeveloperView> & { workspace: string },
 ) {
   const t = useApiText(),
     c = useCatalogueText(),
-    [tab, setTab] = useState<"studio" | "console" | "components">(
-      props.rights && !props.rights.includes("developer.read")
-        ? "console"
-        : "studio",
-    );
+    { t: systemText } = useSystemIndexText();
+  const may = (right: string) => !props.rights || props.rights.includes(right);
+  const [tab, setTab] = useState<Tab>(
+    may("developer.read") ? "studio" : "console",
+  );
   const [homeRevision, setHomeRevision] = useState(0);
-  const tabs = (
-    props.rights && !props.rights.includes("developer.read")
-      ? ["console"]
-      : ["studio", "console", "components"]
-  ) as ("studio" | "console" | "components")[];
+  const tabs: Tab[] = may("developer.read")
+    ? ["studio", "console", "components"]
+    : ["console"];
+  if (may("apps.read")) tabs.push("system");
+  const label = (k: Tab) =>
+    k === "components" ? c("tab") : k === "system" ? systemText("tab") : t(k);
   return (
     <>
       <nav className="developer-workspace-tabs workbench-row">
@@ -44,7 +48,7 @@ export default function DeveloperWorkspace(
               if (k === "studio") setHomeRevision((v) => v + 1);
             }}
           >
-            {k === "components" ? c("tab") : t(k)}
+            {label(k)}
           </Button>
         ))}
       </nav>
@@ -71,6 +75,11 @@ export default function DeveloperWorkspace(
       {tab === "components" && (
         <Suspense fallback={<div role="status">…</div>}>
           <UICatalogue />
+        </Suspense>
+      )}
+      {tab === "system" && (
+        <Suspense fallback={<div role="status">…</div>}>
+          <SystemIndex request={props.request} />
         </Suspense>
       )}
     </>

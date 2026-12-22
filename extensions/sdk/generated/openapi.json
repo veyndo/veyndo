@@ -19647,6 +19647,75 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.operations.index"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "native",
+                                  "local",
+                                  "app"
+                                ],
+                                "type": "string"
+                              },
+                              "limit": {
+                                "maximum": 50,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "module": {
+                                "maxLength": 120,
+                                "type": "string"
+                              },
+                              "offset": {
+                                "maximum": 100000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "operation": {
+                                "maxLength": 120,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -28039,6 +28108,283 @@
               "steps",
               "approvalRequired",
               "executable"
+            ],
+            "type": "object"
+          },
+          "merchant.operations.index": {
+            "additionalProperties": false,
+            "properties": {
+              "admitted": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "duplicates": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "participants": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "module": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "module",
+                          "id",
+                          "active"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "reason": {
+                      "enum": [
+                        "providedPort",
+                        "storefrontPlacement",
+                        "commerceHook",
+                        "paymentMethod",
+                        "apiRoute",
+                        "callContract",
+                        "nativeOperation"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "subject",
+                    "participants"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "modules": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "bindings": {
+                      "additionalProperties": {
+                        "enum": [
+                          "required",
+                          "optional",
+                          "projection",
+                          "host"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "contractHash": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "native",
+                        "local",
+                        "app"
+                      ],
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "operations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "hasOutput": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "permissions": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "requires": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "requiresApproval": {
+                            "type": "boolean"
+                          },
+                          "schemaHash": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "permissions",
+                          "requires",
+                          "requiresApproval",
+                          "hasOutput",
+                          "schemaHash",
+                          "available"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "ports": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "routes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceHash": {
+                      "type": "string"
+                    },
+                    "studio": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "surfaces": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "tables": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "unresolved": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "id",
+                    "version",
+                    "kind",
+                    "active",
+                    "contractHash",
+                    "sourceHash",
+                    "bindings",
+                    "ports",
+                    "routes",
+                    "tables",
+                    "events",
+                    "surfaces",
+                    "studio",
+                    "operations"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextOffset": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "services": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "digestPinned": {
+                      "type": "boolean"
+                    },
+                    "health": {
+                      "enum": [
+                        "notProbed"
+                      ],
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "module": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "configured",
+                        "unapproved",
+                        "missing"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "module",
+                    "state",
+                    "digestPinned",
+                    "health"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "totalModules": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "digest",
+              "totalModules",
+              "modules",
+              "services",
+              "duplicates",
+              "admitted"
             ],
             "type": "object"
           }

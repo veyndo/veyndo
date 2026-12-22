@@ -1,7 +1,13 @@
 //! Versioned app packages: managed data, UI slots, agent tools and isolated service calls.
+mod action_index;
 mod approval;
+mod capability_binding;
 pub(crate) mod capability_contract_bridge;
+mod capability_projection;
+#[cfg(test)]
+mod capability_tests;
 mod record_import;
+pub(crate) mod system_index;
 pub(crate) use record_import::{import_record, inspect_import_record};
 mod asset_surfaces;
 mod cart_contributions;

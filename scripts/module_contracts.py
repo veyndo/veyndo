@@ -19,6 +19,9 @@ ROOT = components.ROOT
 CATALOG = ROOT / 'src/project/catalog.json'
 REPORT = ROOT / 'docs/module-contracts.md'
 KINDS = ('required', 'optional', 'projection', 'host')
+# Interface languages a native capability title must carry; other languages may follow.
+TITLES = {'en', 'de', 'es', 'fr'}
+CAPABILITY = {'title', 'pattern', 'states', 'initialState', 'primaryOperation', 'transitions'}
 
 
 def read(path):
@@ -27,6 +30,63 @@ def read(path):
 
 def digest(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def validate_capability(name, capability, operations):
+    """A module's primary task names only its own operations and only states it declares."""
+    def refuse(why):
+        raise ValueError(f'{name}: capability {why}')
+    if set(capability) != CAPABILITY:
+        refuse('needs exactly ' + ', '.join(sorted(CAPABILITY)))
+    title, states, steps = capability['title'], capability['states'], capability['transitions']
+    if set(title) != TITLES or any(not text.strip() for text in title.values()):
+        refuse('needs a title in ' + ', '.join(sorted(TITLES)))
+    if not capability['pattern'].strip() or not steps or len(set(states)) != len(states):
+        refuse('needs a pattern, distinct states and transitions')
+    if capability['initialState'] not in states:
+        refuse('starts in an undeclared state')
+    for step in steps:
+        if set(step) != {'operation', 'from', 'to'} or not step['from'] or {*step['from'], step['to']} - set(states):
+            refuse('has a transition between undeclared states')
+    reached, left = {capability['initialState']}, True
+    while left:
+        left = {step['to'] for step in steps if reached.intersection(step['from'])} - reached
+        reached |= left
+    if set(states) - reached:
+        refuse('declares unreachable states ' + ', '.join(sorted(set(states) - reached)))
+    used = {step['operation'] for step in steps}
+    if capability['primaryOperation'] not in used or used - set(operations):
+        refuse('must use operations of its own module, including the primary one')
+
+
+def capabilities(rows, operations):
+    """Every module that serves operations says what they are for; the others cannot be a capability."""
+    for name, row in rows.items():
+        owned = [op['name'] for op in operations if op['component'] == name]
+        capability = row['contract'].get('capability')
+        if bool(owned) != bool(capability):
+            raise ValueError(f'{name}: a capability is required exactly when the module owns operations')
+        if capability:
+            validate_capability(name, capability, owned)
+
+
+def capability_controls(rows, operations):
+    def refused(edit):
+        candidate = copy.deepcopy(rows)
+        edit(candidate)
+        try:
+            capabilities(candidate, operations)
+        except ValueError:
+            return
+        raise AssertionError('accepted a broken native capability')
+    checkout = lambda c: c['checkout']['contract']['capability']
+    refused(lambda c: c['checkout']['contract'].pop('capability'))
+    refused(lambda c: checkout(c)['title'].pop('es'))
+    refused(lambda c: checkout(c).update(initialState='nowhere'))
+    refused(lambda c: checkout(c).update(primaryOperation='merchant.payment'))
+    refused(lambda c: checkout(c)['transitions'][0].update(operation='merchant.payment'))
+    refused(lambda c: checkout(c)['states'].append('orphan'))
+    refused(lambda c: c['core']['contract'].update(capability=checkout(c)))
 
 
 def validate(rows, suites):
@@ -160,6 +220,8 @@ def build(tree):
     operations = read(contracts.OPERATIONS)['operations']
     contracts.assign(routes, operations, list(rows))
     bind_protocol_routes(routes, rows)
+    capabilities(rows, operations)
+    capability_controls(rows, operations)
     ui = ui_imports()
     ports = port_sites(tree)
     events = read('contracts/events/index.json')['events']
@@ -220,6 +282,7 @@ def build(tree):
             'events': [e['file'] for e in emitted],
             'migrations': [str(p.relative_to(ROOT)) for p in files],
             'surfaces': views, 'studio': sources, 'tables': row['tables'], 'tests': spec['tests'],
+            **({'capability': spec['capability']} if 'capability' in spec else {}),
             'contractHash': digest([spec, ops, http, emitted, row['tables'], sources, views, port_ids,
                                     [[p.name, hashlib.sha256(p.read_bytes()).hexdigest()] for p in files]]),
         }

@@ -323,6 +323,7 @@ mod tests {
             contract_hash: "a".repeat(64),
             source_hash: "b".repeat(64),
             package: None,
+            capability: None,
         }
     }
 

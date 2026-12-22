@@ -1683,7 +1683,60 @@
             }
           }
         },
-        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-source": "src/apps/capability_projection.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "apps.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/apps/capability-contracts/to-manifest": {
+      "post": {
+        "operationId": "postAppsCapabilityContractsToManifest",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/apps/capability_projection.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1736,7 +1789,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-source": "src/apps/capability_projection.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1789,7 +1842,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-source": "src/apps/system_index.rs",
         "x-veyndo-permission": "apps.read",
         "security": [
           {
@@ -1905,6 +1958,57 @@
         ],
         "parameters": [
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "native",
+                "local",
+                "app"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/Tenant"
           }
         ],
@@ -1913,7 +2017,283 @@
             "description": "Success",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "admitted": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "digest": {
+                      "type": "string"
+                    },
+                    "duplicates": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "participants": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "active": {
+                                  "type": "boolean"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "module": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "module",
+                                "id",
+                                "active"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "reason": {
+                            "enum": [
+                              "providedPort",
+                              "storefrontPlacement",
+                              "commerceHook",
+                              "paymentMethod",
+                              "apiRoute",
+                              "callContract",
+                              "nativeOperation"
+                            ],
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "subject",
+                          "participants"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "modules": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "bindings": {
+                            "additionalProperties": {
+                              "enum": [
+                                "required",
+                                "optional",
+                                "projection",
+                                "host"
+                              ],
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "contractHash": {
+                            "type": "string"
+                          },
+                          "events": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "native",
+                              "local",
+                              "app"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "operations": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "available": {
+                                  "type": "boolean"
+                                },
+                                "hasOutput": {
+                                  "type": "boolean"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "permissions": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requires": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requiresApproval": {
+                                  "type": "boolean"
+                                },
+                                "schemaHash": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "permissions",
+                                "requires",
+                                "requiresApproval",
+                                "hasOutput",
+                                "schemaHash",
+                                "available"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "ports": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "routes": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "sourceHash": {
+                            "type": "string"
+                          },
+                          "studio": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "surfaces": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "tables": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "unresolved": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "id",
+                          "version",
+                          "kind",
+                          "active",
+                          "contractHash",
+                          "sourceHash",
+                          "bindings",
+                          "ports",
+                          "routes",
+                          "tables",
+                          "events",
+                          "surfaces",
+                          "studio",
+                          "operations"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextOffset": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "services": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "digestPinned": {
+                            "type": "boolean"
+                          },
+                          "health": {
+                            "enum": [
+                              "notProbed"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "module": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "configured",
+                              "unapproved",
+                              "missing"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "module",
+                          "state",
+                          "digestPinned",
+                          "health"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "totalModules": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "version": {
+                      "enum": [
+                        1
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "digest",
+                    "totalModules",
+                    "modules",
+                    "services",
+                    "duplicates",
+                    "admitted"
+                  ],
+                  "type": "object"
+                }
               }
             }
           },
@@ -1928,7 +2308,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-source": "src/apps/system_index.rs",
         "x-veyndo-permission": "apps.read",
         "security": [
           {
@@ -2397,7 +2777,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/apps/capability_contract_bridge.rs",
+        "x-veyndo-source": "src/apps/capability_projection.rs",
         "x-veyndo-permission": "apps.read",
         "security": [
           {
@@ -47675,6 +48055,315 @@
           "executable"
         ],
         "type": "object"
+      },
+      "MerchantOperationsIndexInput": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "native",
+              "local",
+              "app"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "module": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "operation": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantOperationsIndexOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "admitted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "duplicates": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "participants": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "module": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "module",
+                      "id",
+                      "active"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "reason": {
+                  "enum": [
+                    "providedPort",
+                    "storefrontPlacement",
+                    "commerceHook",
+                    "paymentMethod",
+                    "apiRoute",
+                    "callContract",
+                    "nativeOperation"
+                  ],
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reason",
+                "subject",
+                "participants"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "active": {
+                  "type": "boolean"
+                },
+                "bindings": {
+                  "additionalProperties": {
+                    "enum": [
+                      "required",
+                      "optional",
+                      "projection",
+                      "host"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "contractHash": {
+                  "type": "string"
+                },
+                "events": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "native",
+                    "local",
+                    "app"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "operations": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "available": {
+                        "type": "boolean"
+                      },
+                      "hasOutput": {
+                        "type": "boolean"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "permissions": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "requires": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "requiresApproval": {
+                        "type": "boolean"
+                      },
+                      "schemaHash": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "permissions",
+                      "requires",
+                      "requiresApproval",
+                      "hasOutput",
+                      "schemaHash",
+                      "available"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "ports": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "routes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "sourceHash": {
+                  "type": "string"
+                },
+                "studio": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "surfaces": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "tables": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unresolved": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "id",
+                "version",
+                "kind",
+                "active",
+                "contractHash",
+                "sourceHash",
+                "bindings",
+                "ports",
+                "routes",
+                "tables",
+                "events",
+                "surfaces",
+                "studio",
+                "operations"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextOffset": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "services": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "digestPinned": {
+                  "type": "boolean"
+                },
+                "health": {
+                  "enum": [
+                    "notProbed"
+                  ],
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "module": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "configured",
+                    "unapproved",
+                    "missing"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "module",
+                "state",
+                "digestPinned",
+                "health"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "totalModules": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "digest",
+          "totalModules",
+          "modules",
+          "services",
+          "duplicates",
+          "admitted"
+        ],
+        "type": "object"
       }
     },
     "parameters": {
@@ -57381,6 +58070,42 @@
       },
       "output": {
         "$ref": "#/components/schemas/MerchantOperationsCheckOutput"
+      }
+    },
+    {
+      "name": "merchant.operations.index",
+      "description": "Read the module index of this shop: native modules and installed apps with owner, routes, operations, permissions, services by binding state and overlaps to review. Filter by kind, module or operation and follow nextOffset",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsIndexInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOperationsIndexOutput"
       }
     }
   ],

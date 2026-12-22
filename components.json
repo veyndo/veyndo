@@ -99,6 +99,38 @@
       "contract": {
         "provides": "identity.principal",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Manage team roles",
+            "de": "Teamrollen verwalten",
+            "es": "Gestionar los roles del equipo",
+            "fr": "Gérer les rôles de l’équipe"
+          },
+          "pattern": "identity",
+          "states": [
+            "undefined",
+            "granted"
+          ],
+          "initialState": "undefined",
+          "primaryOperation": "team.role.save",
+          "transitions": [
+            {
+              "operation": "team.role.save",
+              "from": [
+                "undefined",
+                "granted"
+              ],
+              "to": "granted"
+            },
+            {
+              "operation": "team.role.delete",
+              "from": [
+                "granted"
+              ],
+              "to": "undefined"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "inference": "optional"
@@ -146,6 +178,38 @@
       "contract": {
         "provides": "shop.configuration",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Configure the shop",
+            "de": "Shop einrichten",
+            "es": "Configurar la tienda",
+            "fr": "Configurer la boutique"
+          },
+          "pattern": "process",
+          "states": [
+            "opened",
+            "saved"
+          ],
+          "initialState": "opened",
+          "primaryOperation": "merchant.commerce.save",
+          "transitions": [
+            {
+              "operation": "merchant.commerce.read",
+              "from": [
+                "opened",
+                "saved"
+              ],
+              "to": "opened"
+            },
+            {
+              "operation": "merchant.commerce.save",
+              "from": [
+                "opened"
+              ],
+              "to": "saved"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "core": "required",
@@ -210,6 +274,39 @@
       "contract": {
         "provides": "catalog.resources",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Find products",
+            "de": "Produkte finden",
+            "es": "Encontrar productos",
+            "fr": "Trouver des produits"
+          },
+          "pattern": "discovery",
+          "states": [
+            "open",
+            "listed",
+            "selected"
+          ],
+          "initialState": "open",
+          "primaryOperation": "catalog.search",
+          "transitions": [
+            {
+              "operation": "catalog.search",
+              "from": [
+                "open",
+                "listed"
+              ],
+              "to": "listed"
+            },
+            {
+              "operation": "catalog.detail",
+              "from": [
+                "listed"
+              ],
+              "to": "selected"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -245,6 +342,39 @@
       "contract": {
         "provides": "inventory.reservations",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Reserve capacity",
+            "de": "Kapazität reservieren",
+            "es": "Reservar capacidad",
+            "fr": "Réserver une capacité"
+          },
+          "pattern": "allocation",
+          "states": [
+            "available",
+            "committed",
+            "released"
+          ],
+          "initialState": "available",
+          "primaryOperation": "commerce.capacity.reserve",
+          "transitions": [
+            {
+              "operation": "commerce.capacity.reserve",
+              "from": [
+                "available",
+                "released"
+              ],
+              "to": "committed"
+            },
+            {
+              "operation": "commerce.capacity.release",
+              "from": [
+                "committed"
+              ],
+              "to": "released"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "core": "required",
@@ -279,6 +409,39 @@
       "contract": {
         "provides": "pricing.quote",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Rate usage with price rules",
+            "de": "Verbrauch nach Preisregeln berechnen",
+            "es": "Tarificar el consumo con reglas de precio",
+            "fr": "Tarifer l’usage selon les règles de prix"
+          },
+          "pattern": "metering",
+          "states": [
+            "open",
+            "recorded",
+            "rated"
+          ],
+          "initialState": "open",
+          "primaryOperation": "commerce.metering.rate",
+          "transitions": [
+            {
+              "operation": "commerce.metering.record",
+              "from": [
+                "open",
+                "recorded"
+              ],
+              "to": "recorded"
+            },
+            {
+              "operation": "commerce.metering.rate",
+              "from": [
+                "recorded"
+              ],
+              "to": "rated"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "optional"
@@ -309,6 +472,31 @@
       "contract": {
         "provides": "shipping.delivery",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Split a delivery",
+            "de": "Lieferung aufteilen",
+            "es": "Dividir un envío",
+            "fr": "Fractionner une livraison"
+          },
+          "pattern": "fulfillment",
+          "states": [
+            "open",
+            "split"
+          ],
+          "initialState": "open",
+          "primaryOperation": "merchant.delivery.split",
+          "transitions": [
+            {
+              "operation": "merchant.delivery.split",
+              "from": [
+                "open",
+                "split"
+              ],
+              "to": "split"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "optional",
@@ -347,6 +535,46 @@
       "contract": {
         "provides": "checkout.purchase",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Complete the purchase",
+            "de": "Kauf abschließen",
+            "es": "Finalizar la compra",
+            "fr": "Finaliser l’achat"
+          },
+          "pattern": "settlement",
+          "states": [
+            "empty",
+            "open",
+            "reviewed",
+            "completed"
+          ],
+          "initialState": "empty",
+          "primaryOperation": "checkout.complete",
+          "transitions": [
+            {
+              "operation": "cart.create",
+              "from": [
+                "empty"
+              ],
+              "to": "open"
+            },
+            {
+              "operation": "checkout.select",
+              "from": [
+                "open"
+              ],
+              "to": "reviewed"
+            },
+            {
+              "operation": "checkout.complete",
+              "from": [
+                "reviewed"
+              ],
+              "to": "completed"
+            }
+          ]
+        },
         "portBindings": {
           "b2b": "veyndo_checkout::ports::Procurement",
           "inventory": "veyndo_checkout::ports::Stock",
@@ -407,6 +635,37 @@
       "contract": {
         "provides": "customers.accounts",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Manage customer accounts",
+            "de": "Kundenkonten verwalten",
+            "es": "Gestionar cuentas de clientes",
+            "fr": "Gérer les comptes clients"
+          },
+          "pattern": "identity",
+          "states": [
+            "unknown",
+            "registered"
+          ],
+          "initialState": "unknown",
+          "primaryOperation": "merchant.customer.save",
+          "transitions": [
+            {
+              "operation": "merchant.customer.create",
+              "from": [
+                "unknown"
+              ],
+              "to": "registered"
+            },
+            {
+              "operation": "merchant.customer.save",
+              "from": [
+                "registered"
+              ],
+              "to": "registered"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -464,6 +723,47 @@
       "contract": {
         "provides": "orders.fulfilment",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Fulfil orders",
+            "de": "Bestellungen ausführen",
+            "es": "Gestionar pedidos",
+            "fr": "Traiter les commandes"
+          },
+          "pattern": "fulfillment",
+          "states": [
+            "placed",
+            "in_progress",
+            "completed",
+            "cancelled"
+          ],
+          "initialState": "placed",
+          "primaryOperation": "merchant.order.transition",
+          "transitions": [
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "placed"
+              ],
+              "to": "in_progress"
+            },
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "in_progress"
+              ],
+              "to": "completed"
+            },
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "placed",
+                "in_progress"
+              ],
+              "to": "cancelled"
+            }
+          ]
+        },
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
           "inventory": "veyndo_orders::ports::OrderReservations",
@@ -534,6 +834,56 @@
       "contract": {
         "provides": "payments.settlement",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Settle payments",
+            "de": "Zahlungen abwickeln",
+            "es": "Liquidar pagos",
+            "fr": "Régler les paiements"
+          },
+          "pattern": "settlement",
+          "states": [
+            "approved",
+            "authorized",
+            "captured",
+            "refunded",
+            "cancelled"
+          ],
+          "initialState": "approved",
+          "primaryOperation": "merchant.payment",
+          "transitions": [
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved"
+              ],
+              "to": "authorized"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved",
+                "authorized"
+              ],
+              "to": "captured"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "captured"
+              ],
+              "to": "refunded"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved",
+                "authorized"
+              ],
+              "to": "cancelled"
+            }
+          ]
+        },
         "portBindings": {
           "inventory": "veyndo_payments::ports::PaymentReservations"
         },
@@ -587,6 +937,38 @@
       "contract": {
         "provides": "marketing.rules",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Automate rules and promotions",
+            "de": "Regeln und Aktionen automatisieren",
+            "es": "Automatizar reglas y promociones",
+            "fr": "Automatiser les règles et promotions"
+          },
+          "pattern": "process",
+          "states": [
+            "absent",
+            "saved"
+          ],
+          "initialState": "absent",
+          "primaryOperation": "automation.save",
+          "transitions": [
+            {
+              "operation": "automation.save",
+              "from": [
+                "absent",
+                "saved"
+              ],
+              "to": "saved"
+            },
+            {
+              "operation": "automation.delete",
+              "from": [
+                "saved"
+              ],
+              "to": "absent"
+            }
+          ]
+        },
         "portBindings": {
           "b2b": "veyndo_marketing::ports::CompanyCatalog"
         },
@@ -635,6 +1017,46 @@
       "contract": {
         "provides": "procurement.approval",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Approve company purchases",
+            "de": "Firmeneinkäufe freigeben",
+            "es": "Aprobar compras de empresa",
+            "fr": "Approuver les achats d’entreprise"
+          },
+          "pattern": "approval",
+          "states": [
+            "quoted",
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "initialState": "quoted",
+          "primaryOperation": "b2b.approval.decide",
+          "transitions": [
+            {
+              "operation": "b2b.approval.request",
+              "from": [
+                "quoted"
+              ],
+              "to": "pending"
+            },
+            {
+              "operation": "b2b.approval.decide",
+              "from": [
+                "pending"
+              ],
+              "to": "approved"
+            },
+            {
+              "operation": "b2b.approval.decide",
+              "from": [
+                "pending"
+              ],
+              "to": "rejected"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -678,6 +1100,46 @@
       "contract": {
         "provides": "pos.register",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Sell at the register",
+            "de": "An der Kasse verkaufen",
+            "es": "Vender en la caja",
+            "fr": "Vendre à la caisse"
+          },
+          "pattern": "settlement",
+          "states": [
+            "idle",
+            "open",
+            "reviewed",
+            "completed"
+          ],
+          "initialState": "idle",
+          "primaryOperation": "pos.complete",
+          "transitions": [
+            {
+              "operation": "pos.create",
+              "from": [
+                "idle"
+              ],
+              "to": "open"
+            },
+            {
+              "operation": "pos.select",
+              "from": [
+                "open"
+              ],
+              "to": "reviewed"
+            },
+            {
+              "operation": "pos.complete",
+              "from": [
+                "reviewed"
+              ],
+              "to": "completed"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "checkout": "required",
@@ -753,6 +1215,38 @@
       "contract": {
         "provides": "apps.extensions",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Extend the shop with apps",
+            "de": "Shop mit Apps erweitern",
+            "es": "Ampliar la tienda con aplicaciones",
+            "fr": "Étendre la boutique avec des applications"
+          },
+          "pattern": "process",
+          "states": [
+            "designed",
+            "imported",
+            "staged"
+          ],
+          "initialState": "designed",
+          "primaryOperation": "developer.import",
+          "transitions": [
+            {
+              "operation": "developer.import",
+              "from": [
+                "designed"
+              ],
+              "to": "imported"
+            },
+            {
+              "operation": "developer.stage",
+              "from": [
+                "imported"
+              ],
+              "to": "staged"
+            }
+          ]
+        },
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -901,6 +1395,38 @@
       "contract": {
         "provides": "intelligence.proposals",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Review proposed changes",
+            "de": "Änderungsvorschläge prüfen",
+            "es": "Revisar cambios propuestos",
+            "fr": "Vérifier les changements proposés"
+          },
+          "pattern": "approval",
+          "states": [
+            "requested",
+            "proposed",
+            "applied"
+          ],
+          "initialState": "requested",
+          "primaryOperation": "merchant.apply",
+          "transitions": [
+            {
+              "operation": "merchant.plan",
+              "from": [
+                "requested"
+              ],
+              "to": "proposed"
+            },
+            {
+              "operation": "merchant.apply",
+              "from": [
+                "proposed"
+              ],
+              "to": "applied"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "projection",
           "checkout": "optional",
@@ -966,6 +1492,38 @@
       "contract": {
         "provides": "studio.workspace",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Design the shop in a private preview",
+            "de": "Shop in privater Vorschau gestalten",
+            "es": "Diseñar la tienda en una vista previa privada",
+            "fr": "Concevoir la boutique dans un aperçu privé"
+          },
+          "pattern": "process",
+          "states": [
+            "requested",
+            "proposed",
+            "applied"
+          ],
+          "initialState": "requested",
+          "primaryOperation": "merchant.site.apply",
+          "transitions": [
+            {
+              "operation": "merchant.site.plan",
+              "from": [
+                "requested"
+              ],
+              "to": "proposed"
+            },
+            {
+              "operation": "merchant.site.apply",
+              "from": [
+                "proposed"
+              ],
+              "to": "applied"
+            }
+          ]
+        },
         "bindings": {
           "apps": "optional",
           "b2b": "optional",
@@ -1029,6 +1587,39 @@
       "contract": {
         "provides": "protocols.dispatch",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Discover and check operations",
+            "de": "Vorgänge finden und prüfen",
+            "es": "Descubrir y comprobar operaciones",
+            "fr": "Découvrir et vérifier les opérations"
+          },
+          "pattern": "discovery",
+          "states": [
+            "open",
+            "listed",
+            "checked"
+          ],
+          "initialState": "open",
+          "primaryOperation": "merchant.operations.list",
+          "transitions": [
+            {
+              "operation": "merchant.operations.list",
+              "from": [
+                "open",
+                "listed"
+              ],
+              "to": "listed"
+            },
+            {
+              "operation": "merchant.operations.check",
+              "from": [
+                "listed"
+              ],
+              "to": "checked"
+            }
+          ]
+        },
         "bindings": {
           "apps": "host",
           "catalog": "host",
@@ -1209,6 +1800,38 @@
       "contract": {
         "provides": "host.composition",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Agree on an offer",
+            "de": "Angebot vereinbaren",
+            "es": "Acordar una oferta",
+            "fr": "Convenir d’une offre"
+          },
+          "pattern": "valuation",
+          "states": [
+            "open",
+            "quoted",
+            "agreed"
+          ],
+          "initialState": "open",
+          "primaryOperation": "commerce.eis.commit_agreement",
+          "transitions": [
+            {
+              "operation": "commerce.eis.request_quote",
+              "from": [
+                "open"
+              ],
+              "to": "quoted"
+            },
+            {
+              "operation": "commerce.eis.commit_agreement",
+              "from": [
+                "quoted"
+              ],
+              "to": "agreed"
+            }
+          ]
+        },
         "bindings": {
           "apps": "host",
           "b2b": "host",

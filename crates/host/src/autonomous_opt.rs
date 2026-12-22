@@ -366,6 +366,7 @@ fn make_contract(id: &str, func: &str, pattern: &str) -> CapabilityContract {
                 expected_output: json!({}),
             }],
         },
+        implementation: None,
     }
 }
 
