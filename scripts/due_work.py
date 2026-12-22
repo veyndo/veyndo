@@ -42,12 +42,14 @@ class Worker:
     """A worker process of its own; it answers no HTTP."""
 
     started = 0
+    processes = []
 
     def __init__(self):
         Worker.started += 1
         self.log = artifact_path(f'due-worker-{Worker.started}.log').open('w')
         env = {**base.ENV, 'PROCESS_ROLE': 'memory-worker', 'DB_POOL_MAX': '6'}
         self.process = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=self.log, stderr=self.log)
+        Worker.processes.append(self.process)
 
     def kill(self):
         self.process.kill()
@@ -403,6 +405,10 @@ def main():
             verify_turns_and_backlog(shops['busy'], shops['other'], {'Authorization': 'Bearer ' + account['token']})
             verify_overdue(shops['late'])
         finally:
+            # A check that fails leaves no worker running.
+            for process in Worker.processes:
+                if process.poll() is None:
+                    stop(process)
             stop(server)
 
 
