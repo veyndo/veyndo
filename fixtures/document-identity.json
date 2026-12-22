@@ -109,7 +109,7 @@
     "identity": {},
     "ordered": [],
     "whole": ["rule", "sourceImport"],
-    "terms": ["kind", "maxUses"]
+    "terms": ["exclusive", "kind", "maxUses", "rule"]
   },
   "channel": {
     "identity": {},

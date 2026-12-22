@@ -1,10 +1,10 @@
 //! The merge for each kind of document: what is one place, what a person decides and what stays valid together.
-use super::{DocumentKind, Kind, Merged, merge};
+use super::{DocumentKind, Kind, Merged, Side, merge};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 fn plain(kind: DocumentKind, base: &Value, human: &Value, ai: &Value) -> Merged {
-    merge(kind.shape(), base, human, ai, &BTreeSet::new(), |_| true)
+    merge(kind.shape(), base, human, ai, &BTreeMap::new(), |_| true)
 }
 fn places(merged: &Merged) -> Vec<(&str, Kind)> {
     merged
@@ -176,7 +176,7 @@ fn a_flow_merges_step_by_step_and_never_into_a_graph_with_a_lost_step() {
     };
     let (human, ai) = (insert("mine"), insert("theirs"));
     let both = |accept: &[&str]| {
-        let accept = accept.iter().map(|p| p.to_string()).collect();
+        let accept = accept.iter().map(|p| (p.to_string(), Side::Ai)).collect();
         merge(
             DocumentKind::Flow.shape(),
             &base,
@@ -245,4 +245,27 @@ fn an_equal_price_in_another_form_is_still_a_decision() {
         &text,
     );
     assert!(json!(merged.conflicts[0]).get("terms").is_none());
+}
+
+#[test]
+fn who_gets_a_discount_and_whether_it_adds_up_belong_to_its_price() {
+    let base = json!({"name":{"en":"Spring"},"kind":"percentage","amount":10,"exclusive":true,
+        "rule":{"type":"cartCartAmount","operator":">=","amount":100}});
+    let ai = json!({"name":{"en":"Spring"},"kind":"percentage","amount":50,"exclusive":true,
+        "rule":{"type":"cartCartAmount","operator":">=","amount":100}});
+    for (member, value) in [
+        ("rule", json!({"type":"alwaysValid"})),
+        ("exclusive", json!(false)),
+    ] {
+        let mut human = base.clone();
+        human["name"]["en"] = json!("Spring for you");
+        human[member] = value;
+        // Nobody offered fifty percent to everybody, or on top of other discounts.
+        let merged = plain(DocumentKind::Promotion, &base, &human, &ai);
+        assert!(
+            !merged.conflicts.is_empty() && merged.conflicts.iter().all(|c| c.terms),
+            "{member}"
+        );
+        assert_eq!(merged.document, human);
+    }
 }

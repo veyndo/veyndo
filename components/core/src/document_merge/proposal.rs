@@ -3,7 +3,7 @@
 use super::{Conflict, Shape, merge};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// The side a person chose at one place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,17 +71,12 @@ pub fn meet(
     let decisions = decided
         .filter(|d| d.revision == revision)
         .map_or(&none, |d| &d.decisions);
-    let accept: BTreeSet<String> = decisions
-        .iter()
-        .filter(|(_, side)| **side == Side::Ai)
-        .map(|(pointer, _)| pointer.clone())
-        .collect();
     let merged = merge(
         shape,
         started.base,
         current,
         started.proposed,
-        &accept,
+        decisions,
         valid,
     );
     let open = merged
@@ -131,6 +126,86 @@ mod tests {
         // The document moved on after the person looked: nothing is decided for them.
         let (document, _, open) = met(decide(6, Side::Ai));
         assert_eq!((document, open), (page("Me", "B2"), true));
+    }
+
+    /// Answers every question of a merge with one side until nothing is open, as a review does.
+    fn answered(
+        kind: DocumentKind,
+        [base, proposed, current]: [&Value; 3],
+        side: Side,
+        valid: impl Fn(&Value) -> bool,
+    ) -> (Value, Vec<Vec<String>>) {
+        let mut decided: Option<Decided> = None;
+        let mut asked = vec![];
+        loop {
+            let started = Started { base, proposed };
+            let met = meet(kind.shape(), started, current, 7, decided.as_ref(), &valid);
+            let (document, conflicts, open) = met;
+            if !open {
+                return (document, asked);
+            }
+            let places: Vec<String> = conflicts.into_iter().map(|c| c.pointer).collect();
+            assert!(!asked.contains(&places), "{places:?} is asked again");
+            // A review returns a side for the places it was shown, and for no other one.
+            decided = Some(Decided {
+                revision: 7,
+                decisions: places.iter().map(|p| (p.clone(), side)).collect(),
+            });
+            asked.push(places);
+        }
+    }
+
+    #[test]
+    fn a_larger_place_is_asked_once_when_the_chosen_parts_do_not_fit_together() {
+        let story = |text: &str| json!({"id":"story","kind":"text","text":{"en-GB":text}});
+        let flat = |text: &str, accent: &str| json!({"content":{"blocks":[story(text)]},"theme":{"accent":accent}});
+        let (base, proposed) = (flat("A", "#111111"), flat("AI", "#222222"));
+        // The person moved the section the proposal rewrote into a column.
+        let current = json!({"content":{"blocks":[{"id":"pair","kind":"columns","cells":[
+            {"id":"left","blocks":[story("A")]}]}]},"theme":{"accent":"#111111"}});
+        let once = |page: &Value| page.to_string().matches("\"story\"").count() == 1;
+        let sides = [&base, &proposed, &current];
+        let (document, asked) = answered(DocumentKind::Page, sides, Side::Ai, once);
+        assert_eq!(asked, [vec!["/content/blocks/story"], vec!["/content"]]);
+        assert_eq!(document, proposed);
+        let (document, asked) = answered(DocumentKind::Page, sides, Side::Mine, once);
+        assert_eq!(asked, [["/content/blocks/story"]]);
+        assert_eq!(document["content"], current["content"]);
+        assert_eq!(document["theme"], proposed["theme"]);
+        // Whoever keeps their own version after all is not asked about the section again either.
+        let started = Started {
+            base: &base,
+            proposed: &proposed,
+        };
+        let decided = Decided {
+            revision: 7,
+            decisions: BTreeMap::from([("/content".into(), Side::Mine)]),
+        };
+        let shape = DocumentKind::Page.shape();
+        let (document, _, open) = meet(shape, started, &current, 7, Some(&decided), once);
+        assert_eq!((&document["content"], open), (&current["content"], false));
+    }
+
+    #[test]
+    fn sides_that_only_work_alone_are_one_decision_about_the_whole_document() {
+        let campaign = |start: i64, end: i64, name: &str| json!({"name":{"en-GB":name},"start":start,"end":end});
+        let (base, proposed) = (campaign(1, 9, "Spring"), campaign(1, 4, "Short spring"));
+        let current = campaign(6, 9, "Spring");
+        let runs = |v: &Value| v["start"].as_i64() < v["end"].as_i64();
+        let sides = [&base, &proposed, &current];
+        for (side, kept) in [(Side::Ai, &proposed), (Side::Mine, &current)] {
+            let (document, asked) = answered(DocumentKind::Promotion, sides, side, runs);
+            assert_eq!(asked, [[""]]);
+            assert_eq!(&document, kept);
+        }
+        // A proposal that does not work by itself is no choice; the save says why.
+        let broken = campaign(1, 0, "Spring");
+        let sides = [&base, &broken, &current];
+        assert!(
+            answered(DocumentKind::Promotion, sides, Side::Ai, runs)
+                .1
+                .is_empty()
+        );
     }
 
     #[test]

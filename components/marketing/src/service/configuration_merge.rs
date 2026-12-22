@@ -6,6 +6,7 @@ use crate::domain::rules::Condition;
 use crate::store::configuration_writes::definition;
 use crate::types::flow::Flow;
 use crate::types::promotion::{Promotion, validate_promotion};
+use chrono::DateTime;
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document_merge::{Decided, DocumentKind, Met, Started, meet};
@@ -108,7 +109,36 @@ fn valid(kind: DocumentKind, data: &Value) -> bool {
             serde_json::from_value::<Rule>(of(data)).is_ok_and(|r| r.condition.validate(0).is_ok())
         }
         DocumentKind::Promotion => serde_json::from_value::<Promotion>(of(data))
-            .is_ok_and(|p| validate_promotion(&p).is_ok()),
+            .is_ok_and(|p| validate_promotion(&p).is_ok() && takes_place(&p)),
         _ => true,
+    }
+}
+
+/// Whether a campaign ends after it starts. Times in another notation are left to the save, which reads them all.
+fn takes_place(p: &Promotion) -> bool {
+    let time = |at: &Option<String>| DateTime::parse_from_rfc3339(at.as_deref()?).ok();
+    time(&p.start)
+        .zip(time(&p.end))
+        .is_none_or(|(start, end)| start <= end)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid;
+    use serde_json::json;
+    use veyndo_core::document_merge::DocumentKind;
+
+    #[test]
+    fn a_merged_campaign_ends_after_it_starts() {
+        let runs = |start: Option<&str>, end: Option<&str>| {
+            let campaign = json!({"name":{"en-GB":"Spring"},"active":false,"code":null,"kind":"percentage","amount":10,
+                "rule":{"type":"alwaysValid"},"exclusive":false,"priority":1,"maxUses":null,"start":start,"end":end});
+            valid(DocumentKind::Promotion, &campaign)
+        };
+        let (march, april) = ("2027-03-31T23:30:00Z", "2027-04-01T01:00:00+02:00");
+        assert!(runs(None, Some(march)) && runs(Some(march), None));
+        // The later wall clock is the earlier moment here.
+        assert!(runs(Some(april), Some(march)) && !runs(Some(march), Some(april)));
+        assert!(runs(Some("2027-05-01"), Some("2027-04-01")));
     }
 }

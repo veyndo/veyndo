@@ -3,7 +3,7 @@
 //! where the model wanted something else becomes a conflict a person decides. `shape` holds the table per kind.
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 mod proposal;
 mod shape;
 pub use proposal::{Decided, Decisions, Met, Side, Started, meet};
@@ -27,7 +27,8 @@ pub enum Kind {
 /// One place where the person's value was kept against the model, with both values.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Conflict {
-    /// Names list members by their identity, not by position: `/content/blocks/hero/text/de`.
+    /// Names list members by their identity, not by position: `/content/blocks/hero/text/de`. The whole document is
+    /// the empty pointer.
     pub pointer: String,
     pub kind: Kind,
     pub human: Value,
@@ -50,17 +51,22 @@ impl Merged {
     pub fn open(&self) -> impl Iterator<Item = &Conflict> {
         self.conflicts.iter().filter(|c| !c.accepted)
     }
+    /// Whether the place is one of those both sides changed.
+    fn asks(&self, pointer: &str) -> bool {
+        self.conflicts.iter().any(|c| c.pointer == pointer)
+    }
 }
 
-/// Merges a proposal that started from `base` into what a person has now. `accept` holds the pointers of the
-/// conflicts a person gave to the model. `valid` checks a merged document: parts that are valid on their own may
-/// not fit together (a flow step nobody reaches any more); the shape's coarse members are then one place each.
+/// Merges a proposal that started from `base` into what a person has now. `decisions` holds the side a person chose
+/// per place. `valid` checks a merged document: parts that are valid on their own may not fit together (a flow step
+/// nobody reaches any more). Then larger places are asked about: the shape's coarse members, and at last the whole
+/// document. A person who answered for a larger place is not asked about its parts again.
 pub fn merge(
     shape: &Shape,
     base: &Value,
     human: &Value,
     ai: &Value,
-    accept: &BTreeSet<String>,
+    decisions: &BTreeMap<String, Side>,
     valid: impl Fn(&Value) -> bool,
 ) -> Merged {
     let sides = ThreeWay {
@@ -68,14 +74,30 @@ pub fn merge(
         input: base,
         output: ai,
     };
-    let merged = sides.merge(shape, human, accept, false);
-    if valid(&merged.document) || !valid(human) {
-        return merged;
+    let accept = decisions
+        .iter()
+        .filter(|(_, side)| **side == Side::Ai)
+        .map(|(pointer, _)| pointer.clone())
+        .collect();
+    let at = |shape: &Shape| sides.merge(shape, human, &accept, false);
+    let parts = at(shape);
+    let known = decisions.keys().all(|pointer| parts.asks(pointer));
+    if known && valid(&parts.document) || !valid(human) {
+        return parts;
     }
-    match shape.coarse() {
-        Some(coarse) => sides.merge(&coarse, human, accept, false),
-        None => merged,
+    let mut levels = vec![parts];
+    levels.extend(shape.coarse().map(|coarse| at(&coarse)));
+    // Without a proposal that is valid by itself there is nothing to choose; the save names what is wrong with it.
+    if valid(ai) {
+        levels.push(at(&Shape::undivided()));
     }
+    let asked = decisions
+        .keys()
+        .filter_map(|pointer| levels.iter().position(|level| level.asks(pointer)))
+        .max()
+        .unwrap_or(0);
+    let fits = (asked..levels.len()).find(|n| valid(&levels[*n].document));
+    levels.swap_remove(fits.unwrap_or(levels.len() - 1))
 }
 
 /// The documents a proposal rests on. Without a known base everything present is the person's.

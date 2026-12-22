@@ -1,7 +1,7 @@
 //! Properties of the shared merge on generated pages and arbitrary documents: a change only one side made
 //! arrives, a conflict appears exactly where both sides changed the same place, separate proposals may come in
 //! any order and merging again changes nothing.
-use super::{DocumentKind, Kind, Merged, ThreeWay};
+use super::{Decided, DocumentKind, Kind, Merged, Side, Started, ThreeWay, meet};
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -231,6 +231,31 @@ fn pointers(merged: &Merged) -> BTreeSet<String> {
     merged.conflicts.iter().map(|c| c.pointer.clone()).collect()
 }
 
+/// The page after one section moved into a column.
+fn moved(mut page: Value, section: Option<usize>) -> Value {
+    let list = blocks(&mut page);
+    let at = section.and_then(|n| list.iter().position(|block| block["id"] == BLOCKS[n]));
+    if let Some(at) = at {
+        let section = list.remove(at);
+        list.push(json!({"id":"pair","kind":"columns","cells":[{"id":"left","blocks":[section]}]}));
+    }
+    page
+}
+/// What a page has to be for its owner: at most five sections, each of them once.
+fn works(page: &Value) -> bool {
+    let Some(list) = page.pointer("/content/blocks").and_then(Value::as_array) else {
+        return false;
+    };
+    let inner = |block: &Value| block["cells"][0]["blocks"].as_array().cloned();
+    let all: Vec<Value> = list
+        .iter()
+        .chain(&list.iter().filter_map(inner).flatten().collect::<Vec<_>>())
+        .map(|block| block["id"].clone())
+        .collect();
+    let names: BTreeSet<String> = all.iter().map(Value::to_string).collect();
+    names.len() == all.len() && list.len() <= 5
+}
+
 /// Documents of any form over the names the tables know, so that lists, whole members and terms all occur.
 fn document() -> impl Strategy<Value = Value> {
     let leaf = prop_oneof![
@@ -333,6 +358,36 @@ proptest! {
             let now = read(&given.document, &place);
             prop_assert_eq!(now, if from_ai { read(&ai, &place) } else { value }, "{}", place);
         }
+    }
+
+    /// Whatever a person answers, a few questions settle the page: it works, and nothing is asked twice.
+    #[test]
+    fn every_review_ends_with_a_page_that_works(
+        edits in edits(),
+        person in prop::option::of(0..BLOCKS.len()),
+        model in prop::option::of(0..BLOCKS.len()),
+        answers in prop::collection::vec(any::<bool>(), 1..12),
+    ) {
+        let (human, ai) = (moved(side(&edits, true), person), moved(side(&edits, false), model));
+        let base = base();
+        let started = Started { base: &base, proposed: &ai };
+        let mut decided = Decided { revision: 1, ..Decided::default() };
+        let mut asked = BTreeSet::new();
+        let page = loop {
+            let (page, conflicts, open) = meet(DocumentKind::Page.shape(), started, &human, 1, Some(&decided), works);
+            if !open {
+                break page;
+            }
+            let places: Vec<String> = conflicts.into_iter().map(|c| c.pointer).collect();
+            prop_assert!(asked.insert(places.clone()) && asked.len() < 4, "{:?}", asked);
+            // The review sends a side for the places it shows and forgets all others.
+            decided.decisions = places
+                .into_iter()
+                .zip(answers.iter().cycle())
+                .map(|(place, ai)| (place, if *ai { Side::Ai } else { Side::Mine }))
+                .collect();
+        };
+        prop_assert!(works(&page), "{}", page);
     }
 
     /// Two proposals for the same page that touch separate places may be applied in either order.

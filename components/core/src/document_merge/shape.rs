@@ -121,6 +121,13 @@ impl Shape {
             shape
         })
     }
+    /// The shape of a document that is one place, for sides that only work as each of them wrote them.
+    pub(super) fn undivided() -> Shape {
+        Shape {
+            whole: HashSet::from([String::new()]),
+            ..Shape::default()
+        }
+    }
     /// Reads a list as identified rows: plain strings, or objects with the identity declared for this member.
     pub(super) fn rows<'a>(&self, name: &str, value: &'a Value) -> Option<Rows<'a>> {
         let list = value.as_array()?;

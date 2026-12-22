@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { Stack } from "../../kit/ui";
 import { useMergeText } from "../i18n/merge-i18n";
 import { describePointer, type DocumentKind } from "./merge";
-/** `Views › main › Elements › intro › Title › de`; identifiers stay as the document spells them unless `name` knows a better one. */
+/** `Views › main › Elements › intro › Title › de`; identifiers stay as the document spells them unless `name` knows a better one. The empty pointer is the whole document. */
 export function DocumentPath({
   kind,
   pointer,
@@ -14,7 +14,8 @@ export function DocumentPath({
   /** The reader's name for an element, for example the label of a section. */
   name?: (element: string) => string | undefined;
 }) {
-  const { member } = useMergeText();
+  const { member, kind: document } = useMergeText();
+  if (!pointer) return <span>{document(kind)}</span>;
   return (
     <span>
       {describePointer(kind, pointer).map((part, i) => {

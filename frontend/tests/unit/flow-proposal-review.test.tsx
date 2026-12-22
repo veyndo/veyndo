@@ -1,5 +1,5 @@
 /** Flow history and the personal workspace must observe one task, never approve it twice. */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleScope } from "../../src/shared/i18n/i18n";
 import AutomationView from "../../../components/marketing/ui/admin/automation/AutomationView";
@@ -219,4 +219,63 @@ it("shows both sides of a flow a person changed since the proposal and approves 
     ],
   ]);
   expect(screen.queryByRole("group", { name: /Steps/ })).toBeNull();
+});
+it("asks about the whole promotion when the chosen parts do not fit together", async () => {
+  const waiting = (pointer: string, human: unknown, ai: unknown) => ({
+    key: "0",
+    kind: "promotion",
+    id: "spring",
+    started: 2,
+    revision: 3,
+    conflicts: [{ pointer, kind: "changed", human, ai, accepted: false }],
+    protected: [],
+    open: true,
+  });
+  const questions = [
+    waiting("/code", "SPRING", "MAY"),
+    waiting("", { code: "SPRING" }, { code: "MAY" }),
+  ];
+  const request = vi.fn(async (path: string): Promise<any> => {
+    if (path !== "/api/agent/tasks/spring-merge/apply") return value("queued");
+    const next = questions.shift();
+    if (next)
+      throw Object.assign(new Error("Both sides changed the same place"), {
+        status: 409,
+        documents: [next],
+      });
+    return { queued: true, applied: false, merged: [] };
+  });
+  render(
+    <LocaleScope locale="es-ES">
+      <FlowProposalReview
+        taskId="spring-merge"
+        preview={preview}
+        applied={false}
+        executionStarted={false}
+        request={request as any}
+        manage
+      />
+    </LocaleScope>,
+  );
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar cambios" })),
+  );
+  const decide = async (place: string) => {
+    const group = await screen.findByRole("group", { name: place });
+    fireEvent.click(
+      within(group).getByRole("radio", { name: /Versión de la IA/ }),
+    );
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Aplicar con esta selección" }),
+      ),
+    );
+  };
+  await decide("Código");
+  await decide("Promoción");
+  // Each answer names exactly the places the server asked about.
+  const sent = request.mock.calls
+    .filter(([path]) => path.endsWith("/apply"))
+    .map(([, body]: any[]) => body.merge?.["0"].decisions);
+  expect(sent).toEqual([undefined, { "/code": "ai" }, { "": "ai" }]);
 });
