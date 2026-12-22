@@ -11,6 +11,114 @@
     }
   ],
   "paths": {
+    "/api/glass/quality/runs/{id}/build": {
+      "post": {
+        "operationId": "postGlassQualityRunsByIdBuild",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
+    "/api/glass/quality/runs/{id}/measurement": {
+      "post": {
+        "operationId": "postGlassQualityRunsByIdMeasurement",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
     "/api/merchant/commerce/design/plan": {
       "post": {
         "operationId": "postMerchantCommerceDesignPlan",
@@ -655,6 +763,55 @@
       }
     },
     "/api/merchant/commerce/glass/artifacts/{digest}/audit": {
+      "get": {
+        "operationId": "getMerchantCommerceGlassArtifactsByDigestAudit",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "x-veyndo-permission": "channels.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
       "post": {
         "operationId": "postMerchantCommerceGlassArtifactsByDigestAudit",
         "tags": [
@@ -693,7 +850,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops_studio.rs",
+        "x-veyndo-source": "src/glass_ops_quality.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -815,7 +972,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -827,6 +984,65 @@
           }
         },
         "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}": {
+      "get": {
+        "operationId": "getMerchantCommerceGlassAuditsByIdScreenshotsByViewport",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewport",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "x-veyndo-permission": "channels.read",
         "security": [
           {
             "personalSession": []
@@ -921,7 +1137,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_handover.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -974,7 +1190,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_handover.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1133,7 +1349,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1245,7 +1461,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {

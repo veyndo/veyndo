@@ -255,8 +255,13 @@ This lists every checked-in source module in these roots, including files with n
 | [src/extensions.rs](../src/extensions.rs) | Merchant catalogue route and the business policy routes; the apps component owns policy activation and state. |
 | [src/feeds.rs](../src/feeds.rs) | Product feed routes: the Studio feed endpoints under the catalog rights and the signed public file that shopping surfaces pull. |
 | [src/foundation.rs](../src/foundation.rs) | Application dependencies, error responses and request context helpers. |
-| [src/glass_ops.rs](../src/glass_ops.rs) | Phase 4 Glass pipeline (PG lease-resumable builder runs, role separation, signed ExperienceArtifacts, |
-| [src/glass_ops_studio.rs](../src/glass_ops_studio.rs) | Live HTTP routes for Glass Studio custom frontend compilation (UI4), locked-region targeted edits (UI5), and hash-bound visual QA verification (UI6). |
+| [src/glass_ops.rs](../src/glass_ops.rs) | Live side of Glass experiences (artifacts, atomic CAS promote and rollback, the served frame), the signed PSP |
+| [src/glass_ops_build.rs](../src/glass_ops_build.rs) | The one way to build a Glass experience: runs, resumed runs, SDK upgrades, custom frontends, studio edits and |
+| [src/glass_ops_checks.rs](../src/glass_ops_checks.rs) | What is known about a Glass build run: the request, the source guard, the measured build and the browser audit. |
+| [src/glass_ops_handover.rs](../src/glass_ops_handover.rs) | Secret-free portable handover of a business: signed export of models, offers, evaluators, pools and experiences, |
+| [src/glass_ops_psp.rs](../src/glass_ops_psp.rs) | `effect.psp`: kernel effects that move money become commands of the shop's one payment ledger. |
+| [src/glass_ops_quality.rs](../src/glass_ops_quality.rs) | Protocol of the Glass quality runner (`scripts/glass_qa_runner.py`): it leases queued runs, returns the isolated |
+| [src/glass_ops_studio.rs](../src/glass_ops_studio.rs) | HTTP routes for Glass Studio: custom frontends (UI4) and targeted edits of single regions (UI5). |
 | [src/graphql/document.rs](../src/graphql/document.rs) | Typed GraphQL views of owner JSON documents: fields read their keys, the unchanged document stays available. |
 | [src/graphql/loaders.rs](../src/graphql/loaders.rs) | Per-request batch loaders: every relation a list can select is read with one owner call per batch, never per row. |
 | [src/graphql/merchant.rs](../src/graphql/merchant.rs) | Merchant GraphQL schema: products, prices, stock, categories, orders and customers through native operations. |
@@ -523,9 +528,12 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/design_system.rs](../crates/host/src/design_system.rs) | Verifiable brand tokens, site planning, three differentiated design directions, review loop and static-editable publishing on top of TaskSpec (G04, G05, I01, I02, I06, I07). |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/extensions.rs](../crates/host/src/extensions.rs) | Public extension contracts for app-contributed resources, decision hooks, external adapters and event continuations (E01–E04). |
-| [crates/host/src/glass.rs](../crates/host/src/glass.rs) | Generative Glass contract compiler, static AST/import security guard, @veyndo:locked preservation, SBOM signing, and secret-free portable handover (Phase 4). |
-| [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Asset-backed renderer for Generative Glass bundles: loads declarative design tokens, layered modern CSS, standalone JS runtime, and React TSX templates from `assets/glass/` instead of inline Rust strings. |
-| [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA verification (UI6) reusing `glass` as the single artifact and audit owner. |
+| [crates/host/src/glass.rs](../crates/host/src/glass.rs) | Glass artifact contract: experience sources, static import and security guard, digest and signature, SBOM, and the secret-free portable handover (Phase 4). |
+| [crates/host/src/glass_operations.rs](../crates/host/src/glass_operations.rs) | Operations a Glass experience must offer. The server derives them from the model; the sources declare them and the browser check finds them on the page. |
+| [crates/host/src/glass_regions.rs](../crates/host/src/glass_regions.rs) | Regions of Glass sources a rebuild must respect: `locked` ones are protected, `manual` ones were edited by a person, `editable` ones may be generated again. |
+| [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Turns the assets in `assets/glass/` into the source files of a standard Glass experience and derives the one document the shop serves from them. |
+| [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation (UI4), targeted edits of single regions (UI5), and hash-bound visual QA verification (UI6), with `glass` as the single artifact and audit owner. |
+| [crates/host/src/glass_text.rs](../crates/host/src/glass_text.rs) | Interface text of generated Glass experiences in English, German, Spanish and French. Four columns per entry, so no language can be left out. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
@@ -2282,6 +2290,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/migrations/0008-catalog-imports.sql](../components/studio/migrations/0008-catalog-imports.sql) | Staged catalogue imports (expand, R3 bulk writes). |
 | [components/studio/migrations/0013-bulk-exports.sql](../components/studio/migrations/0013-bulk-exports.sql) | Bulk exports (expand, R5 extensibility). An export is a durable job on the R3 catalogue import |
 | [components/studio/migrations/0021-glass-artifacts.sql](../components/studio/migrations/0021-glass-artifacts.sql) | Expand migration 0021 (studio): Durable crash-resumable Glass build runs (PG lease + role separation), |
+| [components/studio/migrations/0025-glass-browser-audits.sql](../components/studio/migrations/0025-glass-browser-audits.sql) | Expand migration 0025 (studio): measured browser audits of Glass artifacts with their screenshots, and the |
 | [components/studio/src/domain/grid_criteria.rs](../components/studio/src/domain/grid_criteria.rs) | One allowlisted list-filter schema for model plans and MCP; no model-supplied SQL or tenant identity. |
 | [components/studio/src/domain/history_access.rs](../components/studio/src/domain/history_access.rs) | Which entities keep a history, the rights their versions need, and what a restoration request must state. |
 | [components/studio/src/domain/merchant_operations.rs](../components/studio/src/domain/merchant_operations.rs) | The merchant operation catalogue shared by HTTP and MCP: the native right of each operation, compound manual-order admission and the operations that touch personal data. |
@@ -2351,6 +2360,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/store/customer_directory.sql](../components/studio/src/store/customer_directory.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
 | [components/studio/src/store/customer_directory_default.sql](../components/studio/src/store/customer_directory_default.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
 | [components/studio/src/store/glass.rs](../components/studio/src/store/glass.rs) | PostgreSQL store for crash-resumable Glass build runs, signed immutable ExperienceArtifacts, and CAS deployments. |
+| [components/studio/src/store/glass_quality.rs](../components/studio/src/store/glass_quality.rs) | Store of the Glass quality runner: leases on builds waiting for it, the audits it measured with their screenshots, and the rule that only a passed audit lets an artifact go live. |
 | [components/studio/src/store/history.rs](../components/studio/src/store/history.rs) | Reads the recorded versions of one entity of a shop; compact versions are reconstructed by `entity_history_states`. |
 | [components/studio/src/store/imports.rs](../components/studio/src/store/imports.rs) | SQL of reviewed migration imports: idempotent replays of already imported records, the native state inspections compare against and historical order inserts. |
 | [components/studio/src/store/manual_orders.rs](../components/studio/src/store/manual_orders.rs) | SQL of merchant manual orders: the active customer a draft is for, its admin cart context and the selectable sales channels. |
@@ -3642,6 +3652,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/formal.py](../scripts/formal.py) | Run extraction, Lean proofs/axiom audit, compiled conformance and complete source-inventory checks. |
 | [scripts/formal_differential.py](../scripts/formal_differential.py) | Differential driver: every proved rule, compiled Rust against its Lean version, with a negative control. |
 | [scripts/github_traffic.py](../scripts/github_traffic.py) | Save one private GitHub snapshot; overlapping traffic windows are never summed. |
+| [scripts/glass_qa_runner.py](../scripts/glass_qa_runner.py) | Measures queued Glass experiences for a running shop server: build without network, browser check, signed result. |
 | [scripts/graphql.py](../scripts/graphql.py) | Real HTTP/PostgreSQL checks that GraphQL storefront and merchant fields answer exactly as their REST routes. |
 | [scripts/grid_directory.py](../scripts/grid_directory.py) | Real native directories and read-only model planning in an isolated PostgreSQL database and loopback provider. |
 | [scripts/hosted_api.py](../scripts/hosted_api.py) | Check API discovery, explicit shop scope and presentation isolation on the existing HTTP server. |
@@ -3759,6 +3770,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/architecture_counterexamples.py](../scripts/testing/architecture_counterexamples.py) | Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples (Phase 0 / G0). |
 | [scripts/testing/b2b_checkout_race.py](../scripts/testing/b2b_checkout_race.py) | Force the real customer-share/unit-update checkout interleaving; no business handler is mocked. |
 | [scripts/testing/brand_theme_release.py](../scripts/testing/brand_theme_release.py) | Brand theme draft → private preview → reviewed release: the live shop keeps its design until the selected release; invalid themes never save. |
+| [scripts/testing/browser_driver.py](../scripts/testing/browser_driver.py) | Finds the Node binary and Playwright module that every browser check runs with. |
 | [scripts/testing/catalog_intake_checks.py](../scripts/testing/catalog_intake_checks.py) | Native catalogue intake through HTTP/MCP; real stage saves, exact replay, current rights and selected release, no model calls. |
 | [scripts/testing/catalog_preparation_checks.py](../scripts/testing/catalog_preparation_checks.py) | Durable preparation projection through the native catalogue API/MCP; fixture SQL creates an explicit failed provider result only. |
 | [scripts/testing/checkout_buyer_identity.py](../scripts/testing/checkout_buyer_identity.py) | Check native buyer exchange, private introspection and grant confinement through HTTP. |
@@ -3820,6 +3832,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/partition_coverage.py](../scripts/testing/partition_coverage.py) | Transfer same-source raw LLVM/Python profiles; official collectors calculate coverage. |
 | [scripts/testing/payment_expiry.py](../scripts/testing/payment_expiry.py) | Reservation expiry through the real payment worker: an expired provider attempt is cancelled once (state `expired`) and puts its stock back exactly once; a second expiry pass finds nothing to release. |
 | [scripts/testing/payment_external_refunds.py](../scripts/testing/payment_external_refunds.py) | Admit provider-initiated refunds through actual HTTP/SQL; malicious receipts leave the ledger untouched. |
+| [scripts/testing/payment_kernel_effects.py](../scripts/testing/payment_kernel_effects.py) | Kernel money effects run through the shop's own payment ledger: one provider call, its reference, and no invented confirmation. |
 | [scripts/testing/payment_merchant_fixture.py](../scripts/testing/payment_merchant_fixture.py) | Neutral contract-fixture payment provider for the merchant payment contracts (disputes, payouts, off-session |
 | [scripts/testing/payment_multiple_captures.py](../scripts/testing/payment_multiple_captures.py) | Adversarial provider-neutral capture snapshots must leave native finance unchanged on rejection. |
 | [scripts/testing/payment_snapshot.py](../scripts/testing/payment_snapshot.py) | Force a committed provider receipt between POS cart admission and its status read. |
@@ -3832,7 +3845,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/project_workspace.py](../scripts/testing/project_workspace.py) | Assert package resolution through real merchant admission, tenant isolation and versioned consent. |
 | [scripts/testing/prompt_governance.py](../scripts/testing/prompt_governance.py) | Bind prompt versions and admission fixtures without claiming semantic model accuracy. |
 | [scripts/testing/provider_fleet.py](../scripts/testing/provider_fleet.py) | Configure one encrypted synthetic provider for all test workers, then restore the isolated control-plane row. |
-| [scripts/testing/recovery_and_release.py](../scripts/testing/recovery_and_release.py) | Real loopback PSP HTTP Sandbox supporting dispatch, 503 Unknown injection, reconcile, and signed webhooks. |
+| [scripts/testing/recovery_and_release.py](../scripts/testing/recovery_and_release.py) | A loopback server that would confirm any payment it is asked about; the adapter must never reach it. |
 | [scripts/testing/reference_connector.py](../scripts/testing/reference_connector.py) | Archived connector oracle imports for differential tests only; never a serving runtime. |
 | [scripts/testing/report_history.py](../scripts/testing/report_history.py) | Synthetic historical report fixtures use the same explicit local PostgreSQL test bridge as other native suites. |
 | [scripts/testing/risk_fixture.py](../scripts/testing/risk_fixture.py) | Neutral contract-fixture risk provider for the fraud and risk layer: a local private service that answers the |
@@ -3882,6 +3895,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/profile.rs](../sdks/cli/src/profile.rs) | The signed-in profile: server, selected shop and credential in one owner-only (0600) file; environment overrides for CI. |
 | [sdks/cli/src/sandbox.rs](../sdks/cli/src/sandbox.rs) | Private sandboxes over the existing staging API: create, list, review the diff and release selected changes with explicit approval. |
 | [sdks/cli/src/templates.rs](../sdks/cli/src/templates.rs) | App starter templates: the same app-owned pattern Manifests App Studio clones (components/apps/ui/admin/developer/app-recipes.ts). |
+| [sdks/headless/src/frame.ts](../sdks/headless/src/frame.ts) | Bridge between an isolated Glass experience and the trusted shop page that hosts it: actions go out, receipts and host state come in. |
 | [sdks/headless/src/index.ts](../sdks/headless/src/index.ts) | @veyndo/headless — Ring-3 Browser/Experience Headless SDK over EIS v1. |
 | [sdks/headless/src/money.ts](../sdks/headless/src/money.ts) | Unit-exact formatting for minor units and quantities without performing client pricing math. |
 | [sdks/python/examples/catalog.py](../sdks/python/examples/catalog.py) | Example: list a shop's products page by page, then call a typed MCP tool. |

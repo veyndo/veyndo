@@ -1502,7 +1502,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "e8a8585d732dbf33fb5c439f72227e4649bb76521ea7cdefc97feffc8f121c39",
+    "contractHash": "23dfeb48e929932520c16533e85d8037abdda572e7d4b7b9ecb58c125c47dba8",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1700,6 +1700,8 @@
     },
     "ports": [],
     "routes": [
+      "POST /api/glass/quality/runs/{id}/build",
+      "POST /api/glass/quality/runs/{id}/measurement",
       "POST /api/merchant/commerce/design/plan",
       "POST /api/merchant/commerce/design/publish",
       "GET /api/merchant/commerce/eis/action-space",
@@ -1713,9 +1715,11 @@
       "GET /api/merchant/commerce/glass/active",
       "GET /api/merchant/commerce/glass/artifacts",
       "GET /api/merchant/commerce/glass/artifacts/{digest}",
+      "GET /api/merchant/commerce/glass/artifacts/{digest}/audit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/audit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/studio-edit",
       "POST /api/merchant/commerce/glass/artifacts/{digest}/upgrade-sdk",
+      "GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}",
       "POST /api/merchant/commerce/glass/custom",
       "POST /api/merchant/commerce/glass/handover/export",
       "POST /api/merchant/commerce/glass/handover/import",
@@ -1757,7 +1761,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "1ac22480cbe8a709bab1aca93b40b8a100b21e39b83b5945db8c0983f5e26076",
+    "sourceHash": "f76f4ca621b6c1d74408d23b3b324890477458a7c3a6bfe0c9a09fc7fd59fd32",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3352,7 +3356,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "dc027b207baf896e0908e772db0bbee6b701a0914116c6665fad64124ef891aa",
+    "sourceHash": "dcf6c5c5b065b54201e121bb8dbe8a4228e0f9b9e7a834bc772256ffebf615ca",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4021,7 +4025,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "67c643fd0ae85d639bddd3ba18cc5b9eb991e6fb741c3b4a0f148079566c65b0",
+    "sourceHash": "f9e92b4672ef7ad2407aed330ccaf3dc7c8f0551accd85fe08277948afa4b931",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -4064,7 +4068,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "61a8f3be20f440645851d9241eadaf8acb43d434abf42e01f230781c7be2d55c",
+    "contractHash": "21832d4a4041cbb2103eabb2c7364030cf0c4682c7012ae6609a63ad7492eaa8",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4082,7 +4086,8 @@
       "components/studio/migrations/0007-compact-history.sql",
       "components/studio/migrations/0008-catalog-imports.sql",
       "components/studio/migrations/0013-bulk-exports.sql",
-      "components/studio/migrations/0021-glass-artifacts.sql"
+      "components/studio/migrations/0021-glass-artifacts.sql",
+      "components/studio/migrations/0025-glass-browser-audits.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -4296,7 +4301,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "3f3d81cc6b5bc57858de7b3db443028a794eb45a828772b4cec960c959489997",
+    "sourceHash": "0d50fdc06ef6d78574b9ee69bfbb269b22742d2a3ea473f5b50c52d5c78cade5",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -4316,6 +4321,8 @@
       "catalog_import_rows",
       "catalog_imports",
       "entity_history",
+      "glass_audit_screenshots",
+      "glass_browser_audits",
       "glass_build_runs",
       "glass_deployments",
       "glass_experience_artifacts",

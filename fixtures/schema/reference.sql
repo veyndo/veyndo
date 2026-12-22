@@ -847,6 +847,25 @@ ALTER TABLE ONLY public.flow_steps
 ALTER TABLE ONLY public.flow_steps
     ADD CONSTRAINT flow_steps_pkey PRIMARY KEY (job, node);
 
+ALTER TABLE ONLY public.glass_audit_screenshots
+    ADD CONSTRAINT glass_audit_screenshots_audit_fkey FOREIGN KEY (tenant, audit_id) REFERENCES public.glass_browser_audits(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_audit_screenshots
+    ADD CONSTRAINT glass_audit_screenshots_pkey PRIMARY KEY (tenant, audit_id, viewport);
+
+ALTER TABLE ONLY public.glass_audit_screenshots FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.glass_browser_audits
+    ADD CONSTRAINT glass_browser_audits_artifact_fkey FOREIGN KEY (tenant, artifact_digest) REFERENCES public.glass_experience_artifacts(tenant, digest) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_browser_audits
+    ADD CONSTRAINT glass_browser_audits_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.glass_browser_audits
+    ADD CONSTRAINT glass_browser_audits_run_fkey FOREIGN KEY (tenant, build_run_id) REFERENCES public.glass_build_runs(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.glass_browser_audits FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.glass_build_runs
     ADD CONSTRAINT glass_build_runs_pkey PRIMARY KEY (tenant, id);
 
@@ -2412,6 +2431,10 @@ ALTER TABLE public.exposures ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.extensions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.flow_jobs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.glass_audit_screenshots ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.glass_browser_audits ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.glass_build_runs ENABLE ROW LEVEL SECURITY;
 
@@ -4263,6 +4286,12 @@ CREATE INDEX flow_jobs_ready ON public.flow_jobs USING btree (available_at, even
 
 CREATE INDEX flow_jobs_tenant_recent ON public.flow_jobs USING btree (tenant, event_id DESC, id);
 
+CREATE INDEX glass_browser_audits_latest_idx ON public.glass_browser_audits USING btree (tenant, artifact_digest, created_at DESC, id DESC);
+
+CREATE INDEX glass_browser_audits_run_idx ON public.glass_browser_audits USING btree (tenant, build_run_id);
+
+CREATE INDEX glass_build_runs_quality_idx ON public.glass_build_runs USING btree (created_at, id) WHERE (step_cursor = ANY (ARRAY['awaiting_build'::text, 'awaiting_browser_qa'::text]));
+
 CREATE INDEX hosted_frontends_app ON public.hosted_frontends USING btree (tenant, app_id) WHERE (app_id IS NOT NULL);
 
 CREATE INDEX hosted_frontends_tenant ON public.hosted_frontends USING btree (tenant);
@@ -4668,6 +4697,10 @@ CREATE POLICY authenticated_scope ON public.exposures AS RESTRICTIVE USING ((COA
 CREATE POLICY authenticated_scope ON public.extensions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.flow_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.glass_audit_screenshots AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.glass_browser_audits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.glass_build_runs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5100,6 +5133,10 @@ CREATE POLICY core_tenant_scope ON public.exposures USING (((current_setting('ra
 CREATE POLICY core_tenant_scope ON public.extensions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.flow_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.glass_audit_screenshots USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.glass_browser_audits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.glass_build_runs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6634,6 +6671,33 @@ CREATE TABLE public.flow_steps (
     finished_at timestamp with time zone
 );
 
+CREATE TABLE public.glass_audit_screenshots (
+    tenant text NOT NULL,
+    audit_id text NOT NULL,
+    viewport text NOT NULL,
+    sha256 text NOT NULL,
+    width_px integer NOT NULL,
+    height_px integer NOT NULL,
+    image bytea NOT NULL,
+    CONSTRAINT glass_audit_screenshots_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT glass_audit_screenshots_size_check CHECK (((octet_length(image) >= 1) AND (octet_length(image) <= 4194304))),
+    CONSTRAINT glass_audit_screenshots_viewport_check CHECK ((viewport = ANY (ARRAY['desktop'::text, 'tablet'::text, 'mobile'::text])))
+);
+
+CREATE TABLE public.glass_browser_audits (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    artifact_digest text NOT NULL,
+    build_run_id text NOT NULL,
+    passed boolean NOT NULL,
+    report jsonb NOT NULL,
+    payload_sha256 text NOT NULL,
+    runner_signature text NOT NULL,
+    runner_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT glass_browser_audits_payload_check CHECK ((payload_sha256 ~ '^[0-9a-f]{64}$'::text))
+);
+
 CREATE TABLE public.glass_build_runs (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -6648,12 +6712,13 @@ CREATE TABLE public.glass_build_runs (
     contract_digest text NOT NULL,
     direction_id text NOT NULL,
     surface text NOT NULL,
-    sandbox_driver text DEFAULT 'e2b-compatible'::text NOT NULL,
+    sandbox_driver text DEFAULT 'none'::text NOT NULL,
     checks jsonb DEFAULT '{}'::jsonb NOT NULL,
     candidate_digest text,
     error text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
     CONSTRAINT glass_build_runs_role_check CHECK ((role = ANY (ARRAY['builder'::text, 'operator'::text]))),
     CONSTRAINT glass_build_runs_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'verified'::text, 'failed'::text, 'cancelled'::text]))),
     CONSTRAINT glass_build_runs_surface_check CHECK ((surface = ANY (ARRAY['storefront'::text, 'admin'::text, 'embed'::text])))
@@ -9069,7 +9134,13 @@ COPY public.flow_jobs (id, tenant, flow, event_id, definition, state, lease_unti
 COPY public.flow_steps (job, node, state, result, error, started_at, finished_at) FROM stdin;
 
 
-COPY public.glass_build_runs (tenant, id, role, state, step_cursor, lease_owner, lease_until, model_lock_id, model_lock_digest, project_lock_digest, contract_digest, direction_id, surface, sandbox_driver, checks, candidate_digest, error, created_at, updated_at) FROM stdin;
+COPY public.glass_audit_screenshots (tenant, audit_id, viewport, sha256, width_px, height_px, image) FROM stdin;
+
+
+COPY public.glass_browser_audits (tenant, id, artifact_digest, build_run_id, passed, report, payload_sha256, runner_signature, runner_id, created_at) FROM stdin;
+
+
+COPY public.glass_build_runs (tenant, id, role, state, step_cursor, lease_owner, lease_until, model_lock_id, model_lock_digest, project_lock_digest, contract_digest, direction_id, surface, sandbox_driver, checks, candidate_digest, error, created_at, updated_at, attempts) FROM stdin;
 
 
 COPY public.glass_deployments (tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision) FROM stdin;

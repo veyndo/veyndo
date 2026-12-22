@@ -5117,8 +5117,8 @@
     },
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
-      "sha256": "23f70c2904c645eb5fb86daab5097bc0d15b041ff40512b50f77e88c47c18877",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0793ccc53a6f323b0c95566a99f0dba48fc3ad18c0b2a454a4315d72fcf4bfbc",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
@@ -5752,8 +5752,8 @@
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
-      "sha256": "2ba6c3da08c2b6bf5e98b54189842f6a63fb954c6080b92ff5dda723b1c2036a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e683bd3aa73b8cc34f5f459fe1716e50e8a9a444aeabee9d53ef751b0aec12fc",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/shop/src/service/container_resources.rs": {
       "status": "unproved",
@@ -6262,8 +6262,13 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "3f49562b58c303819681fd47c9f72f3c60901fabe1319e73fb5abb7abec4bcb8",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "53c77fa07437abc89e94bb778df8350d4a7824bf47f13ed3ff1f6ca445b53361",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "components/studio/src/store/glass_quality.rs": {
+      "status": "unproved",
+      "sha256": "e727a4b588779fef603ee8f5130892048939de0ca1895d6c823e8cc3d69e7ec4",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -6372,8 +6377,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "dfd2e1faa81771873bf44904703e4fe762387d16b14131681775e547a83e6aa4",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "aa35148f5981ff87387237d882e05da1f15d25ddfea08f1649dc5710ff0000b4",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -6632,23 +6637,38 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "1f67cb2e9b570b5a21558954135f4477521011d5c2bbaa482e069f2ebb2767bb",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "f2e9b75db79a93769ba5c2d07bea7e1106461385540db18382e0068ae37a1123",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "crates/host/src/glass_operations.rs": {
+      "status": "unproved",
+      "sha256": "7deccb50d205a330e7b2770c2041271820a2bd2f965955b4822529be689dd4f3",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "crates/host/src/glass_regions.rs": {
+      "status": "unproved",
+      "sha256": "f35e296e26699834d95d6a18ae01bf13834b3998d2526d47238fe000d516cd8f",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/glass_render.rs": {
       "status": "unproved",
-      "sha256": "93d4811312f1fc751bf49a8ef2dc383c7dcb33ac05bb24c233f6f8c20659c4db",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "f1e980b022ee4c5154d065eae13f7634893cf65c408949885771583c8e4c72f9",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/glass_studio.rs": {
       "status": "unproved",
-      "sha256": "445e501b43f3745b0daf14ae84b98e67d9f83b4067bfd551fc22bd75213a9347",
-      "review": "V4 P4: free generative frontend (UI4), locked-region Glass Studio edit loop (UI5), and hash-bound visual QA (UI6) in veyndo-host"
+      "sha256": "418e87f4cb531cbc9014792c6dfe71a56b48fa0c6409a4a008bda715c2a9b150",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "crates/host/src/glass_text.rs": {
+      "status": "unproved",
+      "sha256": "012f7277bd147afae4f6aa6daa37f1478c79fe834d61d2893de926dd69a18f28",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d267b22294b25e65b69b9d8fbc0d2f7947451948764d0dfa2f296afe153dfa5c",
-      "review": "V4 P6 autonomous_opt OPT1-OPT3, A2 holdout suite, and 2-series 100-model benchmark"
+      "sha256": "66e6d4ebd980e1b5584da6489514cf6f2737e73fc0a39d77f178087876008035",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6682,8 +6702,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "58a1a0c6c49621db655b526eb74686a5b0c4759d4883679bba019ecf47b6718a",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "89bc10f2f9bdf1fac77f0ae73f91177dfb87f9d508de6971d046e45110fccf55",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -9467,8 +9487,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "71be5cd33e28df20f2ecaa1551550b7e99daa27c268788214716dd13d6a6b09e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "11a0f99686dcc2d5e60f8508f0732ffa6b3fed683b18133b481dc9bfde87dfdf",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -10017,13 +10037,38 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "91f7c332defe8eff1e98e16da8c40ca96ac75af014c39bac59da657d1c164cc7",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "a7f896782ff5e2d129228e06fca3287404d5d9bd1a5ca20e545316335f6cc8e1",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_build.rs": {
+      "status": "unproved",
+      "sha256": "7edbdf2a2413f243f03b35d79bdd3a35705bc6866de76b205ddcb22f296f8ca6",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_checks.rs": {
+      "status": "unproved",
+      "sha256": "90eede71699c11cbc92510bb38ece81a9452042998d5e4da58d319a61c746876",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_handover.rs": {
+      "status": "unproved",
+      "sha256": "7e81def4aac502cfa45a95b5c7b1ac03ffe3897bb5b167c16efd682990747f2b",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_psp.rs": {
+      "status": "unproved",
+      "sha256": "be9ee2c4dc8a4b303d33761a205b318738de564967bd4fc6ca5357e2fb930d85",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
+    "src/glass_ops_quality.rs": {
+      "status": "unproved",
+      "sha256": "8eba63245ed76f46247d5978566498c0fe5246b0b9afd6613d63b448f870e6f6",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
-      "sha256": "604831512850cf8d37940db1bdfe741e05a36a25d032b16e1c56fbbf2c4dadb0",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "708aee6aaac0e4a7d26b9c9ce6d72f1a38f0d5c9e59ea6756b520ad1225cba63",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -10107,8 +10152,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "bfd8cffc50bf2905b3819fb02f2c52fa9dc98738755bc646362450c73652fd3c",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "dc5e9a5a2c900d3230f8eae6ac53f619ca2447ccfd0e021bdd36fde312037b2e",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10262,8 +10307,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "a416fc26a833f89a36801919cdca2e743a8d115f468a4f629d137424689ab6e0",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "139d680a07417e787d613db539f4184a52b187bc665ffaede8061ad5866a0b5c",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10277,8 +10322,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "4fac61a2300ca99d4682c8e0842f6608e8207b28207ee6e51ce2f0adc5b1804f",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10787,8 +10832,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "66739e245a1b3f2e06c23ec012682533c1e48021777e4a04a2a9e58974be60aa",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "fca9df5059a7925579b8c4abdd8418d78c3623919ef38b83c060d304dcda3094",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11351,9 +11396,13 @@
       "sha256": "b45009e5ce207052d7743bb43a6ac5c5a9c36ce3bd0918e9dddf654a9dd8ebdb",
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
+    "components/studio/migrations/0025-glass-browser-audits.sql": {
+      "sha256": "e6bb4d3f9541d4bd3d9905478577288d1e1d765718a22736b614be1a7b30cb07",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+    },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "1986f0e59e0a2ceb5fe6d23c84c5925100c248f12e17e9630aac9b6a919ef6ff",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11724,8 +11773,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "489ffca5a46212f7df58b00705db751bc5c6d2d5385ff6b826fd6980820055fc",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
