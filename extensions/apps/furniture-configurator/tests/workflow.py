@@ -93,6 +93,9 @@ unknown_fx=copy.deepcopy(m);unknown_fx['id']='missing_source_currency';unknown_f
 call('/api/apps',{'manifest':unknown_fx},h)
 missing_fx=call('/store-api/apps/missing_source_currency/configure',{'productId':'lamp','revision':before,'fields':{**fields,'material':'oak'}},bh,400)
 assert missing_fx['errors'][0]['detail']=='Source price currency is not configured',missing_fx
+# A running copy of an app is a duplicate the architecture review stops, so this one ends here.
+copied=next(row for row in call('/api/apps',h=h)['packages'] if row['id']=='missing_source_currency')
+call('/api/apps/missing_source_currency',{'active':False,'revision':copied['revision']},h,method='PUT')
 assert call('/store-api/checkout/cart',h=bh)['revision']==before
 # Refused configurations emit no event: still the two accepted changes.
 assert len([job for job in call('/api/automation',h=h)['jobs'] if job['flow']=='configured'])==2
