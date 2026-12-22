@@ -184,6 +184,21 @@ const words = {
     "Offre combinée",
     "Oferta combinada",
   ],
+  offerQuote: ["Your quote", "Dein Angebot", "Votre devis", "Tu presupuesto"],
+  offerAgreement: ["Agreed", "Vereinbart", "Convenu", "Acordado"],
+  validUntil: [
+    "Valid until {time}",
+    "Gültig bis {time}",
+    "Valable jusqu’au {time}",
+    "Válido hasta el {time}",
+  ],
+  rightNow: ["Now", "Jetzt", "Maintenant", "Ahora"],
+  slotHeld: [
+    "{count} booked",
+    "{count} gebucht",
+    "{count} réservé(s)",
+    "{count} reservado(s)",
+  ],
   oneTime: ["One-time", "Einmalig", "Unique", "Único"],
   recurring: ["Recurring", "Wiederkehrend", "Récurrent", "Recurrente"],
   rentalKind: ["Rental", "Miete", "Location", "Alquiler"],
@@ -293,6 +308,18 @@ const words = {
     "Dieses Angebot in den Warenkorb legen",
     "Mettre cette offre au panier",
     "Poner esta oferta en el carrito",
+  ],
+  actionSelect: [
+    "Choose delivery and payment",
+    "Lieferung und Zahlung wählen",
+    "Choisir livraison et paiement",
+    "Elegir entrega y pago",
+  ],
+  actionComplete: [
+    "Continue to checkout",
+    "Weiter zur Kasse",
+    "Passer à la caisse",
+    "Ir a la caja",
   ],
   actionReserve: [
     "Reserve the chosen time",
@@ -625,6 +652,8 @@ const stepWords = {
 const actionWords = {
   "catalog.search": "actionSearch",
   "cart.create": "actionCart",
+  "checkout.select": "actionSelect",
+  "checkout.complete": "actionComplete",
   "commerce.capacity.reserve": "actionReserve",
   "commerce.eis.reserve_allocation": "actionReserve",
   "commerce.eis.request_quote": "actionQuote",
@@ -643,6 +672,18 @@ export const actionText = (t: StorefrontText, operation: string) =>
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+/** A moment in seconds since 1970, in the reader's language and time. */
+export const momentText = (locale: string, seconds: number) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(seconds * 1000);
+/** The window from one moment to another, in the reader's language and time. */
+export const windowText = (locale: string, start: number, end: number) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).formatRange(start * 1000, end * 1000);
 /** A calendar day such as `2026-11-29`, formatted for `locale`; other values are shown unchanged. */
 export const day = (locale: string, value: string) => {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value)

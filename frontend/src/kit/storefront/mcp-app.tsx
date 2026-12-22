@@ -1,6 +1,8 @@
 /** MCP App view (`ui://veyndo/kit/storefront`): the bridge and the part payloads of commerce tool results; kit/catalog adds documents. */
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, type ReactNode } from "react";
+import { z } from "zod";
+import { CommerceFlow, type StorefrontTaskBundle } from "./CommerceFlow";
 import { injectKitStyles } from "./standalone-styles";
 import { partById } from "./parts";
 import { storefrontText } from "./storefront-i18n";
@@ -28,16 +30,57 @@ type Message = {
   result?: Record<string, unknown>;
 };
 
-/** Valid props of a payload; invalid or unknown parts yield nothing. */
-export function payloadProps(payload: Payload | undefined) {
+/** Valid props of a payload in the payload's language or else the host's; invalid or unknown parts yield nothing. */
+export function payloadProps(payload: Payload | undefined, language?: string) {
   const part = payload && partById(payload.part);
   if (!part || !payload) return { part: undefined, props: [] as object[] };
+  const spoken = payload.locale ?? language;
   const items = payload.items ?? (payload.props ? [payload.props] : []);
   const props = items
     .slice(0, 24)
-    .map((item) => part.parse(item))
+    .map((item) =>
+      part.parse(
+        spoken && item && typeof item === "object"
+          ? { locale: spoken, ...item }
+          : item,
+      ),
+    )
     .flatMap((r) => (r.ok ? [r.props as object] : []));
   return { part, props };
+}
+
+/** The steps of an offer, as the tasks tool answers them; the agent runs an action, the view only names it. */
+const flowPart = "commerce-flow";
+const flowSchema = z.object({
+  profileId: z.string().min(1).max(200),
+  tasks: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(200),
+        capability: z.string().min(1).max(200),
+        goal: z.string().min(1).max(300).optional(),
+        actions: z
+          .array(
+            z.object({
+              id: z.string().min(1).max(200),
+              operation: z.string().min(1).max(200),
+            }),
+          )
+          .max(24)
+          .default([]),
+      }),
+    )
+    .min(1)
+    .max(24),
+});
+function flowSteps(
+  payload: Payload | undefined,
+): StorefrontTaskBundle | undefined {
+  if (payload?.part !== flowPart) return undefined;
+  const steps = flowSchema.safeParse(payload.props);
+  return steps.success
+    ? { ...steps.data, requiresAiSession: false, preservesHostChrome: true }
+    : undefined;
 }
 
 /** Only absolute https links leave the sandbox, through the host. */
@@ -105,7 +148,8 @@ export function View({
     [send, subscribe],
   );
   const t = storefrontText(payload?.locale ?? locale);
-  const { part, props } = payloadProps(payload);
+  const { part, props } = payloadProps(payload, locale);
+  const flow = flowSteps(payload);
   const open = (url: unknown) => {
     if (linkable(url))
       send({
@@ -116,9 +160,13 @@ export function View({
   };
   const other = received ? renderMeta?.(meta, { locale, open }) : null;
   if (other) return <>{other}</>;
+  if (flow)
+    return <CommerceFlow bundle={flow} locale={payload?.locale ?? locale} />;
   if (!part || !props.length)
     return <p role="status">{t(received ? "unavailable" : "waiting")}</p>;
   const Component = part.Component;
+  // A control is there only when the shop named a page it can open.
+  const links = Object.values(payload?.links ?? {}).some(linkable);
   return (
     <div className={props.length > 1 ? "vy-sf-grid" : undefined}>
       {props.map((item, index) => (
@@ -126,8 +174,11 @@ export function View({
           key={index}
           {...item}
           // Buying continues in the shop's own product page and checkout.
-          onAddToCart={({ productId }: { productId: string }) =>
-            open(payload?.links?.[productId])
+          onAddToCart={
+            links
+              ? ({ productId }: { productId: string }) =>
+                  open(payload?.links?.[productId])
+              : undefined
           }
           onCheckout={
             linkable(payload?.checkout)
@@ -135,7 +186,11 @@ export function View({
               : undefined
           }
           // Cart lines and order references open the shop's own pages.
-          onOpen={({ id }: { id: string }) => open(payload?.links?.[id])}
+          onOpen={
+            links
+              ? ({ id }: { id: string }) => open(payload?.links?.[id])
+              : undefined
+          }
         />
       ))}
     </div>

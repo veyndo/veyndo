@@ -472,6 +472,37 @@ def verify_places(shop):
     check("M a place an agent reserves is taken in the shop's own answer to shoppers and free again when the reservation ends")
 
 
+def verify_agent_views(shop):
+    """An agent's client gets the kit part of a kernel answer with the numbers PostgreSQL holds, next to the answer itself."""
+    room, view = f"room-{shop.suffix}", "ui://veyndo/kit/storefront"
+    ask = lambda method, params: req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                                     headers={**shop.chief, "Idempotency-Key": uuid.uuid4().hex})["result"]
+    linked = {tool["name"] for tool in ask("tools/list", {})["tools"] if tool.get("_meta", {}).get("ui", {}).get("resourceUri") == view}
+    assert {"eis.request_quote", "eis.reserve_allocation", "eis.discover_offers", "commerce.eis.request_quote", "commerce.records.list"} <= linked, linked
+    assert "eis.submit_attestation" not in linked
+
+    def part(name, arguments):
+        answer = ask("tools/call", {"name": name, "arguments": arguments})
+        assert not answer["isError"], answer
+        return answer["_meta"]["ai.veyndo/part"]
+
+    quoted = part("eis.request_quote", {"offerId": "offer-m", "offerVersion": 1, "valuationInput": {
+        "selectionKey": "offer-m", "unitMinor": 10000, "quantity": 3, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 0}})
+    stored = shop.value("SELECT total_minor||' '||extract(epoch FROM expires_at)::bigint FROM kernel_quotes WHERE tenant=:'shop' ORDER BY created_at DESC LIMIT 1;").split()
+    assert [quoted["props"]["totalPrice"], quoted["props"]["validUntil"]] == [int(stored[0]) / 100, int(stored[1])] == [300, int(stored[1])], (quoted, stored)
+    assert (quoted["part"], quoted["props"]["stage"], quoted["props"]["currency"]) == ("offer-bundle", "quote", "EUR"), quoted
+    window = {"slotStartSecs": 4_100_000_000, "slotEndSecs": 4_100_086_400}
+    held = part("eis.reserve_allocation", {"poolId": f"pool:{room}", "quantity": 2, "ttlSeconds": 300, **window})["props"]
+    slot = held["slots"][0]
+    assert (held["resourceKey"], slot["startsAt"], slot["endsAt"], slot["held"]) == (room, window["slotStartSecs"], window["slotEndSecs"], 2), held
+    assert shop.rows("kernel_allocations", f"id='{slot['id']}' AND state='held' AND quantity=2") == 1
+    pools = part("commerce.records.list", {"kind": "pools"})
+    pool = next(one for one in pools.get("items", [pools.get("props")]) if one["resourceKey"] == room)
+    # The two windows lie in the future, so every place is free now.
+    assert pool["slots"][0]["remaining"] == pool["slots"][0]["total"] == int(shop.value(f"SELECT total_capacity FROM capacity_pools WHERE tenant=:'shop' AND resource_key='{room}';")), pool
+    check("M an agent's client shows the quote, the held window and the free places PostgreSQL holds")
+
+
 def verify_other_shop(shop):
     other = Shop(uuid.uuid4().hex[:10])
     other.setup(mandates=[other.mandate("m-chief", "chief")])
@@ -493,6 +524,7 @@ def main():
     verify_every_route(shop, amended)
     verify_history(shop, amended)
     verify_places(shop)
+    verify_agent_views(shop)
     verify_other_shop(shop)
     print(json.dumps({"passed": len(checks), "checks": checks}, indent=2))
 

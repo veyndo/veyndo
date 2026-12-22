@@ -96,17 +96,24 @@ export function CommerceFlow({
                   role="group"
                   aria-label={t("taskActions")}
                 >
-                  {actions.map((action) => (
-                    <Button
-                      key={action.id}
-                      type="button"
-                      tone="secondary"
-                      disabled={busy || !onSelectAction}
-                      onClick={() => onSelectAction?.(task, action)}
-                    >
-                      {actionText(t, action.operation)}
-                    </Button>
-                  ))}
+                  {actions.map((action) =>
+                    onSelectAction ? (
+                      <Button
+                        key={action.id}
+                        type="button"
+                        tone="secondary"
+                        disabled={busy}
+                        onClick={() => onSelectAction(task, action)}
+                      >
+                        {actionText(t, action.operation)}
+                      </Button>
+                    ) : (
+                      // Where nothing can run an action, the step only names it.
+                      <span key={action.id} className="vy-sf-badge">
+                        {actionText(t, action.operation)}
+                      </span>
+                    ),
+                  )}
                 </div>
               )}
             </article>

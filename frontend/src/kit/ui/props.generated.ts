@@ -352,10 +352,12 @@ export type OfferBundleDocumentProps = {
       | "quote_agreement";
     charge?: "once" | "recurring" | "metered" | "usage" | "milestone";
     price?: number;
-    currency: string;
+    currency?: string;
   }[];
   totalPrice?: number;
-  currency: string;
+  currency?: string;
+  stage?: "quote" | "agreement";
+  validUntil?: number;
 };
 
 /** Bookable time-window capacity slots backed by PostgreSQL FOR UPDATE pools. */
@@ -364,9 +366,12 @@ export type CapacitySlotDocumentProps = {
   title: string;
   slots: {
     id: string;
-    label: string;
-    remaining: number;
-    total: number;
+    label?: string;
+    startsAt?: number;
+    endsAt?: number;
+    remaining?: number;
+    total?: number;
+    held?: number;
     selected?: boolean;
   }[];
 };

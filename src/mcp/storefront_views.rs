@@ -3,9 +3,11 @@
 //! The view is the `frontend/dist/mcp/storefront-parts.js` bundle built from the kit
 //! part contracts (`frontend/src/kit/storefront/mcp-app.tsx`). Part props travel in
 //! the result's `_meta` (hosts do not give `_meta` to the model) and are derived from
-//! the same Store API answers the model sees. The view never pays: buying opens the
+//! the same answers the model sees; `business_views.rs` reads the ones of the business-model and
+//! kernel tools. The view never pays: buying opens the
 //! shop's own product page or checkout through the host (`ui/open-link`); cart
 //! changes and purchase stay with the agent's native tools.
+use super::business_views::{self, Reader};
 use crate::apps::mcp_views::MIME;
 use crate::storefront_islands;
 use serde::Deserialize;
@@ -38,12 +40,25 @@ fn meta(value: &mut Value) -> Option<&mut serde_json::Map<String, Value>> {
 
 /// Links the description of tool `name` to the view (standard key and the ChatGPT alias).
 pub(super) fn link(name: &str, tool: &mut Value) {
-    if (TOOLS.contains(&name) || super::catalog_documents::TOOLS.contains(&name))
+    if (TOOLS.contains(&name)
+        || super::catalog_documents::TOOLS.contains(&name)
+        || business_views::shown(name))
         && let Some(meta) = meta(tool)
     {
         meta.insert("ui".into(), json!({"resourceUri": URI}));
         meta.insert("openai/outputTemplate".into(), json!(URI));
     }
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Named {
+    name: String,
+}
+/// Links a tool description that carries its own name, as the kernel lists its verbs.
+pub(super) fn link_named(tool: &mut Value) {
+    let named: Named = view(tool);
+    link(&named.name, tool);
 }
 
 /// The fields of a tool result `attach` reads.
@@ -62,7 +77,7 @@ struct Answer {
 /// The resource listing entry of the view.
 pub(super) fn listing() -> Value {
     json!({"uri":URI,"name":"Storefront parts","mimeType":MIME,
-        "description":"Product cards, the buy box and the cart summary from the shop's storefront kit."})
+        "description":"Product cards, the buy box, the cart summary, offers, time windows, rights and usage from the shop's storefront kit."})
 }
 
 /// The view document: the built bundle in a self-contained page, or `None` before a frontend build.
@@ -90,9 +105,16 @@ pub(super) fn document(script: &str, origin: Option<&str>) -> String {
     )
 }
 
-/// Adds the part payload to a successful result of a linked tool.
-pub(super) fn attach(h: &RequestContext, name: &str, result: &mut Value, origin: Option<&str>) {
-    if !TOOLS.contains(&name) {
+/// Adds the part payload to a successful result of a linked tool that answered `input`.
+pub(super) fn attach(
+    h: &RequestContext,
+    name: &str,
+    input: &Value,
+    result: &mut Value,
+    origin: Option<&str>,
+) {
+    let business = business_views::shown(name);
+    if !business && !TOOLS.contains(&name) {
         return;
     }
     let typed: ToolResult = view(result);
@@ -103,9 +125,20 @@ pub(super) fn attach(h: &RequestContext, name: &str, result: &mut Value, origin:
     let answer: Answer = view(&typed.structured_content);
     let locale = header(h, "x-commerce-locale")
         .map(str::to_string)
-        .or(answer.locale)
-        .unwrap_or_else(|| "en-GB".into());
-    if let Some(part) = payload(name, &typed.structured_content, &locale, &shop, origin)
+        .or(answer.locale);
+    let part = if business {
+        let reader = Reader {
+            locale: locale.as_deref(),
+            shop: &shop,
+            origin,
+        };
+        business_views::payload(name, input, &typed.structured_content, &reader)
+            .and_then(|sent| serde_json::to_value(sent).ok())
+    } else {
+        let locale = locale.as_deref().unwrap_or("en-GB");
+        payload(name, &typed.structured_content, locale, &shop, origin)
+    };
+    if let Some(part) = part
         && let Some(meta) = meta(result)
     {
         meta.insert(PART.into(), part);
@@ -153,6 +186,18 @@ pub(super) fn cart(
 /// The shop page of a product on the public origin, if there is one.
 pub(super) fn product_link(shop: &str, id: &str, origin: Option<&str>) -> Option<String> {
     origin.map(|o| format!("{o}{}", storefront_islands::product_path(shop, id)))
+}
+
+/// The shop's own page of a published offer on the public origin, where the steps of the offer run.
+pub(super) fn offer_link(shop: &str, model: &str, origin: Option<&str>) -> Option<String> {
+    let encoded = |value: &str| storefront_islands::encoded(value);
+    origin.map(|o| {
+        format!(
+            "{o}/?shop={}#commerce-flow/{}",
+            encoded(shop),
+            encoded(model)
+        )
+    })
 }
 
 /// The part payload of a tool answer, or `None` when the answer has nothing to show.

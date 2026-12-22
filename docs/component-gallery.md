@@ -2633,7 +2633,9 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 | `title` (host data) | string | yes |  |
 | `lines` (host data) | object[] | yes |  |
 | `totalPrice` (host data) | number | no |  |
-| `currency` (host data) | string | yes |  |
+| `currency` (host data) | string | no |  |
+| `stage` | "quote" \| "agreement" | no |  |
+| `validUntil` | number | no |  |
 
 - Event `addToCart`: The buyer added the combined offer bundle.
 - Event `open`: The buyer inspected a component line.

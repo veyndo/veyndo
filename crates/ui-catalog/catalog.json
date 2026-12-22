@@ -2153,7 +2153,6 @@
                 "id": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "label": { "type": "string", "minLength": 1, "maxLength": 300 },
                 "commitment": {
-                  "default": "deliver",
                   "type": "string",
                   "enum": [
                     "deliver",
@@ -2168,20 +2167,25 @@
                   ]
                 },
                 "charge": {
-                  "default": "once",
                   "type": "string",
                   "enum": ["once", "recurring", "metered", "usage", "milestone"]
                 },
                 "price": { "type": "number" },
                 "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
               },
-              "required": ["id", "label", "currency"]
+              "required": ["id", "label"]
             }
           },
           "totalPrice": { "type": "number" },
-          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "stage": { "type": "string", "enum": ["quote", "agreement"] },
+          "validUntil": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
-        "required": ["bundleId", "title", "lines", "currency"],
+        "required": ["bundleId", "title", "lines"],
         "additionalProperties": false
       },
       "hostData": ["bundleId", "title", "lines", "totalPrice", "currency"],
@@ -2229,6 +2233,8 @@
           "lines",
           "totalPrice",
           "currency",
+          "stage",
+          "validUntil",
           "action"
         ]
       },
@@ -2271,6 +2277,16 @@
               "properties": {
                 "id": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "startsAt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "endsAt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "remaining": {
                   "type": "integer",
                   "minimum": 0,
@@ -2281,9 +2297,14 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
                 "selected": { "default": false, "type": "boolean" }
               },
-              "required": ["id", "label", "remaining", "total"]
+              "required": ["id"]
             }
           }
         },

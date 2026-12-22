@@ -71,6 +71,22 @@ Prices, stock and totals always come from the server; parts only show them.
   their product pages (changing it and purchase stay with the agent's native tools),
   and only HTTPS links leave the sandbox. Images and links need
   `COMMERCE_PUBLIC_ORIGIN`; without it the view shows the parts without them.
+  The business-model and kernel tools use the same view (`src/mcp/business_views.rs`):
+
+  | Part | Tools | What the answer shows |
+  | --- | --- | --- |
+  | `offer-bundle` | `commerce.models.compile`, `eis.discover_offers`, `eis.request_quote` and the `eis.port.*` price rules, `eis.commit_agreement` | Lines of a model or published offer; a quote with its price and the time it holds; the newest terms of an agreement |
+  | `capacity-slot` | `commerce.capacity.reserve`, `eis.reserve_allocation`, `commerce.records.list` of pools and reservations | Booked windows per resource, or how much of a pool is free now |
+  | `entitlement-list` | `commerce.entitlements.grant`, `commerce.entitlements.transition`, `commerce.records.list` of entitlements | Rights per holder with their state and use |
+  | `usage-meter` | `commerce.metering.record`, `commerce.metering.rate`, `eis.close_billing_period`, `commerce.records.list` of usage | Counted units, the included quota and the charge once the period is rated |
+  | `commerce-flow` | `commerce.tasks.plan` | The steps of an offer with the names of their actions |
+
+  A number the answer does not state is left out, so an offer whose price a product
+  decides shows no price here. A control appears only when the shop has a page for
+  it: published offers open their page in the shop. Splits, rentals, the ledger and
+  attestations have no kit part and are not linked; a list of rentals, splits or
+  agreements says that it cannot be shown. `frontend/tests/unit/business-tool-views.json`
+  holds one case per tool for the server test and the view test.
 
 ## Verification
 
