@@ -194,6 +194,37 @@ it("lists what an incompatible version breaks, for whom and between which versio
   );
   expect(announced).not.toHaveTextContent("genutzt von");
 });
+it("shows the reasons in App Studio and withholds the installation of an incompatible build", async () => {
+  const request = vi.fn().mockResolvedValue({
+    upgrade: report([swap], {
+      kind: "conflict",
+      pointer: "/manifest/version",
+      detail: swap.reason,
+    }),
+  });
+  render(
+    <LocaleScope locale="en-GB">
+      <AppUpgradeCheck
+        build={{ environment: "stage_a", digest: "abc", manifest: {} } as any}
+        request={request}
+        disabled={false}
+        install={{ label: "Install checked build", run: vi.fn() }}
+      />
+    </LocaleScope>,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Check before installing" }),
+  );
+  expect(
+    await screen.findByRole("list", { name: "What would stop working" }),
+  ).toHaveTextContent(
+    "output.feeMinor changes its type from integer to string.",
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("new major version");
+  expect(
+    screen.queryByRole("button", { name: "Install checked build" }),
+  ).not.toBeInTheDocument();
+});
 it("shows no compatibility section for a version without incompatible changes", () => {
   render(
     <LocaleScope locale="en-GB">
