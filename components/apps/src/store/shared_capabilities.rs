@@ -263,7 +263,7 @@ pub struct Use {
     pub taken_at: String,
 }
 
-/// Keeps where a capability of this shop came from.
+/// Keeps where a capability of this shop came from. Taken again after a person deleted it, the new one counts.
 pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<()> {
     sqlx::query!(
         r#"
@@ -272,6 +272,8 @@ pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<()>
             target_id, target_digest, open_inputs, taken_by
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        ON CONFLICT (tenant, capability, environment) DO UPDATE SET id=excluded.id, target_id=excluded.target_id,
+            target_digest=excluded.target_digest, open_inputs=excluded.open_inputs, taken_by=excluded.taken_by, taken_at=now()
         "#,
         t,
         u.id,

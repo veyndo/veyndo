@@ -130,6 +130,13 @@ def flow_story(north, south, server, person, indexed, passed):
     mine = flows[taken['targetId']]
     assert mine['active'] is False and mine['pipeline']['nodes'][0]['condition']['values'] == ['business'], mine
     assert taken['targetId'] not in {f['id'] for f in south.call('/api/automation')['flows']}, 'The flow reached the live shop'
+    assert south.take(made['id'], made['digest'], {'group': 'business'})['replayed'] is True
+    # Deleted by a person, the flow can be taken over once more; its first record does not stand in the way.
+    revision = next(f['revision'] for f in south.call('/api/automation', session=south.stage)['flows'] if f['id'] == taken['targetId'])
+    south.call(f"/api/automation/flows/{taken['targetId']}", {'revision': revision}, method='DELETE', session=south.stage)
+    again = south.take(made['id'], made['digest'], {'group': 'business'})
+    assert again['replayed'] is False and again['taken']['targetId'] == taken['targetId'], again
+    assert [t['capability'] for t in south.call(BASE)['taken']].count(made['id']) == 1
     # What came from another shop is not offered again as work of this one.
     change = next(c for c in south.call(f'/api/environments/{south.environment}/diff')['changes'] if taken['targetId'] in c['key'])
     south.call(f'/api/environments/{south.environment}/release',

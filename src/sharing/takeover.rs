@@ -139,6 +139,19 @@ fn inside(h: &RequestContext, environment: &str) -> Result<(RequestContext, Scop
     Ok((there, scope))
 }
 
+/// Whether the private environment still has what arrived there. Versions of apps and models stay for good, a flow can
+/// be deleted.
+async fn kept(a: &App, used: &Use) -> Result<bool> {
+    if used.kind != Kind::Flow.name() {
+        return Ok(true);
+    }
+    let mut tx = a.core.db.begin().await?;
+    let id = std::slice::from_ref(&used.target_id);
+    let found = veyndo_marketing::store::references::known(&mut tx, &used.environment, id).await?;
+    tx.commit().await?;
+    Ok(!found.is_empty())
+}
+
 /// Takes an offered version over. The same version again in the same environment answers with what is there.
 pub(super) async fn take(
     State(a): State<App>,
@@ -162,7 +175,9 @@ pub(super) async fn take(
     }
     let known = catalogue::taken(&a.core, &live).await?;
     let same = |used: &Use| used.capability == id && used.environment == asked.environment;
-    if let Some(there) = known.into_iter().find(|taken| same(&taken.used)) {
+    if let Some(there) = known.into_iter().find(|taken| same(&taken.used))
+        && kept(&a, &there.used).await?
+    {
         return Ok(Json(json!({"taken": there.used, "replayed": true})));
     }
     let document = document(&a, &found).await?;
