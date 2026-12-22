@@ -74,7 +74,8 @@ pub(crate) fn options(max: u32, min: u32) -> PgPoolOptions {
             })
         })
     // Do not issue a second reset query on return. Every checkout, including unscoped
-    // tasks, MUST rebind before use; failed/cancelled acquire discards the connection.
+    // tasks, MUST rebind before use; failed/cancelled acquire discards the connection, and
+    // `scoped_pool` finishes and rolls back a cancelled BEGIN before the connection returns.
 }
 
 #[cfg(test)]
