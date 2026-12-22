@@ -307,10 +307,61 @@ impl AppsApi<'_> {
             .request(Method::GET, "/api/developer", &[], options)
             .await
     }
+    /// `GET /api/developer/builds/{id}/reviews` · permission `developer.read`
+    pub async fn get_developer_builds_by_id_reviews(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/developer/builds/{id}/reviews",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/developer/drafts` · permission `developer.manage`
     pub async fn get_developer_drafts(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/developer/drafts", &[], options)
+            .await
+    }
+    /// `GET /api/developer/modules` · permission `developer.read`
+    pub async fn get_developer_modules(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/developer/modules", &[], options)
+            .await
+    }
+    /// `GET /api/developer/modules/{name}` · permission `developer.read`
+    pub async fn get_developer_modules_by_name(
+        &self,
+        name: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/developer/modules/{name}",
+                &[("name", name)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/developer/review-page/{id}` · permission `public`
+    pub async fn get_developer_review_page_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/developer/review-page/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /api/developer/schema` · permission `developer.read`
@@ -759,6 +810,12 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `POST /api/developer/briefs` · permission `developer.manage`
+    pub async fn post_developer_briefs(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/developer/briefs", &[], options)
+            .await
+    }
     /// `POST /api/developer/builds/{id}/merge` · permission `developer.manage`
     pub async fn post_developer_builds_by_id_merge(
         &self,
@@ -769,6 +826,21 @@ impl AppsApi<'_> {
             .request(
                 Method::POST,
                 "/api/developer/builds/{id}/merge",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/developer/builds/{id}/reviews` · permission `developer.manage`
+    pub async fn post_developer_builds_by_id_reviews(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/builds/{id}/reviews",
                 &[("id", id)],
                 options,
             )
@@ -801,16 +873,76 @@ impl AppsApi<'_> {
             .request(Method::POST, "/api/developer/generate", &[], options)
             .await
     }
+    /// `POST /api/developer/hooks/build` · permission `developer.manage`
+    pub async fn post_developer_hooks_build(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/developer/hooks/build", &[], options)
+            .await
+    }
     /// `POST /api/developer/import` · permission `developer.manage`
     pub async fn post_developer_import(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/developer/import", &[], options)
             .await
     }
+    /// `POST /api/developer/modules` · permission `developer.manage`
+    pub async fn post_developer_modules(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/developer/modules", &[], options)
+            .await
+    }
+    /// `POST /api/developer/modules/{name}/task` · permission `developer.manage`
+    pub async fn post_developer_modules_by_name_task(
+        &self,
+        name: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/modules/{name}/task",
+                &[("name", name)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/developer/modules/{name}/test` · permission `developer.read`
+    pub async fn post_developer_modules_by_name_test(
+        &self,
+        name: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/modules/{name}/test",
+                &[("name", name)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/developer/preview` · permission `developer.manage`
     pub async fn post_developer_preview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/developer/preview", &[], options)
+            .await
+    }
+    /// `POST /api/developer/runner/{id}/result` · permission `public`
+    pub async fn post_developer_runner_by_id_result(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/runner/{id}/result",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/developer/task` · permission `developer.manage`

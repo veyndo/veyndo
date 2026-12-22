@@ -128,10 +128,30 @@ class AppsApi:
         """`GET /api/developer`. Permission `developer.read`."""
         return self._transport.request("GET", "/api/developer", {}, body=body, query=query, headers=headers)
 
+    def get_developer_builds_by_id_reviews(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/developer/builds/{id}/reviews`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/developer/builds/{id}/reviews", {"id": id}, body=body, query=query, headers=headers)
+
     def get_developer_drafts(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/developer/drafts`. Permission `developer.manage`."""
         return self._transport.request("GET", "/api/developer/drafts", {}, body=body, query=query, headers=headers)
+
+    def get_developer_modules(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/developer/modules`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/developer/modules", {}, body=body, query=query, headers=headers)
+
+    def get_developer_modules_by_name(self, name: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/developer/modules/{name}`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/developer/modules/{name}", {"name": name}, body=body, query=query, headers=headers)
+
+    def get_developer_review_page_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/developer/review-page/{id}`. Permission `public`."""
+        return self._transport.request("GET", "/api/developer/review-page/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def get_developer_schema(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -308,10 +328,20 @@ class AppsApi:
         """`POST /api/developer/apps/{id}/restore`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/apps/{id}/restore", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_developer_briefs(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/briefs`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/briefs", {}, body=body, query=query, headers=headers)
+
     def post_developer_builds_by_id_merge(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/developer/builds/{id}/merge`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/builds/{id}/merge", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_developer_builds_by_id_reviews(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/builds/{id}/reviews`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/builds/{id}/reviews", {"id": id}, body=body, query=query, headers=headers)
 
     def post_developer_builds_by_id_stage(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -328,15 +358,40 @@ class AppsApi:
         """`POST /api/developer/generate`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/generate", {}, body=body, query=query, headers=headers)
 
+    def post_developer_hooks_build(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/hooks/build`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/hooks/build", {}, body=body, query=query, headers=headers)
+
     def post_developer_import(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/developer/import`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/import", {}, body=body, query=query, headers=headers)
 
+    def post_developer_modules(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/modules`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/modules", {}, body=body, query=query, headers=headers)
+
+    def post_developer_modules_by_name_task(self, name: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/modules/{name}/task`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/developer/modules/{name}/task", {"name": name}, body=body, query=query, headers=headers)
+
+    def post_developer_modules_by_name_test(self, name: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/modules/{name}/test`. Permission `developer.read`."""
+        return self._transport.request("POST", "/api/developer/modules/{name}/test", {"name": name}, body=body, query=query, headers=headers)
+
     def post_developer_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/developer/preview`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/preview", {}, body=body, query=query, headers=headers)
+
+    def post_developer_runner_by_id_result(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/runner/{id}/result`. Permission `public`."""
+        return self._transport.request("POST", "/api/developer/runner/{id}/result", {"id": id}, body=body, query=query, headers=headers)
 
     def post_developer_task(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
