@@ -353,7 +353,7 @@ fn new_price(minor_per_unit: i64) -> Value {
 /// An obligation of the buyer as a proposal adds it.
 fn fee(key: &str, payload: Value) -> Value {
     json!({"nodeKey": key, "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:pay:fee",
-           "payload": payload, "state": "pending", "triggerKind": "external_attestation"})
+           "payload": payload, "state": "pending", "triggerKind": "attestation"})
 }
 
 /// A later model version with another price changes nothing about an agreement of the first one, also in a new process.
