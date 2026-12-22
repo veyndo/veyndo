@@ -107,4 +107,23 @@ reply=call('/mcp',{'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name'
 assert reply['result']['isError'] is False and reply['result']['structuredContent']['archived'] is False
 assert any(v['id']==b['id'] and v['digest']==b['digest'] for v in call('/api/developer',session=a)['builds'])
 passed('Recoverable app-project deletion/restore uses HTTP and MCP, protects tenant ownership/approval and archived staging, and retains installed packages/data/immutable digests')
+# The typed configuration editor saves the whole package: changed module, inputs and situations decide together.
+extensions=pathlib.Path(__file__).resolve().parents[1]/'extensions/apps'
+oak=json.loads((extensions/'furniture-configurator/manifest.json').read_text());oak['id']='oak_'+uuid.uuid4().hex[:8];oak['version']='1.1.0'
+rules=oak['configuration'];rules['wasmSource']=rules['wasmSource'].replace('i64.const 4800','i64.const 5200')
+refused=save(oak,400)['errors'][0];assert refused['pointer']=='/configuration/inputs/examples/1/expectedFeeMinor',refused
+seen={c['id']:c['observed'] for c in call('/api/developer/examples',{'manifest':oak},a)['examples']};assert seen['boundary']==5200 and seen['combined']==7200,seen
+rename=lambda name:'width_total' if name=='width_cm' else name
+inputs=rules['inputs'];inputs['arguments']=[rename(n) for n in inputs['arguments']];inputs['fields'][1].update(name='width_total');inputs['fields'][1]['validation']['maximum']=380
+for case in inputs['examples']:case.update(expectedFeeMinor=seen[case['id']],fields={rename(k):v for k,v in case['fields'].items()})
+rules['inputField']='width_total';edited=save(oak)
+# The stored contract spells out field defaults; every authored member must be unchanged.
+def authored(stored):
+ fields=[{k:v for k,v in field.items() if k in sent} for field,sent in zip(stored['inputs']['fields'],inputs['fields'],strict=True)]
+ return {**stored,'inputs':{**stored['inputs'],'fields':fields}}
+assert authored(edited['manifest']['configuration'])==rules,edited['manifest']['configuration']
+call('/api/developer/builds/'+edited['id']+'/stage',{'approve':True,'digest':edited['digest']},a)
+staged=next(p for p in call('/api/apps',session=a,tenant=stage)['packages'] if p['id']==oak['id'])['manifest']['configuration'];assert authored(staged)==rules
+legacy=json.loads((extensions/'gift-message/manifest.json').read_text());legacy['id']='gift_'+uuid.uuid4().hex[:8];save(legacy,400)
+passed('An edited product configuration saves only when its real module gives every expected surcharge, reaches private staging unchanged, and the older form without inputs stays a reviewed package')
 print(json.dumps({'passed':len(checks),'checks':checks,'paidInference':False},indent=2))

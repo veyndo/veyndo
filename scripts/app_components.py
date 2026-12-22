@@ -18,6 +18,27 @@ wrong=copy.deepcopy(m);wrong['id']='wrong_examples';wrong['capability']['example
 error=call('/api/apps',{'manifest':wrong},h,400)
 assert error['errors'][0]['pointer']=='/capability/examples/1/expected',error
 assert all(p['id']!='wrong_examples' for p in call('/api/apps',h=h)['packages'])
+# The bench names every observed value instead of only the first wrong case, and stores nothing.
+bench=call('/api/developer/examples',{'manifest':wrong},h)
+assert bench['passed'] is False and [c['passed'] for c in bench['examples']]==[True,False,True,True,True],bench
+case=bench['examples'][1];assert case['kind']=='commerce' and case['pointer']=='/capability/examples/1' and case['error'] is None,case
+assert case['expected']['adjustment']['minor']==101 and case['observed']=={'adjustment':{'minor':100,'currency':'EUR','scale':2},'accepted':True,'reasonCode':'snapshot_price'},case
+cart=copy.deepcopy(m);cart['capability']['examples']=[{**cart['capability']['examples'][1],'id':'mug','snapshot':{'subtotal':{'minor':2489-24,'currency':'EUR','scale':2}},'expected':{'adjustment':{'minor':25,'currency':'EUR','scale':2},'accepted':True,'reasonCode':'snapshot_price'}}]
+case=call('/api/developer/examples',{'manifest':cart},h)['examples'][0];assert case['passed'] is False and case['observed']['adjustment']['minor']==24,case
+cart['capability']['examples'][0]['expected']['adjustment']['minor']=24;assert call('/api/developer/examples',{'manifest':cart},h)['passed'] is True
+assert not call('/api/developer',h=h)['builds'] and all(p['id']!=m['id'] for p in call('/api/apps',h=h)['packages'])
+loop=copy.deepcopy(m);loop['commerceHooks']['source']=loop['commerceHooks']['source'].replace('i32.const 256 call $cart','(loop $again i32.const 256 call $cart br $again)')
+endless=call('/api/developer/examples',{'manifest':loop},h);assert endless['passed'] is False and all(c['observed'] is None and 'budget' in c['error'] for c in endless['examples']),endless
+broken=copy.deepcopy(m);broken['commerceHooks']['source']='(component'
+error=call('/api/developer/examples',{'manifest':broken},h,400)['errors'][0];assert error['pointer']=='/commerceHooks/source' and ':1:' in error['detail'],error
+furniture=json.loads((pathlib.Path(__file__).resolve().parents[1]/'extensions/apps/furniture-configurator/manifest.json').read_text())
+bench=call('/api/developer/examples',{'manifest':furniture},h);assert bench['passed'] is True and len(bench['examples'])==len(furniture['configuration']['inputs']['examples']),bench
+furniture['configuration']['wasmSource']=furniture['configuration']['wasmSource'].replace('i64.const 4800','i64.const 5800')
+bench=call('/api/developer/examples',{'manifest':furniture},h);changed=[c for c in bench['examples'] if not c['passed']]
+assert [(c['kind'],c['expected'],c['observed']) for c in changed]==[('configuration',4800,5800),('configuration',6800,7800)],bench
+assert next(c for c in bench['examples'] if c['id']=='too_wide')=={'kind':'configuration','id':'too_wide','pointer':'/configuration/inputs/examples/4','expected':None,'observed':None,'error':'Action input /value: number outside declared bounds','passed':True},bench
+call('/api/developer/examples',{'manifest':m},{'x-tenant':t},401)
+print('PASS the test bench runs a draft in its real component, returns expected and observed values for every example, names the failing source and stores nothing')
 call('/api/apps',{'manifest':m},h)
 expected_contract=next(p for p in call('/api/apps',h=h)['packages'] if p['id']==m['id'])['manifest']['capability']
 print('PASS failed frozen decisions reject installation without creating a package; correct cases execute through the real WIT runtime')

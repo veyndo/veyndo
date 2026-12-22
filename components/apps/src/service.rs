@@ -14,6 +14,7 @@ pub mod configuration_selection;
 pub mod discovery;
 pub mod egress;
 pub mod event_delivery;
+pub mod example_runs;
 pub mod external_orders;
 pub mod flow_apps;
 pub mod frontend_bindings;

@@ -39,6 +39,11 @@ pub(crate) fn router() -> Router<App> {
             &[("POST", "developer.manage")],
             post(app_studio::preview),
         )
+        .secure_route(
+            "/api/developer/examples",
+            &[("POST", "developer.manage")],
+            post(app_studio::examples).layer(axum::extract::DefaultBodyLimit::max(DEFINITIONS)),
+        )
         .secure_route("/api/developer", &[("GET", "developer.read")], get(list))
         .secure_route(
             "/api/developer/schema",

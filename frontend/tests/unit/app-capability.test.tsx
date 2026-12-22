@@ -62,7 +62,7 @@ it("edits a goal in a fifth language without copying translations or discarding 
   expect(current!.capability!.assumptions[0]).toEqual({
     "en-GB": "Native checkout owns tax",
   });
-  const locale = screen.getByRole("combobox");
+  const locale = screen.getByLabelText("Content language");
   fireEvent.change(locale, { target: { value: "sv-SE" } });
   fireEvent.change(screen.getByLabelText("What should the app do?"), {
     target: { value: "Lägg till en procent" },

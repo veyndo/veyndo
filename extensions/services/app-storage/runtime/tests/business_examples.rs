@@ -79,6 +79,13 @@ fn independent_preflight_executes_frozen_commerce_cases_and_rejects_changed_gues
             .as_deref(),
         Some("/capability/examples/1/expected")
     );
+    // The author's run reports every case with its real answer instead of stopping at the first wrong one.
+    let cases = business_examples::run(Some(&wrong), &guest);
+    assert_eq!(cases.len(), wrong.examples.len());
+    assert_eq!(cases.iter().filter(|case| !case.passed).count(), 1);
+    assert_eq!(cases[1].pointer, "/capability/examples/1");
+    assert_eq!(cases[1].observed.as_ref(), Some(&cap.examples[1].expected));
+    assert!(cases[1].error.is_none());
     let changed = Sandbox::new(
         &hooks
             .source
@@ -98,6 +105,11 @@ fn independent_preflight_executes_frozen_commerce_cases_and_rejects_changed_gues
     )
     .unwrap();
     assert!(business_examples::verify(Some(&cap), &trapped).is_err());
+    assert!(
+        business_examples::run(Some(&cap), &trapped)
+            .iter()
+            .all(|case| case.observed.is_none() && case.error.is_some() && !case.passed)
+    );
 }
 #[test]
 fn frozen_configuration_matches_the_actual_guest_for_acceptance_and_rejection() {

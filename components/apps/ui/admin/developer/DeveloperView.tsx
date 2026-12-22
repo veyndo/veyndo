@@ -376,6 +376,7 @@ export default function DeveloperView({
                   manifest={m}
                   onChange={studio.edit}
                   onFlows={onFlows}
+                  request={request}
                 />
               )}
               {section === "payments" && (

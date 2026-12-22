@@ -215,7 +215,12 @@ export default function AppCapabilityEditor({
           </ol>
         </aside>
       </div>
-      <AppCapabilityChecks manifest={manifest} onAssist={onAssist} />
+      <AppCapabilityChecks
+        manifest={manifest}
+        onChange={onChange}
+        onAssist={onAssist}
+        request={request}
+      />
       {request && (
         <AppCapabilityContractsPanel
           manifest={manifest}

@@ -12,6 +12,8 @@ A visual workbench over the **same versioned Manifest** consumed by the Rust run
 - `useAppStudio.ts`: immutable build lifecycle and exact saved-snapshot checks.
 - `useAppProposal.ts`: origin of the open draft, proposals merged with a person's edits, conflict choices and merging again.
 - `app-proposal.ts`, `AppProposalReview.tsx`, `AppProposalConflicts.tsx`, `AppProposalValues.tsx`: complete comparison of two definitions, open decisions and readable values.
+- `AppExampleBench.tsx`, `useExampleRun.ts`, `AppCommerceExamples.tsx`, `AppConfigurationExamples.tsx`, `AppExampleInputs.tsx`, `app-examples.ts`: test bench that edits situations and runs the draft in its real module through `POST /api/developer/examples`. A result counts only for the draft it was made from.
+- `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
 - `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.
 - `AppVersions.tsx`: version inspection, digest-approved staging and selective package release.
 - `SandboxPreview.tsx`: authoritative installed-registry resolution, including rejection of a stale preview version.
